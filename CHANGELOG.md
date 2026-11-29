@@ -60,6 +60,11 @@ Versioning is [semantic](https://semver.org/) from `v0.2.0` onward.
 
 ### Fixed
 
+- A fact's green check stood between the number and its unit ("4.693✓ mm");
+  it goes behind the unit now. On a phone, a tap on it shows "Fact verified
+  against source" for a moment. More checked facts are marked on the page
+  when the PDF's own text writes them differently (glued to the next word,
+  one character misread, split across two table cells).
 - "Continue in a new chat" carried the answer over as plain text: tables
   showed as `| Parameter | Result |` lines. The carried-over note renders
   Markdown and its reference numbers like the answer did.

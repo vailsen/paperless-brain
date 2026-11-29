@@ -130,3 +130,33 @@ def test_word_spans_find_the_fact_on_the_text_layer():
     iban = ["IBAN", "DE89", "3704", "0044", "0532", "0130", "00", "BIC"]
     assert fc.word_spans("DE89370400440532013000", iban) == [1, 2, 3, 4, 5, 6]
     assert fc.word_spans("555,55", words) == []
+
+
+# ── The mark goes behind the unit ────────────────────────────────────────────
+
+def test_mark_goes_behind_the_unit():
+    text = ("| Länge | 4.693 mm |\n| Leistung | 110,6 kW |\n| Reifen | 215/50 R18 |\n"
+            "| Preis | 1.240,00 € gesamt |[^1-p1] Am 14.03.2026 milde.")
+    pages = lambda d: [(1, "Länge 4693 mm Leistung 110,6 kW Reifen 215/50 R18 Preis EUR 1240,00 am 2026-03-14")]
+    got = {v.text: text[v.start:v.mark] for v in fc.verify(text, {1}, pages)}
+    assert got == {"4.693": "4.693 mm", "110,6": "110,6 kW", "215/50 R18": "215/50 R18",
+                   "1.240,00": "1.240,00 €", "14.03.2026": "14.03.2026"}  # "m" of "milde" is no unit
+
+
+# ── Finding the fact on the PDF's text layer, in widening circles ────────────
+
+def test_text_layer_with_something_glued_on():
+    assert fc.word_spans("215/50 R18", ["Bereifung:", "215/50R1891W"]) == [1]
+
+
+def test_text_layer_with_one_character_misread():
+    assert fc.word_spans("WF0PXXGCHPKL59007", ["FIN:", "WF0PXXGCHPKL58007"]) == [1]
+    assert fc.word_spans("WF0PXXGCHPKL59007", ["FIN:", "WFOPXXGCHPKL58007"]) == [1]   # O for 0 is free
+    assert fc.word_spans("WF0PXXGCHPKL59007", ["FIN:", "WF0PXXGCHPKL58017"]) == []    # two differences
+
+
+def test_text_layer_with_the_parts_in_two_cells():
+    words = ["Reifen", "215/50", "Felge", "7Jx18", "Last", "R18", "91W"]
+    assert fc.word_spans("215/50 R18", words) == [1, 5]
+    far = ["215/50"] + ["x"] * 30 + ["R18"]
+    assert fc.word_spans("215/50 R18", far) == []

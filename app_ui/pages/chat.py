@@ -161,10 +161,11 @@ def _inject_doc_links(
     # The verified facts' marks go in first, while the positions are the raw
     # text's; placeholders now, the mark itself at the end.
     fact_marks: dict[str, str] = {}
-    for k, v in sorted(enumerate(facts or []), key=lambda kv: -kv[1].end):
+    for k, v in sorted(enumerate(facts or []), key=lambda kv: -(kv[1].mark if kv[1].mark >= 0 else kv[1].end)):
         key = _fact_key(k)
         fact_marks[key] = _fact_mark(v)
-        text = text[:v.end] + key + text[v.end:]
+        at = v.mark if v.mark >= 0 else v.end  # behind the unit ("4.693 mm✓")
+        text = text[:at] + key + text[at:]
     # Before any link injection: a document filename is full of underscores and
     # markdown2 would eat them as emphasis markers.
     text = escape_intraword_underscores(text)
@@ -812,6 +813,11 @@ body.pb-editing .chat-quick-strip { display: none !important; }
     cursor: pointer; border-radius: 3px; touch-action: manipulation; }
 .pb-fact svg { width: .85em; height: .85em; }
 .pb-fact:hover, .pb-fact.is-active { background: var(--c-ok-soft); }
+/* The tooltip a touch screen does not show, for a moment after the tap. */
+.pb-fact-tip { position: fixed; z-index: 9000; max-width: 80vw; padding: 4px 8px; border-radius: 6px;
+    font-size: .75rem; background: var(--c-surface); color: var(--c-ok); border: 1px solid var(--c-ok-soft);
+    box-shadow: 0 2px 10px rgba(0,0,0,.25); pointer-events: none; transition: opacity .4s; }
+.pb-fact-tip.is-gone { opacity: 0; }
 .pb-cite-list {
     display: flex; flex-direction: column; gap: 4px; margin-top: 10px; padding: 8px 10px;
     border: 1px solid var(--c-border); border-radius: 8px; background: var(--c-surface-2);
@@ -3799,6 +3805,19 @@ window.__openFact = function(el) {{
         x.classList.remove('is-active');
     }});
     el.classList.add('is-active');
+    // A touch screen shows no title tooltip: the tap says it for a moment.
+    if (window.matchMedia('(hover: none)').matches) {{
+        document.querySelectorAll('.pb-fact-tip').forEach(function(t) {{ t.remove(); }});
+        var r = el.getBoundingClientRect(), tip = document.createElement('div');
+        tip.className = 'pb-fact-tip';
+        tip.textContent = el.getAttribute('title') || '';
+        document.body.appendChild(tip);
+        var left = Math.max(8, Math.min(window.innerWidth - tip.offsetWidth - 8, r.left + r.width / 2 - tip.offsetWidth / 2));
+        tip.style.left = left + 'px';
+        tip.style.top = Math.max(8, r.top - tip.offsetHeight - 6) + 'px';
+        setTimeout(function() {{ tip.classList.add('is-gone'); }}, 1600);
+        setTimeout(function() {{ tip.remove(); }}, 2000);
+    }}
     window.socket.emit('event', {{
         id: {_cite_handler.id}, client_id: window.clientId, listener_id: '{_cite_listener_id}',
         args: [JSON.stringify({{c: el.getAttribute('data-fact'), fact: el.getAttribute('data-fact-q') || ''}})]
