@@ -1,0 +1,671 @@
+"""/benchmark — the same questions to every model, scored in code.
+
+A run asks every test the user may see (the admin's tests on documents they
+can open, plus their own) as one headless chat turn each, on the archive as it
+was at their first run (`services/benchmark`). Results are keyed by model id.
+
+Views: the catalog of tested models (one row per model, its latest valid run,
+click for the details), quality against speed, a heat map of categories or
+tests by model, the run details (every answer with what was checked), and the
+tests. Charts are plain HTML and SVG on the theme tokens: one accent hue for
+magnitude, check / cross icons with words for pass and fail.
+"""
+
+from __future__ import annotations
+
+import html
+import json
+import math
+import time
+
+from nicegui import app as ng_app
+from nicegui import ui
+
+from app_ui.layout import page_layout, require_auth
+from i18n import get_translator
+from services.benchmark import runner, store
+from services.benchmark.score import PASS
+
+_CSS = """<style>
+.bm-wrap { max-width: 1080px; margin: 0 auto; width: 100%; min-width: 0; }
+.bm-card { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: 10px; width: 100%;
+           min-width: 0; }
+.bm-muted { color: var(--c-text-muted); }
+.bm-mono { font-family: ui-monospace, monospace; font-size: 12px; overflow-wrap: anywhere; word-break: break-all; }
+.bm-row { display: grid; grid-template-columns: 28px minmax(0, 1.4fr) minmax(90px, 2fr) 64px 70px 76px;
+          gap: 10px; align-items: center; padding: 9px 12px; cursor: pointer; border-top: 1px solid var(--c-border); }
+.bm-row:first-child { border-top: 0; }
+.bm-row:hover { background: var(--c-surface-2); }
+.bm-row .rank { color: var(--c-text-muted); font-variant-numeric: tabular-nums; text-align: right; }
+.bm-row .name { min-width: 0; } .bm-row .name > div { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.bm-row .num { text-align: right; font-variant-numeric: tabular-nums; color: var(--c-text-2); font-size: 13px; }
+.bm-row .big { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; color: var(--c-text); }
+.bm-head { cursor: default; font-size: 11px; color: var(--c-text-muted); padding-top: 6px; padding-bottom: 6px; }
+.bm-head:hover { background: none; }
+.bm-head > span { font-size: 11px; color: var(--c-text-muted); }
+.bm-track { height: 10px; border-radius: 0 4px 4px 0; background: var(--c-surface-3); position: relative; }
+.bm-fill { height: 10px; border-radius: 0 4px 4px 0; background: var(--c-accent); }
+.bm-pass-line { position: absolute; top: -3px; bottom: -3px; width: 0; border-left: 1px dashed var(--c-text-muted); }
+@media (max-width: 700px) {
+  .bm-row { grid-template-columns: 22px minmax(0, 1fr) auto; row-gap: 6px; }
+  .bm-row .hide-sm { display: none; }
+  .bm-row .bar { grid-column: 2 / 4; order: 2; }
+}
+.bm-scroll { overflow-x: auto; width: 100%; max-width: 100%; }
+.bm-heat { border-collapse: separate; border-spacing: 2px; font-size: 12px; }
+.bm-heat th { font-weight: 500; color: var(--c-text-2); padding: 2px 6px; white-space: nowrap; }
+.bm-heat th.rowh { text-align: left; max-width: 280px; overflow: hidden; text-overflow: ellipsis; }
+.bm-heat th.colh { max-width: 120px; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+.bm-heat td { width: 54px; min-width: 54px; height: 26px; text-align: center; border-radius: 4px; cursor: pointer;
+              font-variant-numeric: tabular-nums; }
+.bm-heat td.none { background: transparent; border: 1px dashed var(--c-border); cursor: default; }
+.bm-tile { background: var(--c-surface-2); border-radius: 8px; padding: 10px 12px; min-width: 120px; flex: 1 1 120px; }
+.bm-tile .v { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--c-text); }
+.bm-tile .k { font-size: 11px; color: var(--c-text-muted); }
+/* Pass / fail is a state: the one place here an icon is coloured (always with a word). */
+body .bm-ok, body .q-expansion-item .q-icon.bm-ok { color: var(--c-ok) !important; }
+body .bm-bad, body .q-expansion-item .q-icon.bm-bad { color: var(--c-warn) !important; }
+.bm-svg text { fill: var(--c-text-muted); font-size: 11px; }
+.bm-svg .lbl { fill: var(--c-text-2); font-size: 11.5px; }
+.bm-svg .grid { stroke: var(--c-border); stroke-width: 1; }
+.bm-svg .dot { fill: var(--c-accent); stroke: var(--c-surface); stroke-width: 2; }
+.bm-svg .hit { fill: transparent; cursor: pointer; }
+.bm-svg .hit:hover + .dot, .bm-svg g:hover .dot { stroke: var(--c-text); }
+.bm-legend { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--c-text-muted); }
+.bm-legend .ramp { width: 120px; height: 8px; border-radius: 4px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--c-accent) 6%, var(--c-surface-2)), var(--c-accent)); }
+.bm-answer { font-size: 13px; max-width: 100%; overflow-x: auto; }
+.bm-check { font-size: 13px; display: flex; gap: 6px; align-items: baseline; }
+</style>"""
+
+
+def _secs(ms: int | float | None) -> str:
+    s = (ms or 0) / 1000
+    if s < 10:
+        return f"{s:.1f} s"
+    if s < 90:
+        return f"{s:.0f} s"
+    return f"{s / 60:.1f} min"
+
+
+def _pct(x: float | None) -> str:
+    return f"{round((x or 0) * 100)}"
+
+
+def _heat_style(score: float) -> str:
+    # Squared: most scores sit between 60 and 100, and a linear ramp made
+    # them all the same dark blue.
+    p = int(6 + (score ** 2) * 94)
+    ink = "#fff" if p > 58 else "var(--c-text)"
+    return f"background: color-mix(in srgb, var(--c-accent) {p}%, var(--c-surface-2)); color: {ink};"
+
+
+def _plain_refs(text: str) -> str:
+    from services.citations import CITE_RE
+
+    return CITE_RE.sub(lambda m: f" [#{m.group(1)}" + (f" p.{m.group(2)}]" if m.group(2) else "]"), text or "")
+
+
+def latest_by_model(runs: list[dict]) -> list[dict]:
+    """The latest valid run with results for each model id, best score first."""
+    seen: dict[str, dict] = {}
+    for r in runs:  # newest first
+        if r["invalid"] or not r["done"] or r["model_id"] in seen:
+            continue
+        seen[r["model_id"]] = r
+    return sorted(seen.values(), key=lambda r: (-(r["score"] or 0), r["median_ms"] or 0))
+
+
+def _nice_max(v: float) -> float:
+    if v <= 0:
+        return 10.0
+    e = 10 ** math.floor(math.log10(v))
+    for m in (1, 2, 2.5, 5, 10):
+        if v <= m * e:
+            return m * e
+    return 10 * e
+
+
+def scatter_svg(rows: list[dict], x_label: str, y_label: str) -> str:
+    """Quality (score) against speed (median seconds per answer), one dot per
+    model, named beside it. A click opens the run (`bench_open`).
+
+    Horizontal positions are percentages, vertical ones pixels at a fixed
+    height: the chart takes the card's width while its text stays 11 px — a
+    scaled viewBox made it 4 px on a phone and 14 px on a desktop."""
+    h, t, b = 290, 26, 40
+    left, right = 9.0, 96.0  # % of the width
+    xs = [(row["median_ms"] or 0) / 1000 for row in rows]
+    xmax = _nice_max(max(xs + [1]) * 1.08)
+    ph = h - t - b
+
+    def px(x: float) -> float:
+        return left + (right - left) * x / xmax
+
+    def py(y: float) -> float:
+        return t + ph * (1 - y)
+
+    out = [f'<svg class="bm-svg" width="100%" height="{h}" role="img" '
+           f'aria-label="{html.escape(y_label)} / {html.escape(x_label)}">']
+    for y in (0, .25, .5, .75, 1):
+        out.append(f'<line class="grid" x1="{left}%" x2="{right}%" y1="{py(y):.1f}" y2="{py(y):.1f}"/>'
+                   f'<text x="{left}%" dx="-6" y="{py(y) + 4:.1f}" text-anchor="end">{int(y * 100)}</text>')
+    for k in range(0, 6):
+        x = xmax * k / 5
+        out.append(f'<text x="{px(x):.2f}%" y="{t + ph + 16}" text-anchor="middle">{x:g}</text>')
+    out.append(f'<text x="{(left + right) / 2:.1f}%" y="{h - 4}" text-anchor="middle">{html.escape(x_label)}</text>')
+    out.append(f'<text x="0" y="12" dx="2">{html.escape(y_label)}</text>')
+    placed: list[tuple[float, float, bool]] = []
+    for row, x in zip(rows, xs):
+        cx, cy = px(x), py(row["score"] or 0)
+        flip = cx > 62  # name to the left of a dot near the right edge
+        ly = cy + 4
+        while any(abs(ly - y_) < 13 and abs(cx - x_) < 28 and f_ == flip for x_, y_, f_ in placed):
+            ly += 13
+        placed.append((cx, ly, flip))
+        name = row["model_name"] or row["model_id"]
+        tip = f"{name} ({row['model_id']}) — {_pct(row['score'])} · {_secs(row['median_ms'])}"
+        rid = json.dumps(row["run_id"])
+        anchor = 'text-anchor="end" dx="-10"' if flip else 'dx="10"'
+        out.append(f'<g onclick=\'emitEvent("bench_open", {rid})\'><title>{html.escape(tip)}</title>'
+                   f'<circle class="hit" cx="{cx:.2f}%" cy="{cy:.1f}" r="14"/>'
+                   f'<circle class="dot" cx="{cx:.2f}%" cy="{cy:.1f}" r="6"/>'
+                   f'<text class="lbl" x="{cx:.2f}%" {anchor} y="{ly:.1f}">{html.escape(name[:22])}</text></g>')
+    out.append("</svg>")
+    return "".join(out)
+
+
+@ui.page("/benchmark")
+async def benchmark_page(run: str = ""):
+    if not require_auth():
+        return
+    page_layout()
+    _ = get_translator()
+    ui.add_head_html(_CSS)
+    from app_ui.benchmark_case_dialog import open_case_dialog
+    from app_ui.model_picker import model_select
+    from services.admin import is_admin
+    from services.model_registry import get_models
+    from services.session_auth import get_session_token
+    from services.user_prefs import get_pref, set_pref
+
+    user: str = ng_app.storage.user.get("paperless_user", "")
+    token = get_session_token() or ""
+    admin = is_admin(user)
+    st: dict = {"run": run, "view": get_pref("bench_view", "results"), "heat": get_pref("bench_heat", "category"),
+                "notice": "", "last_status": None}
+    models = [m for m in get_models(user, token) if m.get("enabled", True)]
+
+    try:
+        snap, _current, invalidated = await runner.check_snapshot(user, token)
+    except Exception:  # noqa: BLE001 — Paperless away: the page still shows the results
+        snap, invalidated = store.snapshot(user), 0
+    if invalidated:
+        st["notice"] = _("A document of your frozen archive is gone, so {n} earlier runs are no longer "
+                         "comparable. The next run freezes your archive again.").format(n=invalidated)
+
+    def _cases_now() -> tuple[list[dict], list[dict]]:
+        """(tests the next run asks, tests waiting for a fresh start)."""
+        allc = store.list_cases()
+        ids = snap["ids"] if snap else None
+        mine = [c for c in allc if c["owner"] in ("", user) and c["enabled"]]
+        if ids is None:
+            return mine, []
+        ready = [c for c in mine if all(d["id"] in ids for d in c["expect"]["docs"])]
+        return ready, [c for c in mine if c not in ready]
+
+    def _cases_cache() -> dict[str, dict]:
+        return {c["case_id"]: c for c in store.list_cases()}
+
+    with ui.column().classes("bm-wrap p-3 gap-3"):
+        with ui.row().classes("w-full items-center justify-between no-wrap"):
+            with ui.column().classes("gap-0 min-w-0"):
+                ui.label(_("Model benchmark")).classes("text-xl font-semibold")
+                ui.label(_("The same questions to every model, checked in code against your documents.")).classes(
+                    "text-xs bm-muted")
+            view_toggle = ui.toggle({"results": _("Results"), "tests": _("Tests")}, value=st["view"]).props(
+                "dense no-caps unelevated toggle-color=primary").classes("flex-shrink-0")
+
+        # ── Start a run / progress ───────────────────────────────────────────
+        @ui.refreshable
+        def control() -> None:
+            live_run = store.running_run()
+            with ui.column().classes("bm-card p-3 gap-2"):
+                if st["notice"]:
+                    with ui.row().classes("w-full items-start gap-2 no-wrap px-2 py-1 rounded").style(
+                            "background:var(--c-warn-bg)"):
+                        ui.icon("info", size="xs").classes("bm-bad mt-0.5")
+                        ui.label(st["notice"]).classes("text-xs")
+                if live_run:
+                    _progress(live_run)
+                    return
+                if not models:
+                    ui.label(_("No model yet — add one in Settings > AI Models.")).classes("text-sm bm-muted")
+                    return
+                ready, waiting = _cases_now()
+                with ui.row().classes("w-full items-center gap-2 no-wrap"):
+                    sel = model_select(models, get_pref("bench_model", "") or models[0]["name"],
+                                       label=_("Model")).props("outlined dense").classes("flex-1 min-w-0")
+
+                    async def _go() -> None:
+                        if not sel.value:
+                            return
+                        set_pref("bench_model", sel.value)
+                        try:
+                            await runner.start(user, token, sel.value)
+                        except runner.Busy:
+                            ui.notify(_("A benchmark is already running."), type="warning")
+                        except runner.NoCases:
+                            ui.notify(_("No test to run — add one under Tests."), type="warning")
+                        except Exception as exc:  # noqa: BLE001
+                            ui.notify(_("Could not start: {e}").format(e=exc), type="negative")
+                        _refresh_all()
+
+                    ui.button(_("Run {n} tests").format(n=len(ready)), icon="play_arrow", on_click=_go).props(
+                        "unelevated no-caps").classes("bg-primary text-white flex-shrink-0").set_enabled(bool(ready))
+                if snap:
+                    line = _("Frozen archive: {n} documents, since {d}. New documents do not change the results.").format(
+                        n=len(snap["ids"]), d=(snap["created_at"] or "")[:10])
+                else:
+                    line = _("The first run freezes your archive as it is: later uploads do not change the results.")
+                with ui.row().classes("w-full items-center justify-between gap-2"):
+                    ui.label(line).classes("text-xs bm-muted min-w-0")
+                    if snap:
+                        ui.button(_("Start fresh"), icon="restart_alt", on_click=_confirm_fresh, color=None).props(
+                            "flat dense no-caps").classes("text-xs bm-muted")
+                if waiting:
+                    ui.label(_("{n} tests need documents added after the freeze — start fresh to include them.")
+                             .format(n=len(waiting))).classes("text-xs bm-muted")
+                ui.label(_("A run gives no way to a chat: answers are timed. Memory, notes, web, email and "
+                           "calendar are off.")).classes("text-xs bm-muted")
+
+        def _progress(r: dict) -> None:
+            mine = r["user"] == user
+            done = len(store.done_case_ids(r["run_id"]))
+            total = max(r["n_cases"] or 1, 1)
+            live = runner.live(r["run_id"])
+            with ui.row().classes("w-full items-center gap-3 no-wrap"):
+                ui.spinner(size="sm").classes("flex-shrink-0")
+                with ui.column().classes("gap-0 min-w-0 flex-1"):
+                    title = (_("Running {model}").format(model=r["model_name"] or r["model_id"]) if mine
+                             else _("Another user's benchmark is running."))
+                    ui.label(title).classes("text-sm font-semibold w-full")
+                    if mine:
+                        case = _cases_cache().get(live.get("case", ""))
+                        sub = _("Test {i} of {n}").format(i=min(done + 1, total), n=total)
+                        if live.get("started"):
+                            sub += " · " + _secs((time.monotonic() - live["started"]) * 1000)
+                        if live.get("step"):
+                            sub += " · " + live["step"]
+                        ui.label(sub).classes("text-xs bm-muted w-full")
+                        if case:
+                            ui.label(case["question"]).classes("text-xs bm-muted w-full").style(
+                                "overflow:hidden;white-space:nowrap;text-overflow:ellipsis")
+                if mine:
+                    def _stop(rid=r["run_id"]) -> None:
+                        runner.stop(rid)
+                        ui.notify(_("Stops after the current test."), type="info")
+
+                    ui.button(_("Stop"), icon="stop", on_click=_stop, color=None).props(
+                        "flat dense no-caps").classes("flex-shrink-0")
+            ui.linear_progress(value=done / total, show_value=False).props("rounded color=primary").classes("w-full")
+
+        async def _confirm_fresh() -> None:
+            with ui.dialog() as d, ui.card().style("max-width:440px"):
+                ui.label(_("Start fresh?")).classes("text-base font-semibold")
+                ui.label(_("Every earlier run is marked as no longer comparable, and the next run freezes "
+                           "your archive as it is now.")).classes("text-sm")
+                with ui.row().classes("w-full justify-end gap-2"):
+                    ui.button(_("Cancel"), on_click=d.close, color=None).props("flat no-caps")
+                    ui.button(_("Start fresh"), on_click=lambda: d.submit(True)).props("unelevated no-caps").classes(
+                        "bg-primary text-white")
+            if await d:
+                nonlocal snap
+                runner.fresh_start(user)
+                snap = None
+                _refresh_all()
+
+        control()
+
+        # ── Results ──────────────────────────────────────────────────────────
+        @ui.refreshable
+        def body() -> None:
+            if st["view"] == "tests":
+                _tests_view()
+            elif st["run"]:
+                _detail(st["run"])
+            else:
+                _results()
+
+        def _results() -> None:
+            runs = store.runs(user)
+            best = latest_by_model(runs)
+            if not best:
+                with ui.column().classes("bm-card p-6 items-center gap-2"):
+                    ui.icon("speed", size="lg").classes("bm-muted")
+                    ui.label(_("No model tested yet.")).classes("text-sm")
+                    ui.label(_("Pick a model above and run the tests. Each test is one chat question; the answer "
+                               "is checked in code for the right facts and sources.")).classes(
+                        "text-xs bm-muted text-center").style("max-width:460px")
+                _history(runs)
+                return
+            # Catalog / leaderboard
+            ui.label(_("Tested models")).classes("text-sm font-semibold mt-1")
+            # Each row is one HTML element: NiceGUI wraps every ui.html in a
+            # div of its own, which would put the cells out of the row's grid.
+            with ui.element("div").classes("bm-card"):
+                ui.html(f"<span></span><span>{html.escape(_('Model'))}</span>"
+                        f"<span class='bar'>{html.escape(_('Score'))}</span>"
+                        f"<span class='num'>{html.escape(_('Passed'))}</span>"
+                        f"<span class='num hide-sm'>{html.escape(_('Median'))}</span>"
+                        f"<span class='num hide-sm'>{html.escape(_('First word'))}</span>").classes("bm-row bm-head")
+                for i, r in enumerate(best, 1):
+                    ui.html(
+                        f"<span class='rank'>{i}</span>"
+                        f"<div class='name'><div class='text-sm'>{html.escape(r['model_name'] or '')}</div>"
+                        f"<div class='bm-mono bm-muted'>{html.escape(r['model_id'])}</div></div>"
+                        f"<div class='bar' style='display:flex;align-items:center;gap:8px'>"
+                        f"<div class='bm-track' style='flex:1'><div class='bm-fill' "
+                        f"style='width:{(r['score'] or 0) * 100:.1f}%'></div>"
+                        f"<div class='bm-pass-line' style='left:{PASS * 100:.0f}%'></div></div>"
+                        f"<span class='big'>{_pct(r['score'])}</span></div>"
+                        f"<span class='num'>{r['passed'] or 0}/{r['done']}</span>"
+                        f"<span class='num hide-sm'>{_secs(r['median_ms'])}</span>"
+                        f"<span class='num hide-sm'>{_secs(r['median_ttft_ms'])}</span>"
+                    ).classes("bm-row").on("click", lambda _e, rid=r["run_id"]: _open(rid))
+            ui.label(_("Score 0–100: facts 60 %, cited documents 30 %, wording 10 %. The dashed line is the pass "
+                       "mark. Median: time per answer; first word: until the answer starts.")).classes(
+                "text-xs bm-muted")
+
+            with ui.column().classes("bm-card p-3 gap-1"):
+                ui.label(_("Quality against speed")).classes("text-sm font-semibold")
+                ui.label(_("Up is better, left is faster. Click a model for its answers.")).classes("text-xs bm-muted")
+                ui.html(scatter_svg(best, _("seconds per answer (median)"), _("score"))).classes("w-full")
+
+            _heatmap(best)
+            _history(runs)
+
+        def _heatmap(best: list[dict]) -> None:
+            cases = _cases_cache()
+            res = {r["run_id"]: {x["case_id"]: x for x in store.results(r["run_id"])} for r in best}
+            with ui.column().classes("bm-card p-3 gap-2"):
+                with ui.row().classes("w-full items-center justify-between gap-2"):
+                    ui.label(_("Where models differ")).classes("text-sm font-semibold")
+
+                    def _set_heat(e) -> None:
+                        st["heat"] = e.value
+                        set_pref("bench_heat", e.value)
+                        body.refresh()
+
+                    ui.toggle({"category": _("By category"), "case": _("By test")}, value=st["heat"],
+                              on_change=_set_heat).props("dense no-caps unelevated size=sm toggle-color=primary")
+                if st["heat"] == "category":
+                    rows: dict[str, list[str]] = {}
+                    for rid, by_case in res.items():
+                        for cid in by_case:
+                            cat = (cases.get(cid) or {}).get("category") or _("Other")
+                            rows.setdefault(cat, [])
+                            if cid not in rows[cat]:
+                                rows[cat].append(cid)
+                    keys = sorted(rows)
+                else:
+                    order = [c for c in cases if any(c in v for v in res.values())]
+                    rows = {c: [c] for c in order}
+                    keys = order
+                head = "".join(f"<th class='colh' title='{html.escape(r['model_id'])}'>"
+                               f"{html.escape((r['model_name'] or r['model_id'])[:16])}</th>" for r in best)
+                body_rows = []
+                for k in keys:
+                    label = k if st["heat"] == "category" else (cases.get(k) or {}).get("question", k)
+                    cells = []
+                    for r in best:
+                        got = [res[r["run_id"]][c] for c in rows[k] if c in res[r["run_id"]]]
+                        if not got:
+                            cells.append("<td class='none'></td>")
+                            continue
+                        sc = sum(x["score"] for x in got) / len(got)
+                        n_pass = sum(1 for x in got if x["passed"])
+                        tip = (f"{r['model_name'] or r['model_id']} — {label}: {_pct(sc)} "
+                               f"({n_pass}/{len(got)} {_('passed')})")
+                        target = json.dumps([r["run_id"], rows[k][0] if st["heat"] == "case" else ""])
+                        cells.append(f"<td style='{_heat_style(sc)}' title='{html.escape(tip, quote=True)}' "
+                                     f"onclick='emitEvent(\"bench_cell\", {html.escape(target)})'>{_pct(sc)}</td>")
+                    body_rows.append(f"<tr><th class='rowh' title='{html.escape(label, quote=True)}'>"
+                                     f"{html.escape(label[:60])}</th>{''.join(cells)}</tr>")
+                ui.html(f"<div class='bm-scroll'><table class='bm-heat'><thead><tr><th></th>{head}</tr></thead>"
+                        f"<tbody>{''.join(body_rows)}</tbody></table></div>").classes("w-full")
+                ui.html(f"<div class='bm-legend'><span>0</span><span class='ramp'></span><span>100</span>"
+                        f"<span style='margin-left:8px'>{html.escape(_('Click a cell for the answers.'))}</span></div>")
+
+        def _history(runs: list[dict]) -> None:
+            if not runs:
+                return
+            with ui.expansion(_("All runs ({n})").format(n=len(runs)), icon="history").classes(
+                    "bm-card w-full").props("dense"):
+                for r in runs:
+                    status = {"done": _("done"), "running": _("running"), "stopped": _("stopped"),
+                              "failed": _("failed")}.get(r["status"], r["status"])
+                    if r["invalid"]:
+                        status = _("no longer comparable")
+                    with ui.row().classes("w-full items-center gap-2 no-wrap py-1"):
+                        with ui.column().classes("gap-0 min-w-0 flex-1 cursor-pointer").on(
+                                "click", lambda _e, rid=r["run_id"]: _open(rid)):
+                            ui.label(f"{r['model_name'] or r['model_id']} · {_pct(r['score'])}").classes(
+                                "text-sm w-full").style("overflow:hidden;white-space:nowrap;text-overflow:ellipsis")
+                            ui.label(f"{(r['started_at'] or '')[:16].replace('T', ' ')} · {status} · "
+                                     f"{r['done']}/{r['n_cases']}").classes("text-xs bm-muted w-full")
+                        if r["status"] == "stopped" and not r["invalid"] and snap and r["epoch"] == snap["epoch"]:
+                            async def _resume(rid=r["run_id"], name=r["model_name"]) -> None:
+                                try:
+                                    await runner.start(user, token, name, resume=rid)
+                                except Exception as exc:  # noqa: BLE001
+                                    ui.notify(_("Could not continue: {e}").format(e=exc), type="warning")
+                                _refresh_all()
+
+                            ui.button(icon="play_arrow", on_click=_resume, color=None).props(
+                                "flat dense round").tooltip(_("Continue"))
+                        if r["status"] != "running":
+                            def _del(rid=r["run_id"]) -> None:
+                                store.delete_run(rid)
+                                body.refresh()
+
+                            ui.button(icon="delete_outline", on_click=_del, color=None).props(
+                                "flat dense round").classes("bm-muted").tooltip(_("Delete"))
+
+        # ── One run ──────────────────────────────────────────────────────────
+        def _detail(run_id: str) -> None:
+            r = store.get_run(run_id)
+            if not r or r["user"] != user:
+                st["run"] = ""
+                _results()
+                return
+            results = store.results(run_id)
+            cases = _cases_cache()
+            ui.button(_("All models"), icon="arrow_back", on_click=lambda: _open(""), color=None).props(
+                "flat dense no-caps").classes("self-start")
+            with ui.column().classes("bm-card p-3 gap-3"):
+                with ui.column().classes("gap-0 min-w-0 w-full"):
+                    ui.label(r["model_name"] or r["model_id"]).classes("text-lg font-semibold w-full")
+                    ui.label(f"{r['model_id']} · {r['host'] or ''} · {_('embedding')} {r['embedding'] or '—'} · "
+                             f"v{r['app_version']}").classes("bm-mono bm-muted w-full")
+                    if r["invalid"]:
+                        ui.label(_("No longer comparable: a document of the frozen archive is gone.")).classes(
+                            "text-xs bm-bad")
+                    if r["error"]:
+                        ui.label(r["error"]).classes("text-xs bm-bad")
+                n = len(results)
+                score = sum(x["score"] for x in results) / n if n else 0
+                times = sorted(x["total_ms"] for x in results)
+                ttfts = sorted(x["ttft_ms"] for x in results if x["ttft_ms"])
+                with ui.row().classes("w-full gap-2"):
+                    for v, k in ((_pct(score), _("score")),
+                                 (f"{sum(1 for x in results if x['passed'])}/{n}", _("passed")),
+                                 (_secs(times[len(times) // 2] if times else 0), _("median per answer")),
+                                 (_secs(ttfts[len(ttfts) // 2] if ttfts else 0), _("median to first word")),
+                                 (f"{sum(x['tool_calls'] for x in results) / n:.1f}" if n else "0", _("tool calls per test")),
+                                 (f"{sum(x['out_tokens'] for x in results) / n:,.0f}" if n else "0", _("tokens written per test"))):
+                        ui.html(f"<div class='bm-tile'><div class='v'>{html.escape(v)}</div>"
+                                f"<div class='k'>{html.escape(k)}</div></div>")
+                # by category
+                cats: dict[str, list[float]] = {}
+                for x in results:
+                    cats.setdefault((cases.get(x["case_id"]) or {}).get("category") or _("Other"), []).append(x["score"])
+                if cats:
+                    rows = "".join(
+                        f"<div style='display:grid;grid-template-columns:minmax(0,160px) 1fr 40px;gap:8px;"
+                        f"align-items:center;font-size:12px'><span style='overflow:hidden;white-space:nowrap;"
+                        f"text-overflow:ellipsis;color:var(--c-text-2)'>{html.escape(c)}</span>"
+                        f"<div class='bm-track'><div class='bm-fill' style='width:{sum(v) / len(v) * 100:.1f}%'></div>"
+                        f"</div><span style='text-align:right;font-variant-numeric:tabular-nums'>"
+                        f"{_pct(sum(v) / len(v))}</span></div>"
+                        for c, v in sorted(cats.items()))
+                    ui.html(f"<div style='display:flex;flex-direction:column;gap:6px;width:100%'>{rows}</div>").classes(
+                        "w-full")
+            for x in results:
+                _case_result(x, cases.get(x["case_id"]))
+
+        def _case_result(x: dict, case: dict | None) -> None:
+            d = x["details"] or {}
+            ok = x["passed"]
+            question = (case or {}).get("question") or _("(test deleted)")
+            changed = case and case.get("version") != x["case_version"]
+            exp = ui.expansion().classes("bm-card w-full").props(f"dense {'default-opened' if st.get('focus') == x['case_id'] else ''}")
+            exp.props(f'id="case-{x["case_id"]}"')
+            with exp.add_slot("header"):
+                with ui.row().classes("w-full items-center gap-2 no-wrap"):
+                    ui.icon("check_circle" if ok else "cancel", size="sm").classes(
+                        ("bm-ok" if ok else "bm-bad") + " flex-shrink-0").tooltip(_("passed") if ok else _("failed"))
+                    with ui.column().classes("gap-0 min-w-0 flex-1"):
+                        ui.label(question).classes("text-sm w-full").style(
+                            "overflow:hidden;white-space:nowrap;text-overflow:ellipsis")
+                        sub = f"{(case or {}).get('category') or ''} · {_secs(x['total_ms'])} · " \
+                              f"{x['tool_calls']} {_('tools')}"
+                        if changed:
+                            sub += " · " + _("test changed since")
+                        ui.label(sub).classes("text-xs bm-muted w-full")
+                    ui.label(_pct(x["score"])).classes("text-sm font-semibold flex-shrink-0").style(
+                        "font-variant-numeric:tabular-nums")
+            with exp:
+                with ui.column().classes("w-full gap-2 px-2 pb-2"):
+                    if x["error"]:
+                        ui.label(x["error"]).classes("text-xs bm-bad")
+
+                    def check(okv: bool, text: str) -> None:
+                        with ui.element("div").classes("bm-check"):
+                            ui.icon("check" if okv else "close", size="xs").classes("bm-ok" if okv else "bm-bad")
+                            ui.label(text)
+
+                    if d.get("must_refuse"):
+                        check(d.get("refused", False), _("Says the documents do not answer this"))
+                    for f in d.get("facts") or []:
+                        check(f["ok"], _("States {fact}").format(fact=f["text"]))
+                    for f in d.get("forbidden") or []:
+                        check(not f["hit"], _("Does not state {fact}").format(fact=f["text"]))
+                    for doc in d.get("docs") or []:
+                        want = f"#{doc['id']}" + (f" p.{doc['page']}" if doc.get("page") else "")
+                        got = ", ".join(f"p.{p}" if p else "—" for p in doc.get("cited") or []) or _("not cited")
+                        check(doc["credit"] >= 1, _("Cites {doc} ({got})").format(doc=want, got=got))
+                    for k in d.get("keywords") or []:
+                        check(k["ok"], _("Uses the word {w}").format(w=k["text"]))
+                    ui.label(_("Answer")).classes("text-xs bm-muted mt-1")
+                    ui.markdown(_plain_refs(x["answer"]) or "—").classes("bm-answer w-full")
+                    tools = d.get("tools") or []
+                    if tools:
+                        ui.label(_("Tools")).classes("text-xs bm-muted mt-1")
+                        for t in tools:
+                            arg = json.dumps(t.get("input") or {}, ensure_ascii=False)
+                            ui.label(f"{t.get('tool')} {arg[:160]}" + (f" · {_secs(t.get('ms'))}" if t.get("ms") else "")
+                                     ).classes("bm-mono bm-muted w-full")
+                    ui.label(f"{_('first word')} {_secs(x['ttft_ms'])} · {x['rounds']} {_('model calls')} · "
+                             f"{x['in_tokens']:,} {_('tokens read')} · {x['out_tokens']:,} {_('written')}").classes(
+                        "text-xs bm-muted")
+
+        # ── Tests ────────────────────────────────────────────────────────────
+        def _tests_view() -> None:
+            ready, waiting = _cases_now()
+            wait_ids = {c["case_id"] for c in waiting}
+            with ui.row().classes("w-full items-center justify-between"):
+                ui.label(_("{n} tests in your next run").format(n=len(ready))).classes("text-sm font-semibold")
+                ui.button(_("New test"), icon="add", on_click=lambda: open_case_dialog(
+                    None, owner=user, token=token, on_saved=_refresh_all)).props("unelevated dense no-caps").classes(
+                    "bg-primary text-white")
+            ui.label(_("Tests from the admin are shown when you can open their documents. Your own tests are "
+                       "yours alone; \"Use as benchmark test\" in a chat answer's menu starts one from that "
+                       "answer.")).classes("text-xs bm-muted")
+            groups = (("mine", _("Your tests")), ("shared", _("Tests for everyone")))
+            allc = [c for c in store.list_cases() if c["owner"] in ("", user)]
+            for key, title in groups:
+                items = [c for c in allc if (c["owner"] == user) == (key == "mine")]
+                if not items:
+                    continue
+                ui.label(title).classes("text-xs bm-muted mt-2")
+                with ui.column().classes("bm-card gap-0"):
+                    for c in items:
+                        editable = c["owner"] == user or (admin and c["owner"] == "")
+                        with ui.row().classes("w-full items-center gap-2 no-wrap px-3 py-2").style(
+                                "border-top:1px solid var(--c-border)"):
+                            icon = "do_not_disturb_on" if c["expect"]["must_refuse"] else "quiz"
+                            ui.icon(icon, size="xs").classes("bm-muted flex-shrink-0")
+                            with ui.column().classes("gap-0 min-w-0 flex-1"):
+                                ui.label(c["question"]).classes("text-sm w-full").style(
+                                    "overflow:hidden;white-space:nowrap;text-overflow:ellipsis")
+                                meta = [c["category"]] if c["category"] else []
+                                if c["expect"]["facts"]:
+                                    meta.append(" · ".join(c["expect"]["facts"])[:80])
+                                if not c["enabled"]:
+                                    meta.append(_("not included"))
+                                elif c["case_id"] in wait_ids:
+                                    meta.append(_("needs a fresh start"))
+                                elif not any(r == c for r in ready):
+                                    meta.append(_("document not visible to you"))
+                                ui.label(" · ".join(meta)).classes("text-xs bm-muted w-full").style(
+                                    "overflow:hidden;white-space:nowrap;text-overflow:ellipsis")
+                            if editable:
+                                ui.button(icon="edit", color=None, on_click=lambda c=c: open_case_dialog(
+                                    c, owner=c["owner"], token=token, kind=c["kind"], admin=admin,
+                                    on_saved=_refresh_all)).props("flat dense round")
+
+        body()
+
+    def _open(run_id: str) -> None:
+        st["run"] = run_id
+        st["focus"] = ""
+        ui.navigate.history.replace(f"/benchmark?run={run_id}" if run_id else "/benchmark")
+        body.refresh()
+
+    def _on_open(e) -> None:
+        _open(str(e.args))
+
+    def _on_cell(e) -> None:
+        rid, cid = (list(e.args) + ["", ""])[:2]
+        st["run"], st["focus"] = rid, cid
+        ui.navigate.history.replace(f"/benchmark?run={rid}")
+        body.refresh()
+        if cid:
+            ui.run_javascript(f"setTimeout(()=>document.getElementById({json.dumps('case-' + cid)})"
+                              f"?.scrollIntoView({{behavior:'smooth',block:'center'}}),150)")
+
+    ui.on("bench_open", _on_open)
+    ui.on("bench_cell", _on_cell)
+
+    def _on_view(e) -> None:
+        st["view"] = e.value
+        set_pref("bench_view", e.value)
+        body.refresh()
+
+    view_toggle.on_value_change(_on_view)
+
+    def _refresh_all() -> None:
+        control.refresh()
+        body.refresh()
+
+    def _poll() -> None:
+        r = store.running_run()
+        key = (r["run_id"], len(store.done_case_ids(r["run_id"]))) if r else None
+        if r or key != st["last_status"]:
+            control.refresh()
+            if key != st["last_status"] and not (st["view"] == "results" and st["run"]):
+                body.refresh()
+        st["last_status"] = key
+
+    ui.timer(1.5, _poll)

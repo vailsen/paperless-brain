@@ -22,6 +22,7 @@ import app_ui.vault_routes  # noqa: F401  — registers GET /api/vault/file
 import app_ui.doc_image_routes  # noqa: F401  — GET /api/doc-image, /api/doc-words, /api/doc-download
 import app_ui.research_routes  # noqa: F401  — registers GET /api/research/pdf (research notes as PDF)
 import werkbank.v2.ui.page  # noqa: F401  — registers /werkbank
+import app_ui.pages.benchmark  # noqa: F401  — registers /benchmark
 from proactive.app import register as _register_proactive
 from app_ui.brand import ICON_VERSION
 from app_ui.tag_style import refresh_tag_colors
@@ -125,6 +126,10 @@ async def _start_watchdog() -> None:
     # A run interrupted by a restart is resumable, never auto-resumed:
     # each subtask costs model calls, so restarting one is the user's call.
     _werkbank_reset_runs()
+    # Same for a model benchmark run: stopped, continued only by the user.
+    from services.benchmark.store import reset_stale_runs as _bench_reset_runs
+
+    _bench_reset_runs()
     # Embedding indexes: an interrupted build is paused, never resumed on its
     # own; the active model is loaded off the event loop (Chroma used to load
     # it at import — now nothing does until the first search otherwise).

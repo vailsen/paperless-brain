@@ -1,0 +1,305 @@
+"""Model benchmark (`services/benchmark`, `services/test_docs`): scoring in code,
+who sees which test, the frozen archive, hidden test documents, a whole run."""
+
+import asyncio
+import re
+from types import SimpleNamespace
+
+import pytest
+
+from services import test_docs
+from services.benchmark import score as sc
+
+
+def _run(coro):
+    return asyncio.run(coro)
+
+
+@pytest.fixture
+def bstore(tmp_path, monkeypatch):
+    from services.benchmark import store
+
+    monkeypatch.setattr(store, "_DB_PATH", tmp_path / "bench.db")
+    return store
+
+
+# ── Scoring ──────────────────────────────────────────────────────────────────
+
+ANSWER = ("The invoice INV-2041 from Brightwater Utilities totals €1,240.00 and is due on "
+          "14 March 2026.[^12-p2]")
+
+
+@pytest.mark.parametrize("expected", ["1.240,00", "1240", "2026-03-14", "inv 2041", "Brightwater Utilities",
+                                      "1,240.00 EUR", "March 2026 | 15 March 2026"])
+def test_expected_facts_match_however_written(expected):
+    assert sc.has(expected, ANSWER)
+
+
+@pytest.mark.parametrize("expected", ["1,420.00", "12", "Brightwater Water", "2026-03-15"])
+def test_a_different_fact_or_a_citation_number_is_no_match(expected):
+    assert not sc.has(expected, ANSWER)
+
+
+def test_score_components_and_pass():
+    full = {"facts": ["1,240.00", "2026-03-14"], "docs": [{"id": 12, "page": 2}]}
+    assert sc.score(full, ANSWER)[:2] == (1.0, True)
+    wrong_page = {"facts": ["1,240.00"], "docs": [{"id": 12, "page": 3}]}
+    assert sc.score(wrong_page, ANSWER)[0] == pytest.approx((0.6 + 0.3 * 0.5) / 0.9, abs=1e-3)
+    half = sc.score({"facts": ["1,240.00", "999.99"], "docs": [{"id": 12}]}, ANSWER)
+    assert half[0] == pytest.approx((0.6 * 0.5 + 0.3) / 0.9, abs=1e-3) and not half[1]
+    forbidden = sc.score({"facts": ["1,240.00"], "forbidden": ["INV-2041"]}, ANSWER)
+    assert forbidden[0] == 0.5 and forbidden[2]["forbidden"][0]["hit"]
+    assert sc.score(full, "")[:2] == (0.0, False)
+
+
+def test_must_refuse():
+    exp = {"must_refuse": True, "forbidden": ["15.00"]}
+    assert sc.score(exp, "The Tidewell invoice does not mention a tip.")[:2] == (1.0, True)
+    assert sc.score(exp, "You left a tip of €15.00.")[0] == 0.0
+    assert sc.score(exp, "You were very generous.")[0] == 0.25
+
+
+def test_keywords_take_alternatives():
+    d = sc.score({"keywords": ["elevated | high"]}, "The LDL value is slightly high.")[2]
+    assert d["keywords"][0]["ok"]
+
+
+# ── Who sees which test; the frozen archive ──────────────────────────────────
+
+def test_cases_visible_only_with_their_documents(bstore):
+    bstore.save_case({"case_id": "a", "owner": "", "question": "Q1", "expect": {"facts": ["1"], "docs": [{"id": 5}]}})
+    bstore.save_case({"case_id": "b", "owner": "", "question": "Q2", "expect": {"must_refuse": True}})
+    bstore.save_case({"case_id": "c", "owner": "bob", "question": "Q3", "expect": {"docs": [{"id": 6}]}})
+    bstore.save_case({"case_id": "d", "owner": "", "question": "Q4", "expect": {"facts": ["x"]}, "enabled": False})
+    assert {c["case_id"] for c in bstore.cases_for("alice", {5, 6})} == {"a", "b"}
+    assert {c["case_id"] for c in bstore.cases_for("alice", {6})} == {"b"}
+    assert {c["case_id"] for c in bstore.cases_for("bob", {5, 6})} == {"a", "b", "c"}
+
+
+def test_a_changed_test_gets_a_new_version(bstore):
+    bstore.save_case({"case_id": "a", "question": "Q", "expect": {"facts": ["1"]}})
+    v1 = bstore.get_case("a")["version"]
+    bstore.save_case({"case_id": "a", "question": "Q", "expect": {"facts": ["2"]}})
+    assert bstore.get_case("a")["version"] != v1
+
+
+def test_a_gone_document_invalidates_every_run(bstore, monkeypatch):
+    from services.benchmark import runner
+    from services.paperless import PaperlessClient
+
+    snap = bstore.new_snapshot("alice", {1, 2, 3})
+    rid = bstore.create_run("alice", snap["epoch"], model_name="M", model_id="m:1", backend="x", host="h",
+                            temperature=0.3, embedding="e", app_version="0", n_cases=1)
+    visible = {1, 2, 3, 4}
+
+    async def fresh(self):
+        return set(visible)
+
+    monkeypatch.setattr(PaperlessClient, "visible_ids_fresh", fresh)
+    got, _cur, n = _run(runner.check_snapshot("alice", "t"))
+    assert got["ids"] == {1, 2, 3} and n == 0  # a new document changes nothing
+    visible.discard(2)
+    got, _cur, n = _run(runner.check_snapshot("alice", "t"))
+    assert got is None and n == 1 and bstore.get_run(rid)["invalid"] == 1
+    assert bstore.new_snapshot("alice", visible)["epoch"] == snap["epoch"] + 1
+
+
+# ── Test documents are hidden, except in a run ───────────────────────────────
+
+def _doc(i, tags=()):
+    return SimpleNamespace(id=i, tags=list(tags), tag_ids=[], correspondent_id=None, document_type_id=None)
+
+
+@pytest.fixture
+def paperless(monkeypatch):
+    from services.paperless import PaperlessClient
+
+    docs = [_doc(1), _doc(2, ["_model_test_document_"]), _doc(3)]
+
+    async def list_documents(self, *a, ids=None, **k):
+        return [d for d in docs if ids is None or d.id in set(ids)]
+
+    async def visible_ids(self):
+        return {d.id for d in docs}
+
+    async def hidden():
+        return None, frozenset({2})
+
+    monkeypatch.setattr(PaperlessClient, "list_documents", list_documents)
+    monkeypatch.setattr(PaperlessClient, "visible_ids", visible_ids)
+    monkeypatch.setattr(test_docs, "_fetch", hidden)
+    test_docs.invalidate()
+
+
+def test_test_documents_are_hidden_outside_a_run(paperless):
+    from services.expert_scope import scoped_client
+
+    pl = scoped_client("http://x", "t", None)
+    assert [d.id for d in _run(pl.list_documents())] == [1, 3]
+    assert _run(pl.visible_ids()) == {1, 3}
+    with pytest.raises(IndexError):
+        _run(pl.get_document(2))
+
+
+def test_a_run_sees_exactly_its_snapshot(paperless):
+    from services.expert_scope import scoped_client
+
+    async def inside():
+        tok = test_docs.set_run_ids({1, 2})
+        try:
+            pl = scoped_client("http://x", "t", None)
+            return [d.id for d in await pl.list_documents()], await pl.visible_ids()
+        finally:
+            test_docs.reset_run_ids(tok)
+
+    assert _run(inside()) == ([1, 2], {1, 2})  # test document in, later upload #3 out
+
+
+def test_the_worker_never_sees_a_test_document(paperless, monkeypatch):
+    from proactive import paperless_ro
+
+    async def no_request(*a, **k):
+        raise AssertionError("asked Paperless about a hidden document")
+
+    monkeypatch.setattr(paperless_ro, "_get", no_request)
+    assert _run(paperless_ro.can_read("t", 2)) is False
+    assert _run(paperless_ro.document("t", 2)) is None
+
+
+# ── A whole run ──────────────────────────────────────────────────────────────
+
+class FakeBackend:
+    """Calls one forbidden and one allowed tool, then answers."""
+
+    def __init__(self):
+        self.tool_texts = []
+
+    async def run_turn(self, messages, system, temperature, tools=None, max_iterations=16, answer_language=""):
+        from services import chat_service as cs
+
+        names = {t["name"] for t in tools}
+        assert names <= cs.BENCHMARK_TOOLS and "remember_fact" not in names
+        text, _docs, _ev = await cs.execute_tool("remember_fact", {"fact": "x"})
+        self.tool_texts.append(text)
+        self.tool_texts.append(test_docs.run_ids())
+        yield cs.ToolCallEvent(label="", tool_name="calculate", tool_input={"expression": "1+1"})
+        yield cs.ToolResultEvent(tool_output="2", duration_ms=3)
+        yield cs.ModelCallEvent(iteration=1, input_tokens=100, output_tokens=20)
+        q = messages[0]["content"]
+        yield cs.TextTokenEvent(text="The total is €148.62.[^7-p1]" if "total" in q else "No idea, sorry: 9.")
+        yield cs.DoneEvent()
+
+
+def test_a_run_scores_every_case_and_keeps_the_archive_frozen(bstore, monkeypatch):
+    from services.benchmark import runner
+
+    bstore.save_case({"case_id": "t1", "question": "What is the total?", "category": "Lookup",
+                      "expect": {"facts": ["148.62"], "docs": [{"id": 7, "page": 1}]}})
+    bstore.save_case({"case_id": "t2", "question": "What is the tip?", "expect": {"facts": ["4.50"]}})
+    snap = bstore.new_snapshot("alice", {7})
+    fake = FakeBackend()
+    monkeypatch.setattr(runner, "_backend", lambda rm, u, t: fake)
+    cases = bstore.cases_for("alice", snap["ids"])
+    rid = bstore.create_run("alice", snap["epoch"], model_name="M", model_id="m:1", backend="x", host="h",
+                            temperature=0.3, embedding="e", app_version="0", n_cases=len(cases))
+    _run(runner._run(rid, "alice", "tok", {"model": "m:1"}, cases, frozenset(snap["ids"])))
+    res = {r["case_id"]: r for r in bstore.results(rid)}
+    assert res["t1"]["passed"] and res["t1"]["score"] == 1.0
+    assert not res["t2"]["passed"] and res["t2"]["tool_calls"] == 1
+    assert res["t1"]["out_tokens"] == 20 and res["t1"]["details"]["tools"][0]["tool"] == "calculate"
+    assert "not available" in fake.tool_texts[0] and fake.tool_texts[1] == frozenset({7})
+    assert test_docs.run_ids() is None
+    run = bstore.get_run(rid)
+    assert run["status"] == "done" and run["finished_at"]
+    row = next(r for r in bstore.runs("alice") if r["run_id"] == rid)
+    assert row["done"] == 2 and row["passed"] == 1
+
+
+# ── The shipped set says what its documents say ──────────────────────────────
+
+def _doc_text(key: str) -> str:
+    from services.benchmark.testset import DOCUMENTS
+
+    body = DOCUMENTS[key][2]
+    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", body.replace("&lt;", "<").replace("&gt;", ">")))
+
+
+def test_every_expected_fact_is_in_its_documents():
+    from services.benchmark.testset import CASES, DOCUMENTS
+
+    assert len(DOCUMENTS) == 12 and len(CASES) >= 30
+    for category, question, expect in CASES:
+        keys = [d["key"] for d in expect["docs"]]
+        assert keys and all(k in DOCUMENTS for k in keys), question
+        if category == "Arithmetic":
+            continue  # the answer is computed from the documents
+        text = " ".join(_doc_text(k) for k in keys)
+        for fact in expect.get("facts", []):
+            assert sc.has(fact, text), (question, fact)
+        for fact in expect.get("forbidden", []):
+            other = " ".join(_doc_text(k) for k in DOCUMENTS if k not in keys)
+            assert sc.has(fact, other) or sc.has(fact, text), (question, fact)  # a real look-alike
+
+
+def test_the_scan_has_no_text_layer():
+    import pypdfium2 as pdfium
+
+    from services.benchmark.testset import render_pdf
+
+    doc = pdfium.PdfDocument(render_pdf("garage_scan"))
+    assert doc[0].get_textpage().get_text_range().strip() == ""
+    assert "148.62" in pdfium.PdfDocument(render_pdf("power_jan"))[0].get_textpage().get_text_range()
+
+
+def test_install_uploads_without_owner_and_writes_cases(bstore, monkeypatch):
+    import json as _json
+
+    import httpx
+
+    from services.benchmark import testset
+
+    calls: list = []
+    next_id = [500]
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        calls.append((req.method, req.url.path))
+        if req.url.path == "/api/tags/" and req.method == "GET":
+            return httpx.Response(200, json={"results": []})
+        if req.url.path == "/api/tags/":
+            return httpx.Response(201, json={"id": 77})
+        if req.url.path == "/api/documents/post_document/":
+            next_id[0] += 1
+            return httpx.Response(200, json=f"task-{next_id[0]}")
+        if req.url.path == "/api/tasks/":
+            n = int(req.url.params["task_id"].split("-")[1])
+            return httpx.Response(200, json=[{"status": "SUCCESS", "related_document": n}])
+        if req.method == "PATCH":
+            body = _json.loads(req.content)
+            assert body == {"owner": None, "tags": [77]}
+            return httpx.Response(200, json={})
+        if req.url.path == "/api/documents/":
+            return httpx.Response(200, json={"results": []})
+        raise AssertionError(req.url)
+
+    monkeypatch.setattr(testset, "_client", lambda: httpx.AsyncClient(
+        base_url="http://pl", transport=httpx.MockTransport(handler)))
+    monkeypatch.setattr(testset, "render_pdf", lambda key: b"%PDF-1.4 fake")
+    _run(testset.install())
+    assert sum(1 for m, p in calls if p == "/api/documents/post_document/") == len(testset.DOCUMENTS)
+    assert sum(1 for m, _p in calls if m == "PATCH") == len(testset.DOCUMENTS)
+    cases = bstore.list_cases("")
+    assert len(cases) == len(testset.CASES)
+    ids = set(bstore.installed_docs().values())
+    assert all(d["id"] in ids for c in cases for d in c["expect"]["docs"])
+
+
+def test_a_test_from_a_chat_answer():
+    from app_ui.benchmark_case_dialog import from_answer, parse_docs
+
+    d = from_answer("  What is in the invoice? ", "Total 1.240,00 €.[^3-p1] IBAN DE89 3704.[^3-p2] See [^9-p4].",
+                    ["1.240,00", "1240", "DE89 3704", "1.240,00"])
+    assert d["question"] == "What is in the invoice?"
+    assert d["expect"]["facts"] == ["1.240,00", "DE89 3704"]
+    assert d["expect"]["docs"] == [{"id": 3}, {"id": 9, "page": 4}]
+    assert parse_docs("#241 p3\n17\n12-p2; 5 page 1") == [{"id": 241, "page": 3}, {"id": 17},
+                                                          {"id": 12, "page": 2}, {"id": 5, "page": 1}]

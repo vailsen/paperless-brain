@@ -4288,6 +4288,22 @@ window.__openVaultNote = function(noteId) {{
                     _item("save", _("Save …"), _save_answer_action(idx, bubble_el, content))
                 if content and not _embed:
                     _item("forward_to_inbox", _("Continue in a new chat"), lambda c=content: _continue_new(c))
+                if content and idx >= 0 and not _embed and _username:
+                    _item("speed", _("Use as benchmark test"), lambda c=content, i=idx: _bench_from_answer(i, c))
+
+    async def _bench_from_answer(idx: int, content: str) -> None:
+        """A benchmark test drafted from this answer (app_ui/benchmark_case_dialog.py):
+        the question before it, the facts the fact check confirmed, the cited
+        documents. The user edits it; nothing is saved before Save."""
+        from app_ui.benchmark_case_dialog import from_answer, open_case_dialog
+
+        question = ""
+        for m in reversed(_s["messages"][:idx]):
+            if m.get("role") == "user" and not chat_edit.is_note(m):
+                question = strip_for_title(m.get("content") or "")
+                break
+        verified = [v.text for v in _facts_for(content)]
+        await open_case_dialog(from_answer(question, content, verified), owner=_username, token=_token)
 
     def _on_insight_saved(topic: str) -> None:
         if _embed:

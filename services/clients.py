@@ -61,7 +61,10 @@ def get_session_paperless() -> PaperlessClient:
 
         token = get_session_token()
         if token:
-            return PaperlessClient(settings.paperless_url, token)
+            # Through the scoped client: without the benchmark's test documents.
+            from services.expert_scope import scoped_client
+
+            return scoped_client(settings.paperless_url, token, None)
     except RuntimeError:
         pass  # called outside a NiceGUI client context
     return paperless

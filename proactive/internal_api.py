@@ -48,9 +48,9 @@ async def _similar(request: Request) -> dict:
     tok = _token(user)
     from config.settings import settings
     from pipelines.similar import find_similar_documents
-    from services.paperless import PaperlessClient
+    from services.expert_scope import scoped_client
 
-    client = PaperlessClient(settings.paperless_url, tok)
+    client = scoped_client(settings.paperless_url, tok, None)
     # The source document first: its neighbours say something about it.
     if not await client.list_documents(ids=[doc_id]):
         return {"docs": []}
