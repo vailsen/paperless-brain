@@ -83,6 +83,23 @@ def _user_paperless() -> _PaperlessClient:
 
 MAX_ITERATIONS = 16
 
+
+#: What a model benchmark run may call: the archive and arithmetic. No memory,
+#: notes, web, email or calendar — a run measures the model on the snapshot.
+BENCHMARK_TOOLS = frozenset({
+    "search", "search_exact", "find_similar_documents", "get_document_details",
+    "get_document_table", "get_document_page_text", "get_actions",
+    "calculate", "get_current_date",
+})
+
+
+def _benchmark_run() -> bool:
+    """Inside a model benchmark run (`services.benchmark.runner`): the
+    archive's frozen snapshot only — no memory, no notes, no hints from them."""
+    from services import test_docs
+
+    return test_docs.run_ids() is not None
+
 # Returned to the LLM when the session token is gone. Phrased so the model tells
 # the user to sign in rather than retrying the tool.
 _NO_USER_MSG = (
@@ -930,6 +947,8 @@ async def execute_tool(
             [],
             [],
         )
+    if _benchmark_run() and name not in BENCHMARK_TOOLS:
+        return f"Tool '{name}' is not available here. Answer from the documents.", [], []
     try:
         return await _execute_tool_dispatch(name, inputs)
     except NoUserContext:
@@ -1179,7 +1198,7 @@ async def _tool_search(inputs: dict) -> tuple[str, list[DocumentResult]]:
     }
 
     async def _brain_hints() -> list[str]:
-        if not effective_semantic:
+        if not effective_semantic or _benchmark_run():
             return []
         username = _current_owner.get() or ""
         if not username:
@@ -1202,7 +1221,7 @@ async def _tool_search(inputs: dict) -> tuple[str, list[DocumentResult]]:
             return []
 
     async def _vault_hints() -> list[str]:
-        if not effective_semantic:
+        if not effective_semantic or _benchmark_run():
             return []
         username = _current_owner.get() or ""
         if not username:
@@ -2490,9 +2509,10 @@ async def _tool_get_actions(inputs: dict) -> str:
 
     actions = await filter_visible_actions(actions, _user_paperless())
 
-    # Merge the current user's manual due-dates (kind=deadline brain notes)
+    # Merge the current user's manual due-dates (kind=deadline brain notes) —
+    # never in a benchmark run, which sees the archive only.
     user = _current_owner.get()
-    if user:
+    if user and not _benchmark_run():
         try:
             from services.clients import brain
 

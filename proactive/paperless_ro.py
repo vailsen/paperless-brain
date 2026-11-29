@@ -37,8 +37,18 @@ async def _get(token: str, path: str, params: dict | None = None) -> httpx.Respo
     return r
 
 
+async def _hidden() -> frozenset[int]:
+    """The benchmark's test documents: never analysed, never notified about."""
+    from services import test_docs
+
+    return await test_docs.hidden_ids()
+
+
 async def can_read(token: str, doc_id: int) -> bool:
-    """The authoritative access check (architecture §6): 404/403 → no."""
+    """The authoritative access check (architecture §6): 404/403 → no.
+    A benchmark test document is no document here (`services.test_docs`)."""
+    if int(doc_id) in await _hidden():
+        return False
     r = await _get(token, f"/api/documents/{int(doc_id)}/", {"fields": "id"})
     if r.status_code in (403, 404):
         return False
@@ -59,6 +69,7 @@ async def ids_after(token: str, after_id: int, limit: int = 25) -> list[int]:
     minutes and the sweep never got past its first document. Newest first, until
     a page reaches `after_id`."""
     out: list[int] = []
+    hidden = await _hidden()
     page = 1
     while True:
         r = await _get(
@@ -69,7 +80,7 @@ async def ids_after(token: str, after_id: int, limit: int = 25) -> list[int]:
         r.raise_for_status()
         data = r.json()
         ids = [int(d["id"]) for d in data.get("results", [])]
-        out.extend(i for i in ids if i > after_id)
+        out.extend(i for i in ids if i > after_id and i not in hidden)
         if not ids or min(ids) <= after_id or not data.get("next"):
             break
         page += 1
@@ -99,6 +110,8 @@ async def max_id_admin() -> int:
 
 async def document(token: str, doc_id: int) -> dict | None:
     """Title, dates and names for one document, or None without access."""
+    if int(doc_id) in await _hidden():
+        return None
     r = await _get(
         token,
         f"/api/documents/{int(doc_id)}/",

@@ -25,6 +25,9 @@ class Module:
     label: str  # N_() msgid, translated at render
     path: str
     optional: bool = True
+    #: Hidden until the user shows it (Settings > General > Modules) — a tool
+    #: few need every day, not a place to live in.
+    default_hidden: bool = False
 
 
 MODULES: tuple[Module, ...] = (
@@ -35,6 +38,7 @@ MODULES: tuple[Module, ...] = (
     Module("research", "auto_awesome", N_("Deep research"), "/werkbank"),
     Module("experts", "psychology", N_("Experts"), "/experts"),
     Module("browser", "grid_view", N_("Browser"), "/browser"),
+    Module("benchmark", "speed", N_("Benchmark"), "/benchmark", default_hidden=True),
 )
 BY_KEY = {m.key: m for m in MODULES}
 OPTIONAL = tuple(m.key for m in MODULES if m.optional)
@@ -60,10 +64,12 @@ def hidden() -> set[str]:
     hidden."""
     from services.user_prefs import get_pref
 
+    shown = set(get_pref("shown_modules", None) or [])
+    by_default = {m.key for m in MODULES if m.default_hidden} - shown
     raw = get_pref("hidden_modules", None)
     if raw is None:
-        return set() if get_pref("experts_enabled", True) else {"experts"}
-    return {k for k in raw if k in OPTIONAL}
+        return by_default | (set() if get_pref("experts_enabled", True) else {"experts"})
+    return by_default | {k for k in raw if k in OPTIONAL}
 
 
 def set_hidden(keys) -> None:
@@ -71,6 +77,8 @@ def set_hidden(keys) -> None:
 
     clean = sorted(k for k in set(keys) if k in OPTIONAL)
     set_pref("hidden_modules", clean)
+    # A module hidden by default is shown only by name.
+    set_pref("shown_modules", sorted(m.key for m in MODULES if m.default_hidden and m.key not in clean))
     # Kept in step so the migration in `hidden()` never reads a stale value.
     set_pref("experts_enabled", "experts" not in clean)
 

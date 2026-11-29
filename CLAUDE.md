@@ -146,7 +146,7 @@ Module-level singletons created at import time — one `PaperlessClient`, one `C
 ### UI
 
 - NiceGUI 4.x (DOM ids are `ng-<id>`: use `element.html_id`, never build one by hand), pages in `app_ui/pages/` (each imports `page_layout` + `require_auth` from `app_ui/layout.py`)
-- Pages: `login`, `dashboard`, `browser` (document grid), `chat`, `experts`, `brain` (fact management), `settings`, `admin`, `findings` (workspace, proactive only)
+- Pages: `login`, `dashboard`, `browser` (document grid), `chat`, `experts`, `brain` (fact management), `settings`, `admin`, `findings` (workspace, proactive only), `benchmark`
 - **The module buttons go into the ☰ menu whenever they would wrap** (`layout.NAV_FIT_JS`,
   `body.pb-nav-compact`), not only below 768 px: the check measures the header, so it
   holds for any number of modules and any language. Compact, that menu button names the
@@ -446,9 +446,13 @@ rendering), `services/doc_image_service.py` (access gate + cache), `app_ui/doc_i
   by value; "1.240" by both readings) and date formats; never a piece of a longer number or
   id. Checked at render time against sidecar text, and **only documents a tool returned to
   this user in this conversation** (`turn_meta` `docs` + `read`, `dossier_merge.returned_ids`):
-  a mark must reveal nothing about a document they cannot open. A tap opens the page with
-  the fact boxed on the PDF's text layer (`citations.locate_fact`, same access check). No mark
-  is not an accusation; nothing marks a fact as unverified.
+  a mark must reveal nothing about a document they cannot open. The mark sits behind the
+  fact's unit ("4.693 mm✓", `fact_check.mark_at`); a touch screen shows its tooltip for a
+  moment on the tap (`.pb-fact-tip`). A tap opens the page with the fact boxed on the PDF's
+  text layer (`citations.locate_fact`, same access check) — the text layer is another reading
+  than the one checked, so `word_spans` looks in widening circles (strict; something glued on;
+  one character off in a long id; the parts apart, as in two table cells). No mark is not an
+  accusation; nothing marks a fact as unverified.
 - **A web source is a link, resolved from the tool log** (`services/web_citations.py`). A
   model verifying on the web writes `[^Cleveland Clinic]`; before the answer is stored, each
   such marker becomes `([Cleveland Clinic](url))` — matched by site or title against pages a
@@ -535,6 +539,46 @@ runs as a background task with no UI slot**: anything that creates UI from it
 tool schemas of the last turn (`ctx_base_chars`) + the stored messages. Never
 Ollama's `prompt_tokens` alone — it counts only the tokens it evaluated, not a
 prefix reused from its cache (`chat_service.reported_or_estimate`).
+
+## Model benchmark
+
+Page `/benchmark` (`app_ui/pages/benchmark.py`, module hidden by default), code
+`services/benchmark/` (`store`, `score`, `runner`, `testset`), hidden documents
+`services/test_docs.py`, editor `app_ui/benchmark_case_dialog.py`, admin section
+in `app_ui/pages/admin.py`.
+
+- **Scored in code, never by a model** (`benchmark/score.py`): expected facts go
+  through `fact_check` (numbers by value, dates by day, ids without separators),
+  documents through the answer's own `[^id-pN]` markers, "must refuse" through a
+  refusal phrase and no forbidden fact. A model judge would make the result as
+  unreliable as what it measures.
+- **Each user benchmarks on their own archive, frozen** (`bench_snapshots`): the
+  first run stores the ids the user sees; every run sees exactly those
+  (`test_docs.set_run_ids` → `ScopedPaperlessClient`). A snapshot id the user can
+  no longer open invalidates every run of that user (`runner.check_snapshot`,
+  on page load and before a run). New uploads change nothing.
+- **A test is shown only to users who can open every document it expects**
+  (`store.cases_for`). `owner=''` = the admin's (synthetic or on a real
+  document, which keeps its owner); a user's own tests are theirs alone.
+- **Results are keyed by the model id** (`model_id`, what the backend is asked
+  for), never the display name, which can be renamed.
+- **A run measures the model on the archive and nothing else**: tools
+  `chat_service.BENCHMARK_TOOLS` only (`execute_tool` refuses any other inside a
+  run), no memory/note hints in `search`, no manual deadlines in `get_actions`,
+  the Universal prompt without map, briefing, skills or personality. It does
+  **not** yield to a chat (timing), but marks the GPU busy (`gpu_yield.touch`,
+  `chat_touch`). One run at a time; a restart stops it, the user continues it.
+- **Test documents carry the admin's tag and are hidden from everything but a
+  run** (`services/test_docs.py`, superuser lookup cached 60 s): the scoped
+  client (every user-facing path — `get_session_paperless`, chat tools,
+  `expert_prompt`) and `proactive/paperless_ro` drop them. The sync (superuser)
+  still ingests them. A new user-facing document path goes through
+  `scoped_client`, never a bare `PaperlessClient(token)`.
+- **The shipped set is English** (`benchmark/testset.py`): invented, distinctive
+  names so a real archive does not answer by accident; uploaded without owner
+  and with only the test tag (an inbox tag would keep the sync from reading
+  them). `tests/test_benchmark.py` checks every expected fact is in its
+  documents.
 
 ## Embedding models and indexes (admin)
 

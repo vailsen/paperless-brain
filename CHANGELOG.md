@@ -60,6 +60,11 @@ Versioning is [semantic](https://semver.org/) from `v0.2.0` onward.
 
 ### Fixed
 
+- A fact's green check stood between the number and its unit ("4.693✓ mm");
+  it goes behind the unit now. On a phone, a tap on it shows "Fact verified
+  against source" for a moment. More checked facts are marked on the page
+  when the PDF's own text writes them differently (glued to the next word,
+  one character misread, split across two table cells).
 - "Continue in a new chat" carried the answer over as plain text: tables
   showed as `| Parameter | Result |` lines. The carried-over note renders
   Markdown and its reference numbers like the answer did.
@@ -113,6 +118,24 @@ Versioning is [semantic](https://semver.org/) from `v0.2.0` onward.
 
 ### Added
 
+- **Model benchmark** (page Benchmark, shown under Settings > General >
+  Modules): the same questions to every model, one chat turn each, scored in
+  code — the facts the answer must state (numbers, dates and ids however they
+  are written), the documents and pages it must cite, facts it must not state,
+  and questions it must decline because the documents do not answer them.
+  Results per model id: a catalog of tested models, quality against speed,
+  a heat map of where they differ, and every answer with what was checked.
+  Each user runs on their own archive, frozen at their first run so later
+  uploads change nothing; a frozen document that disappears invalidates the
+  results. A run uses the archive tools only (no memory, notes, web, email or
+  calendar) and does not give way to a chat, since answers are timed. The
+  admin installs a shipped English test set (12 invented documents, one a
+  scan, 32 tests) and writes tests for everyone; a user writes their own, or
+  starts one from a chat answer ("Use as benchmark test").
+- **Hidden test documents**: documents with the admin's test tag (default
+  `_model_test_document_`) are left out of the browser, dashboard, search,
+  chat tools, briefings and the proactive worker — only a benchmark run sees
+  them.
 - **Checked facts in chat answers**: an amount, date or id (IBAN, invoice
   number …) that appears in a document the answer cites gets a small green
   check — however it is written there (spaces, dots or commas, case, date
