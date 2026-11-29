@@ -588,6 +588,9 @@ async def admin_page():
 
             ui.button(_("Save"), on_click=_save_max).props("unelevated dark dense").classes("bg-primary text-white")
 
+        # ── Model benchmark (every user) ─────────────────────────────────────
+        _benchmark_section(_)
+
         # ── Comparison ───────────────────────────────────────────────────────
 
         ui.separator().classes("mt-2")
@@ -719,3 +722,88 @@ async def admin_page():
                                             note = _("only here") if only else (
                                                 "" if move == 0 else (f"↑{move}" if move > 0 else f"↓{-move}"))
                                             ui.label(f"{d['distance']:.3f} {note}".strip()).classes("d")
+
+
+def _benchmark_section(_) -> None:
+    """The test tag, the shipped English test set, the tests for everyone."""
+    from app_ui.benchmark_case_dialog import open_case_dialog
+    from services import test_docs
+    from services.benchmark import store as bstore
+    from services.benchmark import testset
+    from services.session_auth import get_session_token
+
+    token = get_session_token() or ""
+    ui.separator().classes("mt-2")
+    with ui.row().classes("items-center gap-3 no-wrap"):
+        ui.icon("speed", size="sm").classes("text-gray-400")
+        with ui.column().classes("gap-0 min-w-0"):
+            ui.label(_("Model benchmark")).classes("text-base font-semibold text-gray-100")
+            ui.label(_("Tests for every user (page Benchmark). Documents with the test tag are hidden "
+                       "everywhere except in a benchmark run.")).classes("text-xs text-gray-500")
+    with ui.row().classes("w-full items-center gap-2"):
+        f_tag = ui.input(_("Test document tag"), value=test_docs.tag_name()).props(
+            "outlined dark dense").classes("w-72")
+
+        def _save_tag() -> None:
+            test_docs.set_tag_name(f_tag.value or "")
+            f_tag.set_value(test_docs.tag_name())
+            ui.notify(_("Saved."), type="positive")
+
+        ui.button(_("Save"), on_click=_save_tag).props("unelevated dark dense").classes("bg-primary text-white")
+
+    with ui.column().classes("w-full adm-card px-3 py-2 gap-1"):
+        ui.label(_("English test set")).classes("text-sm font-semibold text-gray-100")
+        ui.label(_("{d} invented documents (one a scan without text) and {c} tests: single facts, tables, "
+                   "page 2, arithmetic, look-alikes and questions the documents do not answer.").format(
+            d=len(testset.DOCUMENTS), c=len(testset.CASES))).classes("text-xs text-gray-500")
+        status_lbl = ui.label("…").classes("text-xs text-gray-300")
+        prog = ui.label("").classes("text-xs text-gray-500")
+
+        async def _status() -> None:
+            s = await testset.status()
+            status_lbl.set_text(_("In Paperless: {i} of {d} documents · read by the vision model: {r} · "
+                                  "tests: {c} of {t}").format(i=s["installed"], d=s["documents"], r=s["read"],
+                                                              c=s["cases"], t=s["total_cases"]))
+
+        async def _install() -> None:
+            btn.disable()
+            try:
+                await testset.install(progress=lambda t: prog.set_text(t))
+                ui.notify(_("Test set installed. The next sync reads the documents."), type="positive")
+            except Exception as exc:  # noqa: BLE001
+                ui.notify(_("Install failed: {e}").format(e=exc), type="negative")
+            finally:
+                btn.enable()
+                prog.set_text("")
+                await _status()
+                cases.refresh()
+
+        btn = ui.button(_("Install or repair"), icon="download", on_click=_install).props(
+            "unelevated dark dense no-caps").classes("bg-primary text-white self-start")
+        ui.label(_("Uploaded without an owner, so every user can read them, and tagged with the test tag; "
+                   "documents already there are not uploaded again.")).classes("text-xs text-gray-500")
+        ui.timer(0.2, _status, once=True)
+
+    @ui.refreshable
+    def cases() -> None:
+        items = bstore.list_cases("")
+        with ui.row().classes("w-full items-center justify-between"):
+            ui.label(_("Tests for everyone ({n})").format(n=len(items))).classes("text-sm font-semibold text-gray-100")
+            ui.button(_("New test"), icon="add", on_click=lambda: open_case_dialog(
+                None, owner="", token=token, kind="real", admin=True, on_saved=cases.refresh)).props(
+                "flat dense no-caps")
+        ui.label(_("A test on a real document is shown only to users who can open that document.")).classes(
+            "text-xs text-gray-500")
+        with ui.column().classes("w-full adm-card gap-0"):
+            for c in items:
+                with ui.row().classes("w-full items-center gap-2 no-wrap px-3 py-1"):
+                    with ui.column().classes("gap-0 min-w-0 flex-1"):
+                        ui.label(c["question"]).classes("text-sm w-full adm-ellipsis text-gray-100")
+                        meta = [c["kind"], c["category"]] + ([_("not included")] if not c["enabled"] else [])
+                        ui.label(" · ".join(m for m in meta if m)).classes("text-xs text-gray-500 w-full")
+                    ui.button(icon="edit", color=None, on_click=lambda c=c: open_case_dialog(
+                        c, owner="", token=token, kind=c["kind"], admin=True, on_saved=cases.refresh)).props(
+                        "flat dense round")
+
+    with ui.expansion(_("Tests for everyone"), icon="quiz").classes("w-full adm-card").props("dense"):
+        cases()

@@ -102,3 +102,16 @@ def fake_push(monkeypatch, devices: dict[str, str], sent: list) -> None:
         return 201
 
     monkeypatch.setattr(webpush, "_send_one", send_one)
+
+
+@pytest.fixture(autouse=True)
+def _no_test_doc_lookup(monkeypatch):
+    """No test can reach Paperless: the benchmark's hidden-document lookup
+    answers "no test documents" unless a test sets its own."""
+    from services import test_docs
+
+    async def none():
+        return None, frozenset()
+
+    monkeypatch.setattr(test_docs, "_fetch", none)
+    test_docs.invalidate()

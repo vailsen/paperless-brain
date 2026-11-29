@@ -292,6 +292,24 @@ class Verified:
     text: str
     doc: int
     page: int
+    #: Where the check mark goes: behind the fact's unit when one follows
+    #: ("4.693 mm✓", "1.240,00 €✓"), else right behind the fact.
+    mark: int = -1
+
+
+# A unit or currency right behind a number belongs to it.
+_UNIT_RE = re.compile(
+    r"[ \u00a0\u202f\u2009]?(?:€|EUR|USD|CHF|GBP|\$|£|%|‰|°C|°|"
+    r"km/h|km²|m²|m³|cm³|mm²|ccm|qm|kWh|MWh|kW|MW|PS|Nm|mAh|Ah|kV|V|A|W|Hz|"
+    r"mm|cm|dm|km|m|ml|cl|hl|l|mg|kg|g|t|"
+    r"h|min|s)(?![\w²³])",
+)
+
+
+def mark_at(text: str, end: int) -> int:
+    """The position behind the unit that follows a fact ending at ``end``."""
+    m = _UNIT_RE.match(text, end)
+    return m.end() if m else end
 
 
 def _own_cites(text: str, f: Fact) -> list[tuple[int, int]]:
@@ -357,13 +375,27 @@ def verify(text: str, allowed: set[int], pages_of) -> list[Verified]:
             if hit:
                 break
         if hit:
-            out.append(Verified(f.start, f.end, f.text, hit[0], hit[1]))
+            out.append(Verified(f.start, f.end, f.text, hit[0], hit[1],
+                                mark_at(text, f.end) if f.kind != "code" else f.end))
     return out
 
 
 def word_spans(fact_text: str, words: list[str]) -> list[int]:
     """Indices of the words (a page's text layer, in reading order) that hold
-    ``fact_text`` — the first place it stands; [] when it is not there."""
+    ``fact_text``; [] when it cannot be found there.
+
+    The check itself is strict and ran on the document's text (the vision
+    model's reading of the page). The PDF's text layer is another reading —
+    an OCR one, or the producer's — and writes the same fact differently more
+    often than one would think. So the mark looks in widening circles, each
+    only when the one before found nothing:
+
+    1. the strict match the check used;
+    2. an id with something glued on ("215/50R1891W" for "215/50 R18");
+    3. one character read differently in a long id ("WF0PXXGCHPKL59OO7");
+    4. the fact's parts apart from each other ("215/50" … "R18" in two table
+       cells), the closest set of them.
+    """
     fs = facts(fact_text, hard_only=False)
     f = next((x for x in fs if x.start == 0 and x.end == len(fact_text.strip())), None)
     f = f or (fs[0] if fs else Fact(0, len(fact_text), fact_text, _kind(fact_text)))
@@ -371,8 +403,62 @@ def word_spans(fact_text: str, words: list[str]) -> list[int]:
     for w in words:
         starts.append(len(joined))
         joined += w + " "
+
+    def to_words(s: int, e: int) -> list[int]:
+        return [i for i, st in enumerate(starts) if st < e and st + len(words[i]) > s]
+
     spans = find(f, joined)
-    if not spans:
-        return []
-    s, e = spans[0]
-    return [i for i, st in enumerate(starts) if st < e and st + len(words[i]) > s]
+    if spans:
+        return to_words(*spans[0])
+    compact = _compact(f.text)
+    if f.kind != "date" and len(compact) >= 5:
+        body = _SEP_CLASS.join(_OCR.get(c, re.escape(c)) for c in compact)
+        m = re.search(body, joined, re.I)
+        if m:
+            return to_words(*m.span())
+        if len(compact) >= 8:
+            hit = _near_miss(compact, joined)
+            if hit:
+                return to_words(*hit)
+    parts = [p for p in re.split(r"[\s\u00a0]+", fact_text.strip()) if len(_compact(p)) >= 2]
+    if len(parts) > 1:
+        return _closest_parts(parts, joined, to_words)
+    return []
+
+
+def _near_miss(compact: str, joined: str) -> tuple[int, int] | None:
+    """A long id on the page with one character different — OCR's misreading."""
+    fold = str.maketrans("oil", "011")  # OCR's look-alikes count as the same
+    chars = [(i, c) for i, c in enumerate(joined.lower()) if c.isalnum()]
+    flat = "".join(c for _i, c in chars).translate(fold)
+    compact = compact.translate(fold)
+    n = len(compact)
+    for k in range(len(flat) - n + 1):
+        window = flat[k:k + n]
+        if window[0] != compact[0] and window[-1] != compact[-1]:
+            continue
+        if sum(a != b for a, b in zip(window, compact)) <= 1:
+            return chars[k][0], chars[k + n - 1][0] + 1
+    return None
+
+
+def _closest_parts(parts: list[str], joined: str, to_words) -> list[int]:
+    """Every part found, the nearest occurrence of each to the first one's."""
+    found: list[list[list[int]]] = []
+    for p in parts:
+        sub = Fact(0, len(p), p, _kind(p))
+        spans = find(sub, joined) or [m.span() for m in _code_pattern(_compact(p)).finditer(joined)]
+        if not spans:
+            return []
+        found.append([to_words(*sp) for sp in spans])
+    best: list[int] = []
+    best_width = None
+    for anchor in found[0]:
+        chosen = list(anchor)
+        for occ in found[1:]:
+            near = min(occ, key=lambda ws: abs(ws[0] - anchor[0]))
+            chosen += near
+        width = max(chosen) - min(chosen)
+        if best_width is None or width < best_width:
+            best, best_width = sorted(set(chosen)), width
+    return best if best_width is not None and best_width <= 12 else []

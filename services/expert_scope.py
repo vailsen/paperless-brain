@@ -22,6 +22,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from services import test_docs
 from services.paperless import PaperlessClient
 
 
@@ -86,15 +87,28 @@ def _narrow(asked: list[int] | None, allowed: frozenset[int]) -> list[int] | Non
 
 
 class ScopedPaperlessClient(PaperlessClient):
-    """The user's Paperless client, narrowed to an expert's scope."""
+    """The user's Paperless client, narrowed to an expert's scope — and always
+    without the benchmark's test documents (`services.test_docs`), except
+    inside a benchmark run, which sees exactly its snapshot of ids."""
 
-    def __init__(self, base_url: str, token: str, scope: Scope):
+    def __init__(self, base_url: str, token: str, scope: Scope | None = None):
         super().__init__(base_url, token)
-        self.scope = scope
+        self.scope = scope or Scope()
+
+    async def _keep(self, docs: list) -> list:
+        only, hidden = await test_docs.gate()
+        if only is not None:
+            return [d for d in docs if d.id in only]
+        name = test_docs.tag_name()
+        return [d for d in docs if d.id not in hidden and not test_docs.is_test_doc(d, name)]
+
+    async def _keep_ids(self, ids: set[int]) -> set[int]:
+        only, hidden = await test_docs.gate()
+        return set(ids) & only if only is not None else set(ids) - hidden
 
     async def list_documents(self, *args, **kwargs):
         if self.scope.unrestricted:
-            return await super().list_documents(*args, **kwargs)
+            return await self._keep(await super().list_documents(*args, **kwargs))
         corr = _narrow(kwargs.get("correspondent"), self.scope.correspondents)
         types = _narrow(kwargs.get("document_type"), self.scope.document_types)
         if corr == [] or types == []:
@@ -109,25 +123,27 @@ class ScopedPaperlessClient(PaperlessClient):
         docs = await super().list_documents(*args, **kwargs)
         # Re-checked in code: Paperless answers an unknown filter as if
         # unfiltered, and nothing here may rest on that not happening.
-        return [d for d in docs if self.scope.allows(d)]
+        return await self._keep([d for d in docs if self.scope.allows(d)])
 
     async def list_catalogue(self, *args, **kwargs):
         docs = await super().list_catalogue(*args, **kwargs)
-        return docs if self.scope.unrestricted else [d for d in docs if self.scope.allows(d)]
+        return await self._keep(docs if self.scope.unrestricted else [d for d in docs if self.scope.allows(d)])
 
     async def readable_ids(self, ids: list[int], batch: int = 200) -> set[int]:
         # The ids-only answer cannot tell what is in scope: fetch the documents
         # through the scoped list instead (narrowed experts only).
         if self.scope.unrestricted:
-            return await super().readable_ids(ids, batch)
+            return await self._keep_ids(await super().readable_ids(ids, batch))
         return {d.id for d in await self.list_documents(ids=list(ids))}
 
     async def visible_ids(self) -> set[int]:
         if self.scope.unrestricted:
-            return await super().visible_ids()
+            return await self._keep_ids(await super().visible_ids())
         return {d.id for d in await self.list_catalogue()}
 
     async def _require(self, doc_id: int) -> None:
+        if not await self._keep_ids({int(doc_id)}):
+            raise IndexError(doc_id)
         if not self.scope.unrestricted:
             await self.get_document(doc_id)  # IndexError when out of scope
 
@@ -149,6 +165,5 @@ class ScopedPaperlessClient(PaperlessClient):
 
 
 def scoped_client(base_url: str, token: str, scope: Scope | None) -> PaperlessClient:
-    if scope is None or scope.unrestricted:
-        return PaperlessClient(base_url, token)
+    """The client every user-facing document path goes through."""
     return ScopedPaperlessClient(base_url, token, scope)
