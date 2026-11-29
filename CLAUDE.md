@@ -446,9 +446,13 @@ rendering), `services/doc_image_service.py` (access gate + cache), `app_ui/doc_i
   by value; "1.240" by both readings) and date formats; never a piece of a longer number or
   id. Checked at render time against sidecar text, and **only documents a tool returned to
   this user in this conversation** (`turn_meta` `docs` + `read`, `dossier_merge.returned_ids`):
-  a mark must reveal nothing about a document they cannot open. A tap opens the page with
-  the fact boxed on the PDF's text layer (`citations.locate_fact`, same access check). No mark
-  is not an accusation; nothing marks a fact as unverified.
+  a mark must reveal nothing about a document they cannot open. The mark sits behind the
+  fact's unit ("4.693 mm✓", `fact_check.mark_at`); a touch screen shows its tooltip for a
+  moment on the tap (`.pb-fact-tip`). A tap opens the page with the fact boxed on the PDF's
+  text layer (`citations.locate_fact`, same access check) — the text layer is another reading
+  than the one checked, so `word_spans` looks in widening circles (strict; something glued on;
+  one character off in a long id; the parts apart, as in two table cells). No mark is not an
+  accusation; nothing marks a fact as unverified.
 - **A web source is a link, resolved from the tool log** (`services/web_citations.py`). A
   model verifying on the web writes `[^Cleveland Clinic]`; before the answer is stored, each
   such marker becomes `([Cleveland Clinic](url))` — matched by site or title against pages a
