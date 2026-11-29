@@ -23,6 +23,38 @@ AUTH_SERVER_ERROR = "server_error"       # reachable, but answered with an error
 _PLACEHOLDER_MARKERS = (".example.", "example.lan", "example.com", "changeme")
 
 
+def parse_task(payload) -> tuple[str, int | None, str]:
+    """(STATUS, document id, message) of the first task in a `/api/tasks/?task_id=`
+    answer, for both API shapes.
+
+    Paperless ≤ 2.x: a bare list, `status` "SUCCESS", `related_document`, `result`.
+    Paperless 3.x: paginated (`results`), `status` "success", `related_document_ids`,
+    `result_data` ({"document_id": …} or {"error_message": …}). Reading only the old
+    shape made every upload look pending forever.
+    """
+    items = payload.get("results") if isinstance(payload, dict) else payload
+    if not isinstance(items, list) or not items or not isinstance(items[0], dict):
+        return "PENDING", None, ""
+    item = items[0]
+    status = str(item.get("status") or "PENDING").upper()
+    data = item.get("result_data")
+    ids = item.get("related_document_ids") or []
+    doc = item.get("related_document")
+    if doc in (None, "") and ids:
+        doc = ids[0]
+    if doc in (None, "") and isinstance(data, dict):
+        doc = data.get("document_id")
+    try:
+        doc = int(doc) if doc not in (None, "") else None
+    except (TypeError, ValueError):
+        doc = None
+    if isinstance(data, dict):
+        msg = str(data.get("error_message") or data.get("message") or "")
+    else:
+        msg = str(data or "")
+    return status, doc, msg or str(item.get("result") or "")
+
+
 def is_placeholder_url(base_url: str) -> bool:
     """True when PAPERLESS_URL is empty or still the .env.example value."""
     url = (base_url or "").strip().lower()
@@ -660,15 +692,11 @@ class PaperlessClient:
                         params={"task_id": upload_task_id},
                     )
                     resp.raise_for_status()
-                    items = resp.json()
-                    if isinstance(items, list) and items:
-                        item = items[0]
-                        status = item.get("status", "")
-                        if status == "SUCCESS":
-                            doc_id = item.get("related_document")
-                            return int(doc_id) if doc_id else None
-                        if status in ("FAILURE", "REVOKED"):
-                            return None
+                    status, doc_id, _msg = parse_task(resp.json())
+                    if status == "SUCCESS":
+                        return doc_id
+                    if status in ("FAILURE", "REVOKED"):
+                        return None
             except Exception:
                 pass
             await asyncio.sleep(interval)

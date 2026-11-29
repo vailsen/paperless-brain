@@ -437,16 +437,12 @@ async def _tagged_by_title(c: httpx.AsyncClient, tid: int) -> dict[str, int]:
 
 async def _task_state(c: httpx.AsyncClient, task_id: str) -> tuple[str, int | None, str]:
     """(status, document id, Paperless' message) of one consume task."""
+    from services.paperless import parse_task
+
     r = await c.get("/api/tasks/", params={"task_id": task_id})
-    if r.status_code != 200 or not isinstance(r.json(), list) or not r.json():
+    if r.status_code != 200:
         return "PENDING", None, ""
-    item = r.json()[0]
-    doc = item.get("related_document")
-    try:
-        doc = int(doc) if doc not in (None, "") else None
-    except (TypeError, ValueError):
-        doc = None
-    return str(item.get("status") or "PENDING"), doc, str(item.get("result") or "")
+    return parse_task(r.json())
 
 
 async def _adopt(c: httpx.AsyncClient, key: str, doc_id: int, tid: int) -> None:
