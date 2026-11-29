@@ -374,6 +374,11 @@ class PaperlessClient:
             return hit[1]
         return await self._refresh_visible_ids(key)
 
+    async def visible_ids_fresh(self) -> set[int]:
+        """`visible_ids`, asked of Paperless now (and the cache refreshed) —
+        for a check that must not rest on a minute-old list."""
+        return await self._refresh_visible_ids((self.base_url, self.headers.get("Authorization", "")))
+
     async def _refresh_visible_ids(self, key: tuple[str, str]) -> set[int]:
         try:
             ids: set[int] = set()

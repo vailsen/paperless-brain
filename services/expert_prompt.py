@@ -90,9 +90,9 @@ def warm_map(user: str, token: str) -> None:
 async def _build_map(user: str, token: str) -> dict:
     from config.settings import settings
     from pipelines.search import _drop_no_ingest
-    from services.paperless import PaperlessClient
+    from services.expert_scope import scoped_client
 
-    docs = _drop_no_ingest(await PaperlessClient(settings.paperless_url, token).list_documents())
+    docs = _drop_no_ingest(await scoped_client(settings.paperless_url, token, None).list_documents())
     m = briefings.archive_map(docs)
     _map_cache[user] = (time.monotonic(), m)
     return m

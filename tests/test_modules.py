@@ -33,7 +33,7 @@ def test_chat_and_dashboard_cannot_be_hidden(prefs):
 
 def test_old_experts_switch_means_experts_hidden(prefs):
     prefs["experts_enabled"] = False
-    assert modules.hidden() == {"experts"}
+    assert modules.hidden() == {"experts", "benchmark"}  # benchmark: hidden until shown
     modules.set_hidden(set())
     assert modules.hidden() == set() and prefs["experts_enabled"] is True
 
@@ -58,7 +58,8 @@ def test_visible_modules_drop_hidden_ones(prefs, monkeypatch):
     monkeypatch.setattr(config.proactive, "is_enabled", lambda: True)
     modules.set_hidden({"vault", "experts"})
     keys = [m.key for m in modules.visible_modules()]
-    assert keys == ["dashboard", "chat", "findings", "research", "browser"]
+    # An explicit list (Settings > Modules) shows benchmark unless it is in it.
+    assert keys == ["dashboard", "chat", "findings", "research", "browser", "benchmark"]
     monkeypatch.setattr(config.proactive, "is_enabled", lambda: False)
     assert "findings" not in [m.key for m in modules.visible_modules()]
 
@@ -70,3 +71,11 @@ def test_start_target(prefs):
     modules.set_hidden({"vault"})
     assert modules.start_target("vault", "") == "/"  # hidden → the dashboard
     assert modules.start_target("bogus", "") == "/"
+
+
+def test_benchmark_is_hidden_until_shown(prefs):
+    assert "benchmark" in modules.hidden()
+    modules.set_hidden({"browser"})
+    assert modules.hidden() == {"browser"} and prefs["shown_modules"] == ["benchmark"]
+    modules.set_hidden({"benchmark"})
+    assert "benchmark" in modules.hidden() and prefs["shown_modules"] == []
