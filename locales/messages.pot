@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-29 15:52+0000\n"
+"POT-Creation-Date: 2026-11-29 17:06+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -97,7 +97,7 @@ msgid "Service saved."
 msgstr ""
 
 #: app_ui/ai_models_settings.py:172 app_ui/ai_models_settings.py:325
-#: app_ui/ai_models_settings.py:372 app_ui/benchmark_case_dialog.py:147
+#: app_ui/ai_models_settings.py:372 app_ui/benchmark_case_dialog.py:160
 #: app_ui/compose_dialogs.py:319 app_ui/document_dialog.py:978
 #: app_ui/memory_save.py:144 app_ui/pages/admin.py:380
 #: app_ui/pages/admin.py:404 app_ui/pages/admin.py:423
@@ -125,10 +125,10 @@ msgid "Cancel"
 msgstr ""
 
 #: app_ui/ai_models_settings.py:173 app_ui/ai_models_settings.py:326
-#: app_ui/benchmark_case_dialog.py:148 app_ui/dossier_save.py:107
+#: app_ui/benchmark_case_dialog.py:161 app_ui/dossier_save.py:107
 #: app_ui/memo_dialog.py:340 app_ui/memory_save.py:145
 #: app_ui/pages/admin.py:507 app_ui/pages/admin.py:565
-#: app_ui/pages/admin.py:589 app_ui/pages/admin.py:752
+#: app_ui/pages/admin.py:589 app_ui/pages/admin.py:753
 #: app_ui/pages/chat.py:2142 app_ui/pages/chat.py:2227
 #: app_ui/pages/experts.py:375 app_ui/pages/experts.py:516
 #: app_ui/pages/experts.py:578 app_ui/pages/experts.py:821
@@ -291,7 +291,7 @@ msgid "Service deleted."
 msgstr ""
 
 #: app_ui/ai_models_settings.py:379 app_ui/ai_models_settings.py:459
-#: app_ui/ai_models_settings.py:500 app_ui/benchmark_case_dialog.py:142
+#: app_ui/ai_models_settings.py:500 app_ui/benchmark_case_dialog.py:155
 #: app_ui/pages/admin.py:438 app_ui/pages/benchmark.py:473
 #: app_ui/pages/brain.py:396 app_ui/pages/brain.py:1354
 #: app_ui/pages/brain.py:1749 app_ui/pages/chat.py:1933
@@ -361,74 +361,74 @@ msgid ""
 "other providers with an Anthropic-compatible endpoint."
 msgstr ""
 
-#: app_ui/benchmark_case_dialog.py:74
+#: app_ui/benchmark_case_dialog.py:87
 msgid "New benchmark test"
 msgstr ""
 
-#: app_ui/benchmark_case_dialog.py:74
+#: app_ui/benchmark_case_dialog.py:87
 msgid "Edit benchmark test"
 msgstr ""
 
-#: app_ui/benchmark_case_dialog.py:77
+#: app_ui/benchmark_case_dialog.py:90
 msgid "A test of the shipped set. Editing it changes it for everyone."
 msgstr ""
 
-#: app_ui/benchmark_case_dialog.py:79 app_ui/skill_wizard_dialog.py:130
+#: app_ui/benchmark_case_dialog.py:92 app_ui/skill_wizard_dialog.py:130
 msgid "Question"
 msgstr ""
 
-#: app_ui/benchmark_case_dialog.py:81
+#: app_ui/benchmark_case_dialog.py:94
 msgid "Category (optional)"
 msgstr ""
 
-#: app_ui/benchmark_case_dialog.py:83
+#: app_ui/benchmark_case_dialog.py:96
 msgid "The documents do not answer this — the answer must say so"
 msgstr ""
 
-#: app_ui/benchmark_case_dialog.py:85
+#: app_ui/benchmark_case_dialog.py:98
 msgid ""
 "One per line. Alternatives: a | b. Numbers, dates and ids match however "
 "they are written."
 msgstr ""
 
-#: app_ui/benchmark_case_dialog.py:86
+#: app_ui/benchmark_case_dialog.py:99
 msgid "Facts the answer must state"
 msgstr ""
 
-#: app_ui/benchmark_case_dialog.py:90
+#: app_ui/benchmark_case_dialog.py:103
 msgid "Documents it must cite (#id, optionally p<page>)"
 msgstr ""
 
-#: app_ui/benchmark_case_dialog.py:92
+#: app_ui/benchmark_case_dialog.py:105
 msgid "Facts it must not state"
 msgstr ""
 
-#: app_ui/benchmark_case_dialog.py:94
+#: app_ui/benchmark_case_dialog.py:107
 msgid "Words it should use (optional)"
 msgstr ""
 
-#: app_ui/benchmark_case_dialog.py:96
+#: app_ui/benchmark_case_dialog.py:109
 msgid "Included in runs"
 msgstr ""
 
-#: app_ui/benchmark_case_dialog.py:103
+#: app_ui/benchmark_case_dialog.py:116
 msgid "A test needs a question."
 msgstr ""
 
-#: app_ui/benchmark_case_dialog.py:106
+#: app_ui/benchmark_case_dialog.py:119
 msgid "Name at least one fact, document or word the answer must contain."
 msgstr ""
 
-#: app_ui/benchmark_case_dialog.py:119
+#: app_ui/benchmark_case_dialog.py:132
 #, python-brace-format
 msgid "You cannot open these documents: {ids}"
 msgstr ""
 
-#: app_ui/benchmark_case_dialog.py:125
+#: app_ui/benchmark_case_dialog.py:138
 msgid "Test saved"
 msgstr ""
 
-#: app_ui/benchmark_case_dialog.py:134
+#: app_ui/benchmark_case_dialog.py:147
 msgid "Test deleted"
 msgstr ""
 
@@ -3159,7 +3159,7 @@ msgstr ""
 msgid "Max. search results"
 msgstr ""
 
-#: app_ui/pages/admin.py:585 app_ui/pages/admin.py:750
+#: app_ui/pages/admin.py:585 app_ui/pages/admin.py:751
 #: app_ui/pages/experts.py:371 app_ui/pages/experts.py:513
 #: app_ui/pages/experts.py:575 app_ui/pages/experts.py:808
 #: app_ui/pages/settings.py:270 app_ui/pages/settings.py:756
@@ -3232,25 +3232,25 @@ msgstr ""
 msgid "only here"
 msgstr ""
 
-#: app_ui/pages/admin.py:740 app_ui/pages/benchmark.py:223
+#: app_ui/pages/admin.py:741 app_ui/pages/benchmark.py:223
 msgid "Model benchmark"
 msgstr ""
 
-#: app_ui/pages/admin.py:741
+#: app_ui/pages/admin.py:742
 msgid ""
 "Tests for every user (page Benchmark). Documents with the test tag are "
 "hidden everywhere except in a benchmark run."
 msgstr ""
 
-#: app_ui/pages/admin.py:744
+#: app_ui/pages/admin.py:745
 msgid "Test document tag"
 msgstr ""
 
-#: app_ui/pages/admin.py:755
+#: app_ui/pages/admin.py:756
 msgid "English test set"
 msgstr ""
 
-#: app_ui/pages/admin.py:756
+#: app_ui/pages/admin.py:757
 #, python-brace-format
 msgid ""
 "{d} invented documents (one a scan without text) and {c} tests: single "
@@ -3258,52 +3258,72 @@ msgid ""
 "documents do not answer."
 msgstr ""
 
-#: app_ui/pages/admin.py:764
+#: app_ui/pages/admin.py:766
 #, python-brace-format
 msgid ""
 "In Paperless: {i} of {d} documents · read by the vision model: {r} · "
 "tests: {c} of {t}"
 msgstr ""
 
-#: app_ui/pages/admin.py:772
-msgid "Test set installed. The next sync reads the documents."
-msgstr ""
-
-#: app_ui/pages/admin.py:774
+#: app_ui/pages/admin.py:779
 #, python-brace-format
-msgid "Install failed: {e}"
+msgid "Uploading {i} of {n}: {title}"
 msgstr ""
 
 #: app_ui/pages/admin.py:781
+#, python-brace-format
+msgid ""
+"Paperless is reading the documents (OCR, after anything else it is "
+"importing): {done} of {n} ready · {m} min"
+msgstr ""
+
+#: app_ui/pages/admin.py:784
+msgid "Starting …"
+msgstr ""
+
+#: app_ui/pages/admin.py:793
+msgid "The install hit problems — see below."
+msgstr ""
+
+#: app_ui/pages/admin.py:795
+msgid "Test set installed. The next sync reads the documents."
+msgstr ""
+
+#: app_ui/pages/admin.py:801
+msgid "An install is already running."
+msgstr ""
+
+#: app_ui/pages/admin.py:803
 msgid "Install or repair"
 msgstr ""
 
-#: app_ui/pages/admin.py:783
+#: app_ui/pages/admin.py:805
 msgid ""
 "Uploaded without an owner, so every user can read them, and tagged with "
-"the test tag; documents already there are not uploaded again."
+"the test tag; documents already there are not uploaded again. It runs in "
+"the background — you may leave this page."
 msgstr ""
 
-#: app_ui/pages/admin.py:791
+#: app_ui/pages/admin.py:815
 #, python-brace-format
 msgid "Tests for everyone ({n})"
 msgstr ""
 
-#: app_ui/pages/admin.py:792 app_ui/pages/benchmark.py:589
+#: app_ui/pages/admin.py:816 app_ui/pages/benchmark.py:589
 msgid "New test"
 msgstr ""
 
-#: app_ui/pages/admin.py:795
+#: app_ui/pages/admin.py:819
 msgid ""
 "A test on a real document is shown only to users who can open that "
 "document."
 msgstr ""
 
-#: app_ui/pages/admin.py:802 app_ui/pages/benchmark.py:616
+#: app_ui/pages/admin.py:826 app_ui/pages/benchmark.py:616
 msgid "not included"
 msgstr ""
 
-#: app_ui/pages/admin.py:808 app_ui/pages/benchmark.py:595
+#: app_ui/pages/admin.py:832 app_ui/pages/benchmark.py:595
 msgid "Tests for everyone"
 msgstr ""
 

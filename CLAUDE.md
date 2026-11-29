@@ -578,7 +578,11 @@ in `app_ui/pages/admin.py`.
   names so a real archive does not answer by accident; uploaded without owner
   and with only the test tag (an inbox tag would keep the sync from reading
   them). `tests/test_benchmark.py` checks every expected fact is in its
-  documents.
+  documents. **The install is a background job** (`testset.start_install`,
+  polled by the admin page): Paperless reads uploads one after the other,
+  behind whatever else it imports, so the wait is up to an hour; a document a
+  cut-off install left behind is taken over (by title under the tag, or the id
+  in Paperless' "duplicate" refusal), never uploaded twice.
 
 ## Embedding models and indexes (admin)
 
