@@ -7,11 +7,14 @@ facts, tables, a fact on page 2, arithmetic across two documents, look-alike
 distractors (two bills from the same supplier) and questions the documents do
 not answer, which must be refused.
 
-`install()` renders the PDFs, uploads them with the superuser token, takes the
-owner away (readable by every user) and leaves the benchmark tag as their only
-tag — the inbox tag would keep the sync from reading them. The cases are then
-written with the documents' Paperless ids. Installing again re-uploads only
-documents that are gone.
+`install()` renders the PDFs, uploads them all with the superuser token, then
+waits until Paperless has read every one (OCR: seconds to minutes each), takes
+the owner away (readable by every user) and leaves the benchmark tag as their
+only tag — the inbox tag would keep the sync from reading them. The cases are
+then written with the documents' Paperless ids. It runs in the background
+(`start_install`, `job`), so it survives the page. Installing again uploads
+only what is missing; a document an earlier, cut-off install left in Paperless
+(found by title under the tag, or named in a "duplicate" refusal) is taken over.
 """
 
 from __future__ import annotations
@@ -19,6 +22,8 @@ from __future__ import annotations
 import asyncio
 import io
 import logging
+import re
+import time
 
 import httpx
 
@@ -361,22 +366,6 @@ async def _existing(c: httpx.AsyncClient, ids: list[int]) -> set[int]:
     return {int(d["id"]) for d in r.json().get("results", [])} & set(ids)
 
 
-async def _wait(c: httpx.AsyncClient, task_id: str, timeout: float = 240) -> int | None:
-    loop = asyncio.get_running_loop()
-    end = loop.time() + timeout
-    while loop.time() < end:
-        r = await c.get("/api/tasks/", params={"task_id": task_id})
-        if r.status_code == 200 and isinstance(r.json(), list) and r.json():
-            item = r.json()[0]
-            if item.get("status") == "SUCCESS" and item.get("related_document"):
-                return int(item["related_document"])
-            if item.get("status") in ("FAILURE", "REVOKED"):
-                log.warning("[benchmark] upload failed: %s", item.get("result"))
-                return None
-        await asyncio.sleep(3)
-    return None
-
-
 async def status() -> dict:
     """How much of the set is in Paperless and read by the vision model."""
     from pathlib import Path
@@ -396,45 +385,151 @@ async def status() -> dict:
             "total_cases": len(CASES)}
 
 
-async def install(progress=None) -> dict:
-    """Upload what is missing, then write the cases. `progress(text)` is told
-    each step. Returns `status()`."""
-    def say(text: str) -> None:
-        if progress:
-            progress(text)
+# One install at a time, in the background: Paperless reads (OCRs) every
+# upload, which takes from seconds to minutes per document, and a button
+# handler waiting that long dies with its page.
+_JOB: dict = {"running": False, "phase": None, "errors": [], "started": 0.0, "finished": 0.0, "result": None}
+_TASK: list = []
+_DUP_RE = re.compile(r"#(\d+)")
+WAIT_S = 3600  # Paperless reads one upload after the other, behind whatever else it imports
 
+
+def job() -> dict:
+    return {**_JOB, "errors": list(_JOB["errors"])}
+
+
+def start_install() -> bool:
+    """Start the install in the background; False when one is running."""
+    if _JOB["running"]:
+        return False
+    _JOB.update(running=True, phase=None, errors=[], started=time.monotonic(), finished=0.0, result=None)
+
+    async def run() -> None:
+        try:
+            _JOB["result"] = await install(progress=lambda t: _JOB.update(phase=t))
+        except Exception as exc:  # noqa: BLE001 — shown on the admin page
+            log.exception("[benchmark] install failed")
+            _JOB["errors"].append(f"{type(exc).__name__}: {exc}")
+        finally:
+            _JOB.update(running=False, finished=time.monotonic(), phase=None)
+
+    _TASK[:] = [asyncio.create_task(run())]
+    return True
+
+
+async def _tagged_by_title(c: httpx.AsyncClient, tid: int) -> dict[str, int]:
+    """Documents already carrying the test tag, by title — an earlier install
+    that was cut off left them there without our record of them."""
+    out: dict[str, int] = {}
+    page = 1
+    while True:
+        r = await c.get("/api/documents/", params={"tags__id__all": tid, "fields": "id,title,tags",
+                                                   "page_size": 100, "page": page})
+        r.raise_for_status()
+        data = r.json()
+        for d in data.get("results", []):
+            if tid in (d.get("tags") or []):
+                out.setdefault(str(d.get("title") or ""), int(d["id"]))
+        if not data.get("next"):
+            return out
+        page += 1
+
+
+async def _task_state(c: httpx.AsyncClient, task_id: str) -> tuple[str, int | None, str]:
+    """(status, document id, Paperless' message) of one consume task."""
+    r = await c.get("/api/tasks/", params={"task_id": task_id})
+    if r.status_code != 200 or not isinstance(r.json(), list) or not r.json():
+        return "PENDING", None, ""
+    item = r.json()[0]
+    doc = item.get("related_document")
+    try:
+        doc = int(doc) if doc not in (None, "") else None
+    except (TypeError, ValueError):
+        doc = None
+    return str(item.get("status") or "PENDING"), doc, str(item.get("result") or "")
+
+
+async def _adopt(c: httpx.AsyncClient, key: str, doc_id: int, tid: int) -> None:
+    """No owner (every user may read it), only the test tag (an inbox tag
+    Paperless added would keep the sync from reading it)."""
+    r = await c.patch(f"/api/documents/{doc_id}/", json={"owner": None, "tags": [tid]})
+    r.raise_for_status()
+    store.set_installed_doc(key, doc_id, DOCUMENTS[key][0])
+
+
+async def install(progress=None) -> dict:
+    """Upload what is missing, wait until Paperless has read it, then write
+    the cases. ``progress(text)`` is told each phase. Returns ``status()``
+    plus ``errors`` (one line per document Paperless refused, in its words)."""
+    def say(phase: dict | None) -> None:
+        if phase:
+            log.info("[benchmark] install: %s", phase)
+        if progress:
+            progress(phase)
+
+    errors: list[str] = []
     docs = store.installed_docs()
+    n = len(DOCUMENTS)
     async with _client() as c:
         tid = await _tag_id(c)
         there = await _existing(c, list(docs.values()))
-        for n, (key, (title, created, _body, _scan)) in enumerate(DOCUMENTS.items(), 1):
+        tagged = await _tagged_by_title(c, tid)
+        pending: dict[str, str] = {}
+        for i, (key, (title, created, _body, _scan)) in enumerate(DOCUMENTS.items(), 1):
             if docs.get(key) in there:
                 continue
-            say(f"{n}/{len(DOCUMENTS)} {title}")
+            if title in tagged:
+                await _adopt(c, key, tagged[title], tid)
+                docs[key] = tagged[title]
+                continue
+            say({"kind": "upload", "i": i, "n": n, "title": title})
             pdf = await asyncio.to_thread(render_pdf, key)
             r = await c.post("/api/documents/post_document/",
                              data={"title": title, "created": created, "tags": str(tid)},
                              files={"document": (f"{key}.pdf", pdf, "application/pdf")})
             r.raise_for_status()
-            task = r.json() if isinstance(r.json(), str) else (r.json() or {}).get("task_id", "")
-            doc_id = await _wait(c, str(task))
-            if not doc_id:
-                raise RuntimeError(f"Paperless did not accept {title}")
-            # No owner: every user can read it. Only the benchmark tag: an
-            # inbox tag Paperless added would keep the sync from reading it.
-            r = await c.patch(f"/api/documents/{doc_id}/", json={"owner": None, "tags": [tid]})
-            r.raise_for_status()
-            store.set_installed_doc(key, doc_id, title)
-            docs[key] = doc_id
+            body = r.json()
+            pending[key] = str(body if isinstance(body, str) else (body or {}).get("task_id", ""))
+        loop = asyncio.get_running_loop()
+        end = loop.time() + WAIT_S
+        while pending:
+            for key, task in list(pending.items()):
+                st, doc_id, msg = await _task_state(c, task)
+                if st == "SUCCESS" and doc_id:
+                    await _adopt(c, key, doc_id, tid)
+                    docs[key] = doc_id
+                    pending.pop(key)
+                elif st in ("FAILURE", "REVOKED"):
+                    dup = _DUP_RE.search(msg) if "duplicate" in msg.lower() else None
+                    if dup:  # already in Paperless (an earlier, cut-off install): take that one
+                        try:
+                            await _adopt(c, key, int(dup.group(1)), tid)
+                            docs[key] = int(dup.group(1))
+                        except httpx.HTTPError as exc:
+                            errors.append(f"{DOCUMENTS[key][0]}: {msg} ({exc})")
+                    else:
+                        errors.append(f"{DOCUMENTS[key][0]}: {msg or st}")
+                    pending.pop(key)
+            if not pending:
+                break
+            if loop.time() > end:
+                errors += [f"{DOCUMENTS[k][0]}: Paperless did not finish it within {WAIT_S // 60} min"
+                           for k in pending]
+                break
+            say({"kind": "wait", "done": n - len(pending), "n": n})
+            await asyncio.sleep(3)
     test_docs.invalidate()
-    for n, (category, question, expect) in enumerate(CASES, 1):
+    for i, (category, question, expect) in enumerate(CASES, 1):
+        keys = [d["key"] for d in expect.get("docs", [])]
+        if not all(k in docs for k in keys):
+            continue  # a test whose document is missing would never be shown anyway
         resolved = dict(expect)
         resolved["docs"] = [{"id": docs[d["key"]], **({"page": d["page"]} if d.get("page") else {})}
-                            for d in expect.get("docs", []) if d["key"] in docs]
-        cid = f"{SET_KEY}-{n:02d}"
+                            for d in expect.get("docs", [])]
+        cid = f"{SET_KEY}-{i:02d}"
         old = store.get_case(cid)
         store.save_case({"case_id": cid, "owner": "", "kind": "synthetic", "set_key": SET_KEY,
                          "category": category, "question": question, "expect": resolved,
                          "enabled": old["enabled"] if old else True})
-    say("")
-    return await status()
+    say(None)
+    return {**await status(), "errors": errors}
