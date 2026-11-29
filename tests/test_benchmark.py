@@ -303,3 +303,54 @@ def test_a_test_from_a_chat_answer():
     assert d["expect"]["docs"] == [{"id": 3}, {"id": 9, "page": 4}]
     assert parse_docs("#241 p3\n17\n12-p2; 5 page 1") == [{"id": 241, "page": 3}, {"id": 17},
                                                           {"id": 12, "page": 2}, {"id": 5, "page": 1}]
+
+
+def test_install_repairs_a_cut_off_install_and_reports_refusals(bstore, monkeypatch):
+    import json as _json
+
+    import httpx
+
+    from services.benchmark import testset
+
+    keys = list(testset.DOCUMENTS)
+    first_title = testset.DOCUMENTS[keys[0]][0]
+    patched: dict = {}
+    uploads: list = []
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        path = req.url.path
+        if path == "/api/tags/":
+            return httpx.Response(200, json={"results": [{"id": 77, "name": "_model_test_document_"}]})
+        if path == "/api/documents/" and "tags__id__all" in req.url.params:
+            return httpx.Response(200, json={"results": [{"id": 300, "title": first_title, "tags": [77]}]})
+        if path == "/api/documents/":
+            return httpx.Response(200, json={"results": []})
+        if path == "/api/documents/post_document/":
+            uploads.append(req)
+            return httpx.Response(200, json=f"task-{len(uploads)}")
+        if path == "/api/tasks/":
+            n = int(req.url.params["task_id"].split("-")[1])
+            if n == 1:  # Paperless 2.x wording for a duplicate
+                return httpx.Response(200, json=[{"status": "FAILURE", "related_document": None,
+                                                  "result": "Not consuming x.pdf: It is a duplicate of y (#901)."}])
+            if n == 2:
+                return httpx.Response(200, json=[{"status": "FAILURE", "result": "Unsupported mime type"}])
+            return httpx.Response(200, json=[{"status": "SUCCESS", "related_document": str(500 + n)}])
+        if req.method == "PATCH":
+            patched[int(path.strip("/").split("/")[-1])] = _json.loads(req.content)
+            return httpx.Response(200, json={})
+        raise AssertionError(req.url)
+
+    monkeypatch.setattr(testset, "_client", lambda: httpx.AsyncClient(
+        base_url="http://pl", transport=httpx.MockTransport(handler)))
+    monkeypatch.setattr(testset, "render_pdf", lambda key: b"%PDF-1.4 fake")
+    phases: list = []
+    res = _run(testset.install(progress=phases.append))
+    assert len(uploads) == len(keys) - 1          # the tagged leftover was taken over, not uploaded
+    docs = bstore.installed_docs()
+    assert docs[keys[0]] == 300 and docs[keys[1]] == 901   # leftover by title; duplicate by its id
+    assert keys[2] not in docs and len(res["errors"]) == 1 and "Unsupported mime type" in res["errors"][0]
+    assert all(v == {"owner": None, "tags": [77]} for v in patched.values()) and 300 in patched
+    assert phases[0]["kind"] == "upload" and phases[-1] is None
+    # A test whose document is missing is not written.
+    assert not any(d["id"] for c in bstore.list_cases("") for d in c["expect"]["docs"] if d["id"] not in docs.values())
