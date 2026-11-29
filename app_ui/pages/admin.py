@@ -726,6 +726,7 @@ async def admin_page():
 
 def _benchmark_section(_) -> None:
     """The test tag, the shipped English test set, the tests for everyone."""
+    import time
     from app_ui.benchmark_case_dialog import open_case_dialog
     from services import test_docs
     from services.benchmark import store as bstore
@@ -757,7 +758,8 @@ def _benchmark_section(_) -> None:
                    "page 2, arithmetic, look-alikes and questions the documents do not answer.").format(
             d=len(testset.DOCUMENTS), c=len(testset.CASES))).classes("text-xs text-gray-500")
         status_lbl = ui.label("…").classes("text-xs text-gray-300")
-        prog = ui.label("").classes("text-xs text-gray-500")
+        prog = ui.label("").classes("text-xs text-gray-300")
+        errs = ui.column().classes("w-full gap-0")
 
         async def _status() -> None:
             s = await testset.status()
@@ -765,24 +767,46 @@ def _benchmark_section(_) -> None:
                                   "tests: {c} of {t}").format(i=s["installed"], d=s["documents"], r=s["read"],
                                                               c=s["cases"], t=s["total_cases"]))
 
-        async def _install() -> None:
-            btn.disable()
-            try:
-                await testset.install(progress=lambda t: prog.set_text(t))
-                ui.notify(_("Test set installed. The next sync reads the documents."), type="positive")
-            except Exception as exc:  # noqa: BLE001
-                ui.notify(_("Install failed: {e}").format(e=exc), type="negative")
-            finally:
-                btn.enable()
+        seen = {"finished": testset.job()["finished"]}
+
+        async def _poll() -> None:
+            j = testset.job()
+            secs = int(time.monotonic() - j["started"]) if j["running"] else 0
+            ph = j["phase"] or {}
+            if not j["running"]:
                 prog.set_text("")
+            elif ph.get("kind") == "upload":
+                prog.set_text(_("Uploading {i} of {n}: {title}").format(i=ph["i"], n=ph["n"], title=ph["title"]))
+            elif ph.get("kind") == "wait":
+                prog.set_text(_("Paperless is reading the documents (OCR, after anything else it is importing): "
+                  "{done} of {n} ready · {m} min").format(done=ph["done"], n=ph["n"], m=secs // 60))
+            else:
+                prog.set_text(_("Starting …"))
+            btn.set_enabled(not j["running"])
+            if j["finished"] != seen["finished"]:
+                seen["finished"] = j["finished"]
+                errs.clear()
+                with errs:
+                    for e in j["errors"]:
+                        ui.label(e).classes("text-xs adm-warn px-2 py-1 w-full")
+                if j["errors"]:
+                    ui.notify(_("The install hit problems — see below."), type="warning")
+                else:
+                    ui.notify(_("Test set installed. The next sync reads the documents."), type="positive")
                 await _status()
                 cases.refresh()
+
+        def _install() -> None:
+            if not testset.start_install():
+                ui.notify(_("An install is already running."), type="info")
 
         btn = ui.button(_("Install or repair"), icon="download", on_click=_install).props(
             "unelevated dark dense no-caps").classes("bg-primary text-white self-start")
         ui.label(_("Uploaded without an owner, so every user can read them, and tagged with the test tag; "
-                   "documents already there are not uploaded again.")).classes("text-xs text-gray-500")
+                   "documents already there are not uploaded again. It runs in the background — you may leave "
+                   "this page.")).classes("text-xs text-gray-500")
         ui.timer(0.2, _status, once=True)
+        ui.timer(1.5, _poll)
 
     @ui.refreshable
     def cases() -> None:
