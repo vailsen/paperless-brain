@@ -320,12 +320,6 @@ def update_score(run_id: str, case_id: str, score: float, passed: bool, details:
                   (float(score), 1 if passed else 0, json.dumps(details, ensure_ascii=False), run_id, case_id))
 
 
-def update_details(run_id: str, case_id: str, details: dict) -> None:
-    with _conn() as c:
-        c.execute("UPDATE bench_results SET details = ? WHERE run_id = ? AND case_id = ?",
-                  (json.dumps(details, ensure_ascii=False), run_id, case_id))
-
-
 def set_override(run_id: str, case_id: str, passed: bool) -> None:
     """The user's decision on a failed answer: "Count as passed" (score 1, passed)
     or undo it (the code's score again). Kept in `details` so a rescore keeps it."""
