@@ -73,3 +73,37 @@ def test_signed_out_falls_back_to_the_browser(monkeypatch, server):
     assert login_page.storage.user["language"] == "de"
     assert user_prefs.get_pref("language", "en") == "de"
     assert server == {}
+
+
+class _GoneBrowser:
+    """A background task whose browser storage NiceGUI has unloaded (the page was
+    left): `app.storage.user` raises, the server store is still there."""
+
+    def __init__(self, general: dict):
+        self._general = general
+
+    @property
+    def storage(self):
+        general = self._general
+
+        class _S:
+            @property
+            def user(self):
+                raise AssertionError("user storage for x should be created before accessing it")
+
+        s = _S()
+        s.general = general
+        return s
+
+
+def test_a_task_outliving_its_page_still_reads_the_users_prefs(monkeypatch, server):
+    _use(monkeypatch, _Browser(server, "alice"))
+    user_prefs.set_pref("language", "de")
+    _use(monkeypatch, _GoneBrowser(server))
+    token = user_prefs.bind_user("alice")
+    try:
+        assert user_prefs.get_pref("language", "en") == "de"
+        user_prefs.set_pref("theme", "dark")      # no browser copy to drop — no error
+    finally:
+        user_prefs._bound_user.reset(token)
+    assert user_prefs.get_pref("language", "en") == "en"   # unbound: the default, never a raise

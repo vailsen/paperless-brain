@@ -183,7 +183,8 @@ def default_state_path() -> Path:
 
 
 def load_state(path: Path) -> dict:
-    """`{"done": {id: {from, to, at}}, "described": {id: {doc_type, subject}}}`."""
+    """`{"done": {id: {from, to, at}}, "described": {id: {doc_type, subject}},
+    "queued": {id: at}}`."""
     try:
         with open(path, encoding="utf-8") as f:
             data = json.load(f)
@@ -191,6 +192,7 @@ def load_state(path: Path) -> dict:
         data = {}
     data.setdefault("done", {})
     data.setdefault("described", {})
+    data.setdefault("queued", {})
     return data
 
 
@@ -209,6 +211,46 @@ async def _record(path: Path, section: str, doc_id: int, value: dict) -> None:
         state = load_state(path)
         state[section][str(doc_id)] = value
         _save_state(path, state)
+
+
+# ── The sync's queue ──────────────────────────────────────────────────────────
+#
+# The automatic step renames what a sync ingested — and only that. A sync that
+# was stopped, or died with the process, never reached its rename step, so each
+# document is queued the moment it is ingested and leaves the queue only once
+# it is renamed (or can no longer be). The next sync's rename step works off the
+# whole queue: 130 documents of a sync stopped yesterday are renamed today.
+
+
+async def enqueue(doc_ids: list[int], *, path: Path | None = None) -> None:
+    """Queue documents a sync just ingested for its rename step."""
+    if not doc_ids:
+        return
+    path = path or default_state_path()
+    now = datetime.now(timezone.utc).isoformat()
+    async with _STATE_LOCK:
+        state = load_state(path)
+        for i in doc_ids:
+            if str(i) not in state["done"]:
+                state["queued"].setdefault(str(int(i)), now)
+        _save_state(path, state)
+
+
+def queued(path: Path | None = None) -> list[int]:
+    """Ingested by a sync, not renamed yet — oldest id first."""
+    return sorted(int(i) for i in load_state(path or default_state_path())["queued"])
+
+
+async def _unqueue(path: Path, doc_ids) -> None:
+    keys = {str(int(i)) for i in doc_ids}
+    if not keys:
+        return
+    async with _STATE_LOCK:
+        state = load_state(path)
+        if keys & state["queued"].keys():
+            for k in keys:
+                state["queued"].pop(k, None)
+            _save_state(path, state)
 
 
 # ── Planning and applying ─────────────────────────────────────────────────────
@@ -358,6 +400,11 @@ async def rename_documents(
             log(msg)
 
     pending = await pending_documents(paperless, sidecar_service, doc_ids=doc_ids, path=path)
+    if doc_ids:
+        # Queued ids this user cannot rename (gone, not theirs, already done,
+        # never analysed) would wait forever: they leave the queue. One the
+        # model could not name stays for the next sync.
+        await _unqueue(path, set(doc_ids) - {d.id for d in pending})
     if not pending:
         return 0, 0
     renamed = failed = handled = 0
@@ -379,6 +426,7 @@ async def rename_documents(
             "to": plan.new_title,
             "at": datetime.now(timezone.utc).isoformat(),
         })
+        await _unqueue(path, [plan.doc_id])
         renamed += 1
         handled += 1
         _log(f"  ✓ #{plan.doc_id}: {plan.old_title} → {plan.new_title}")
