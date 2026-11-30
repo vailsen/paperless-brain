@@ -23,6 +23,7 @@ from nicegui import app as ng_app
 from nicegui import ui
 
 from app_ui.layout import page_layout, require_auth
+from app_ui.markdown_extras import MD_EXTRAS
 from i18n import N_, get_translator
 
 from app_ui.findings_view import STATUS_ICONS, STATUS_LABELS
@@ -1609,7 +1610,7 @@ async def _workspace(*, dossier: str, finding: str, tab: str, view: str, action:
                                           on_click=lambda n=note: _edit_note(f, n)).props(
                                     "flat dense round size=sm").classes("card-action-btn").tooltip(
                                     _("Edit or delete note"))
-                        ui.markdown(_in_app_links(text.strip(), user)).classes("chat-md finding-md w-full min-w-0")
+                        ui.markdown(_in_app_links(text.strip(), user), extras=MD_EXTRAS).classes("chat-md finding-md w-full min-w-0")
 
     def _edit_note(f, entry: str) -> None:
         """Edit or delete one of the user's own notes on a finding."""
@@ -1972,7 +1973,7 @@ async def _workspace(*, dossier: str, finding: str, tab: str, view: str, action:
         with ui.element("div").classes("pbm-card"):
             ui.label(_("Current state")).classes("pbm-label")
             if d.current_state.strip():
-                ui.markdown(_in_app_links(d.current_state, user)).classes("chat-md finding-md w-full")
+                ui.markdown(_in_app_links(d.current_state, user), extras=MD_EXTRAS).classes("chat-md finding-md w-full")
             else:
                 ui.label(_("Not written yet — it is built from the documents of this matter.")
                          if d.origin != "user" else _("Save insights from the chat to fill this dossier.")).classes("pbm-hint")
@@ -2048,7 +2049,7 @@ async def _workspace(*, dossier: str, finding: str, tab: str, view: str, action:
             for t in reversed(d.timeline):
                 with ui.element("div").classes("pb-tl-item w-full min-w-0"):
                     ui.label(t["date"]).classes("pb-tl-head")
-                    ui.markdown(f"{t['event']} — [#{t['doc_id']}](#pbdoc-{t['doc_id']})").classes(
+                    ui.markdown(f"{t['event']} — [#{t['doc_id']}](#pbdoc-{t['doc_id']})", extras=MD_EXTRAS).classes(
                         "chat-md finding-md w-full")
         ui.add_css(
             ".pb-tl-item{position:relative;border-left:2px solid var(--c-border);padding:0 0 1rem 1rem;margin-left:.35rem}"
@@ -2092,7 +2093,7 @@ async def _workspace(*, dossier: str, finding: str, tab: str, view: str, action:
                     "flat dense round size=sm").classes("card-action-btn").tooltip(_("Remove insight"))
             # The whole text: a long one is folded, never cut (it was cut at
             # 600 characters mid-word, with nothing to open the rest).
-            body = ui.markdown(_in_app_links(ins.text, user)).classes(
+            body = ui.markdown(_in_app_links(ins.text, user), extras=MD_EXTRAS).classes(
                 "chat-md finding-md w-full" + (" pbm-fold" if compact and len(ins.text) > 700 else ""))
             if compact and len(ins.text) > 700:
                 more = ui.button(_("Show all"), icon="expand_more").props("flat dense no-caps size=sm").classes(
@@ -2318,7 +2319,7 @@ async def _workspace(*, dossier: str, finding: str, tab: str, view: str, action:
             ui.label(_("No research on this matter yet. “Start research” on one of its findings.")).classes("pbm-hint")
             return
         for link in reversed(d.research):
-            ui.markdown(_in_app_links(link, user)).classes("chat-md finding-md w-full")
+            ui.markdown(_in_app_links(link, user), extras=MD_EXTRAS).classes("chat-md finding-md w-full")
 
     # ── Archive and trash ────────────────────────────────────────────────────
     def _stale_view() -> None:
@@ -2403,7 +2404,7 @@ async def _workspace(*, dossier: str, finding: str, tab: str, view: str, action:
                                                      on_click=lambda x=d: _purge(x))
                     if d.current_state.strip():
                         with ui.expansion(_("Last state"), icon="notes").classes("w-full").props("dense"):
-                            ui.markdown(_in_app_links(d.current_state, user)).classes("chat-md finding-md w-full")
+                            ui.markdown(_in_app_links(d.current_state, user), extras=MD_EXTRAS).classes("chat-md finding-md w-full")
 
     async def _shelf_do(fn, d, done: str) -> None:
         try:

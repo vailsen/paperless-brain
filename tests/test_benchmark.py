@@ -416,3 +416,60 @@ def test_stored_answers_are_scored_again_when_the_scoring_changes(bstore):
     x = bstore.results(run)[0]
     assert x["passed"] and x["score"] == 1.0 and x["details"]["tools"] == [{"tool": "calculate"}]
     assert runner.rescore("ann") == 0          # once per scoring version
+
+
+# ── Second opinion and the user's decision ───────────────────────────────────
+
+def _failed_result(bstore, answer="The total is 1{,}250 maybe.", expect=None):
+    cid = bstore.save_case({"question": "Rent?", "owner": "",
+                            "expect": expect or {"facts": ["9,999"], "docs": [{"id": 941}]}})
+    case = bstore.get_case(cid)
+    run = bstore.create_run("ann", 1, model_name="m", model_id="m", backend="openai_compatible", host="",
+                            temperature=0.3, embedding="", app_version="x", n_cases=1)
+    s, passed, details = sc.score(case["expect"], answer)
+    bstore.add_result(run, cid, {"case_version": case["version"], "score": s, "passed": passed,
+                                 "answer": answer, "details": details})
+    return run, cid
+
+
+def test_the_judge_reads_only_failed_answers_and_never_changes_the_score(bstore, monkeypatch):
+    from services.benchmark import judge
+    from werkbank import llm_lane
+
+    seen = []
+
+    async def fake(system, messages, **kw):
+        seen.append(messages[0]["content"])
+        return {"correct": True, "reason": "It gives the expected amount."}
+
+    monkeypatch.setattr(llm_lane, "complete_structured", fake)
+    run, cid = _failed_result(bstore)
+    assert _run(judge.judge_run(run, model="judge", user="ann", token="t")) == 1
+    x = bstore.results(run)[0]
+    assert x["details"]["judge"] == {"correct": True, "reason": "It gives the expected amount.", "model": "judge"}
+    assert not x["passed"] and x["score"] < 0.75                      # a flag, not a pass
+    assert "Must state: 9,999" in seen[0] and "[^" not in seen[0]
+    assert judge.pending(run) == []                                   # asked once
+
+
+def test_count_as_passed_is_the_users_and_survives_a_rescore(bstore, monkeypatch):
+    from services.benchmark import runner
+
+    run, cid = _failed_result(bstore)
+    before = bstore.results(run)[0]["score"]
+    bstore.set_override(run, cid, True)
+    x = bstore.results(run)[0]
+    assert x["passed"] and x["score"] == 1.0 and x["details"]["code_score"] == before
+    monkeypatch.setattr(sc, "SCORE_VERSION", sc.SCORE_VERSION + 1)  # the scoring changes
+    assert runner.rescore("ann") == 1
+    assert bstore.results(run)[0]["passed"]                           # the decision stands
+    bstore.set_override(run, cid, False)                              # undo
+    x = bstore.results(run)[0]
+    assert not x["passed"] and x["score"] == before and "override" not in x["details"]
+
+
+def test_the_judge_is_told_what_a_refusal_means():
+    from services.benchmark import judge
+
+    text = judge.expected_text({"must_refuse": True, "forbidden": ["312.30"]})
+    assert "do not contain the answer" in text and "Must not give as the answer: 312.30" in text

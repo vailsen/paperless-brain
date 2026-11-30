@@ -100,3 +100,31 @@ def test_real_json_escapes_are_left_alone():
 def test_text_without_backslashes_is_returned_as_is():
     raw = '{"t": "nothing to do"}'
     assert repair_latex_escapes(raw) is raw
+
+
+# ── On screen: page text and every Markdown view (app_ui/markdown_extras.py) ──
+
+def test_page_text_formulas_render_as_mathml_and_money_stays_money():
+    from app_ui.markdown_extras import math_in_html
+
+    out = math_in_html("Ohm: $$U = R \\cdot I$$ and stress $\\sigma = \\frac{F}{A}$.")
+    assert out.count("<math") == 2 and 'display="block"' in out and 'display="inline"' in out
+    assert math_in_html("It costs $5 and $10 in total.") == "It costs $5 and $10 in total."
+    assert math_in_html("plain $x$ y") == "plain $x$ y"                 # nothing only a formula has
+    marked = 'a <mark>$$U = R</mark> \\cdot I$$'                         # a highlight runs through it
+    assert math_in_html(marked) == marked
+
+
+def test_every_markdown_view_renders_formulas():
+    """One setting for every view: a view without it shows raw $$…$$."""
+    import re
+    from pathlib import Path
+
+    from app_ui.markdown_extras import MD_EXTRAS
+
+    assert "latex" in MD_EXTRAS
+    for p in ["app_ui/pages/findings.py", "app_ui/pages/benchmark.py", "app_ui/dossier_save.py",
+              "app_ui/pages/experts.py", "app_ui/skill_wizard_dialog.py"]:
+        src = Path(p).read_text(encoding="utf-8")
+        for call in re.findall(r"ui\.markdown\((?:[^()]|\([^()]*\))*\)", src):
+            assert "extras=" in call, (p, call[:80])
