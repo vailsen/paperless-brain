@@ -14,6 +14,12 @@ What a run measures is the model on the user's frozen archive, nothing else:
   (`gpu_yield`), so the worker starts nothing meanwhile.
 - **One run at a time** in the process, and after a restart a run is stopped,
   never continued on its own (`store.reset_stale_runs`): each case costs calls.
+- **The model is loaded before the clock starts** (`_warm_up`): one untimed
+  request with the run's own system prompt and tools, so Ollama's model switch
+  (and a sleeping host's boot) is not timed as the first test's answer, and
+  the first test reads the same cached prompt prefix as every later one.
+- **Stored answers are scored again** when the scoring changes
+  (`rescore`, `score.SCORE_VERSION`) — scoring is code, the answer is kept.
 """
 
 from __future__ import annotations
@@ -31,6 +37,8 @@ from services.benchmark import store
 log = logging.getLogger(__name__)
 
 CASE_TIMEOUT_S = 900
+WARM_UP_TIMEOUT_S = 600  # a model switch, or a sleeping host's boot + load
+WARM_UP_STEP = "warm-up"
 ANSWER_LANGUAGE = "en"  # the shipped set is English; refusals are detected in English
 
 _TASKS: dict[str, asyncio.Task] = {}
@@ -157,6 +165,9 @@ async def _run(run_id: str, user: str, token: str, rm: dict, cases: list[dict], 
         system = build_system_prompt({"documents", "calculate"}, user, ANSWER_LANGUAGE)
         tools = [t for t in cs.TOOL_DEFINITIONS if t["name"] in cs.BENCHMARK_TOOLS]
         temperature = float(rm.get("temperature") or 0.3)
+        if cases and run_id not in _STOP:
+            _LIVE[run_id] = {"case": "", "index": -1, "started": time.monotonic(), "step": WARM_UP_STEP}
+            await _warm_up(backend, system, tools, temperature)
         for i, case in enumerate(cases):
             if run_id in _STOP:
                 status = "stopped"
@@ -178,6 +189,53 @@ async def _run(run_id: str, user: str, token: str, rm: dict, cases: list[dict], 
 
         store.update_run(run_id, status=status, error=error[:500],
                          finished_at=datetime.now(timezone.utc).isoformat(timespec="seconds"))
+
+
+async def _warm_up(backend, system: str, tools: list[dict], temperature: float) -> None:
+    """Load the model before the first test is timed. Untimed, unscored, never
+    fatal — a model that cannot answer fails the first test with its own error."""
+    from services import chat_service as cs
+    from services.gpu_yield import chat_touch, touch
+
+    async def turn() -> None:
+        async for ev in backend.run_turn([{"role": "user", "content": "Reply with the single word OK."}], system,
+                                         temperature, tools=tools, max_iterations=1,
+                                         answer_language=ANSWER_LANGUAGE):
+            touch()
+            chat_touch()
+            if isinstance(ev, cs.DoneEvent):
+                break
+
+    t0 = time.monotonic()
+    try:
+        await asyncio.wait_for(turn(), WARM_UP_TIMEOUT_S)
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:  # noqa: BLE001
+        log.info("[benchmark] warm-up failed (%s) — the first test will say why", exc)
+    log.info("[benchmark] model ready after %.1f s", time.monotonic() - t0)
+
+
+def rescore(user: str) -> int:
+    """Score the user's stored answers again where the scoring changed since.
+    Only where the test is unchanged (same version): its expectations are the
+    ones the answer was given against. Returns the number of results updated."""
+    cases = {c["case_id"]: c for c in store.list_cases()}
+    n = 0
+    for run in store.runs(user):
+        for x in store.results(run["run_id"]):
+            d = x["details"] or {}
+            case = cases.get(x["case_id"])
+            if (d.get("score_version") == scoring.SCORE_VERSION or x["error"] or not case
+                    or case["version"] != x["case_version"]):
+                continue
+            s, passed, details = scoring.score(case["expect"], x["answer"])
+            details["tools"] = d.get("tools") or []
+            store.update_score(run["run_id"], x["case_id"], s, passed, details)
+            n += 1
+    if n:
+        log.info("[benchmark] %s: %d stored answer(s) scored again (scoring v%d)", user, n, scoring.SCORE_VERSION)
+    return n
 
 
 async def _one(run_id: str, backend, system: str, tools: list[dict], temperature: float, case: dict) -> dict:

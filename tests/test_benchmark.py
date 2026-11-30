@@ -47,8 +47,12 @@ def test_score_components_and_pass():
     assert sc.score(wrong_page, ANSWER)[0] == pytest.approx((0.6 + 0.3 * 0.5) / 0.9, abs=1e-3)
     half = sc.score({"facts": ["1,240.00", "999.99"], "docs": [{"id": 12}]}, ANSWER)
     assert half[0] == pytest.approx((0.6 * 0.5 + 0.3) / 0.9, abs=1e-3) and not half[1]
-    forbidden = sc.score({"facts": ["1,240.00"], "forbidden": ["INV-2041"]}, ANSWER)
-    assert forbidden[0] == 0.5 and forbidden[2]["forbidden"][0]["hit"]
+    # A look-alike given instead of the expected fact halves the score; named
+    # next to every expected fact it is context.
+    instead = sc.score({"facts": ["999.99"], "forbidden": ["INV-2041"], "docs": [{"id": 12}]}, ANSWER)
+    assert instead[0] == pytest.approx(0.3 / 0.9 * 0.5, abs=1e-3) and instead[2]["forbidden"][0]["counts"]
+    beside = sc.score({"facts": ["1,240.00"], "forbidden": ["INV-2041"]}, ANSWER)
+    assert beside[0] == 1.0 and beside[2]["forbidden"][0]["hit"] and not beside[2]["forbidden"][0]["counts"]
     assert sc.score(full, "")[:2] == (0.0, False)
 
 
@@ -367,3 +371,48 @@ def test_install_repairs_a_cut_off_install_and_reports_refusals(bstore, monkeypa
     assert phases[0]["kind"] == "upload" and phases[-1] is None
     # A test whose document is missing is not written.
     assert not any(d["id"] for c in bstore.list_cases("") for d in c["expect"]["docs"] if d["id"] not in docs.values())
+
+
+# Three answers from real runs that were right and scored wrong (2026-11-30).
+
+def test_a_look_alike_named_next_to_the_right_answer_is_context():
+    answer = ("The total amount due on the January 2026 invoice is **€148.62** (invoice BWU-77310). [^937-p1]\n\n"
+              "Note: there's also an invoice #938 from the same provider, but that one covers the "
+              "*December 2025* billing period (€139.07). [^938-p1]")
+    s, passed, d = sc.score({"facts": ["148.62"], "forbidden": ["139.07"], "docs": [{"id": 937, "page": 1}]}, answer)
+    assert passed and s == 1.0
+    assert d["forbidden"][0]["hit"] and not d["forbidden"][0]["counts"]
+    # Given instead of the right one, it still counts.
+    s, _p, d = sc.score({"facts": ["148.62"], "forbidden": ["139.07"], "docs": [{"id": 937, "page": 1}]},
+                        "The total is €139.07. [^938-p1]")
+    assert d["forbidden"][0]["counts"] and s == 0.0
+
+
+def test_a_refusal_with_markdown_emphasis_is_a_refusal():
+    answer = ("I found your Summit Peak Fitness membership agreement (document #946). It does **not** specify "
+              "any cancellation fee. [^946-p1]\n\nSo there's no fee mentioned — only a one-month notice.")
+    s, passed, _d = sc.score({"must_refuse": True, "docs": [{"id": 946}]}, answer)
+    assert passed and s == 1.0
+
+
+def test_a_sum_written_in_latex_states_its_number():
+    answer = ("the monthly base rent is €1,085.00 and the advance is €165.00, so the total is:\n\n"
+              "$$1{,}085.00 + 165.00 = 1{,}250.00 \\text{ € per month}$$\n\nSource: [^941-p1]")
+    s, passed, _d = sc.score({"facts": ["1,250"], "docs": [{"id": 941, "page": 1}]}, answer)
+    assert passed and s == 1.0
+
+
+def test_stored_answers_are_scored_again_when_the_scoring_changes(bstore):
+    from services.benchmark import runner
+
+    cid = bstore.save_case({"question": "Rent?", "owner": "", "expect": {"facts": ["1,250"], "docs": [{"id": 941}]}})
+    case = bstore.get_case(cid)
+    run = bstore.create_run("ann", 1, model_name="m", model_id="m", backend="openai_compatible", host="",
+                            temperature=0.3, embedding="", app_version="x", n_cases=1)
+    old = {"facts": [{"text": "1,250", "ok": False}], "tools": [{"tool": "calculate"}]}  # scored before v2
+    bstore.add_result(run, cid, {"case_version": case["version"], "score": 0.33, "passed": False,
+                                 "answer": "$$1{,}085 + 165 = 1{,}250$$ [^941-p1]", "details": old})
+    assert runner.rescore("ann") == 1
+    x = bstore.results(run)[0]
+    assert x["passed"] and x["score"] == 1.0 and x["details"]["tools"] == [{"tool": "calculate"}]
+    assert runner.rescore("ann") == 0          # once per scoring version

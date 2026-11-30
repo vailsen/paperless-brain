@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import html
 import json
+import logging
 import math
 import time
 
@@ -25,6 +26,8 @@ from app_ui.layout import page_layout, require_auth
 from i18n import get_translator
 from services.benchmark import runner, store
 from services.benchmark.score import PASS
+
+log = logging.getLogger(__name__)
 
 _CSS = """<style>
 .bm-wrap { max-width: 1080px; margin: 0 auto; width: 100%; min-width: 0; }
@@ -223,6 +226,10 @@ async def benchmark_page(run: str = ""):
     if invalidated:
         st["notice"] = _("A document of your frozen archive is gone, so {n} earlier runs are no longer "
                          "comparable. The next run freezes your archive again.").format(n=invalidated)
+    try:
+        runner.rescore(user)  # stored answers, scored with today's rules
+    except Exception:  # noqa: BLE001 — the old scores still show
+        log.exception("[benchmark] rescore failed")
 
     def _cases_now() -> tuple[list[dict], list[dict]]:
         """(tests the next run asks, tests waiting for a fresh start)."""
@@ -315,7 +322,11 @@ async def benchmark_page(run: str = ""):
                         sub = _("Test {i} of {n}").format(i=min(done + 1, total), n=total)
                         if live.get("started"):
                             sub += " · " + _secs((time.monotonic() - live["started"]) * 1000)
-                        if live.get("step"):
+                        if live.get("step") == runner.WARM_UP_STEP:
+                            sub = _("Loading the model (not timed)")
+                            if live.get("started"):
+                                sub += " · " + _secs((time.monotonic() - live["started"]) * 1000)
+                        elif live.get("step"):
                             sub += " · " + live["step"]
                         ui.label(sub).classes("text-xs bm-muted w-full")
                         if case:
@@ -579,7 +590,14 @@ async def benchmark_page(run: str = ""):
                     for f in d.get("facts") or []:
                         check(f["ok"], _("States {fact}").format(fact=f["text"]))
                     for f in d.get("forbidden") or []:
-                        check(not f["hit"], _("Does not state {fact}").format(fact=f["text"]))
+                        if f["hit"] and not f.get("counts", True):
+                            # Named next to the right answer: context, not a mistake.
+                            with ui.element("div").classes("bm-check"):
+                                ui.icon("info", size="xs").classes("bm-muted")
+                                ui.label(_("Also names {fact}, beside the right answer — not counted").format(
+                                    fact=f["text"]))
+                        else:
+                            check(not f["hit"], _("Does not state {fact}").format(fact=f["text"]))
                     for doc in d.get("docs") or []:
                         want = f"#{doc['id']}" + (f" p.{doc['page']}" if doc.get("page") else "")
                         got = ", ".join(f"p.{p}" if p else "—" for p in doc.get("cited") or []) or _("not cited")
