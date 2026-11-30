@@ -466,16 +466,23 @@ def test_an_answer_is_not_a_refusal():
     assert not sc.refused("The total is 148.62 EUR and it is due on 24 February 2026.")
 
 
-def test_labels_of_two_models_with_the_same_score_do_not_overlap():
-    from app_ui.pages.benchmark import scatter_svg
+def test_chart_marks_carry_colour_and_shape_and_no_text():
+    from app_ui.pages.benchmark import legend_html, scatter_svg, series_of
 
-    rows = [{"run_id": "a", "model_name": "inkling-2-mini", "model_id": "a", "score": 1.0, "median_ms": 7900},
-            {"run_id": "b", "model_name": "Qwen3.8:27B - MTP - Q4", "model_id": "b", "score": 1.0,
+    runs = [{"run_id": "b", "model_id": "qwen", "started_at": "2026-11-30T12:00"},
+            {"run_id": "a", "model_id": "inkling", "started_at": "2026-11-30T09:00"},
+            {"run_id": "a0", "model_id": "inkling", "started_at": "2026-11-29T09:00"}]
+    series = series_of(runs)
+    assert series == {"inkling": 0, "qwen": 1}     # by first test, not by score: a sort never repaints
+    rows = [{"run_id": "a", "model_name": "inkling-2-mini", "model_id": "inkling", "score": 1.0, "median_ms": 7900},
+            {"run_id": "b", "model_name": "Qwen3.8:27B - MTP - Q4", "model_id": "qwen", "score": 1.0,
              "median_ms": 17800}]
-    svg = scatter_svg(rows, "s", "score")
-    ys = [float(y) for y in re.findall(r'class="lbl"[^>]* y="([\d.]+)"', svg)]
-    assert len(ys) == 2 and abs(ys[0] - ys[1]) >= 13
-    assert "onclick" not in svg and 'data-bm-open="a"' in svg      # the sanitizer strips onclick
+    svg = scatter_svg(rows, "s", "score", series)
+    assert "inkling" not in re.sub(r"<title>.*?</title>", "", svg)  # no names on the plot, only on hover
+    assert 'class="mk s1"' in svg and 'class="mk s2"' in svg and "<path" in svg  # colour + a second shape
+    assert "onclick" not in svg and 'data-bm-open="a"' in svg  # the sanitizer strips onclick
+    leg = legend_html(rows, series)
+    assert leg.index("inkling-2-mini") < leg.index("Qwen3.8") and 'data-bm-open="b"' in leg
 
 
 def test_singular_and_plural_are_one_word():

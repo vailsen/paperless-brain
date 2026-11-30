@@ -267,3 +267,47 @@ def test_a_second_empty_answer_ends_the_turn(backend, monkeypatch):
     ]
     sent = _run(backend, monkeypatch, script)
     assert len(sent) == 3  # one retry, no loop
+
+
+# ── The last round has no tools (a run that ended with no answer, 2026-11-30) ─
+
+
+def test_the_last_round_sends_no_tools_and_asks_for_the_answer(backend, monkeypatch):
+    """A model that keeps checking ran out of rounds and answered nothing at all."""
+    import asyncio
+
+    script = [_FakeResponse(_tool_call_response()) for _ in range(3)] + [
+        _FakeResponse(_text_response("The IBAN is GB82 WEST 1234 5698 7654 32."))]
+    sent: list[dict] = []
+    monkeypatch.setattr("services.chat_service.httpx.AsyncClient", lambda **kw: _FakeClient(script, sent))
+    from services.chat_service import TextTokenEvent
+
+    async def drive():
+        text = []
+        async for ev in backend.run_turn(messages=[{"role": "user", "content": "Which IBAN?"}],
+                                         system="s", tools=TOOLS, max_iterations=4):
+            if isinstance(ev, TextTokenEvent):
+                text.append(ev.text)
+        return "".join(text)
+
+    answer = asyncio.run(drive())
+    assert len(sent) == 4
+    assert all("tools" in p for p in sent[:3]) and "tools" not in sent[3]
+    assert "last step" in sent[3]["messages"][-1]["content"]
+    assert answer == "The IBAN is GB82 WEST 1234 5698 7654 32."
+
+
+def test_a_turn_that_still_does_not_answer_says_so(backend, monkeypatch):
+    import asyncio
+
+    script = [_FakeResponse(_tool_call_response()) for _ in range(2)]
+    sent: list[dict] = []
+    monkeypatch.setattr("services.chat_service.httpx.AsyncClient", lambda **kw: _FakeClient(script, sent))
+    from services.chat_service import TextTokenEvent
+
+    async def drive():
+        return "".join([ev.text async for ev in backend.run_turn(
+            messages=[{"role": "user", "content": "Which IBAN?"}], system="s", tools=TOOLS, max_iterations=2)
+            if isinstance(ev, TextTokenEvent)])
+
+    assert "could not finish" in asyncio.run(drive())
