@@ -301,7 +301,7 @@ async def benchmark_page(run: str = ""):
                             return
                         set_pref("bench_model", sel.value)
                         try:
-                            await runner.start(user, token, sel.value, judge_model=judge_sel.value or "")
+                            await runner.start(user, token, sel.value)
                         except runner.Busy:
                             ui.notify(_("A benchmark is already running."), type="warning")
                         except runner.NoCases:
@@ -312,13 +312,6 @@ async def benchmark_page(run: str = ""):
 
                     ui.button(_("Run {n} tests").format(n=len(ready)), icon="play_arrow", on_click=_go).props(
                         "unelevated no-caps").classes("bg-primary text-white flex-shrink-0").set_enabled(bool(ready))
-                # A second opinion on failed answers only — the score stays the code's
-                # (services/benchmark/judge.py); the user decides on each flag.
-                judge_sel = model_select(models, get_pref("bench_judge_model", ""),
-                                         label=_("Second opinion on failed tests"), allow_empty=True,
-                                         empty_label=_("Off"),
-                                         on_change=lambda e: set_pref("bench_judge_model", e.value or "")).props(
-                    "outlined dense").classes("w-full")
                 if snap:
                     line = _("Frozen archive: {n} documents, since {d}. New documents do not change the results.").format(
                         n=len(snap["ids"]), d=(snap["created_at"] or "")[:10])
@@ -351,10 +344,7 @@ async def benchmark_page(run: str = ""):
                         sub = _("Test {i} of {n}").format(i=min(done + 1, total), n=total)
                         if live.get("started"):
                             sub += " · " + _secs((time.monotonic() - live["started"]) * 1000)
-                        if live.get("step") == runner.JUDGE_STEP:
-                            i, n = live.get("judge") or (0, 0)
-                            sub = _("Second opinion on failed tests: {i} of {n}").format(i=i, n=n)
-                        elif live.get("step") == runner.WARM_UP_STEP:
+                        if live.get("step") == runner.WARM_UP_STEP:
                             sub = _("Loading the model (not timed)")
                             if live.get("started"):
                                 sub += " · " + _secs((time.monotonic() - live["started"]) * 1000)
@@ -520,8 +510,7 @@ async def benchmark_page(run: str = ""):
                         if r["status"] == "stopped" and not r["invalid"] and snap and r["epoch"] == snap["epoch"]:
                             async def _resume(rid=r["run_id"], name=r["model_name"]) -> None:
                                 try:
-                                    await runner.start(user, token, name, resume=rid,
-                                                       judge_model=get_pref("bench_judge_model", "") or "")
+                                    await runner.start(user, token, name, resume=rid)
                                 except Exception as exc:  # noqa: BLE001
                                     ui.notify(_("Could not continue: {e}").format(e=exc), type="warning")
                                 _refresh_all()
@@ -547,27 +536,6 @@ async def benchmark_page(run: str = ""):
             cases = _cases_cache()
             ui.button(_("All models"), icon="arrow_back", on_click=lambda: _open(""), color=None).props(
                 "flat dense no-caps").classes("self-start")
-            judge_model = get_pref("bench_judge_model", "") or ""
-            from services.benchmark import judge as bjudge
-
-            n_pending = len(bjudge.pending(run_id)) if r["status"] != "running" else 0
-            if n_pending:
-                with ui.row().classes("w-full items-center gap-2"):
-                    async def _judge_now(rid=run_id) -> None:
-                        if not judge_model:
-                            ui.notify(_("Pick a model for the second opinion first."), type="info")
-                            return
-                        try:
-                            await runner.judge_later(rid, user, token, judge_model)
-                        except runner.Busy:
-                            ui.notify(_("A benchmark is already running."), type="warning")
-                        _refresh_all()
-
-                    ui.button(_("Second opinion on {n} failed tests").format(n=n_pending), icon="rate_review",
-                              on_click=_judge_now, color=None).props("flat dense no-caps")
-                    if not judge_model:
-                        ui.label(_("Pick its model above, under “Second opinion on failed tests”.")).classes(
-                            "text-xs bm-muted")
             with ui.column().classes("bm-card p-3 gap-3"):
                 with ui.column().classes("gap-0 min-w-0 w-full"):
                     ui.label(r["model_name"] or r["model_id"]).classes("text-lg font-semibold w-full")
@@ -610,7 +578,8 @@ async def benchmark_page(run: str = ""):
                 _case_result(x, cases.get(x["case_id"]))
 
         def _decision(x: dict, d: dict) -> None:
-            """The judge's second opinion on a failed answer, and the user's decision."""
+            """The user's decision on a failed answer: the code's check can be wrong
+            (a refusal it did not recognise), and only the user overrules it."""
             def decide(passed: bool, rid=x["run_id"], cid=x["case_id"]) -> None:
                 store.set_override(rid, cid, passed)
                 st["focus"] = cid
@@ -625,17 +594,9 @@ async def benchmark_page(run: str = ""):
                 return
             if x["passed"] or x["error"]:
                 return
-            j = d.get("judge")
             with ui.row().classes("w-full items-center gap-2 px-2 py-1 rounded bm-note"):
-                if j:
-                    ui.icon("rate_review", size="xs").classes("bm-muted")
-                    text = (_("Second opinion ({model}): correct — {reason}") if j.get("correct")
-                            else _("Second opinion ({model}): not correct — {reason}")).format(
-                        model=j.get("model", ""), reason=j.get("reason", ""))
-                    ui.label(text).classes("text-xs flex-1 min-w-0")
-                else:
-                    ui.label(_("You decide: was this answer right after all?")).classes(
-                        "text-xs bm-muted flex-1 min-w-0")
+                ui.label(_("You decide: was this answer right after all?")).classes(
+                    "text-xs bm-muted flex-1 min-w-0")
                 ui.button(_("Count as passed"), on_click=lambda: decide(True), color=None).props(
                     "flat dense no-caps")
 
@@ -656,9 +617,7 @@ async def benchmark_page(run: str = ""):
                               f"{x['tool_calls']} {_('tools')}"
                         if changed:
                             sub += " · " + _("test changed since")
-                        if not ok and (d.get("judge") or {}).get("correct"):
-                            sub += " · " + _("second opinion: correct")
-                        elif d.get("override"):
+                        if d.get("override"):
                             sub += " · " + _("counted as passed by you")
                         ui.label(sub).classes("text-xs bm-muted w-full")
                     ui.label(_pct(x["score"])).classes("text-sm font-semibold flex-shrink-0").style(

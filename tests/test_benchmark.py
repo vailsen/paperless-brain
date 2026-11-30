@@ -418,7 +418,7 @@ def test_stored_answers_are_scored_again_when_the_scoring_changes(bstore):
     assert runner.rescore("ann") == 0          # once per scoring version
 
 
-# ── Second opinion and the user's decision ───────────────────────────────────
+# ── The user's decision on a failed answer ───────────────────────────────────
 
 def _failed_result(bstore, answer="The total is 1{,}250 maybe.", expect=None):
     cid = bstore.save_case({"question": "Rent?", "owner": "",
@@ -430,26 +430,6 @@ def _failed_result(bstore, answer="The total is 1{,}250 maybe.", expect=None):
     bstore.add_result(run, cid, {"case_version": case["version"], "score": s, "passed": passed,
                                  "answer": answer, "details": details})
     return run, cid
-
-
-def test_the_judge_reads_only_failed_answers_and_never_changes_the_score(bstore, monkeypatch):
-    from services.benchmark import judge
-    from werkbank import llm_lane
-
-    seen = []
-
-    async def fake(system, messages, **kw):
-        seen.append(messages[0]["content"])
-        return {"correct": True, "reason": "It gives the expected amount."}
-
-    monkeypatch.setattr(llm_lane, "complete_structured", fake)
-    run, cid = _failed_result(bstore)
-    assert _run(judge.judge_run(run, model="judge", user="ann", token="t")) == 1
-    x = bstore.results(run)[0]
-    assert x["details"]["judge"] == {"correct": True, "reason": "It gives the expected amount.", "model": "judge"}
-    assert not x["passed"] and x["score"] < 0.75                      # a flag, not a pass
-    assert "Must state: 9,999" in seen[0] and "[^" not in seen[0]
-    assert judge.pending(run) == []                                   # asked once
 
 
 def test_count_as_passed_is_the_users_and_survives_a_rescore(bstore, monkeypatch):
@@ -466,13 +446,6 @@ def test_count_as_passed_is_the_users_and_survives_a_rescore(bstore, monkeypatch
     bstore.set_override(run, cid, False)                              # undo
     x = bstore.results(run)[0]
     assert not x["passed"] and x["score"] == before and "override" not in x["details"]
-
-
-def test_the_judge_is_told_what_a_refusal_means():
-    from services.benchmark import judge
-
-    text = judge.expected_text({"must_refuse": True, "forbidden": ["312.30"]})
-    assert "do not contain the answer" in text and "Must not give as the answer: 312.30" in text
 
 
 @pytest.mark.parametrize("answer", [
