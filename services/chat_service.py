@@ -3418,6 +3418,9 @@ class ClaudeChatBackend:
 
         for _i in range(max_iterations):
             yield IterationEvent(_i + 1)
+            last_round = _i == max_iterations - 1 and _i > 0
+            if last_round:
+                _add_last_round_note(working)
 
             # Buffer text — stop_reason unknown until stream ends.
             # Intermediate (tool_use) → ThinkingEvent; final (end_turn) → TextTokenEvent.
@@ -3436,6 +3439,7 @@ class ClaudeChatBackend:
                 messages=_with_cache_marker(working),
                 tools=active_tools,
                 max_tokens=max_tokens,
+                **({"tool_choice": {"type": "none"}} if last_round and active_tools else {}),
                 **extra_kwargs,
             ) as stream:
                 async for event in stream:
@@ -3565,8 +3569,20 @@ class ClaudeChatBackend:
             yield DoneEvent(input_tokens=usage, context_window=self.context_window)
             return
 
+        yield TextTokenEvent(_no_answer_text(answer_language))
         yield _transcript(system, active_tools, working)
         yield DoneEvent(input_tokens=usage, context_window=self.context_window)
+
+
+def _add_last_round_note(working: list[dict]) -> None:
+    """Tell the model, in the message it answers, that no tool is left. Appended
+    to the last user message when there is one (tool results on Anthropic must
+    keep the roles alternating), else as a message of its own."""
+    last = working[-1] if working else None
+    if last and last.get("role") == "user" and isinstance(last.get("content"), list):
+        last["content"] = list(last["content"]) + [{"type": "text", "text": _LAST_ROUND_MSG}]
+    else:
+        working.append({"role": "user", "content": _LAST_ROUND_MSG})
 
 
 # ── OpenAI-compatible backend (Ollama /v1, MiniMax, Moonshot, …) ──────────────
@@ -3783,6 +3799,29 @@ _EMPTY_ANSWER_MSG = (
     "last message now, as plain text."
 )
 
+# The last round of the agentic loop has no tools: a model that kept checking
+# (inkling-2-mini re-ran an IBAN checksum seven times) ran out of rounds and the
+# turn ended with no answer at all. Now it must answer from what it has.
+_LAST_ROUND_MSG = (
+    "This is your last step: no more tools. Answer my question now from what the "
+    "tools returned so far. If that is not enough, say what you found and what is "
+    "still missing."
+)
+
+
+def _no_answer_text(answer_language: str) -> str:
+    """Written when even the tool-less last round produced no answer."""
+    try:
+        from i18n import translator_for
+
+        _ = translator_for(answer_language or "en")
+    except Exception:  # noqa: BLE001
+        def _(s: str) -> str:
+            return s
+    return _("*I could not finish an answer within the steps one question may take. "
+             "Ask again, perhaps more narrowly.*")
+
+
 _TOOL_REMINDER = (
     "Reminder: statements about this user's documents, emails, purchases, "
     "appointments or other personal facts may only be based on tool results. "
@@ -3869,6 +3908,9 @@ class OpenAICompatibleChatBackend:
             yield IterationEvent(_i + 1)
             _yield_touch()
             _chat_touch()  # a proactive research run steps aside
+            last_round = _i == max_iterations - 1 and _i > 0
+            if last_round:
+                _add_last_round_note(working)
 
             payload: dict = {
                 "model": self.model,
@@ -3878,7 +3920,7 @@ class OpenAICompatibleChatBackend:
                 "temperature": temperature,
                 "max_tokens": self.max_output_tokens,
             }
-            if active_tools:
+            if active_tools and not last_round:
                 payload["tools"] = active_tools
                 # Sent explicitly: several gateways ignore `tools` entirely
                 # unless `tool_choice` is present, which looks exactly like a
@@ -4183,5 +4225,6 @@ class OpenAICompatibleChatBackend:
                     "content": answer_language_reminder(answer_language),
                 })
 
+        yield TextTokenEvent(_no_answer_text(answer_language))
         yield _transcript(system, active_tools, working[1:])
         yield DoneEvent(input_tokens=prompt_tokens, context_window=self.context_window)
