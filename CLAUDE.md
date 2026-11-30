@@ -445,7 +445,8 @@ rendering), `services/doc_image_service.py` (access gate + cache), `app_ui/doc_i
   (`services/fact_check.py`, 2026-11-28 — no model). Amounts, full dates and ids
   (IBAN, invoice/file numbers) in an answer are looked up on the pages of the documents it
   cites — the sentence's own citation first, then its line (a table row), then every cited
-  document — forgiving spaces, separators, case, OCR's O/0 and l/1, number formats (compared
+  document; a document named by number (`#251`, `[#251](#251)`) counts as cited, since a table
+  lists one invoice per row that way, without a marker — forgiving spaces, separators, case, OCR's O/0 and l/1, number formats (compared
   by value; "1.240" by both readings) and date formats; never a piece of a longer number or
   id. Checked at render time against sidecar text, and **only documents a tool returned to
   this user in this conversation** (`turn_meta` `docs` + `read`, `dossier_merge.returned_ids`):
