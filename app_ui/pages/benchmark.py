@@ -578,8 +578,8 @@ async def benchmark_page(run: str = ""):
                 _case_result(x, cases.get(x["case_id"]))
 
         def _decision(x: dict, d: dict) -> None:
-            """The user's decision on a failed answer: the code's check can be wrong
-            (a refusal it did not recognise), and only the user overrules it."""
+            """The user's decision on an answer the code scored below 100: the check
+            can be wrong (a refusal it did not recognise), and only the user overrules it."""
             def decide(passed: bool, rid=x["run_id"], cid=x["case_id"]) -> None:
                 store.set_override(rid, cid, passed)
                 st["focus"] = cid
@@ -588,16 +588,16 @@ async def benchmark_page(run: str = ""):
             if d.get("override"):
                 with ui.row().classes("w-full items-center gap-2 px-2 py-1 rounded bm-note"):
                     ui.icon("person", size="xs").classes("bm-muted")
-                    ui.label(_("Counted as passed by you (code check: {s})").format(
+                    ui.label(_("Marked as correct by you (code check: {s})").format(
                         s=_pct(d.get("code_score")))).classes("text-xs flex-1 min-w-0")
                     ui.button(_("Undo"), on_click=lambda: decide(False), color=None).props("flat dense no-caps")
                 return
-            if x["passed"] or x["error"]:
+            if x["error"] or x["score"] >= 1:  # a perfect score has nothing to overrule
                 return
             with ui.row().classes("w-full items-center gap-2 px-2 py-1 rounded bm-note"):
                 ui.label(_("You decide: was this answer right after all?")).classes(
                     "text-xs bm-muted flex-1 min-w-0")
-                ui.button(_("Count as passed"), on_click=lambda: decide(True), color=None).props(
+                ui.button(_("Mark as correct"), on_click=lambda: decide(True), color=None).props(
                     "flat dense no-caps")
 
         def _case_result(x: dict, case: dict | None) -> None:
@@ -618,7 +618,7 @@ async def benchmark_page(run: str = ""):
                         if changed:
                             sub += " · " + _("test changed since")
                         if d.get("override"):
-                            sub += " · " + _("counted as passed by you")
+                            sub += " · " + _("marked as correct by you")
                         ui.label(sub).classes("text-xs bm-muted w-full")
                     ui.label(_pct(x["score"])).classes("text-sm font-semibold flex-shrink-0").style(
                         "font-variant-numeric:tabular-nums")

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-30 12:08+0000\n"
+"POT-Creation-Date: 2026-11-30 12:51+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3574,7 +3574,7 @@ msgstr ""
 
 #: app_ui/pages/benchmark.py:591
 #, python-brace-format
-msgid "Counted as passed by you (code check: {s})"
+msgid "Marked as correct by you (code check: {s})"
 msgstr ""
 
 #: app_ui/pages/benchmark.py:593 app_ui/pages/brain.py:1767
@@ -3587,7 +3587,7 @@ msgid "You decide: was this answer right after all?"
 msgstr ""
 
 #: app_ui/pages/benchmark.py:600
-msgid "Count as passed"
+msgid "Mark as correct"
 msgstr ""
 
 #: app_ui/pages/benchmark.py:606
@@ -3603,7 +3603,7 @@ msgid "test changed since"
 msgstr ""
 
 #: app_ui/pages/benchmark.py:621
-msgid "counted as passed by you"
+msgid "marked as correct by you"
 msgstr ""
 
 #: app_ui/pages/benchmark.py:637
