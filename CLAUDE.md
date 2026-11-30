@@ -503,6 +503,11 @@ rendering), `services/doc_image_service.py` (access gate + cache), `app_ui/doc_i
 - **`PROMPT_VERSION` 0.4 asks for LaTeX**, and is a *scoped* step: `sidecar_service._SCOPED_CHANGES`
   re-ingests only sidecars whose text shows mathematics (`_mentions_math`). Steps are walked from
   the sidecar's version, so 0.2 → 0.4 checks pictures and formulas.
+- **Formulas render as MathML on every screen** (`app_ui/markdown_extras.py`): every
+  `ui.markdown` that shows model or document text takes `MD_EXTRAS` (with `latex`), and the
+  document dialog's page text goes through `math_in_html` — inline `$…$` only when it holds
+  something only a formula has, so "$5 and $10" stays money. PDF and Word exports do not
+  render formulas (WeasyPrint draws no MathML).
 - **`vision.repair_latex_escapes` runs on every page answer.** `\frac`, `\times`, `\beta` are
   valid JSON escapes (form feed, tab, backspace) — a model that forgets to double the backslash
   loses the command without any parse error.
@@ -555,6 +560,20 @@ in `app_ui/pages/admin.py`.
   documents through the answer's own `[^id-pN]` markers, "must refuse" through a
   refusal phrase and no forbidden fact. A model judge would make the result as
   unreliable as what it measures.
+  A forbidden fact (a look-alike) counts only when the answer gives it *instead
+  of* the expected facts — named beside them it is context. The answer is read
+  without Markdown emphasis and LaTeX number formatting (`1{,}250`). A change to
+  the scoring bumps `score.SCORE_VERSION`; stored answers are scored again on
+  page load (`runner.rescore`, only where the test is unchanged).
+- **The model is loaded before the clock starts** (`runner._warm_up`): one
+  untimed request with the run's prompt and tools, so a model switch in Ollama
+  is not timed as the first test.
+- **A judge model gives a second opinion on failed answers — never the score**
+  (`benchmark/judge.py`, pref `bench_judge_model`): after a run (one model
+  switch, not one per test) or on request for an older run, it reads question,
+  expected result and answer — never the documents — and its verdict is a flag.
+  Only the user changes a result ("Count as passed", `store.set_override`,
+  undoable); the code's score is kept beside it and a rescore keeps the decision.
 - **Each user benchmarks on their own archive, frozen** (`bench_snapshots`): the
   first run stores the ids the user sees; every run sees exactly those
   (`test_docs.set_run_ids` → `ScopedPaperlessClient`). A snapshot id the user can
