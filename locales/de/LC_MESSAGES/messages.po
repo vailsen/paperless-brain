@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-30 12:08+0000\n"
+"POT-Creation-Date: 2026-11-30 12:51+0000\n"
 "PO-Revision-Date: 2026-07-18 19:48+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -3854,8 +3854,8 @@ msgstr "geschriebene Tokens pro Test"
 
 #: app_ui/pages/benchmark.py:591
 #, python-brace-format
-msgid "Counted as passed by you (code check: {s})"
-msgstr "Von dir als bestanden gewertet (Prüfung im Code: {s})"
+msgid "Marked as correct by you (code check: {s})"
+msgstr "Von dir als richtig markiert (Prüfung im Code: {s})"
 
 #: app_ui/pages/benchmark.py:593 app_ui/pages/brain.py:1767
 #: app_ui/pages/chat.py:2367
@@ -3867,8 +3867,8 @@ msgid "You decide: was this answer right after all?"
 msgstr "Du entscheidest: War diese Antwort doch richtig?"
 
 #: app_ui/pages/benchmark.py:600
-msgid "Count as passed"
-msgstr "Als bestanden werten"
+msgid "Mark as correct"
+msgstr "Als richtig markieren"
 
 #: app_ui/pages/benchmark.py:606
 msgid "(test deleted)"
@@ -3883,8 +3883,8 @@ msgid "test changed since"
 msgstr "Test seitdem geändert"
 
 #: app_ui/pages/benchmark.py:621
-msgid "counted as passed by you"
-msgstr "von dir als bestanden gewertet"
+msgid "marked as correct by you"
+msgstr "von dir als richtig markiert"
 
 #: app_ui/pages/benchmark.py:637
 msgid "Says the documents do not answer this"
