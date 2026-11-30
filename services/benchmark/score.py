@@ -30,7 +30,7 @@ from services import fact_check as fc
 from services.citations import CITE_RE
 
 PASS = 0.75
-SCORE_VERSION = 4
+SCORE_VERSION = 5
 WEIGHTS = {"facts": 0.6, "docs": 0.3, "keywords": 0.1}
 
 _UNITS = {"eur", "euro", "euros", "usd", "gbp", "chf", "€", "$", "£", "%", "percent", "per", "cent"}
@@ -70,9 +70,15 @@ def _plain(answer: str) -> str:
     return _EMPHASIS_RE.sub(r"\2", text)
 
 
+def _stem(w: str) -> str:
+    """One form for singular and plural: "a three-month notice" states "three
+    months". Applied to both sides, so only the trailing s is lost."""
+    return w[:-1] if len(w) > 3 and w.endswith("s") and not w.endswith("ss") else w
+
+
 def _norm(s: str) -> str:
     s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode() if s else ""
-    return " " + " ".join(re.findall(r"[a-z0-9]+", s.lower())) + " "
+    return " " + " ".join(_stem(w) for w in re.findall(r"[a-z0-9]+", s.lower())) + " "
 
 
 def _words_in(words: list[str], answer_norm: str) -> bool:
