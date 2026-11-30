@@ -42,6 +42,13 @@ WARM_UP_TIMEOUT_S = 600  # a model switch, or a sleeping host's boot + load
 WARM_UP_STEP = "warm-up"
 ANSWER_LANGUAGE = "en"  # the shipped set is English; refusals are detected in English
 
+
+def answer_language(case: dict) -> str:
+    """English is enforced only for the shipped set. A user's own test is
+    answered in the language it is asked in: forced English turned "grau" into
+    "grey" and failed a correct answer."""
+    return ANSWER_LANGUAGE if case.get("set_key") else ""
+
 _TASKS: dict[str, asyncio.Task] = {}
 _QUEUES: dict[str, dict] = {}  # user → {"names": [...], "i": index of the model running now}
 _STOP: set[str] = set()
@@ -308,7 +315,7 @@ async def _one(run_id: str, backend, system: str, tools: list[dict], temperature
         nonlocal ttft, rounds, in_tok, out_tok
         async for ev in backend.run_turn([{"role": "user", "content": case["question"]}], system, temperature,
                                          tools=tools, max_iterations=cs.MAX_ITERATIONS,
-                                         answer_language=ANSWER_LANGUAGE):
+                                         answer_language=answer_language(case)):
             touch()  # the GPU is busy: the worker starts nothing meanwhile,
             chat_touch()  # nor do Werkbank runs and embedding syncs in this process
             if isinstance(ev, cs.TextTokenEvent):
