@@ -569,7 +569,7 @@ in `app_ui/pages/admin.py`.
 - **The model is loaded before the clock starts** (`runner._warm_up`): one
   untimed request with the run's prompt and tools, so a model switch in Ollama
   is not timed as the first test.
-- **The user overrules a failed check, nobody else** ("Count as passed",
+- **The user overrules the check, nobody else** ("Mark as correct" on any result below 100,
   `store.set_override`, undoable): the code's score is kept beside the decision
   and a rescore keeps it.
 - **Each user benchmarks on their own archive, frozen** (`bench_snapshots`): the

@@ -30,7 +30,7 @@ from services import fact_check as fc
 from services.citations import CITE_RE
 
 PASS = 0.75
-SCORE_VERSION = 3
+SCORE_VERSION = 4
 WEIGHTS = {"facts": 0.6, "docs": 0.3, "keywords": 0.1}
 
 _UNITS = {"eur", "euro", "euros", "usd", "gbp", "chf", "€", "$", "£", "%", "percent", "per", "cent"}
@@ -129,7 +129,10 @@ def score(expect: dict, answer: str) -> tuple[float, bool, dict]:
     for d in expect.get("docs") or []:
         pages = cites.get(d["id"], set())
         want = d.get("page")
-        credit = (1.0 if not want or want in pages else 0.5) if pages else 0.0
+        # The right document is what counts; a page is a bonus the test may name.
+        # Cited without a page — full credit; only a *different* page is half:
+        # it points the reader to the wrong place.
+        credit = (1.0 if not want or want in pages or 0 in pages else 0.5) if pages else 0.0
         docs.append({"id": d["id"], "page": want or 0, "cited": sorted(pages), "credit": credit})
     hit = any(f["counts"] for f in forbidden)
     did_refuse = refused(answer)
