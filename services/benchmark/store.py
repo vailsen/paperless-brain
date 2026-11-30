@@ -313,6 +313,13 @@ def add_result(run_id: str, case_id: str, r: dict) -> None:
              _now()))
 
 
+def update_score(run_id: str, case_id: str, score: float, passed: bool, details: dict) -> None:
+    """A stored answer scored again (`runner.rescore`); nothing else changes."""
+    with _conn() as c:
+        c.execute("UPDATE bench_results SET score = ?, passed = ?, details = ? WHERE run_id = ? AND case_id = ?",
+                  (float(score), 1 if passed else 0, json.dumps(details, ensure_ascii=False), run_id, case_id))
+
+
 def results(run_id: str) -> list[dict]:
     with _conn() as c:
         rows = c.execute("SELECT * FROM bench_results WHERE run_id = ? ORDER BY created_at", (run_id,)).fetchall()

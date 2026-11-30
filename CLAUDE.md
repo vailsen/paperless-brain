@@ -555,6 +555,14 @@ in `app_ui/pages/admin.py`.
   documents through the answer's own `[^id-pN]` markers, "must refuse" through a
   refusal phrase and no forbidden fact. A model judge would make the result as
   unreliable as what it measures.
+  A forbidden fact (a look-alike) counts only when the answer gives it *instead
+  of* the expected facts — named beside them it is context. The answer is read
+  without Markdown emphasis and LaTeX number formatting (`1{,}250`). A change to
+  the scoring bumps `score.SCORE_VERSION`; stored answers are scored again on
+  page load (`runner.rescore`, only where the test is unchanged).
+- **The model is loaded before the clock starts** (`runner._warm_up`): one
+  untimed request with the run's prompt and tools, so a model switch in Ollama
+  is not timed as the first test.
 - **Each user benchmarks on their own archive, frozen** (`bench_snapshots`): the
   first run stores the ids the user sees; every run sees exactly those
   (`test_docs.set_run_ids` → `ScopedPaperlessClient`). A snapshot id the user can
