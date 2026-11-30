@@ -321,7 +321,7 @@ def update_score(run_id: str, case_id: str, score: float, passed: bool, details:
 
 
 def set_override(run_id: str, case_id: str, passed: bool) -> None:
-    """The user's decision on a failed answer: "Count as passed" (score 1, passed)
+    """The user's decision on an answer scored below 100: "Mark as correct" (score 1, passed)
     or undo it (the code's score again). Kept in `details` so a rescore keeps it."""
     with _conn() as c:
         row = c.execute("SELECT score, passed, details FROM bench_results WHERE run_id = ? AND case_id = ?",

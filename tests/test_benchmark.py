@@ -45,6 +45,9 @@ def test_score_components_and_pass():
     assert sc.score(full, ANSWER)[:2] == (1.0, True)
     wrong_page = {"facts": ["1,240.00"], "docs": [{"id": 12, "page": 3}]}
     assert sc.score(wrong_page, ANSWER)[0] == pytest.approx((0.6 + 0.3 * 0.5) / 0.9, abs=1e-3)
+    # The right document without a page is the right document (a real answer, 2026-11-30).
+    assert sc.score({"facts": ["1,240.00"], "docs": [{"id": 12, "page": 1}]},
+                    "The total is €1,240.00.[^12]")[:2] == (1.0, True)
     half = sc.score({"facts": ["1,240.00", "999.99"], "docs": [{"id": 12}]}, ANSWER)
     assert half[0] == pytest.approx((0.6 * 0.5 + 0.3) / 0.9, abs=1e-3) and not half[1]
     # A look-alike given instead of the expected fact halves the score; named
@@ -432,7 +435,7 @@ def _failed_result(bstore, answer="The total is 1{,}250 maybe.", expect=None):
     return run, cid
 
 
-def test_count_as_passed_is_the_users_and_survives_a_rescore(bstore, monkeypatch):
+def test_mark_as_correct_is_the_users_and_survives_a_rescore(bstore, monkeypatch):
     from services.benchmark import runner
 
     run, cid = _failed_result(bstore)
