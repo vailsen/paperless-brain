@@ -476,3 +476,11 @@ def test_labels_of_two_models_with_the_same_score_do_not_overlap():
     ys = [float(y) for y in re.findall(r'class="lbl"[^>]* y="([\d.]+)"', svg)]
     assert len(ys) == 2 and abs(ys[0] - ys[1]) >= 13
     assert "onclick" not in svg and 'data-bm-open="a"' in svg      # the sanitizer strips onclick
+
+
+def test_singular_and_plural_are_one_word():
+    """A real answer (2026-11-30): "a **three-month** notice period" states "three months"."""
+    answer = "The agreement sets a **three-month notice period** for termination. [^941-p2]"
+    s, passed, _d = sc.score({"facts": ["three months | 3 months"], "docs": [{"id": 941, "page": 2}]}, answer)
+    assert passed and s == 1.0
+    assert not sc.has("three months", "The notice period is two months.")
