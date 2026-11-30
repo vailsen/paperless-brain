@@ -74,6 +74,7 @@ body .bm-bad, body .q-expansion-item .q-icon.bm-bad { color: var(--c-warn) !impo
 .bm-svg .grid { stroke: var(--c-border); stroke-width: 1; }
 .bm-svg .dot { fill: var(--c-accent); stroke: var(--c-surface); stroke-width: 2; }
 .bm-svg .hit { fill: transparent; cursor: pointer; }
+.bm-svg [data-bm-open] { cursor: pointer; }
 .bm-svg .hit:hover + .dot, .bm-svg g:hover .dot { stroke: var(--c-text); }
 .bm-legend { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--c-text-muted); }
 .bm-legend .ramp { width: 120px; height: 8px; border-radius: 4px;
@@ -108,11 +109,19 @@ def _heat_style(score: float) -> str:
 
 
 _DOC_EVENT = "pb_bench_doc"
-# One delegated listener: a reference in an answer and a "Cites #id" line are
-# plain anchors; a tap opens the document's detail view for cross-checking.
+# One delegated listener for everything clickable inside ui.html: its sanitizer
+# (DOMPurify) strips inline onclick, so a heatmap cell or a chart dot carries a
+# data attribute instead — inline handlers made them dead everywhere.
+# A reference in an answer and a "Cites #id" line are plain anchors; a tap
+# opens the document's detail view for cross-checking.
 _DOC_CLICK_JS = (
     "<script>document.addEventListener('click',function(e){"
-    "var a=e.target.closest&&e.target.closest('.bm-answer a[href^=\"#pbdoc-\"],a.bm-doclink');if(!a)return;"
+    "if(!e.target.closest)return;"
+    "var c=e.target.closest('[data-bm-cell]');"
+    "if(c){emitEvent('bench_cell',JSON.parse(c.getAttribute('data-bm-cell')));return;}"
+    "var o=e.target.closest('[data-bm-open]');"
+    "if(o){emitEvent('bench_open',o.getAttribute('data-bm-open'));return;}"
+    "var a=e.target.closest('.bm-answer a[href^=\"#pbdoc-\"],a.bm-doclink');if(!a)return;"
     "e.preventDefault();e.stopPropagation();"
     "emitEvent('" + _DOC_EVENT + "',parseInt(a.getAttribute('href').slice(7),10));"
     "},true);</script>"
@@ -150,6 +159,11 @@ def _nice_max(v: float) -> float:
     return 10 * e
 
 
+# A name's width as a share of the chart, at 11.5 px on a phone-wide card
+# (~340 px): wider charts only get more room than this assumes.
+_LABEL_PCT_PER_CHAR = 1.9
+
+
 def scatter_svg(rows: list[dict], x_label: str, y_label: str) -> str:
     """Quality (score) against speed (median seconds per answer), one dot per
     model, named beside it. A click opens the run (`bench_open`).
@@ -179,19 +193,25 @@ def scatter_svg(rows: list[dict], x_label: str, y_label: str) -> str:
         out.append(f'<text x="{px(x):.2f}%" y="{t + ph + 16}" text-anchor="middle">{x:g}</text>')
     out.append(f'<text x="{(left + right) / 2:.1f}%" y="{h - 4}" text-anchor="middle">{html.escape(x_label)}</text>')
     out.append(f'<text x="0" y="12" dx="2">{html.escape(y_label)}</text>')
-    placed: list[tuple[float, float, bool]] = []
+    # Each name takes a stretch of the width beside its dot; names whose stretches
+    # meet on one line move a line down or up — two models with the same score,
+    # one named leftwards and one rightwards, wrote over each other.
+    placed: list[tuple[float, float, float]] = []  # (from %, to %, baseline px)
     for row, x in zip(rows, xs):
         cx, cy = px(x), py(row["score"] or 0)
         flip = cx > 62  # name to the left of a dot near the right edge
-        ly = cy + 4
-        while any(abs(ly - y_) < 13 and abs(cx - x_) < 28 and f_ == flip for x_, y_, f_ in placed):
-            ly += 13
-        placed.append((cx, ly, flip))
         name = row["model_name"] or row["model_id"]
+        w = _LABEL_PCT_PER_CHAR * len(name[:22]) + 3  # + the gap to the dot
+        x0, x1 = (cx - w, cx) if flip else (cx, cx + w)
+        for step in (0, 1, -1, 2, -2, 3, -3, 4, -4):
+            ly = cy + 4 + 14 * step
+            if t - 8 <= ly <= t + ph + 4 and not any(
+                    abs(ly - y_) < 13 and x0 < b_ and a_ < x1 for a_, b_, y_ in placed):
+                break
+        placed.append((x0, x1, ly))
         tip = f"{name} ({row['model_id']}) — {_pct(row['score'])} · {_secs(row['median_ms'])}"
-        rid = json.dumps(row["run_id"])
         anchor = 'text-anchor="end" dx="-10"' if flip else 'dx="10"'
-        out.append(f'<g onclick=\'emitEvent("bench_open", {rid})\'><title>{html.escape(tip)}</title>'
+        out.append(f'<g data-bm-open="{html.escape(row["run_id"], quote=True)}"><title>{html.escape(tip)}</title>'
                    f'<circle class="hit" cx="{cx:.2f}%" cy="{cy:.1f}" r="14"/>'
                    f'<circle class="dot" cx="{cx:.2f}%" cy="{cy:.1f}" r="6"/>'
                    f'<text class="lbl" x="{cx:.2f}%" {anchor} y="{ly:.1f}">{html.escape(name[:22])}</text></g>')
@@ -281,7 +301,7 @@ async def benchmark_page(run: str = ""):
                             return
                         set_pref("bench_model", sel.value)
                         try:
-                            await runner.start(user, token, sel.value, judge_model=judge_sel.value or "")
+                            await runner.start(user, token, sel.value)
                         except runner.Busy:
                             ui.notify(_("A benchmark is already running."), type="warning")
                         except runner.NoCases:
@@ -292,13 +312,6 @@ async def benchmark_page(run: str = ""):
 
                     ui.button(_("Run {n} tests").format(n=len(ready)), icon="play_arrow", on_click=_go).props(
                         "unelevated no-caps").classes("bg-primary text-white flex-shrink-0").set_enabled(bool(ready))
-                # A second opinion on failed answers only — the score stays the code's
-                # (services/benchmark/judge.py); the user decides on each flag.
-                judge_sel = model_select(models, get_pref("bench_judge_model", ""),
-                                         label=_("Second opinion on failed tests"), allow_empty=True,
-                                         empty_label=_("Off"),
-                                         on_change=lambda e: set_pref("bench_judge_model", e.value or "")).props(
-                    "outlined dense").classes("w-full")
                 if snap:
                     line = _("Frozen archive: {n} documents, since {d}. New documents do not change the results.").format(
                         n=len(snap["ids"]), d=(snap["created_at"] or "")[:10])
@@ -331,10 +344,7 @@ async def benchmark_page(run: str = ""):
                         sub = _("Test {i} of {n}").format(i=min(done + 1, total), n=total)
                         if live.get("started"):
                             sub += " · " + _secs((time.monotonic() - live["started"]) * 1000)
-                        if live.get("step") == runner.JUDGE_STEP:
-                            i, n = live.get("judge") or (0, 0)
-                            sub = _("Second opinion on failed tests: {i} of {n}").format(i=i, n=n)
-                        elif live.get("step") == runner.WARM_UP_STEP:
+                        if live.get("step") == runner.WARM_UP_STEP:
                             sub = _("Loading the model (not timed)")
                             if live.get("started"):
                                 sub += " · " + _secs((time.monotonic() - live["started"]) * 1000)
@@ -472,7 +482,7 @@ async def benchmark_page(run: str = ""):
                                f"({n_pass}/{len(got)} {_('passed')})")
                         target = json.dumps([r["run_id"], rows[k][0] if st["heat"] == "case" else ""])
                         cells.append(f"<td style='{_heat_style(sc)}' title='{html.escape(tip, quote=True)}' "
-                                     f"onclick='emitEvent(\"bench_cell\", {html.escape(target)})'>{_pct(sc)}</td>")
+                                     f"data-bm-cell='{html.escape(target, quote=True)}'>{_pct(sc)}</td>")
                     body_rows.append(f"<tr><th class='rowh' title='{html.escape(label, quote=True)}'>"
                                      f"{html.escape(label[:60])}</th>{''.join(cells)}</tr>")
                 ui.html(f"<div class='bm-scroll'><table class='bm-heat'><thead><tr><th></th>{head}</tr></thead>"
@@ -500,8 +510,7 @@ async def benchmark_page(run: str = ""):
                         if r["status"] == "stopped" and not r["invalid"] and snap and r["epoch"] == snap["epoch"]:
                             async def _resume(rid=r["run_id"], name=r["model_name"]) -> None:
                                 try:
-                                    await runner.start(user, token, name, resume=rid,
-                                                       judge_model=get_pref("bench_judge_model", "") or "")
+                                    await runner.start(user, token, name, resume=rid)
                                 except Exception as exc:  # noqa: BLE001
                                     ui.notify(_("Could not continue: {e}").format(e=exc), type="warning")
                                 _refresh_all()
@@ -527,27 +536,6 @@ async def benchmark_page(run: str = ""):
             cases = _cases_cache()
             ui.button(_("All models"), icon="arrow_back", on_click=lambda: _open(""), color=None).props(
                 "flat dense no-caps").classes("self-start")
-            judge_model = get_pref("bench_judge_model", "") or ""
-            from services.benchmark import judge as bjudge
-
-            n_pending = len(bjudge.pending(run_id)) if r["status"] != "running" else 0
-            if n_pending:
-                with ui.row().classes("w-full items-center gap-2"):
-                    async def _judge_now(rid=run_id) -> None:
-                        if not judge_model:
-                            ui.notify(_("Pick a model for the second opinion first."), type="info")
-                            return
-                        try:
-                            await runner.judge_later(rid, user, token, judge_model)
-                        except runner.Busy:
-                            ui.notify(_("A benchmark is already running."), type="warning")
-                        _refresh_all()
-
-                    ui.button(_("Second opinion on {n} failed tests").format(n=n_pending), icon="rate_review",
-                              on_click=_judge_now, color=None).props("flat dense no-caps")
-                    if not judge_model:
-                        ui.label(_("Pick its model above, under “Second opinion on failed tests”.")).classes(
-                            "text-xs bm-muted")
             with ui.column().classes("bm-card p-3 gap-3"):
                 with ui.column().classes("gap-0 min-w-0 w-full"):
                     ui.label(r["model_name"] or r["model_id"]).classes("text-lg font-semibold w-full")
@@ -590,7 +578,8 @@ async def benchmark_page(run: str = ""):
                 _case_result(x, cases.get(x["case_id"]))
 
         def _decision(x: dict, d: dict) -> None:
-            """The judge's second opinion on a failed answer, and the user's decision."""
+            """The user's decision on a failed answer: the code's check can be wrong
+            (a refusal it did not recognise), and only the user overrules it."""
             def decide(passed: bool, rid=x["run_id"], cid=x["case_id"]) -> None:
                 store.set_override(rid, cid, passed)
                 st["focus"] = cid
@@ -605,17 +594,9 @@ async def benchmark_page(run: str = ""):
                 return
             if x["passed"] or x["error"]:
                 return
-            j = d.get("judge")
             with ui.row().classes("w-full items-center gap-2 px-2 py-1 rounded bm-note"):
-                if j:
-                    ui.icon("rate_review", size="xs").classes("bm-muted")
-                    text = (_("Second opinion ({model}): correct — {reason}") if j.get("correct")
-                            else _("Second opinion ({model}): not correct — {reason}")).format(
-                        model=j.get("model", ""), reason=j.get("reason", ""))
-                    ui.label(text).classes("text-xs flex-1 min-w-0")
-                else:
-                    ui.label(_("You decide: was this answer right after all?")).classes(
-                        "text-xs bm-muted flex-1 min-w-0")
+                ui.label(_("You decide: was this answer right after all?")).classes(
+                    "text-xs bm-muted flex-1 min-w-0")
                 ui.button(_("Count as passed"), on_click=lambda: decide(True), color=None).props(
                     "flat dense no-caps")
 
@@ -636,9 +617,7 @@ async def benchmark_page(run: str = ""):
                               f"{x['tool_calls']} {_('tools')}"
                         if changed:
                             sub += " · " + _("test changed since")
-                        if not ok and (d.get("judge") or {}).get("correct"):
-                            sub += " · " + _("second opinion: correct")
-                        elif d.get("override"):
+                        if d.get("override"):
                             sub += " · " + _("counted as passed by you")
                         ui.label(sub).classes("text-xs bm-muted w-full")
                     ui.label(_pct(x["score"])).classes("text-sm font-semibold flex-shrink-0").style(

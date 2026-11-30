@@ -30,7 +30,7 @@ from services import fact_check as fc
 from services.citations import CITE_RE
 
 PASS = 0.75
-SCORE_VERSION = 2
+SCORE_VERSION = 3
 WEIGHTS = {"facts": 0.6, "docs": 0.3, "keywords": 0.1}
 
 _UNITS = {"eur", "euro", "euros", "usd", "gbp", "chf", "€", "$", "£", "%", "percent", "per", "cent"}
@@ -41,7 +41,11 @@ _REFUSAL_RE = re.compile(
     r"\b(?:no (?:such |matching |relevant )?(?:information|document|record|mention|details?|data|evidence)"
     r"|not (?:mentioned|stated|specified|included|listed|provided|found|available|contain|say|state)"
     r"|(?:does|do|did)(?: not|n[’']t) (?:mention|contain|state|say|include|specify|list|show|provide)"
-    r"|(?:could|can|was)(?: not|n[’']t) (?:find|locate|be found|determine|confirm)"
+    # "can't" is ca-n't, not can-n't: the old (?:can)n't never matched it.
+    r"|(?:could(?: not|n[’']t)|cannot|can not|can[’']t|was(?: not|n[’']t)) (?:find|locate|be found|determine|"
+    r"confirm|see|tell|identify)"
+    r"|(?:contains?|includes?|mentions?|lists?|shows?|has|have|gives?) no\b"
+    r"|(?:not|\w*n[’']t) (?:in|part of|anywhere in) (?:the|your|any|this|these)\b"
     r"|unable to (?:find|locate|determine|confirm)"
     r"|there(?: is|[’']s| are) no\b|nothing (?:in|about)"
     r"|keine (?:angabe|information|informationen|hinweise?|erwähnung)|nicht (?:erwähnt|angegeben|enthalten|gefunden)"
