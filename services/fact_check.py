@@ -282,6 +282,10 @@ def find(fact: Fact, page_text: str) -> list[tuple[int, int]]:
 # ── An answer against its sources ────────────────────────────────────────────
 
 _CITE_RE = re.compile(r"\[\^\s*#?(\d+)(?:\s*-\s*p(\d+))?\s*\]")
+# A document named by its number — "#251", "[#251](#251)" — is a source too: a
+# table lists one invoice per row as "| #251 | Dec 2025 | 66.64 |", with no
+# reference marker, and only the row's own invoice holds its amount.
+_DOCREF_RE = re.compile(r"(?<![\w&/#])#(\d{1,7})(?![\w-])")
 _SENT_END_RE = re.compile(r"(?<=[.!?])\s+|\n")
 
 
@@ -326,10 +330,19 @@ def _own_cites(text: str, f: Fact) -> list[tuple[int, int]]:
     if tail:
         sent_e += tail.end()
     prev = max((m.end() for m in _SENT_END_RE.finditer(text, line_s, f.start)), default=line_s)
-    own = [(int(m.group(1)), int(m.group(2) or 0)) for m in _CITE_RE.finditer(text, prev, sent_e)]
+    own = _refs(text, prev, sent_e)
     if own:
         return own
-    return [(int(m.group(1)), int(m.group(2) or 0)) for m in _CITE_RE.finditer(text, line_s, line_e)]
+    return _refs(text, line_s, line_e)
+
+
+def _refs(text: str, s: int, e: int) -> list[tuple[int, int]]:
+    """Reference markers in text[s:e], then documents named by number."""
+    out = [(int(m.group(1)), int(m.group(2) or 0)) for m in _CITE_RE.finditer(text, s, e)]
+    for m in _DOCREF_RE.finditer(text, s, e):
+        if (int(m.group(1)), 0) not in out:
+            out.append((int(m.group(1)), 0))
+    return out
 
 
 def verify(text: str, allowed: set[int], pages_of) -> list[Verified]:
@@ -342,8 +355,7 @@ def verify(text: str, allowed: set[int], pages_of) -> list[Verified]:
     they cannot open. ``pages_of(doc)`` gives a document's [(page, text)]."""
     text = text or ""
     cited_all: list[int] = []
-    for m in _CITE_RE.finditer(text):
-        d = int(m.group(1))
+    for d, _p in _refs(text, 0, len(text)):
         if d in allowed and d not in cited_all:
             cited_all.append(d)
     if not cited_all:

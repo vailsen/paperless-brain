@@ -107,11 +107,7 @@ def _model_fields(rm: dict) -> dict:
             "app_version": __version__}
 
 
-JUDGE_STEP = "judge"
-
-
-async def start(user: str, token: str, model_name: str, *, resume: str | None = None,
-                judge_model: str = "") -> str:
+async def start(user: str, token: str, model_name: str, *, resume: str | None = None) -> str:
     """Start (or continue) a run in the background; returns its id."""
     if store.running_run() or any(not t.done() for t in _TASKS.values()):
         raise Busy
@@ -138,7 +134,7 @@ async def start(user: str, token: str, model_name: str, *, resume: str | None = 
     else:
         run_id = store.create_run(user, snap["epoch"], n_cases=len(cases), **_model_fields(rm))
     _STOP.discard(run_id)
-    task = asyncio.create_task(_run(run_id, user, token, rm, cases, frozenset(snap["ids"]), judge_model))
+    task = asyncio.create_task(_run(run_id, user, token, rm, cases, frozenset(snap["ids"])))
     _TASKS[run_id] = task
     return run_id
 
@@ -151,8 +147,7 @@ def _backend(rm: dict, user: str, token: str):
     return make_backend(rm, fallback)
 
 
-async def _run(run_id: str, user: str, token: str, rm: dict, cases: list[dict], ids: frozenset[int],
-               judge_model: str = "") -> None:
+async def _run(run_id: str, user: str, token: str, rm: dict, cases: list[dict], ids: frozenset[int]) -> None:
     from config.chat_prompts import build_system_prompt
     from services import chat_service as cs
 
@@ -180,9 +175,6 @@ async def _run(run_id: str, user: str, token: str, rm: dict, cases: list[dict], 
             _LIVE[run_id] = {"case": case["case_id"], "index": i, "started": time.monotonic(), "step": ""}
             res = await _one(run_id, backend, system, tools, temperature, case)
             store.add_result(run_id, case["case_id"], res)
-        if status == "done" and judge_model:
-            # After the timed part, in one go: a local judge is one model switch, not one per test.
-            await _judge(run_id, user, token, judge_model)
     except asyncio.CancelledError:
         status = "stopped"
         raise
@@ -224,43 +216,6 @@ async def _warm_up(backend, system: str, tools: list[dict], temperature: float) 
     log.info("[benchmark] model ready after %.1f s", time.monotonic() - t0)
 
 
-async def _judge(run_id: str, user: str, token: str, model: str) -> int:
-    from services.benchmark import judge
-
-    def progress(i: int, n: int) -> None:
-        _LIVE[run_id] = {"case": "", "index": -1, "started": time.monotonic(), "step": JUDGE_STEP,
-                         "judge": (i + 1, n)}
-
-    try:
-        return await judge.judge_run(run_id, model=model, user=user, token=token, progress=progress,
-                                     should_stop=lambda: run_id in _STOP)
-    except Exception:  # noqa: BLE001 — a second opinion never fails the run
-        log.exception("[benchmark] judging run %s failed", run_id)
-        return 0
-
-
-async def judge_later(run_id: str, user: str, token: str, model: str) -> None:
-    """A second opinion for a run that is done (an older run, or a judge picked
-    afterwards), in the background; the page shows it like a running run."""
-    run = store.get_run(run_id)
-    if not run or run["user"] != user:
-        raise ValueError(run_id)
-    if store.running_run() or any(not t.done() for t in _TASKS.values()):
-        raise Busy
-    status = run["status"]
-
-    async def go() -> None:
-        store.update_run(run_id, status="running")
-        try:
-            await _judge(run_id, user, token, model)
-        finally:
-            _LIVE.pop(run_id, None)
-            _STOP.discard(run_id)
-            store.update_run(run_id, status=status)
-
-    _TASKS[run_id] = asyncio.create_task(go())
-
-
 def rescore(user: str) -> int:
     """Score the user's stored answers again where the scoring changed since.
     Only where the test is unchanged (same version): its expectations are the
@@ -276,8 +231,6 @@ def rescore(user: str) -> int:
                 continue
             s, passed, details = scoring.score(case["expect"], x["answer"])
             details["tools"] = d.get("tools") or []
-            if "judge" in d:
-                details["judge"] = d["judge"]
             if d.get("override"):  # the user's decision stands; the code's score is kept beside it
                 details.update(override=d["override"], code_score=s, code_passed=passed)
                 s, passed = 1.0, True

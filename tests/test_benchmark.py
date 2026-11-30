@@ -418,7 +418,7 @@ def test_stored_answers_are_scored_again_when_the_scoring_changes(bstore):
     assert runner.rescore("ann") == 0          # once per scoring version
 
 
-# ── Second opinion and the user's decision ───────────────────────────────────
+# ── The user's decision on a failed answer ───────────────────────────────────
 
 def _failed_result(bstore, answer="The total is 1{,}250 maybe.", expect=None):
     cid = bstore.save_case({"question": "Rent?", "owner": "",
@@ -430,26 +430,6 @@ def _failed_result(bstore, answer="The total is 1{,}250 maybe.", expect=None):
     bstore.add_result(run, cid, {"case_version": case["version"], "score": s, "passed": passed,
                                  "answer": answer, "details": details})
     return run, cid
-
-
-def test_the_judge_reads_only_failed_answers_and_never_changes_the_score(bstore, monkeypatch):
-    from services.benchmark import judge
-    from werkbank import llm_lane
-
-    seen = []
-
-    async def fake(system, messages, **kw):
-        seen.append(messages[0]["content"])
-        return {"correct": True, "reason": "It gives the expected amount."}
-
-    monkeypatch.setattr(llm_lane, "complete_structured", fake)
-    run, cid = _failed_result(bstore)
-    assert _run(judge.judge_run(run, model="judge", user="ann", token="t")) == 1
-    x = bstore.results(run)[0]
-    assert x["details"]["judge"] == {"correct": True, "reason": "It gives the expected amount.", "model": "judge"}
-    assert not x["passed"] and x["score"] < 0.75                      # a flag, not a pass
-    assert "Must state: 9,999" in seen[0] and "[^" not in seen[0]
-    assert judge.pending(run) == []                                   # asked once
 
 
 def test_count_as_passed_is_the_users_and_survives_a_rescore(bstore, monkeypatch):
@@ -468,8 +448,28 @@ def test_count_as_passed_is_the_users_and_survives_a_rescore(bstore, monkeypatch
     assert not x["passed"] and x["score"] == before and "override" not in x["details"]
 
 
-def test_the_judge_is_told_what_a_refusal_means():
-    from services.benchmark import judge
+@pytest.mark.parametrize("answer", [
+    # A real answer (2026-11-30): it refused — "can't confirm", "contains no referral".
+    "That letter is addressed to a different patient and it contains no referral to a specialist. "
+    "So I can't confirm a specialist referral for you from this document.",
+    "I cannot find a cancellation fee.", "The VIN isn't in the documents you have.",
+    "The policy gives no VIN.",
+])
+def test_refusals_as_models_write_them(answer):
+    assert sc.refused(answer), answer
 
-    text = judge.expected_text({"must_refuse": True, "forbidden": ["312.30"]})
-    assert "do not contain the answer" in text and "Must not give as the answer: 312.30" in text
+
+def test_an_answer_is_not_a_refusal():
+    assert not sc.refused("The total is 148.62 EUR and it is due on 24 February 2026.")
+
+
+def test_labels_of_two_models_with_the_same_score_do_not_overlap():
+    from app_ui.pages.benchmark import scatter_svg
+
+    rows = [{"run_id": "a", "model_name": "inkling-2-mini", "model_id": "a", "score": 1.0, "median_ms": 7900},
+            {"run_id": "b", "model_name": "Qwen3.8:27B - MTP - Q4", "model_id": "b", "score": 1.0,
+             "median_ms": 17800}]
+    svg = scatter_svg(rows, "s", "score")
+    ys = [float(y) for y in re.findall(r'class="lbl"[^>]* y="([\d.]+)"', svg)]
+    assert len(ys) == 2 and abs(ys[0] - ys[1]) >= 13
+    assert "onclick" not in svg and 'data-bm-open="a"' in svg      # the sanitizer strips onclick

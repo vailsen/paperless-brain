@@ -445,7 +445,8 @@ rendering), `services/doc_image_service.py` (access gate + cache), `app_ui/doc_i
   (`services/fact_check.py`, 2026-11-28 — no model). Amounts, full dates and ids
   (IBAN, invoice/file numbers) in an answer are looked up on the pages of the documents it
   cites — the sentence's own citation first, then its line (a table row), then every cited
-  document — forgiving spaces, separators, case, OCR's O/0 and l/1, number formats (compared
+  document; a document named by number (`#251`, `[#251](#251)`) counts as cited, since a table
+  lists one invoice per row that way, without a marker — forgiving spaces, separators, case, OCR's O/0 and l/1, number formats (compared
   by value; "1.240" by both readings) and date formats; never a piece of a longer number or
   id. Checked at render time against sidecar text, and **only documents a tool returned to
   this user in this conversation** (`turn_meta` `docs` + `read`, `dossier_merge.returned_ids`):
@@ -568,12 +569,9 @@ in `app_ui/pages/admin.py`.
 - **The model is loaded before the clock starts** (`runner._warm_up`): one
   untimed request with the run's prompt and tools, so a model switch in Ollama
   is not timed as the first test.
-- **A judge model gives a second opinion on failed answers — never the score**
-  (`benchmark/judge.py`, pref `bench_judge_model`): after a run (one model
-  switch, not one per test) or on request for an older run, it reads question,
-  expected result and answer — never the documents — and its verdict is a flag.
-  Only the user changes a result ("Count as passed", `store.set_override`,
-  undoable); the code's score is kept beside it and a rescore keeps the decision.
+- **The user overrules a failed check, nobody else** ("Count as passed",
+  `store.set_override`, undoable): the code's score is kept beside the decision
+  and a rescore keeps it.
 - **Each user benchmarks on their own archive, frozen** (`bench_snapshots`): the
   first run stores the ids the user sees; every run sees exactly those
   (`test_docs.set_run_ids` → `ScopedPaperlessClient`). A snapshot id the user can
