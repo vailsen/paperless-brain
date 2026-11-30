@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-30 10:22+0000\n"
+"POT-Creation-Date: 2026-11-30 11:07+0000\n"
 "PO-Revision-Date: 2026-07-18 19:48+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -101,26 +101,26 @@ msgstr "Dienst gespeichert."
 
 #: app_ui/ai_models_settings.py:172 app_ui/ai_models_settings.py:325
 #: app_ui/ai_models_settings.py:372 app_ui/benchmark_case_dialog.py:160
-#: app_ui/compose_dialogs.py:319 app_ui/document_dialog.py:978
+#: app_ui/compose_dialogs.py:319 app_ui/document_dialog.py:981
 #: app_ui/memory_save.py:144 app_ui/pages/admin.py:380
 #: app_ui/pages/admin.py:404 app_ui/pages/admin.py:423
 #: app_ui/pages/admin.py:506 app_ui/pages/admin.py:564
-#: app_ui/pages/benchmark.py:350 app_ui/pages/brain.py:381
+#: app_ui/pages/benchmark.py:362 app_ui/pages/brain.py:381
 #: app_ui/pages/brain.py:395 app_ui/pages/brain.py:868
 #: app_ui/pages/brain.py:1121 app_ui/pages/brain.py:1173
 #: app_ui/pages/brain.py:1299 app_ui/pages/brain.py:1480
-#: app_ui/pages/chat.py:2135 app_ui/pages/chat.py:2226
-#: app_ui/pages/chat.py:2253 app_ui/pages/chat.py:2272
-#: app_ui/pages/chat.py:2301 app_ui/pages/chat.py:2482
-#: app_ui/pages/chat.py:4349 app_ui/pages/chat.py:4747
-#: app_ui/pages/chat.py:4853 app_ui/pages/dashboard.py:1048
-#: app_ui/pages/dashboard.py:1253 app_ui/pages/experts.py:877
-#: app_ui/pages/experts.py:897 app_ui/pages/experts.py:918
-#: app_ui/pages/findings.py:1640 app_ui/pages/findings.py:1690
-#: app_ui/pages/findings.py:1918 app_ui/pages/findings.py:1956
-#: app_ui/pages/findings.py:2139 app_ui/pages/findings.py:2268
-#: app_ui/pages/findings.py:2311 app_ui/pages/findings.py:2527
-#: app_ui/pages/findings.py:2605 app_ui/pages/settings.py:1260
+#: app_ui/pages/chat.py:2130 app_ui/pages/chat.py:2221
+#: app_ui/pages/chat.py:2248 app_ui/pages/chat.py:2267
+#: app_ui/pages/chat.py:2296 app_ui/pages/chat.py:2477
+#: app_ui/pages/chat.py:4344 app_ui/pages/chat.py:4742
+#: app_ui/pages/chat.py:4848 app_ui/pages/dashboard.py:1048
+#: app_ui/pages/dashboard.py:1253 app_ui/pages/experts.py:878
+#: app_ui/pages/experts.py:898 app_ui/pages/experts.py:919
+#: app_ui/pages/findings.py:1641 app_ui/pages/findings.py:1691
+#: app_ui/pages/findings.py:1919 app_ui/pages/findings.py:1957
+#: app_ui/pages/findings.py:2140 app_ui/pages/findings.py:2269
+#: app_ui/pages/findings.py:2312 app_ui/pages/findings.py:2528
+#: app_ui/pages/findings.py:2606 app_ui/pages/settings.py:1260
 #: app_ui/save_chooser.py:68 app_ui/title_rename_settings.py:79
 #: app_ui/title_rename_settings.py:186 app_ui/title_rename_settings.py:245
 #: werkbank/v2/ui/brief_dialog.py:158 werkbank/v2/ui/page.py:546
@@ -128,14 +128,14 @@ msgid "Cancel"
 msgstr "Abbrechen"
 
 #: app_ui/ai_models_settings.py:173 app_ui/ai_models_settings.py:326
-#: app_ui/benchmark_case_dialog.py:161 app_ui/dossier_save.py:107
+#: app_ui/benchmark_case_dialog.py:161 app_ui/dossier_save.py:108
 #: app_ui/memo_dialog.py:340 app_ui/memory_save.py:145
 #: app_ui/pages/admin.py:507 app_ui/pages/admin.py:565
 #: app_ui/pages/admin.py:589 app_ui/pages/admin.py:753
-#: app_ui/pages/chat.py:2142 app_ui/pages/chat.py:2227
-#: app_ui/pages/experts.py:375 app_ui/pages/experts.py:516
-#: app_ui/pages/experts.py:578 app_ui/pages/experts.py:821
-#: app_ui/pages/findings.py:1641 app_ui/pages/settings.py:272
+#: app_ui/pages/chat.py:2137 app_ui/pages/chat.py:2222
+#: app_ui/pages/experts.py:376 app_ui/pages/experts.py:517
+#: app_ui/pages/experts.py:579 app_ui/pages/experts.py:822
+#: app_ui/pages/findings.py:1642 app_ui/pages/settings.py:272
 #: app_ui/pages/settings.py:711 app_ui/pages/settings.py:764
 #: app_ui/pages/settings.py:841 app_ui/pages/settings.py:946
 #: app_ui/pages/settings.py:997 app_ui/pages/settings.py:1042
@@ -308,11 +308,11 @@ msgstr "Dienst gelöscht."
 
 #: app_ui/ai_models_settings.py:379 app_ui/ai_models_settings.py:459
 #: app_ui/ai_models_settings.py:500 app_ui/benchmark_case_dialog.py:155
-#: app_ui/pages/admin.py:438 app_ui/pages/benchmark.py:504
+#: app_ui/pages/admin.py:438 app_ui/pages/benchmark.py:517
 #: app_ui/pages/brain.py:396 app_ui/pages/brain.py:1354
-#: app_ui/pages/brain.py:1749 app_ui/pages/chat.py:1933
-#: app_ui/pages/experts.py:819 app_ui/pages/experts.py:898
-#: app_ui/pages/findings.py:2454 werkbank/v2/ui/page.py:283
+#: app_ui/pages/brain.py:1749 app_ui/pages/chat.py:1928
+#: app_ui/pages/experts.py:820 app_ui/pages/experts.py:899
+#: app_ui/pages/findings.py:2455 werkbank/v2/ui/page.py:283
 msgid "Delete"
 msgstr "Löschen"
 
@@ -399,7 +399,7 @@ msgstr "Benchmark-Test bearbeiten"
 msgid "A test of the shipped set. Editing it changes it for everyone."
 msgstr "Ein Test des mitgelieferten Satzes. Eine Änderung gilt für alle."
 
-#: app_ui/benchmark_case_dialog.py:92 app_ui/skill_wizard_dialog.py:130
+#: app_ui/benchmark_case_dialog.py:92 app_ui/skill_wizard_dialog.py:131
 msgid "Question"
 msgstr "Frage"
 
@@ -483,8 +483,8 @@ msgstr "Ursprungsdokument"
 msgid "↓ Newest"
 msgstr "↓ Neuestes"
 
-#: app_ui/cluster_dialog.py:171 app_ui/pages/findings.py:1327
-#: app_ui/skill_wizard_dialog.py:42
+#: app_ui/cluster_dialog.py:171 app_ui/pages/findings.py:1328
+#: app_ui/skill_wizard_dialog.py:43
 msgid "Back"
 msgstr "Zurück"
 
@@ -492,7 +492,7 @@ msgstr "Zurück"
 msgid "Cards"
 msgstr "Karten"
 
-#: app_ui/cluster_dialog.py:201 app_ui/pages/findings.py:1805
+#: app_ui/cluster_dialog.py:201 app_ui/pages/findings.py:1806
 #: proactive/dossiers.py:242
 msgid "Timeline"
 msgstr "Zeitachse"
@@ -547,8 +547,8 @@ msgstr ""
 "Das Modell lieferte keinen brauchbaren Entwurf – bitte die Felder "
 "ausfüllen."
 
-#: app_ui/compose_dialogs.py:241 app_ui/pages/chat.py:1114
-#: app_ui/pages/chat.py:2864
+#: app_ui/compose_dialogs.py:241 app_ui/pages/chat.py:1109
+#: app_ui/pages/chat.py:2859
 msgid "Write a letter"
 msgstr "Brief schreiben"
 
@@ -559,11 +559,11 @@ msgstr "Absender"
 #: app_ui/compose_dialogs.py:263 app_ui/compose_dialogs.py:273
 #: app_ui/pages/brain.py:713 app_ui/pages/brain.py:831
 #: app_ui/pages/brain.py:1182 app_ui/pages/brain.py:1200
-#: app_ui/pages/brain.py:1246 app_ui/pages/experts.py:305
-#: app_ui/pages/experts.py:770 app_ui/pages/experts.py:861
-#: app_ui/pages/experts.py:904 app_ui/pages/findings.py:1304
-#: app_ui/pages/findings.py:2536 app_ui/pages/findings.py:2557
-#: app_ui/skill_wizard_dialog.py:92 werkbank/ui/archetype_dialog.py:118
+#: app_ui/pages/brain.py:1246 app_ui/pages/experts.py:306
+#: app_ui/pages/experts.py:771 app_ui/pages/experts.py:862
+#: app_ui/pages/experts.py:905 app_ui/pages/findings.py:1305
+#: app_ui/pages/findings.py:2537 app_ui/pages/findings.py:2558
+#: app_ui/skill_wizard_dialog.py:93 werkbank/ui/archetype_dialog.py:118
 msgid "Name"
 msgstr "Name"
 
@@ -589,8 +589,8 @@ msgstr "Ort"
 msgid "Phone"
 msgstr "Telefon"
 
-#: app_ui/compose_dialogs.py:270 app_ui/pages/chat.py:1092
-#: app_ui/pages/experts.py:127 app_ui/proactive_settings.py:217
+#: app_ui/compose_dialogs.py:270 app_ui/pages/chat.py:1087
+#: app_ui/pages/experts.py:128 app_ui/proactive_settings.py:217
 #: app_ui/proactive_settings.py:270
 msgid "Email"
 msgstr "E-Mail"
@@ -599,7 +599,7 @@ msgstr "E-Mail"
 msgid "Recipient"
 msgstr "Empfänger"
 
-#: app_ui/compose_dialogs.py:279 app_ui/pages/chat.py:4649
+#: app_ui/compose_dialogs.py:279 app_ui/pages/chat.py:4644
 msgid "Content"
 msgstr "Inhalt"
 
@@ -627,9 +627,9 @@ msgstr "Brieftext (Absätze mit Leerzeile trennen)"
 msgid "Closing"
 msgstr "Grußformel"
 
-#: app_ui/compose_dialogs.py:309 app_ui/pages/chat.py:1069
-#: app_ui/pages/chat.py:1188 app_ui/pages/chat.py:4740
-#: app_ui/pages/chat.py:4849 app_ui/pages/dashboard.py:1248
+#: app_ui/compose_dialogs.py:309 app_ui/pages/chat.py:1064
+#: app_ui/pages/chat.py:1183 app_ui/pages/chat.py:4735
+#: app_ui/pages/chat.py:4844 app_ui/pages/dashboard.py:1248
 #: app_ui/pages/settings.py:320 app_ui/similar_dialog.py:123
 #, python-brace-format
 msgid "Error: {err}"
@@ -639,8 +639,8 @@ msgstr "Fehler: {err}"
 msgid "Download letter"
 msgstr "Brief herunterladen"
 
-#: app_ui/compose_dialogs.py:355 app_ui/pages/chat.py:1115
-#: app_ui/pages/chat.py:2865
+#: app_ui/compose_dialogs.py:355 app_ui/pages/chat.py:1110
+#: app_ui/pages/chat.py:2860
 msgid "Write an email"
 msgstr "E-Mail schreiben"
 
@@ -652,8 +652,8 @@ msgstr ""
 "Worum soll es in der E-Mail gehen, und an wen? Ich kenne das Gespräch, "
 "aus dem du kommst, und frage nach, wenn etwas fehlt."
 
-#: app_ui/compose_dialogs.py:369 app_ui/pages/chat.py:2503
-#: app_ui/pages/chat.py:4929
+#: app_ui/compose_dialogs.py:369 app_ui/pages/chat.py:2498
+#: app_ui/pages/chat.py:4924
 msgid "No model selected"
 msgstr "Kein Modell ausgewählt"
 
@@ -801,176 +801,176 @@ msgid "Loading …"
 msgstr "Lädt …"
 
 #: app_ui/doc_library.py:140 app_ui/pages/browser.py:316
-#: app_ui/pages/browser.py:447 app_ui/pages/experts.py:190
-#: app_ui/pages/findings.py:1781 app_ui/pages/findings.py:2194
-#: app_ui/pages/findings.py:2378
+#: app_ui/pages/browser.py:447 app_ui/pages/experts.py:191
+#: app_ui/pages/findings.py:1782 app_ui/pages/findings.py:2195
+#: app_ui/pages/findings.py:2379
 #, python-brace-format
 msgid "{n} documents"
 msgstr "{n} Dokumente"
 
-#: app_ui/document_dialog.py:165 app_ui/pages/benchmark.py:716
-#: app_ui/pages/findings.py:854
+#: app_ui/document_dialog.py:168 app_ui/pages/benchmark.py:785
+#: app_ui/pages/findings.py:855
 #, python-brace-format
 msgid "#{id} not found"
 msgstr "#{id} nicht gefunden"
 
-#: app_ui/document_dialog.py:392
+#: app_ui/document_dialog.py:395
 #, python-brace-format
 msgid "Page {page}"
 msgstr "Seite {page}"
 
-#: app_ui/document_dialog.py:394
+#: app_ui/document_dialog.py:397
 msgid "whole page — position unknown"
 msgstr "ganze Seite — Position unbekannt"
 
-#: app_ui/document_dialog.py:400
+#: app_ui/document_dialog.py:403
 msgid "Show in PDF"
 msgstr "Im PDF zeigen"
 
-#: app_ui/document_dialog.py:452 app_ui/document_dialog.py:532
+#: app_ui/document_dialog.py:455 app_ui/document_dialog.py:535
 #: proactive/deadlines.py:106 proactive/deadlines.py:107
 #: proactive/deep_dive_app.py:120 proactive/findings.py:464
 #: proactive/findings.py:871 proactive/findings.py:872
 msgid "Summary"
 msgstr "Zusammenfassung"
 
-#: app_ui/document_dialog.py:453 app_ui/pages/browser.py:562
+#: app_ui/document_dialog.py:456 app_ui/pages/browser.py:562
 msgid "Full text"
 msgstr "Volltext"
 
-#: app_ui/document_dialog.py:454
+#: app_ui/document_dialog.py:457
 msgid "Dates / References"
 msgstr "Termine / Referenzen"
 
-#: app_ui/document_dialog.py:455
+#: app_ui/document_dialog.py:458
 msgid "Tables"
 msgstr "Tabellen"
 
-#: app_ui/document_dialog.py:457
+#: app_ui/document_dialog.py:460
 msgid "Pictures"
 msgstr "Bilder"
 
-#: app_ui/document_dialog.py:473
+#: app_ui/document_dialog.py:476
 msgid "Metadata"
 msgstr "Metadaten"
 
-#: app_ui/document_dialog.py:497 app_ui/pages/chat.py:1638
+#: app_ui/document_dialog.py:500 app_ui/pages/chat.py:1633
 msgid "1 page"
 msgstr "1 Seite"
 
-#: app_ui/document_dialog.py:498 app_ui/pages/chat.py:1638
+#: app_ui/document_dialog.py:501 app_ui/pages/chat.py:1633
 #, python-brace-format
 msgid "{n} pages"
 msgstr "{n} Seiten"
 
-#: app_ui/document_dialog.py:541 app_ui/pages/chat.py:4436
+#: app_ui/document_dialog.py:544 app_ui/pages/chat.py:4431
 #: app_ui/pwa_manifest.py:35 app_ui/quick_switcher.py:121
 #: app_ui/quick_switcher.py:143
 msgid "Notes"
 msgstr "Notizen"
 
-#: app_ui/document_dialog.py:564
+#: app_ui/document_dialog.py:567
 msgid "Deadlines / Actions"
 msgstr "Fristen / Aktionen"
 
-#: app_ui/document_dialog.py:581
+#: app_ui/document_dialog.py:584
 #, python-brace-format
 msgid "+{n} more in the \"Dates / References\" tab"
 msgstr "+{n} weitere im Tab „Termine / Referenzen“"
 
-#: app_ui/document_dialog.py:599
+#: app_ui/document_dialog.py:602
 msgid "No extracted text available."
 msgstr "Kein extrahierter Text verfügbar."
 
-#: app_ui/document_dialog.py:613
+#: app_ui/document_dialog.py:616
 msgid "Actions"
 msgstr "Aktionen"
 
-#: app_ui/document_dialog.py:621 app_ui/pages/dashboard.py:1691
+#: app_ui/document_dialog.py:624 app_ui/pages/dashboard.py:1691
 msgid "Description"
 msgstr "Beschreibung"
 
-#: app_ui/document_dialog.py:628 app_ui/findings_view.py:72
-#: app_ui/pages/findings.py:30
+#: app_ui/document_dialog.py:631 app_ui/findings_view.py:72
+#: app_ui/pages/findings.py:31
 msgid "Deadline"
 msgstr "Frist"
 
-#: app_ui/document_dialog.py:635 app_ui/pages/dashboard.py:1647
+#: app_ui/document_dialog.py:638 app_ui/pages/dashboard.py:1647
 msgid "Certain"
 msgstr "Sicher"
 
-#: app_ui/document_dialog.py:645
+#: app_ui/document_dialog.py:648
 msgid "Yes"
 msgstr "Ja"
 
-#: app_ui/document_dialog.py:647
+#: app_ui/document_dialog.py:650
 msgid "No"
 msgstr "Nein"
 
-#: app_ui/document_dialog.py:653
+#: app_ui/document_dialog.py:656
 msgid "No actions detected."
 msgstr "Keine Aktionen erkannt."
 
-#: app_ui/document_dialog.py:658
+#: app_ui/document_dialog.py:661
 msgid "Cross-references"
 msgstr "Querverweise"
 
-#: app_ui/document_dialog.py:738
+#: app_ui/document_dialog.py:741
 #, python-brace-format
 msgid "Page: {page}"
 msgstr "Seite: {page}"
 
-#: app_ui/document_dialog.py:767
+#: app_ui/document_dialog.py:770
 msgid "Field"
 msgstr "Feld"
 
-#: app_ui/document_dialog.py:768
+#: app_ui/document_dialog.py:771
 msgid "Value"
 msgstr "Wert"
 
-#: app_ui/document_dialog.py:799
+#: app_ui/document_dialog.py:802
 msgid "(empty table)"
 msgstr "(leere Tabelle)"
 
-#: app_ui/document_dialog.py:805
+#: app_ui/document_dialog.py:808
 msgid "No tables detected."
 msgstr "Keine Tabellen erkannt."
 
-#: app_ui/document_dialog.py:825
+#: app_ui/document_dialog.py:828
 msgid "PDF cannot be displayed."
 msgstr "PDF kann nicht angezeigt werden."
 
-#: app_ui/document_dialog.py:887 app_ui/pages/browser.py:733
+#: app_ui/document_dialog.py:890 app_ui/pages/browser.py:733
 #, python-brace-format
 msgid "Relevance: {score:.0%}"
 msgstr "Relevanz: {score:.0%}"
 
-#: app_ui/document_dialog.py:901
+#: app_ui/document_dialog.py:904
 msgid "Cross-reference cluster"
 msgstr "Querverweis-Cluster"
 
-#: app_ui/document_dialog.py:911
+#: app_ui/document_dialog.py:914
 msgid "Similar documents"
 msgstr "Ähnliche Dokumente"
 
-#: app_ui/document_dialog.py:926
+#: app_ui/document_dialog.py:929
 msgid "Pinned — unpin"
 msgstr "Angeheftet — Lösen"
 
-#: app_ui/document_dialog.py:926 app_ui/pages/browser.py:770
+#: app_ui/document_dialog.py:929 app_ui/pages/browser.py:770
 msgid "Pin"
 msgstr "Anheften"
 
-#: app_ui/document_dialog.py:943
+#: app_ui/document_dialog.py:946
 msgid "Open in Paperless-ngx"
 msgstr "In Paperless-ngx öffnen"
 
-#: app_ui/document_dialog.py:953
+#: app_ui/document_dialog.py:956
 #, python-brace-format
 msgid "Re-ingest document #{id}?"
 msgstr "Dokument #{id} neu einlesen?"
 
-#: app_ui/document_dialog.py:956
+#: app_ui/document_dialog.py:959
 msgid ""
 "Its extraction and search index are deleted and built again from the PDF."
 " Every page goes through the vision model once more, which can take a few"
@@ -980,11 +980,11 @@ msgstr ""
 "Jede Seite läuft dafür noch einmal durch das Vision-Modell – das kann "
 "einige Minuten dauern."
 
-#: app_ui/document_dialog.py:962
+#: app_ui/document_dialog.py:965
 msgid "Hint for the vision model (optional)"
 msgstr "Hinweis für das Vision-Modell (optional)"
 
-#: app_ui/document_dialog.py:964
+#: app_ui/document_dialog.py:967
 msgid ""
 "e.g. The blood pressure values are handwritten; the second one reads "
 "210/80, not 210/180."
@@ -992,7 +992,7 @@ msgstr ""
 "z. B. Die Blutdruckwerte sind handschriftlich; der zweite lautet 210/80, "
 "nicht 210/180."
 
-#: app_ui/document_dialog.py:973
+#: app_ui/document_dialog.py:976
 msgid ""
 "Tell the model what it misread and how to read it. The hint stays with "
 "the document and is used on every later re-ingest too; clear the field to"
@@ -1002,169 +1002,169 @@ msgstr ""
 "ist. Der Hinweis bleibt am Dokument und gilt bei jedem späteren Neu-"
 "Einlesen; leere das Feld, um ihn zu entfernen."
 
-#: app_ui/document_dialog.py:982
+#: app_ui/document_dialog.py:985
 msgid "Re-ingest"
 msgstr "Neu einlesen"
 
-#: app_ui/document_dialog.py:1009
+#: app_ui/document_dialog.py:1012
 #, python-brace-format
 msgid "Re-ingesting document #{id} …"
 msgstr "Dokument #{id} wird neu eingelesen …"
 
-#: app_ui/document_dialog.py:1019
+#: app_ui/document_dialog.py:1022
 #, python-brace-format
 msgid "#{id} re-ingested."
 msgstr "#{id} neu eingelesen."
 
-#: app_ui/document_dialog.py:1024
+#: app_ui/document_dialog.py:1027
 #, python-brace-format
 msgid "Error during re-ingest: {err}"
 msgstr "Fehler beim Neu-Einlesen: {err}"
 
-#: app_ui/document_dialog.py:1032
+#: app_ui/document_dialog.py:1035
 msgid "Re-ingest (extraction + embedding)"
 msgstr "Neu einlesen (Extraktion + Embedding)"
 
-#: app_ui/dossier_save.py:29 app_ui/pages/findings.py:2068
+#: app_ui/dossier_save.py:30 app_ui/pages/findings.py:2069
 #: proactive/dossiers.py:224
 msgid "documents"
 msgstr "Dokumente"
 
-#: app_ui/dossier_save.py:29 app_ui/pages/findings.py:2068
+#: app_ui/dossier_save.py:30 app_ui/pages/findings.py:2069
 msgid "web"
 msgstr "Web"
 
-#: app_ui/dossier_save.py:29 app_ui/pages/findings.py:2068
+#: app_ui/dossier_save.py:30 app_ui/pages/findings.py:2069
 msgid "documents + web"
 msgstr "Dokumente + Web"
 
-#: app_ui/dossier_save.py:30
+#: app_ui/dossier_save.py:31
 msgid "reasoning only — no tool evidence"
 msgstr "nur Überlegung — keine Belege aus Tools"
 
-#: app_ui/dossier_save.py:64 app_ui/pages/findings.py:1927
+#: app_ui/dossier_save.py:65 app_ui/pages/findings.py:1928
 msgid "New dossier …"
 msgstr "Neues Dossier …"
 
-#: app_ui/dossier_save.py:75 app_ui/pages/chat.py:4242
+#: app_ui/dossier_save.py:76 app_ui/pages/chat.py:4237
 msgid "Save to dossier"
 msgstr "Ins Dossier speichern"
 
-#: app_ui/dossier_save.py:78 app_ui/pages/findings.py:964
-#: app_ui/pages/findings.py:1932 app_ui/pages/findings.py:2253
-#: app_ui/pages/findings.py:2297
+#: app_ui/dossier_save.py:79 app_ui/pages/findings.py:965
+#: app_ui/pages/findings.py:1933 app_ui/pages/findings.py:2254
+#: app_ui/pages/findings.py:2298
 msgid "Dossier"
 msgstr "Dossier"
 
-#: app_ui/dossier_save.py:79 app_ui/pages/findings.py:1934
+#: app_ui/dossier_save.py:80 app_ui/pages/findings.py:1935
 msgid "Name of the new dossier"
 msgstr "Name des neuen Dossiers"
 
-#: app_ui/dossier_save.py:85
+#: app_ui/dossier_save.py:86
 msgid "This answer"
 msgstr "Diese Antwort"
 
-#: app_ui/dossier_save.py:85
+#: app_ui/dossier_save.py:86
 msgid "The selected text"
 msgstr "Der markierte Text"
 
-#: app_ui/dossier_save.py:86
+#: app_ui/dossier_save.py:87
 msgid "The whole conversation"
 msgstr "Das ganze Gespräch"
 
-#: app_ui/dossier_save.py:90
+#: app_ui/dossier_save.py:91
 msgid "Your note for the AI summary (optional)"
 msgstr "Dein Hinweis für die KI-Zusammenfassung (optional)"
 
-#: app_ui/dossier_save.py:93
+#: app_ui/dossier_save.py:94
 msgid "Model for the AI summary"
 msgstr "Modell für die KI-Zusammenfassung"
 
-#: app_ui/dossier_save.py:102
+#: app_ui/dossier_save.py:103
 msgid "Save verbatim"
 msgstr "Wörtlich speichern"
 
-#: app_ui/dossier_save.py:103
+#: app_ui/dossier_save.py:104
 msgid "AI summary"
 msgstr "KI-Zusammenfassung"
 
-#: app_ui/dossier_save.py:105
+#: app_ui/dossier_save.py:106
 msgid "Start over"
 msgstr "Von vorn"
 
-#: app_ui/dossier_save.py:114
+#: app_ui/dossier_save.py:115
 #, python-brace-format
 msgid "Excerpt ({n} characters)"
 msgstr "Auszug ({n} Zeichen)"
 
-#: app_ui/dossier_save.py:121
+#: app_ui/dossier_save.py:122
 msgid "Sources (from this answer's tool calls)"
 msgstr "Quellen (aus den Tool-Aufrufen dieser Antwort)"
 
-#: app_ui/dossier_save.py:122
+#: app_ui/dossier_save.py:123
 msgid "Sources (from the tool calls of every answer)"
 msgstr "Quellen (aus den Tool-Aufrufen aller Antworten)"
 
-#: app_ui/dossier_save.py:125
+#: app_ui/dossier_save.py:126
 msgid "No tool log stored for this answer — sources unknown."
 msgstr "Für diese Antwort ist kein Tool-Protokoll gespeichert — Quellen unbekannt."
 
-#: app_ui/dossier_save.py:128
+#: app_ui/dossier_save.py:129
 #, python-brace-format
 msgid "Evidence: {kind}"
 msgstr "Belege: {kind}"
 
-#: app_ui/dossier_save.py:131
+#: app_ui/dossier_save.py:132
 #, python-brace-format
 msgid "Documents: {list}"
 msgstr "Dokumente: {list}"
 
-#: app_ui/dossier_save.py:162
+#: app_ui/dossier_save.py:163
 msgid "Preview — title and text are yours to edit before saving"
 msgstr "Vorschau — Titel und Text kannst du vor dem Speichern ändern"
 
-#: app_ui/dossier_save.py:164 app_ui/pages/browser.py:365
-#: app_ui/pages/browser.py:577 app_ui/pages/chat.py:4638
-#: app_ui/pages/chat.py:4793
+#: app_ui/dossier_save.py:165 app_ui/pages/browser.py:365
+#: app_ui/pages/browser.py:577 app_ui/pages/chat.py:4633
+#: app_ui/pages/chat.py:4788
 msgid "Title"
 msgstr "Titel"
 
-#: app_ui/dossier_save.py:165 app_ui/pages/findings.py:30
+#: app_ui/dossier_save.py:166 app_ui/pages/findings.py:31
 msgid "Insight"
 msgstr "Hinweis"
 
-#: app_ui/dossier_save.py:171
+#: app_ui/dossier_save.py:172
 #, python-brace-format
 msgid "Not found in the answer or its sources: {n}. Check before saving."
 msgstr ""
 "Nicht in der Antwort oder ihren Quellen gefunden: {n}. Vor dem Speichern "
 "prüfen."
 
-#: app_ui/dossier_save.py:176
+#: app_ui/dossier_save.py:177
 #, python-brace-format
 msgid "Differs from the current state: {t}"
 msgstr "Weicht vom aktuellen Stand ab: {t}"
 
-#: app_ui/dossier_save.py:180
+#: app_ui/dossier_save.py:181
 msgid "Open questions this answers"
 msgstr "Offene Fragen, die das beantwortet"
 
-#: app_ui/dossier_save.py:186
+#: app_ui/dossier_save.py:187
 msgid "New open questions"
 msgstr "Neue offene Fragen"
 
-#: app_ui/dossier_save.py:200
+#: app_ui/dossier_save.py:201
 msgid "Name the new dossier first."
 msgstr "Gib dem neuen Dossier zuerst einen Namen."
 
-#: app_ui/dossier_save.py:204 app_ui/pages/experts.py:664
-#: app_ui/skill_wizard_dialog.py:197
+#: app_ui/dossier_save.py:205 app_ui/pages/experts.py:665
+#: app_ui/skill_wizard_dialog.py:198
 msgid "No model configured — add one in Settings > AI Models."
 msgstr ""
 "Kein Modell konfiguriert — füge eines unter Einstellungen > KI-Modelle "
 "hinzu."
 
-#: app_ui/dossier_save.py:209
+#: app_ui/dossier_save.py:210
 msgid ""
 "Writing the AI summary — this can take a minute. Please wait: the preview"
 " opens here when the model is done, and nothing is saved before you press"
@@ -1174,7 +1174,7 @@ msgstr ""
 "Bitte warten: Die Vorschau erscheint hier, sobald das Modell fertig ist, "
 "und gespeichert wird erst, wenn du auf Speichern drückst."
 
-#: app_ui/dossier_save.py:220
+#: app_ui/dossier_save.py:221
 msgid ""
 "The model answered as plain text; numbers and questions were checked the "
 "same way."
@@ -1182,64 +1182,64 @@ msgstr ""
 "Das Modell hat als Text geantwortet; Zahlen und Fragen wurden genauso "
 "geprüft."
 
-#: app_ui/dossier_save.py:227
+#: app_ui/dossier_save.py:228
 msgid "the model host does not answer"
 msgstr "der Modell-Rechner antwortet nicht"
 
-#: app_ui/dossier_save.py:228
+#: app_ui/dossier_save.py:229
 #, python-brace-format
 msgid "The model could not do it: {err}. You can save the excerpt verbatim."
 msgstr ""
 "Das Modell hat es nicht geschafft: {err}. Du kannst den Auszug wörtlich "
 "speichern."
 
-#: app_ui/dossier_save.py:254
+#: app_ui/dossier_save.py:255
 msgid "Title and text are needed."
 msgstr "Titel und Text werden gebraucht."
 
-#: app_ui/dossier_save.py:281
+#: app_ui/dossier_save.py:282
 msgid "A dossier with that name already exists."
 msgstr "Ein Dossier mit diesem Namen gibt es schon."
 
-#: app_ui/dossier_save.py:282
+#: app_ui/dossier_save.py:283
 msgid "Give the dossier a name."
 msgstr "Gib dem Dossier einen Namen."
 
-#: app_ui/dossier_save.py:282 app_ui/pages/findings.py:1947
-#: app_ui/pages/findings.py:2260 app_ui/pages/findings.py:2304
-#: app_ui/pages/findings.py:2520
+#: app_ui/dossier_save.py:283 app_ui/pages/findings.py:1948
+#: app_ui/pages/findings.py:2261 app_ui/pages/findings.py:2305
+#: app_ui/pages/findings.py:2521
 msgid "Could not save."
 msgstr "Konnte nicht gespeichert werden."
 
-#: app_ui/dossier_save.py:287 app_ui/pages/brain.py:632
+#: app_ui/dossier_save.py:288 app_ui/pages/brain.py:632
 #, python-brace-format
 msgid "Could not save: {err}"
 msgstr "Konnte nicht gespeichert werden: {err}"
 
-#: app_ui/dossier_save.py:290
+#: app_ui/dossier_save.py:291
 msgid "Saved to dossier."
 msgstr "Im Dossier gespeichert."
 
-#: app_ui/findings_view.py:28 app_ui/pages/findings.py:1093
-#: app_ui/pages/findings.py:1406
+#: app_ui/findings_view.py:28 app_ui/pages/findings.py:1094
+#: app_ui/pages/findings.py:1407
 msgid "Inbox"
 msgstr "Offen"
 
-#: app_ui/findings_view.py:29 app_ui/pages/findings.py:1095
-#: app_ui/pages/findings.py:1346 app_ui/pages/findings.py:1406
+#: app_ui/findings_view.py:29 app_ui/pages/findings.py:1096
+#: app_ui/pages/findings.py:1347 app_ui/pages/findings.py:1407
 #: proactive/notify/__init__.py:33
 msgid "Relevant"
 msgstr "Relevant"
 
 #: app_ui/findings_view.py:30 app_ui/multi_pick.py:155
 #: app_ui/pages/brain.py:977 app_ui/pages/browser.py:317
-#: app_ui/pages/chat.py:2373 app_ui/pages/findings.py:1098
-#: app_ui/pages/findings.py:1407 proactive/notify/__init__.py:36
+#: app_ui/pages/chat.py:2368 app_ui/pages/findings.py:1099
+#: app_ui/pages/findings.py:1408 proactive/notify/__init__.py:36
 msgid "Done"
 msgstr "Fertig"
 
-#: app_ui/findings_view.py:31 app_ui/pages/findings.py:1099
-#: app_ui/pages/findings.py:1407
+#: app_ui/findings_view.py:31 app_ui/pages/findings.py:1100
+#: app_ui/pages/findings.py:1408
 msgid "Dismissed"
 msgstr "Verworfen"
 
@@ -1344,8 +1344,8 @@ msgstr ""
 "Gedächtnis des Assistenten aufräumen lassen."
 
 #: app_ui/help_dialog.py:25 app_ui/inference_status.py:12 app_ui/modules.py:35
-#: app_ui/pages/chat.py:2752 app_ui/pages/experts.py:261
-#: app_ui/pages/findings.py:978 app_ui/pages/settings.py:509
+#: app_ui/pages/chat.py:2747 app_ui/pages/experts.py:262
+#: app_ui/pages/findings.py:979 app_ui/pages/settings.py:509
 #: app_ui/pwa_manifest.py:34
 msgid "Chat"
 msgstr "Chat"
@@ -1365,8 +1365,8 @@ msgstr ""
 " wählst du oben; Werkzeugschalter und Schnellaktionen liegen unter der "
 "Eingabe."
 
-#: app_ui/help_dialog.py:31 app_ui/modules.py:36 app_ui/pages/findings.py:1063
-#: app_ui/pages/findings.py:1342 app_ui/pages/findings.py:1806
+#: app_ui/help_dialog.py:31 app_ui/modules.py:36 app_ui/pages/findings.py:1064
+#: app_ui/pages/findings.py:1343 app_ui/pages/findings.py:1807
 #: app_ui/quick_switcher.py:124 app_ui/quick_switcher.py:143
 msgid "Findings"
 msgstr "Hinweise"
@@ -1420,7 +1420,7 @@ msgstr ""
 "offen gesagt wird, was er nicht finden konnte. Der Bericht wird als Notiz"
 " gespeichert."
 
-#: app_ui/help_dialog.py:46 app_ui/modules.py:39 app_ui/pages/experts.py:168
+#: app_ui/help_dialog.py:46 app_ui/modules.py:39 app_ui/pages/experts.py:169
 #: app_ui/quick_switcher.py:128 app_ui/quick_switcher.py:143
 msgid "Experts"
 msgstr "Experten"
@@ -1508,7 +1508,7 @@ msgstr "Im Speicher: {models}"
 msgid "No model in memory"
 msgstr "Kein Modell im Speicher"
 
-#: app_ui/inference_status.py:58 app_ui/pages/chat.py:1818
+#: app_ui/inference_status.py:58 app_ui/pages/chat.py:1813
 msgid "just now"
 msgstr "gerade"
 
@@ -1574,8 +1574,8 @@ msgstr "Memo gespeichert als {name}"
 msgid "Memo"
 msgstr "Memo"
 
-#: app_ui/memo_dialog.py:240 app_ui/pages/chat.py:2196
-#: app_ui/pages/chat.py:2849
+#: app_ui/memo_dialog.py:240 app_ui/pages/chat.py:2191
+#: app_ui/pages/chat.py:2844
 msgid "Conversation"
 msgstr "Gespräch"
 
@@ -1608,7 +1608,7 @@ msgstr ""
 msgid "Upload audio file"
 msgstr "Audiodatei hochladen"
 
-#: app_ui/memo_dialog.py:307 app_ui/pages/chat.py:3182
+#: app_ui/memo_dialog.py:307 app_ui/pages/chat.py:3177
 #, python-brace-format
 msgid "The file exceeds {n} MB."
 msgstr "Die Datei überschreitet {n} MB."
@@ -1630,7 +1630,7 @@ msgstr ""
 "Anweisung ausgeführt. Sag es noch einmal, einfacher."
 
 #: app_ui/memo_dialog.py:409 app_ui/memo_dialog.py:542
-#: app_ui/note_voice_dialog.py:298 app_ui/pages/chat.py:3313
+#: app_ui/note_voice_dialog.py:298 app_ui/pages/chat.py:3308
 msgid "Transcribing …"
 msgstr "Wird transkribiert …"
 
@@ -1639,7 +1639,7 @@ msgid "AI is tidying it up …"
 msgstr "KI räumt auf …"
 
 #: app_ui/memo_dialog.py:438 app_ui/memo_dialog.py:549
-#: app_ui/pages/chat.py:3314
+#: app_ui/pages/chat.py:3309
 msgid "Transcription failed."
 msgstr "Transkription fehlgeschlagen."
 
@@ -1675,7 +1675,7 @@ msgid "Recording locked — tap to stop"
 msgstr "Aufnahme fixiert — zum Beenden tippen"
 
 #: app_ui/memo_dialog.py:544 app_ui/note_voice_dialog.py:300
-#: app_ui/pages/chat.py:3315
+#: app_ui/pages/chat.py:3310
 msgid "Microphone access was denied."
 msgstr "Zugriff auf das Mikrofon wurde verweigert."
 
@@ -1800,8 +1800,8 @@ msgstr "Zum Sprechen halten, zum Fixieren nach oben wischen"
 msgid "Say what should change, or simply dictate what to add."
 msgstr "Sag, was sich ändern soll — oder diktiere einfach, was dazukommt."
 
-#: app_ui/note_voice_dialog.py:177 app_ui/pages/chat.py:1133
-#: app_ui/pages/chat.py:1647 app_ui/pages/chat.py:2365
+#: app_ui/note_voice_dialog.py:177 app_ui/pages/chat.py:1128
+#: app_ui/pages/chat.py:1642 app_ui/pages/chat.py:2360
 msgid "Note"
 msgstr "Notiz"
 
@@ -1910,11 +1910,11 @@ msgstr "Proaktive Erinnerungen und Hinweise"
 msgid "Needs background access."
 msgstr "Benötigt Hintergrundzugriff."
 
-#: app_ui/pages/admin.py:100 app_ui/pages/benchmark.py:275
-#: app_ui/pages/benchmark.py:388 app_ui/pages/chat.py:4811
-#: app_ui/pages/experts.py:629 app_ui/proactive_settings.py:131
-#: app_ui/proactive_settings.py:133 app_ui/skill_wizard_dialog.py:46
-#: app_ui/skill_wizard_dialog.py:60 werkbank/v2/ui/page.py:541
+#: app_ui/pages/admin.py:100 app_ui/pages/benchmark.py:277
+#: app_ui/pages/benchmark.py:400 app_ui/pages/chat.py:4806
+#: app_ui/pages/experts.py:630 app_ui/proactive_settings.py:131
+#: app_ui/proactive_settings.py:133 app_ui/skill_wizard_dialog.py:47
+#: app_ui/skill_wizard_dialog.py:61 werkbank/v2/ui/page.py:541
 #: werkbank/v2/ui/page.py:543
 msgid "Model"
 msgstr "Modell"
@@ -2022,7 +2022,7 @@ msgstr "Dieser Code ist ungültig oder abgelaufen."
 msgid "Email address confirmed."
 msgstr "E-Mail-Adresse bestätigt."
 
-#: app_ui/pages/findings.py:1549 app_ui/proactive_settings.py:261
+#: app_ui/pages/findings.py:1550 app_ui/proactive_settings.py:261
 msgid "Confirm"
 msgstr "Bestätigen"
 
@@ -2099,8 +2099,8 @@ msgstr "Geräte"
 msgid "Unknown device"
 msgstr "Unbekanntes Gerät"
 
-#: app_ui/pages/chat.py:2363 app_ui/pages/chat.py:3136
-#: app_ui/pages/findings.py:2140 app_ui/pages/findings.py:2501
+#: app_ui/pages/chat.py:2358 app_ui/pages/chat.py:3131
+#: app_ui/pages/findings.py:2141 app_ui/pages/findings.py:2502
 #: app_ui/proactive_settings.py:363
 msgid "Remove"
 msgstr "Entfernen"
@@ -2142,7 +2142,7 @@ msgid "{n} documents still to go in this run."
 msgstr "Noch {n} Dokumente in diesem Durchlauf."
 
 #: app_ui/pages/admin.py:254 app_ui/pages/admin.py:295
-#: app_ui/pages/benchmark.py:340 app_ui/pages/experts.py:617
+#: app_ui/pages/benchmark.py:352 app_ui/pages/experts.py:618
 #: app_ui/proactive_settings.py:479 app_ui/title_rename_settings.py:263
 msgid "Stop"
 msgstr "Stop"
@@ -2241,9 +2241,9 @@ msgstr "Neues Sprachmemo"
 msgid "Modules"
 msgstr "Module"
 
-#: app_ui/pages/chat.py:1091 app_ui/pages/chat.py:4434
-#: app_ui/pages/dashboard.py:415 app_ui/pages/experts.py:127
-#: app_ui/pages/findings.py:1075 app_ui/pages/findings.py:1807
+#: app_ui/pages/chat.py:1086 app_ui/pages/chat.py:4429
+#: app_ui/pages/dashboard.py:415 app_ui/pages/experts.py:128
+#: app_ui/pages/findings.py:1076 app_ui/pages/findings.py:1808
 #: app_ui/pages/settings.py:453 app_ui/quick_switcher.py:109
 #: app_ui/quick_switcher.py:115 app_ui/quick_switcher.py:132
 #: app_ui/quick_switcher.py:143
@@ -2255,13 +2255,13 @@ msgstr "Dokumente"
 msgid "Document #{id}"
 msgstr "Dokument #{id}"
 
-#: app_ui/pages/findings.py:1059 app_ui/pages/findings.py:1112
-#: app_ui/pages/findings.py:1347 app_ui/quick_switcher.py:126
+#: app_ui/pages/findings.py:1060 app_ui/pages/findings.py:1113
+#: app_ui/pages/findings.py:1348 app_ui/quick_switcher.py:126
 #: app_ui/quick_switcher.py:143
 msgid "Dossiers"
 msgstr "Dossiers"
 
-#: app_ui/pages/chat.py:2586 app_ui/quick_switcher.py:130
+#: app_ui/pages/chat.py:2581 app_ui/quick_switcher.py:130
 #: app_ui/quick_switcher.py:144
 msgid "Conversations"
 msgstr "Konversationen"
@@ -2298,18 +2298,18 @@ msgstr "Sicherung"
 msgid "Go to … documents, notes, findings, settings"
 msgstr "Gehe zu … Dokumente, Notizen, Hinweise, Einstellungen"
 
-#: app_ui/pages/findings.py:1046 app_ui/pages/findings.py:1897
+#: app_ui/pages/findings.py:1047 app_ui/pages/findings.py:1898
 #: app_ui/quick_switcher.py:187
 msgid "Nothing found."
 msgstr "Nichts gefunden."
 
-#: app_ui/pages/findings.py:199 app_ui/research_routes.py:81
+#: app_ui/pages/findings.py:200 app_ui/research_routes.py:81
 #: proactive/notify/__init__.py:105
 #, python-brace-format
 msgid "Urgency: {urgency}"
 msgstr "Dringlichkeit: {urgency}"
 
-#: app_ui/pages/findings.py:964 app_ui/research_routes.py:88
+#: app_ui/pages/findings.py:965 app_ui/research_routes.py:88
 msgid "Finding"
 msgstr "Hinweis"
 
@@ -2382,40 +2382,40 @@ msgstr ""
 msgid "Similar to #{id} — {n} documents"
 msgstr "Ähnlich zu #{id} — {n} Dokumente"
 
-#: app_ui/pages/experts.py:178 app_ui/skill_wizard_dialog.py:36
+#: app_ui/pages/experts.py:179 app_ui/skill_wizard_dialog.py:37
 msgid "Skill wizard"
 msgstr "Skill-Assistent"
 
-#: app_ui/skill_wizard_dialog.py:43 app_ui/skill_wizard_dialog.py:52
+#: app_ui/skill_wizard_dialog.py:44 app_ui/skill_wizard_dialog.py:53
 msgid "Next"
 msgstr "Weiter"
 
-#: app_ui/skill_wizard_dialog.py:46 werkbank/v2/ui/brief_dialog.py:136
+#: app_ui/skill_wizard_dialog.py:47 werkbank/v2/ui/brief_dialog.py:136
 msgid "Goal"
 msgstr "Ziel"
 
-#: app_ui/skill_wizard_dialog.py:46
+#: app_ui/skill_wizard_dialog.py:47
 msgid "Questions"
 msgstr "Fragen"
 
-#: app_ui/skill_wizard_dialog.py:46
+#: app_ui/skill_wizard_dialog.py:47
 msgid "Draft"
 msgstr "Entwurf"
 
-#: app_ui/skill_wizard_dialog.py:46
+#: app_ui/skill_wizard_dialog.py:47
 msgid "Try it"
 msgstr "Ausprobieren"
 
-#: app_ui/skill_wizard_dialog.py:50
+#: app_ui/skill_wizard_dialog.py:51
 #, python-brace-format
 msgid "Step {n} of {total}: {name}"
 msgstr "Schritt {n} von {total}: {name}"
 
-#: app_ui/skill_wizard_dialog.py:52
+#: app_ui/skill_wizard_dialog.py:53
 msgid "Save skill"
 msgstr "Skill speichern"
 
-#: app_ui/skill_wizard_dialog.py:57
+#: app_ui/skill_wizard_dialog.py:58
 msgid ""
 "Which model should help you write the skill? A strong model writes better"
 " instructions; the skill then works with any model."
@@ -2424,11 +2424,11 @@ msgstr ""
 "schreibt bessere Anweisungen; der Skill funktioniert danach mit jedem "
 "Modell."
 
-#: app_ui/skill_wizard_dialog.py:63
+#: app_ui/skill_wizard_dialog.py:64
 msgid "What should an expert be able to do with this skill?"
 msgstr "Was soll ein Experte mit diesem Skill können?"
 
-#: app_ui/skill_wizard_dialog.py:65
+#: app_ui/skill_wizard_dialog.py:66
 msgid ""
 "e.g. Check my electricity bills: compare the price per kWh with the "
 "contract, flag back payments."
@@ -2436,11 +2436,11 @@ msgstr ""
 "z. B. Meine Stromrechnungen prüfen: Preis pro kWh mit dem Vertrag "
 "vergleichen, Nachzahlungen markieren."
 
-#: app_ui/skill_wizard_dialog.py:67
+#: app_ui/skill_wizard_dialog.py:68
 msgid "Optional: an example question — and what a good answer would contain."
 msgstr "Optional: eine Beispielfrage — und was eine gute Antwort enthalten würde."
 
-#: app_ui/skill_wizard_dialog.py:70
+#: app_ui/skill_wizard_dialog.py:71
 msgid ""
 "Question: Is my last electricity bill correct?\n"
 "Good answer: price per kWh vs. contract, base fee, difference in euros, "
@@ -2450,52 +2450,52 @@ msgstr ""
 "Gute Antwort: Preis pro kWh vs. Vertrag, Grundgebühr, Differenz in Euro, "
 "die Seiten, von denen das stammt."
 
-#: app_ui/skill_wizard_dialog.py:75
+#: app_ui/skill_wizard_dialog.py:76
 msgid "No questions — continue to the draft."
 msgstr "Keine Fragen — weiter zum Entwurf."
 
-#: app_ui/skill_wizard_dialog.py:77
+#: app_ui/skill_wizard_dialog.py:78
 msgid "A few questions to sharpen the skill. Skip any you like."
 msgstr "Ein paar Fragen, um den Skill zu schärfen. Überspring, was du willst."
 
-#: app_ui/pages/experts.py:772 app_ui/skill_wizard_dialog.py:93
+#: app_ui/pages/experts.py:773 app_ui/skill_wizard_dialog.py:94
 msgid "When to use it"
 msgstr "Wann er gilt"
 
-#: app_ui/pages/experts.py:775 app_ui/skill_wizard_dialog.py:94
+#: app_ui/pages/experts.py:776 app_ui/skill_wizard_dialog.py:95
 msgid "Instructions"
 msgstr "Anweisungen"
 
-#: app_ui/pages/experts.py:843 app_ui/skill_wizard_dialog.py:101
+#: app_ui/pages/experts.py:844 app_ui/skill_wizard_dialog.py:102
 msgid "The skill has no name."
 msgstr "Der Skill hat keinen Namen."
 
-#: app_ui/pages/experts.py:844 app_ui/skill_wizard_dialog.py:102
+#: app_ui/pages/experts.py:845 app_ui/skill_wizard_dialog.py:103
 msgid "Say when to use it — that is how the model decides."
 msgstr "Sag, wann er gilt — daran entscheidet das Modell."
 
-#: app_ui/pages/experts.py:845 app_ui/skill_wizard_dialog.py:103
+#: app_ui/pages/experts.py:846 app_ui/skill_wizard_dialog.py:104
 msgid "Tip: start the description with \"Use when …\"."
 msgstr "Tipp: Beginne die Beschreibung mit „Verwenden, wenn …“."
 
-#: app_ui/pages/experts.py:846 app_ui/skill_wizard_dialog.py:104
+#: app_ui/pages/experts.py:847 app_ui/skill_wizard_dialog.py:105
 #, python-brace-format
 msgid "Too long — only the first {n} characters are used."
 msgstr "Zu lang — nur die ersten {n} Zeichen werden verwendet."
 
-#: app_ui/pages/experts.py:847 app_ui/skill_wizard_dialog.py:105
+#: app_ui/pages/experts.py:848 app_ui/skill_wizard_dialog.py:106
 #, python-brace-format
 msgid "No such tool: {t}. The model would try to call it and fail."
 msgstr ""
 "Kein solches Tool: {t}. Das Modell würde versuchen, es aufzurufen, und "
 "scheitern."
 
-#: app_ui/pages/experts.py:848 app_ui/skill_wizard_dialog.py:106
+#: app_ui/pages/experts.py:849 app_ui/skill_wizard_dialog.py:107
 #, python-brace-format
 msgid "This tool is switched off for an expert using the skill: {t}"
 msgstr "Dieses Tool ist bei einem Experten mit diesem Skill abgeschaltet: {t}"
 
-#: app_ui/skill_wizard_dialog.py:121
+#: app_ui/skill_wizard_dialog.py:122
 msgid ""
 "Ask the example question twice — without and with the skill — and "
 "compare. Read-only tools only: a trial changes nothing."
@@ -2503,62 +2503,62 @@ msgstr ""
 "Stell die Beispielfrage zweimal — ohne und mit dem Skill — und "
 "vergleiche. Nur lesende Tools: Ein Probelauf ändert nichts."
 
-#: app_ui/pages/chat.py:2369 app_ui/pages/chat.py:2789
-#: app_ui/pages/experts.py:259 app_ui/skill_wizard_dialog.py:126
+#: app_ui/pages/chat.py:2364 app_ui/pages/chat.py:2784
+#: app_ui/pages/experts.py:260 app_ui/skill_wizard_dialog.py:127
 msgid "Expert"
 msgstr "Experte"
 
-#: app_ui/skill_wizard_dialog.py:128
+#: app_ui/skill_wizard_dialog.py:129
 msgid "Run both"
 msgstr "Beide ausführen"
 
-#: app_ui/skill_wizard_dialog.py:135
+#: app_ui/skill_wizard_dialog.py:136
 msgid "Without the skill"
 msgstr "Ohne den Skill"
 
-#: app_ui/skill_wizard_dialog.py:135
+#: app_ui/skill_wizard_dialog.py:136
 msgid "With the skill"
 msgstr "Mit dem Skill"
 
-#: app_ui/skill_wizard_dialog.py:147
+#: app_ui/skill_wizard_dialog.py:148
 msgid "Enter a question and pick a model first."
 msgstr "Gib zuerst eine Frage ein und wähle ein Modell."
 
-#: app_ui/skill_wizard_dialog.py:203
+#: app_ui/skill_wizard_dialog.py:204
 msgid "Describe what the skill should do."
 msgstr "Beschreib, was der Skill tun soll."
 
-#: app_ui/skill_wizard_dialog.py:205
+#: app_ui/skill_wizard_dialog.py:206
 msgid "The model is thinking of questions …"
 msgstr "Das Modell überlegt sich Fragen …"
 
-#: app_ui/skill_wizard_dialog.py:212
+#: app_ui/skill_wizard_dialog.py:213
 #, python-brace-format
 msgid "The model could not ask questions ({err}) — continuing without."
 msgstr "Das Modell konnte keine Fragen stellen ({err}) — es geht ohne weiter."
 
-#: app_ui/skill_wizard_dialog.py:218
+#: app_ui/skill_wizard_dialog.py:219
 msgid "The model is writing the draft …"
 msgstr "Das Modell schreibt den Entwurf …"
 
-#: app_ui/skill_wizard_dialog.py:224
+#: app_ui/skill_wizard_dialog.py:225
 #, python-brace-format
 msgid "The model could not write a draft ({err}). Write it yourself below."
 msgstr ""
 "Das Modell konnte keinen Entwurf schreiben ({err}). Schreib ihn unten "
 "selbst."
 
-#: app_ui/pages/experts.py:801 app_ui/pages/experts.py:910
-#: app_ui/skill_wizard_dialog.py:235
+#: app_ui/pages/experts.py:802 app_ui/pages/experts.py:911
+#: app_ui/skill_wizard_dialog.py:236
 msgid "Another skill already has that name."
 msgstr "Ein anderer Skill hat schon diesen Namen."
 
-#: app_ui/pages/experts.py:802 app_ui/pages/experts.py:911
-#: app_ui/skill_wizard_dialog.py:236
+#: app_ui/pages/experts.py:803 app_ui/pages/experts.py:912
+#: app_ui/skill_wizard_dialog.py:237
 msgid "Give the skill a name."
 msgstr "Gib dem Skill einen Namen."
 
-#: app_ui/skill_wizard_dialog.py:239
+#: app_ui/skill_wizard_dialog.py:240
 msgid "Skill saved. Assign it to an expert in its Skills tab."
 msgstr "Skill gespeichert. Weise ihn einem Experten im Tab „Skills“ zu."
 
@@ -2686,7 +2686,7 @@ msgid "Start dry run"
 msgstr "Probelauf starten"
 
 #: app_ui/pages/dashboard.py:1117 app_ui/pages/dashboard.py:1144
-#: app_ui/pages/findings.py:371 app_ui/title_rename_settings.py:231
+#: app_ui/pages/findings.py:372 app_ui/title_rename_settings.py:231
 #: app_ui/title_rename_settings.py:266 app_ui/title_rename_settings.py:268
 #: werkbank/v2/ui/board.py:139
 msgid "Close"
@@ -2760,8 +2760,8 @@ msgstr "Verfügbar, sobald die Antwort fertig ist."
 msgid "raw-conversation.md"
 msgstr "roh-gespraech.md"
 
-#: app_ui/pages/chat.py:1721 app_ui/pages/chat.py:5317
-#: app_ui/pages/chat.py:5720 app_ui/tool_trace.py:388
+#: app_ui/pages/chat.py:1716 app_ui/pages/chat.py:5312
+#: app_ui/pages/chat.py:5715 app_ui/tool_trace.py:388
 msgid "Behind the answer"
 msgstr "Hinter der Antwort"
 
@@ -2790,7 +2790,7 @@ msgstr "Warte auf das Modell …"
 msgid "Prompt"
 msgstr "Prompt"
 
-#: app_ui/pages/chat.py:5334 app_ui/tool_trace.py:490
+#: app_ui/pages/chat.py:5329 app_ui/tool_trace.py:490
 #, python-brace-format
 msgid "Round {n}"
 msgstr "Runde {n}"
@@ -2887,8 +2887,8 @@ msgstr ""
 "Modellzeit ist nur das Modell: den Prompt lesen bis zum ersten Token, "
 "dann denken und die Tool-Aufrufe schreiben. Die Tools liefen danach."
 
-#: app_ui/pages/benchmark.py:611 app_ui/pages/chat.py:4277
-#: app_ui/pages/findings.py:2020 app_ui/tool_trace.py:601
+#: app_ui/pages/benchmark.py:680 app_ui/pages/chat.py:4272
+#: app_ui/pages/findings.py:2021 app_ui/tool_trace.py:601
 msgid "Answer"
 msgstr "Antwort"
 
@@ -3094,8 +3094,8 @@ msgstr "War aktiv; wird nicht aktualisiert, bis er wieder aktiv ist"
 msgid "in RAM"
 msgstr "im RAM"
 
-#: app_ui/pages/admin.py:249 app_ui/pages/chat.py:4653
-#: app_ui/pages/chat.py:4695
+#: app_ui/pages/admin.py:249 app_ui/pages/chat.py:4648
+#: app_ui/pages/chat.py:4690
 msgid "Edit"
 msgstr "Bearbeiten"
 
@@ -3225,7 +3225,7 @@ msgstr ""
 msgid "{n} documents."
 msgstr "{n} Dokumente."
 
-#: app_ui/pages/admin.py:392 app_ui/pages/experts.py:674
+#: app_ui/pages/admin.py:392 app_ui/pages/experts.py:675
 msgid "Rebuild"
 msgstr "Neu erstellen"
 
@@ -3348,7 +3348,7 @@ msgstr ""
 "Vergleich unten zeigt die dieses Modells. Mit „Standard“ markierte Werte "
 "sind die, mit denen jede Installation bisher lief."
 
-#: app_ui/pages/admin.py:521 app_ui/pages/experts.py:192
+#: app_ui/pages/admin.py:521 app_ui/pages/experts.py:193
 msgid "default"
 msgstr "Standard"
 
@@ -3398,8 +3398,8 @@ msgid "Max. search results"
 msgstr "Max. Suchergebnisse"
 
 #: app_ui/pages/admin.py:585 app_ui/pages/admin.py:751
-#: app_ui/pages/experts.py:371 app_ui/pages/experts.py:513
-#: app_ui/pages/experts.py:575 app_ui/pages/experts.py:808
+#: app_ui/pages/experts.py:372 app_ui/pages/experts.py:514
+#: app_ui/pages/experts.py:576 app_ui/pages/experts.py:809
 #: app_ui/pages/settings.py:270 app_ui/pages/settings.py:756
 msgid "Saved."
 msgstr "Gespeichert."
@@ -3478,7 +3478,7 @@ msgstr "{e} ms + {v} ms"
 msgid "only here"
 msgstr "nur hier"
 
-#: app_ui/pages/admin.py:741 app_ui/pages/benchmark.py:250
+#: app_ui/pages/admin.py:741 app_ui/pages/benchmark.py:252
 msgid "Model benchmark"
 msgstr "Modell-Benchmark"
 
@@ -3567,7 +3567,7 @@ msgstr ""
 msgid "Tests for everyone ({n})"
 msgstr "Tests für alle ({n})"
 
-#: app_ui/pages/admin.py:816 app_ui/pages/benchmark.py:630
+#: app_ui/pages/admin.py:816 app_ui/pages/benchmark.py:699
 msgid "New test"
 msgstr "Neuer Test"
 
@@ -3579,15 +3579,15 @@ msgstr ""
 "Ein Test zu einem echten Dokument wird nur Nutzern gezeigt, die dieses "
 "Dokument öffnen können."
 
-#: app_ui/pages/admin.py:826 app_ui/pages/benchmark.py:657
+#: app_ui/pages/admin.py:826 app_ui/pages/benchmark.py:726
 msgid "not included"
 msgstr "nicht enthalten"
 
-#: app_ui/pages/admin.py:832 app_ui/pages/benchmark.py:636
+#: app_ui/pages/admin.py:832 app_ui/pages/benchmark.py:705
 msgid "Tests for everyone"
 msgstr "Tests für alle"
 
-#: app_ui/pages/benchmark.py:227
+#: app_ui/pages/benchmark.py:229
 #, python-brace-format
 msgid ""
 "A document of your frozen archive is gone, so {n} earlier runs are no "
@@ -3597,41 +3597,49 @@ msgstr ""
 " Läufe nicht mehr vergleichbar. Der nächste Lauf friert dein Archiv neu "
 "ein."
 
-#: app_ui/pages/benchmark.py:251
+#: app_ui/pages/benchmark.py:253
 msgid "The same questions to every model, checked in code against your documents."
 msgstr "Dieselben Fragen an jedes Modell, im Code gegen deine Dokumente geprüft."
 
-#: app_ui/pages/benchmark.py:253 app_ui/pages/chat.py:1571
+#: app_ui/pages/benchmark.py:255 app_ui/pages/chat.py:1566
 msgid "Results"
 msgstr "Ergebnisse"
 
-#: app_ui/pages/benchmark.py:253
+#: app_ui/pages/benchmark.py:255
 msgid "Tests"
 msgstr "Tests"
 
-#: app_ui/pages/benchmark.py:270
+#: app_ui/pages/benchmark.py:272
 msgid "No model yet — add one in Settings > AI Models."
 msgstr "Noch kein Modell – füge eines unter Einstellungen > KI-Modelle hinzu."
 
-#: app_ui/pages/benchmark.py:284
+#: app_ui/pages/benchmark.py:286 app_ui/pages/benchmark.py:543
 msgid "A benchmark is already running."
 msgstr "Es läuft bereits ein Benchmark."
 
-#: app_ui/pages/benchmark.py:286
+#: app_ui/pages/benchmark.py:288
 msgid "No test to run — add one under Tests."
 msgstr "Kein Test zum Ausführen – lege einen unter Tests an."
 
-#: app_ui/pages/benchmark.py:288
+#: app_ui/pages/benchmark.py:290
 #, python-brace-format
 msgid "Could not start: {e}"
 msgstr "Start nicht möglich: {e}"
 
-#: app_ui/pages/benchmark.py:291
+#: app_ui/pages/benchmark.py:293
 #, python-brace-format
 msgid "Run {n} tests"
 msgstr "{n} Tests ausführen"
 
-#: app_ui/pages/benchmark.py:294
+#: app_ui/pages/benchmark.py:298
+msgid "Second opinion on failed tests"
+msgstr "Zweitmeinung zu nicht bestandenen Tests"
+
+#: app_ui/pages/benchmark.py:299
+msgid "Off"
+msgstr "Aus"
+
+#: app_ui/pages/benchmark.py:303
 #, python-brace-format
 msgid ""
 "Frozen archive: {n} documents, since {d}. New documents do not change the"
@@ -3640,7 +3648,7 @@ msgstr ""
 "Eingefrorenes Archiv: {n} Dokumente, seit {d}. Neue Dokumente ändern die "
 "Ergebnisse nicht."
 
-#: app_ui/pages/benchmark.py:297
+#: app_ui/pages/benchmark.py:306
 msgid ""
 "The first run freezes your archive as it is: later uploads do not change "
 "the results."
@@ -3648,11 +3656,11 @@ msgstr ""
 "Der erste Lauf friert dein Archiv so ein, wie es ist: spätere Uploads "
 "ändern die Ergebnisse nicht."
 
-#: app_ui/pages/benchmark.py:301 app_ui/pages/benchmark.py:351
+#: app_ui/pages/benchmark.py:310 app_ui/pages/benchmark.py:363
 msgid "Start fresh"
 msgstr "Neu beginnen"
 
-#: app_ui/pages/benchmark.py:304
+#: app_ui/pages/benchmark.py:313
 #, python-brace-format
 msgid ""
 "{n} tests need documents added after the freeze — start fresh to include "
@@ -3661,7 +3669,7 @@ msgstr ""
 "{n} Tests brauchen Dokumente, die nach dem Einfrieren hinzukamen – "
 "beginne neu, um sie aufzunehmen."
 
-#: app_ui/pages/benchmark.py:306
+#: app_ui/pages/benchmark.py:315
 msgid ""
 "A run gives no way to a chat: answers are timed. Memory, notes, web, "
 "email and calendar are off."
@@ -3669,33 +3677,38 @@ msgstr ""
 "Ein Lauf weicht keinem Chat aus: Die Antworten werden gestoppt. "
 "Gedächtnis, Notizen, Web, E-Mail und Kalender sind aus."
 
-#: app_ui/pages/benchmark.py:317
+#: app_ui/pages/benchmark.py:326
 #, python-brace-format
 msgid "Running {model}"
 msgstr "{model} läuft"
 
-#: app_ui/pages/benchmark.py:318
+#: app_ui/pages/benchmark.py:327
 msgid "Another user's benchmark is running."
 msgstr "Der Benchmark eines anderen Nutzers läuft."
 
-#: app_ui/pages/benchmark.py:322
+#: app_ui/pages/benchmark.py:331
 #, python-brace-format
 msgid "Test {i} of {n}"
 msgstr "Test {i} von {n}"
 
-#: app_ui/pages/benchmark.py:326
+#: app_ui/pages/benchmark.py:336
+#, python-brace-format
+msgid "Second opinion on failed tests: {i} of {n}"
+msgstr "Zweitmeinung zu nicht bestandenen Tests: {i} von {n}"
+
+#: app_ui/pages/benchmark.py:338
 msgid "Loading the model (not timed)"
 msgstr "Modell wird geladen (ohne Zeitmessung)"
 
-#: app_ui/pages/benchmark.py:338
+#: app_ui/pages/benchmark.py:350
 msgid "Stops after the current test."
 msgstr "Hält nach dem aktuellen Test an."
 
-#: app_ui/pages/benchmark.py:346
+#: app_ui/pages/benchmark.py:358
 msgid "Start fresh?"
 msgstr "Neu beginnen?"
 
-#: app_ui/pages/benchmark.py:347
+#: app_ui/pages/benchmark.py:359
 msgid ""
 "Every earlier run is marked as no longer comparable, and the next run "
 "freezes your archive as it is now."
@@ -3703,11 +3716,11 @@ msgstr ""
 "Jeder frühere Lauf wird als nicht mehr vergleichbar markiert, und der "
 "nächste Lauf friert dein Archiv so ein, wie es jetzt ist."
 
-#: app_ui/pages/benchmark.py:377
+#: app_ui/pages/benchmark.py:389
 msgid "No model tested yet."
 msgstr "Noch kein Modell getestet."
 
-#: app_ui/pages/benchmark.py:378
+#: app_ui/pages/benchmark.py:390
 msgid ""
 "Pick a model above and run the tests. Each test is one chat question; the"
 " answer is checked in code for the right facts and sources."
@@ -3716,27 +3729,27 @@ msgstr ""
 "Frage; die Antwort wird im Code auf die richtigen Fakten und Quellen "
 "geprüft."
 
-#: app_ui/pages/benchmark.py:384
+#: app_ui/pages/benchmark.py:396
 msgid "Tested models"
 msgstr "Getestete Modelle"
 
-#: app_ui/pages/benchmark.py:389
+#: app_ui/pages/benchmark.py:401
 msgid "Score"
 msgstr "Punkte"
 
-#: app_ui/pages/benchmark.py:390
+#: app_ui/pages/benchmark.py:402
 msgid "Passed"
 msgstr "Bestanden"
 
-#: app_ui/pages/benchmark.py:391
+#: app_ui/pages/benchmark.py:403
 msgid "Median"
 msgstr "Median"
 
-#: app_ui/pages/benchmark.py:392
+#: app_ui/pages/benchmark.py:404
 msgid "First word"
 msgstr "Erstes Wort"
 
-#: app_ui/pages/benchmark.py:407
+#: app_ui/pages/benchmark.py:419
 msgid ""
 "Score 0–100: facts 60 %, cited documents 30 %, wording 10 %. The dashed "
 "line is the pass mark. Median: time per answer; first word: until the "
@@ -3746,184 +3759,233 @@ msgstr ""
 "gestrichelte Linie ist die Bestehensgrenze. Median: Zeit pro Antwort; "
 "erstes Wort: bis die Antwort beginnt."
 
-#: app_ui/pages/benchmark.py:412
+#: app_ui/pages/benchmark.py:424
 msgid "Quality against speed"
 msgstr "Qualität gegen Tempo"
 
-#: app_ui/pages/benchmark.py:413
+#: app_ui/pages/benchmark.py:425
 msgid "Up is better, left is faster. Click a model for its answers."
 msgstr ""
 "Oben ist besser, links ist schneller. Klicke ein Modell für seine "
 "Antworten."
 
-#: app_ui/pages/benchmark.py:414
+#: app_ui/pages/benchmark.py:426
 msgid "seconds per answer (median)"
 msgstr "Sekunden pro Antwort (Median)"
 
-#: app_ui/pages/benchmark.py:414 app_ui/pages/benchmark.py:532
+#: app_ui/pages/benchmark.py:426 app_ui/pages/benchmark.py:566
 msgid "score"
 msgstr "Punkte"
 
-#: app_ui/pages/benchmark.py:424
+#: app_ui/pages/benchmark.py:436
 msgid "Where models differ"
 msgstr "Wo sich die Modelle unterscheiden"
 
-#: app_ui/pages/benchmark.py:431
+#: app_ui/pages/benchmark.py:443
 msgid "By category"
 msgstr "Nach Kategorie"
 
-#: app_ui/pages/benchmark.py:431
+#: app_ui/pages/benchmark.py:443
 msgid "By test"
 msgstr "Nach Test"
 
-#: app_ui/pages/benchmark.py:437 app_ui/pages/benchmark.py:543
-#: app_ui/pages/chat.py:3005
+#: app_ui/pages/benchmark.py:449 app_ui/pages/benchmark.py:577
+#: app_ui/pages/chat.py:3000
 msgid "Other"
 msgstr "Sonstige"
 
-#: app_ui/pages/benchmark.py:460 app_ui/pages/benchmark.py:533
-#: app_ui/pages/benchmark.py:568
+#: app_ui/pages/benchmark.py:472 app_ui/pages/benchmark.py:567
+#: app_ui/pages/benchmark.py:632
 msgid "passed"
 msgstr "bestanden"
 
-#: app_ui/pages/benchmark.py:469
+#: app_ui/pages/benchmark.py:481
 msgid "Click a cell for the answers."
 msgstr "Klicke eine Zelle für die Antworten."
 
-#: app_ui/pages/benchmark.py:474
+#: app_ui/pages/benchmark.py:486
 #, python-brace-format
 msgid "All runs ({n})"
 msgstr "Alle Läufe ({n})"
 
-#: app_ui/pages/benchmark.py:477 werkbank/v2/ui/style.py:100
+#: app_ui/pages/benchmark.py:489 werkbank/v2/ui/style.py:100
 msgid "done"
 msgstr "fertig"
 
-#: app_ui/pages/benchmark.py:477 werkbank/v2/ui/style.py:99
+#: app_ui/pages/benchmark.py:489 werkbank/v2/ui/style.py:99
 msgid "running"
 msgstr "läuft"
 
-#: app_ui/pages/benchmark.py:477
+#: app_ui/pages/benchmark.py:489
 msgid "stopped"
 msgstr "angehalten"
 
-#: app_ui/pages/benchmark.py:478 app_ui/pages/benchmark.py:568
+#: app_ui/pages/benchmark.py:490 app_ui/pages/benchmark.py:632
 msgid "failed"
 msgstr "fehlgeschlagen"
 
-#: app_ui/pages/benchmark.py:480
+#: app_ui/pages/benchmark.py:492
 msgid "no longer comparable"
 msgstr "nicht mehr vergleichbar"
 
-#: app_ui/pages/benchmark.py:493
+#: app_ui/pages/benchmark.py:506
 #, python-brace-format
 msgid "Could not continue: {e}"
 msgstr "Fortsetzen nicht möglich: {e}"
 
-#: app_ui/pages/benchmark.py:497 werkbank/v2/ui/page.py:560
+#: app_ui/pages/benchmark.py:510 werkbank/v2/ui/page.py:560
 msgid "Continue"
 msgstr "Weiter"
 
-#: app_ui/pages/benchmark.py:515
+#: app_ui/pages/benchmark.py:528
 msgid "All models"
 msgstr "Alle Modelle"
 
-#: app_ui/pages/benchmark.py:520
+#: app_ui/pages/benchmark.py:538
+msgid "Pick a model for the second opinion first."
+msgstr "Wähle zuerst ein Modell für die Zweitmeinung."
+
+#: app_ui/pages/benchmark.py:546
+#, python-brace-format
+msgid "Second opinion on {n} failed tests"
+msgstr "Zweitmeinung zu {n} nicht bestandenen Tests"
+
+#: app_ui/pages/benchmark.py:549
+msgid "Pick its model above, under “Second opinion on failed tests”."
+msgstr "Wähle das Modell oben unter „Zweitmeinung zu nicht bestandenen Tests“."
+
+#: app_ui/pages/benchmark.py:554
 msgid "embedding"
 msgstr "Embedding"
 
-#: app_ui/pages/benchmark.py:523
+#: app_ui/pages/benchmark.py:557
 msgid "No longer comparable: a document of the frozen archive is gone."
 msgstr "Nicht mehr vergleichbar: Ein Dokument des eingefrorenen Archivs ist weg."
 
-#: app_ui/pages/benchmark.py:534
+#: app_ui/pages/benchmark.py:568
 msgid "median per answer"
 msgstr "Median pro Antwort"
 
-#: app_ui/pages/benchmark.py:535
+#: app_ui/pages/benchmark.py:569
 msgid "median to first word"
 msgstr "Median bis zum ersten Wort"
 
-#: app_ui/pages/benchmark.py:536
+#: app_ui/pages/benchmark.py:570
 msgid "tool calls per test"
 msgstr "Tool-Aufrufe pro Test"
 
-#: app_ui/pages/benchmark.py:537
+#: app_ui/pages/benchmark.py:571
 msgid "tokens written per test"
 msgstr "geschriebene Tokens pro Test"
 
-#: app_ui/pages/benchmark.py:561
+#: app_ui/pages/benchmark.py:602
+#, python-brace-format
+msgid "Counted as passed by you (code check: {s})"
+msgstr "Von dir als bestanden gewertet (Prüfung im Code: {s})"
+
+#: app_ui/pages/benchmark.py:604 app_ui/pages/brain.py:1767
+#: app_ui/pages/chat.py:2367
+msgid "Undo"
+msgstr "Rückgängig"
+
+#: app_ui/pages/benchmark.py:612
+#, python-brace-format
+msgid "Second opinion ({model}): correct — {reason}"
+msgstr "Zweitmeinung ({model}): richtig — {reason}"
+
+#: app_ui/pages/benchmark.py:613
+#, python-brace-format
+msgid "Second opinion ({model}): not correct — {reason}"
+msgstr "Zweitmeinung ({model}): nicht richtig — {reason}"
+
+#: app_ui/pages/benchmark.py:617
+msgid "You decide: was this answer right after all?"
+msgstr "Du entscheidest: War diese Antwort doch richtig?"
+
+#: app_ui/pages/benchmark.py:619
+msgid "Count as passed"
+msgstr "Als bestanden werten"
+
+#: app_ui/pages/benchmark.py:625
 msgid "(test deleted)"
 msgstr "(Test gelöscht)"
 
-#: app_ui/pages/benchmark.py:572
+#: app_ui/pages/benchmark.py:636
 msgid "tools"
 msgstr "Tools"
 
-#: app_ui/pages/benchmark.py:574
+#: app_ui/pages/benchmark.py:638
 msgid "test changed since"
 msgstr "Test seitdem geändert"
 
-#: app_ui/pages/benchmark.py:589
+#: app_ui/pages/benchmark.py:640
+msgid "second opinion: correct"
+msgstr "Zweitmeinung: richtig"
+
+#: app_ui/pages/benchmark.py:642
+msgid "counted as passed by you"
+msgstr "von dir als bestanden gewertet"
+
+#: app_ui/pages/benchmark.py:658
 msgid "Says the documents do not answer this"
 msgstr "Sagt, dass die Dokumente das nicht beantworten"
 
-#: app_ui/pages/benchmark.py:591
+#: app_ui/pages/benchmark.py:660
 #, python-brace-format
 msgid "States {fact}"
 msgstr "Nennt {fact}"
 
-#: app_ui/pages/benchmark.py:597
+#: app_ui/pages/benchmark.py:666
 #, python-brace-format
 msgid "Also names {fact}, beside the right answer — not counted"
 msgstr "Nennt auch {fact}, neben der richtigen Antwort — zählt nicht"
 
-#: app_ui/pages/benchmark.py:600
+#: app_ui/pages/benchmark.py:669
 #, python-brace-format
 msgid "Does not state {fact}"
 msgstr "Nennt nicht {fact}"
 
-#: app_ui/pages/benchmark.py:603
+#: app_ui/pages/benchmark.py:672
 msgid "not cited"
 msgstr "nicht zitiert"
 
-#: app_ui/pages/benchmark.py:608
+#: app_ui/pages/benchmark.py:677
 #, python-brace-format
 msgid "Cites {doc} ({got})"
 msgstr "Zitiert {doc} ({got})"
 
-#: app_ui/pages/benchmark.py:610
+#: app_ui/pages/benchmark.py:679
 #, python-brace-format
 msgid "Uses the word {w}"
 msgstr "Verwendet das Wort {w}"
 
-#: app_ui/pages/benchmark.py:615 app_ui/pages/chat.py:2969
-#: app_ui/pages/experts.py:269
+#: app_ui/pages/benchmark.py:684 app_ui/pages/chat.py:2964
+#: app_ui/pages/experts.py:270
 msgid "Tools"
 msgstr "Tools"
 
-#: app_ui/pages/benchmark.py:620
+#: app_ui/pages/benchmark.py:689
 msgid "first word"
 msgstr "erstes Wort"
 
-#: app_ui/pages/benchmark.py:620
+#: app_ui/pages/benchmark.py:689
 msgid "model calls"
 msgstr "Modellaufrufe"
 
-#: app_ui/pages/benchmark.py:621
+#: app_ui/pages/benchmark.py:690
 msgid "tokens read"
 msgstr "Tokens gelesen"
 
-#: app_ui/pages/benchmark.py:621
+#: app_ui/pages/benchmark.py:690
 msgid "written"
 msgstr "geschrieben"
 
-#: app_ui/pages/benchmark.py:629
+#: app_ui/pages/benchmark.py:698
 #, python-brace-format
 msgid "{n} tests in your next run"
 msgstr "{n} Tests in deinem nächsten Lauf"
 
-#: app_ui/pages/benchmark.py:633
+#: app_ui/pages/benchmark.py:702
 msgid ""
 "Tests from the admin are shown when you can open their documents. Your "
 "own tests are yours alone; \"Use as benchmark test\" in a chat answer's "
@@ -3933,20 +3995,20 @@ msgstr ""
 "Deine eigenen Tests gehören nur dir; „Als Benchmark-Test verwenden“ im "
 "Menü einer Chat-Antwort legt einen aus dieser Antwort an."
 
-#: app_ui/pages/benchmark.py:636
+#: app_ui/pages/benchmark.py:705
 msgid "Your tests"
 msgstr "Deine Tests"
 
-#: app_ui/pages/benchmark.py:659
+#: app_ui/pages/benchmark.py:728
 msgid "needs a fresh start"
 msgstr "braucht einen Neubeginn"
 
-#: app_ui/pages/benchmark.py:661
+#: app_ui/pages/benchmark.py:730
 msgid "document not visible to you"
 msgstr "Dokument für dich nicht sichtbar"
 
-#: app_ui/pages/brain.py:382 app_ui/pages/findings.py:2528
-#: app_ui/pages/findings.py:2606
+#: app_ui/pages/brain.py:382 app_ui/pages/findings.py:2529
+#: app_ui/pages/findings.py:2607
 msgid "OK"
 msgstr "OK"
 
@@ -3975,7 +4037,7 @@ msgid "Properties were reformatted"
 msgstr "Eigenschaften wurden neu formatiert"
 
 #: app_ui/pages/brain.py:459 app_ui/pages/brain.py:482
-#: app_ui/pages/experts.py:212
+#: app_ui/pages/experts.py:213
 msgid "Shared by others"
 msgstr "Von anderen geteilt"
 
@@ -4212,8 +4274,8 @@ msgid "New note"
 msgstr "Neue Notiz"
 
 #: app_ui/pages/brain.py:1200 app_ui/pages/brain.py:1665
-#: app_ui/pages/chat.py:1965 app_ui/pages/chat.py:2233
-#: app_ui/pages/findings.py:1114 app_ui/pages/findings.py:2547
+#: app_ui/pages/chat.py:1960 app_ui/pages/chat.py:2228
+#: app_ui/pages/findings.py:1115 app_ui/pages/findings.py:2548
 msgid "New folder"
 msgstr "Neuer Ordner"
 
@@ -4237,8 +4299,8 @@ msgstr "Links in {n} Notizen aktualisiert."
 
 #: app_ui/pages/brain.py:1246 app_ui/pages/brain.py:1352
 #: app_ui/pages/brain.py:1726 app_ui/pages/brain.py:1747
-#: app_ui/pages/chat.py:1928 app_ui/pages/chat.py:1983
-#: app_ui/pages/findings.py:1794
+#: app_ui/pages/chat.py:1923 app_ui/pages/chat.py:1978
+#: app_ui/pages/findings.py:1795
 msgid "Rename"
 msgstr "Umbenennen"
 
@@ -4251,8 +4313,8 @@ msgstr "Vault-Wurzel"
 msgid "Move “{name}” to …"
 msgstr "„{name}“ verschieben nach …"
 
-#: app_ui/pages/brain.py:1300 app_ui/pages/chat.py:2273
-#: app_ui/pages/chat.py:2302 app_ui/pages/findings.py:2269
+#: app_ui/pages/brain.py:1300 app_ui/pages/chat.py:2268
+#: app_ui/pages/chat.py:2297 app_ui/pages/findings.py:2270
 msgid "Move"
 msgstr "Verschieben"
 
@@ -4280,7 +4342,7 @@ msgid "Open"
 msgstr "Öffnen"
 
 #: app_ui/pages/brain.py:1353 app_ui/pages/brain.py:1748
-#: app_ui/pages/findings.py:2182
+#: app_ui/pages/findings.py:2183
 msgid "Move to …"
 msgstr "Verschieben nach …"
 
@@ -4332,8 +4394,8 @@ msgstr "Keine andere Notiz verlinkt hierher."
 msgid "Open a note …"
 msgstr "Notiz öffnen …"
 
-#: app_ui/pages/brain.py:1654 app_ui/pages/chat.py:1098
-#: app_ui/pages/experts.py:128
+#: app_ui/pages/brain.py:1654 app_ui/pages/chat.py:1093
+#: app_ui/pages/experts.py:129
 msgid "Vault"
 msgstr "Vault"
 
@@ -4382,7 +4444,7 @@ msgid "Italic"
 msgstr "Kursiv"
 
 #: app_ui/pages/brain.py:1764 app_ui/pages/browser.py:584
-#: app_ui/pages/findings.py:965
+#: app_ui/pages/findings.py:966
 msgid "List"
 msgstr "Liste"
 
@@ -4393,10 +4455,6 @@ msgstr "Checkbox"
 #: app_ui/pages/brain.py:1766
 msgid "Link to a note"
 msgstr "Link zu einer Notiz"
-
-#: app_ui/pages/brain.py:1767 app_ui/pages/chat.py:2372
-msgid "Undo"
-msgstr "Rückgängig"
 
 #: app_ui/pages/brain.py:1767
 msgid "Redo"
@@ -4429,13 +4487,13 @@ msgid "Show notes"
 msgstr "Notizen anzeigen"
 
 #: app_ui/pages/browser.py:232 app_ui/pages/dashboard.py:330
-#: app_ui/pages/findings.py:836
+#: app_ui/pages/findings.py:837
 #, python-brace-format
 msgid "#{id} unpinned"
 msgstr "#{id} gelöst"
 
 #: app_ui/pages/browser.py:236 app_ui/pages/dashboard.py:333
-#: app_ui/pages/findings.py:840
+#: app_ui/pages/findings.py:841
 #, python-brace-format
 msgid "#{id} pinned"
 msgstr "#{id} angeheftet"
@@ -4445,12 +4503,12 @@ msgstr "#{id} angeheftet"
 msgid "Action required"
 msgstr "Aktion erforderlich"
 
-#: app_ui/pages/browser.py:287 app_ui/pages/chat.py:1962
+#: app_ui/pages/browser.py:287 app_ui/pages/chat.py:1957
 msgid "Pinned"
 msgstr "Angeheftet"
 
-#: app_ui/pages/browser.py:308 app_ui/pages/experts.py:401
-#: app_ui/pages/experts.py:698
+#: app_ui/pages/browser.py:308 app_ui/pages/experts.py:402
+#: app_ui/pages/experts.py:699
 msgid "Tags"
 msgstr "Tags"
 
@@ -4473,7 +4531,7 @@ msgstr "Filter"
 msgid "Match"
 msgstr "Treffer"
 
-#: app_ui/pages/browser.py:339 app_ui/pages/experts.py:413
+#: app_ui/pages/browser.py:339 app_ui/pages/experts.py:414
 msgid "any"
 msgstr "alle"
 
@@ -4509,7 +4567,7 @@ msgstr "Archiv wird geladen …"
 msgid "No matches — adjust search term or filters."
 msgstr "Keine Treffer — Suchbegriff oder Filter anpassen."
 
-#: app_ui/pages/browser.py:426 app_ui/pages/chat.py:326
+#: app_ui/pages/browser.py:426 app_ui/pages/chat.py:321
 #, python-brace-format
 msgid "Show {n} more"
 msgstr "{n} weitere anzeigen"
@@ -4587,180 +4645,180 @@ msgstr "Download von Dokument #{id} fehlgeschlagen: {err}"
 msgid "Download PDF"
 msgstr "PDF herunterladen"
 
-#: app_ui/pages/chat.py:152
+#: app_ui/pages/chat.py:147
 msgid "Fact verified against source"
 msgstr "Fakt an der Quelle geprüft"
 
-#: app_ui/pages/chat.py:274
+#: app_ui/pages/chat.py:269
 #, python-brace-format
 msgid "p. {n}"
 msgstr "S. {n}"
 
-#: app_ui/pages/chat.py:275
+#: app_ui/pages/chat.py:270
 msgid "Download original file"
 msgstr "Originaldatei herunterladen"
 
-#: app_ui/pages/chat.py:321 proactive/findings.py:474 proactive/findings.py:877
+#: app_ui/pages/chat.py:316 proactive/findings.py:474 proactive/findings.py:877
 #: werkbank/v2/ui/board.py:105
 msgid "Sources"
 msgstr "Quellen"
 
-#: app_ui/pages/chat.py:327
+#: app_ui/pages/chat.py:322
 msgid "Show less"
 msgstr "Weniger anzeigen"
 
-#: app_ui/pages/chat.py:448
+#: app_ui/pages/chat.py:443
 #, python-brace-format
 msgid ": Doc #{id}"
 msgstr ": Dok. #{id}"
 
-#: app_ui/pages/chat.py:1065
+#: app_ui/pages/chat.py:1060
 #, python-brace-format
 msgid "Cannot reach the model host {host}. Is it switched on?"
 msgstr "Der Modell-Rechner {host} ist nicht erreichbar. Ist er eingeschaltet?"
 
-#: app_ui/pages/chat.py:1067
+#: app_ui/pages/chat.py:1062
 msgid "The model stopped answering — no response for several minutes."
 msgstr "Das Modell antwortet nicht mehr — seit mehreren Minuten keine Antwort."
 
-#: app_ui/pages/chat.py:1093 app_ui/pages/dashboard.py:568
-#: app_ui/pages/experts.py:127 app_ui/pages/settings.py:849
+#: app_ui/pages/chat.py:1088 app_ui/pages/dashboard.py:568
+#: app_ui/pages/experts.py:128 app_ui/pages/settings.py:849
 msgid "Calendar"
 msgstr "Kalender"
 
-#: app_ui/pages/chat.py:1094 app_ui/pages/chat.py:2985
-#: app_ui/pages/experts.py:127
+#: app_ui/pages/chat.py:1089 app_ui/pages/chat.py:2980
+#: app_ui/pages/experts.py:128
 msgid "Web"
 msgstr "Web"
 
-#: app_ui/pages/chat.py:1095 app_ui/pages/experts.py:128
+#: app_ui/pages/chat.py:1090 app_ui/pages/experts.py:129
 msgid "Calc"
 msgstr "Rechnen"
 
-#: app_ui/pages/chat.py:1096 app_ui/pages/experts.py:128
+#: app_ui/pages/chat.py:1091 app_ui/pages/experts.py:129
 msgid "Visual"
 msgstr "Visuell"
 
-#: app_ui/pages/chat.py:1097 app_ui/pages/chat.py:1243
-#: app_ui/pages/chat.py:4435 app_ui/pages/experts.py:128
+#: app_ui/pages/chat.py:1092 app_ui/pages/chat.py:1238
+#: app_ui/pages/chat.py:4430 app_ui/pages/experts.py:129
 msgid "Memory"
 msgstr "Gedächtnis"
 
-#: app_ui/pages/chat.py:1101 app_ui/pages/experts.py:129
+#: app_ui/pages/chat.py:1096 app_ui/pages/experts.py:130
 msgid "Document notes"
 msgstr "Dokument-Notizen"
 
-#: app_ui/pages/chat.py:1108
+#: app_ui/pages/chat.py:1103
 msgid "What can you do?"
 msgstr "Was kannst du?"
 
-#: app_ui/pages/chat.py:1108
+#: app_ui/pages/chat.py:1103
 msgid "Show me what you can do! List all your capabilities and tools."
 msgstr "Zeig mir was du kannst! Liste alle deine Fähigkeiten und Werkzeuge auf."
 
-#: app_ui/pages/chat.py:1109
+#: app_ui/pages/chat.py:1104
 msgid "Open deadlines"
 msgstr "Offene Fristen"
 
-#: app_ui/pages/chat.py:1109
+#: app_ui/pages/chat.py:1104
 msgid "What open deadlines do I have?"
 msgstr "Welche offenen Fristen habe ich?"
 
-#: app_ui/pages/chat.py:1110
+#: app_ui/pages/chat.py:1105
 msgid "Next month"
 msgstr "Nächster Monat"
 
-#: app_ui/pages/chat.py:1110
+#: app_ui/pages/chat.py:1105
 msgid "What's in my calendar next month?"
 msgstr "Was steht im nächsten Monat in meinem Kalender?"
 
-#: app_ui/pages/chat.py:1111
+#: app_ui/pages/chat.py:1106
 msgid "New documents"
 msgstr "Neue Dokumente"
 
-#: app_ui/pages/chat.py:1111
+#: app_ui/pages/chat.py:1106
 msgid "Show me my latest documents from the last 30 days."
 msgstr "Zeige mir meine neuesten Dokumente der letzten 30 Tage."
 
-#: app_ui/pages/chat.py:1112
+#: app_ui/pages/chat.py:1107
 msgid "New emails"
 msgstr "Neue E-Mails"
 
-#: app_ui/pages/chat.py:1112
+#: app_ui/pages/chat.py:1107
 msgid "What are my latest emails?"
 msgstr "Was sind meine neuesten E-Mails?"
 
-#: app_ui/pages/chat.py:1113
+#: app_ui/pages/chat.py:1108
 msgid "Invoices"
 msgstr "Rechnungen"
 
-#: app_ui/pages/chat.py:1113
+#: app_ui/pages/chat.py:1108
 msgid "Are there any open invoices or outstanding payments?"
 msgstr "Gibt es offene Rechnungen oder ausstehende Zahlungen?"
 
-#: app_ui/pages/chat.py:1116
+#: app_ui/pages/chat.py:1111
 msgid "Save conversation"
 msgstr "Gespräch speichern"
 
-#: app_ui/pages/chat.py:1154
+#: app_ui/pages/chat.py:1149
 msgid "Note not found."
 msgstr "Notiz nicht gefunden."
 
-#: app_ui/pages/chat.py:1168
+#: app_ui/pages/chat.py:1163
 msgid "_Empty_"
 msgstr "_Leer_"
 
-#: app_ui/pages/chat.py:1172
+#: app_ui/pages/chat.py:1167
 msgid "_No content_"
 msgstr "_Kein Inhalt_"
 
-#: app_ui/pages/chat.py:1176
+#: app_ui/pages/chat.py:1171
 #, python-brace-format
 msgid "**Memory fact** (ID: `{id}…`)"
 msgstr "**Gedächtnis-Fakt** (ID: `{id}…`)"
 
-#: app_ui/pages/chat.py:1178
+#: app_ui/pages/chat.py:1173
 #, python-brace-format
 msgid "Tags: {tags}"
 msgstr "Tags: {tags}"
 
-#: app_ui/pages/chat.py:1180
+#: app_ui/pages/chat.py:1175
 #, python-brace-format
 msgid "Confidence: {conf}"
 msgstr "Konfidenz: {conf}"
 
-#: app_ui/pages/chat.py:1181
+#: app_ui/pages/chat.py:1176
 msgid "🧠 Memory fact"
 msgstr "🧠 Gedächtnis-Fakt"
 
-#: app_ui/pages/chat.py:1219 app_ui/pages/chat.py:1268
+#: app_ui/pages/chat.py:1214 app_ui/pages/chat.py:1263
 #, python-brace-format
 msgid "Dist: {dist}"
 msgstr "Dist: {dist}"
 
-#: app_ui/pages/chat.py:1522
+#: app_ui/pages/chat.py:1517
 msgid "Search results appear here"
 msgstr "Suchergebnisse erscheinen hier"
 
-#: app_ui/pages/chat.py:1557
+#: app_ui/pages/chat.py:1552
 #, python-brace-format
 msgid "Expert {name}: all documents"
 msgstr "Experte {name}: alle Dokumente"
 
-#: app_ui/pages/chat.py:1558
+#: app_ui/pages/chat.py:1553
 #, python-brace-format
 msgid "Expert {name}: {scope}"
 msgstr "Experte {name}: {scope}"
 
-#: app_ui/pages/chat.py:1572
+#: app_ui/pages/chat.py:1567
 msgid "Source"
 msgstr "Quelle"
 
-#: app_ui/pages/chat.py:1573
+#: app_ui/pages/chat.py:1568
 msgid "Library"
 msgstr "Bibliothek"
 
-#: app_ui/pages/chat.py:1611
+#: app_ui/pages/chat.py:1606
 msgid ""
 "Hello! I am your document assistant. I can search and read documents and "
 "answer general questions. What would you like to know?"
@@ -4768,189 +4826,189 @@ msgstr ""
 "Hallo! Ich bin dein Dokumentenassistent. Ich kann Dokumente suchen, lesen"
 " und allgemeine Fragen beantworten. Was möchtest du wissen?"
 
-#: app_ui/pages/chat.py:1820
+#: app_ui/pages/chat.py:1815
 #, python-brace-format
 msgid "{n}m ago"
 msgstr "vor {n}m"
 
-#: app_ui/pages/chat.py:1824
+#: app_ui/pages/chat.py:1819
 msgid "Mon"
 msgstr "Mo"
 
-#: app_ui/pages/chat.py:1824
+#: app_ui/pages/chat.py:1819
 msgid "Tue"
 msgstr "Di"
 
-#: app_ui/pages/chat.py:1824
+#: app_ui/pages/chat.py:1819
 msgid "Wed"
 msgstr "Mi"
 
-#: app_ui/pages/chat.py:1824
+#: app_ui/pages/chat.py:1819
 msgid "Thu"
 msgstr "Do"
 
-#: app_ui/pages/chat.py:1824
+#: app_ui/pages/chat.py:1819
 msgid "Fri"
 msgstr "Fr"
 
-#: app_ui/pages/chat.py:1824
+#: app_ui/pages/chat.py:1819
 msgid "Sat"
 msgstr "Sa"
 
-#: app_ui/pages/chat.py:1824
+#: app_ui/pages/chat.py:1819
 msgid "Sun"
 msgstr "So"
 
-#: app_ui/pages/chat.py:1881
+#: app_ui/pages/chat.py:1876
 msgid "Today"
 msgstr "Heute"
 
-#: app_ui/pages/chat.py:1881
+#: app_ui/pages/chat.py:1876
 msgid "Yesterday"
 msgstr "Gestern"
 
-#: app_ui/pages/chat.py:1881
+#: app_ui/pages/chat.py:1876
 msgid "Previous 7 days"
 msgstr "Letzte 7 Tage"
 
-#: app_ui/pages/chat.py:1882
+#: app_ui/pages/chat.py:1877
 msgid "Previous 30 days"
 msgstr "Letzte 30 Tage"
 
-#: app_ui/pages/chat.py:1882
+#: app_ui/pages/chat.py:1877
 msgid "Older"
 msgstr "Älter"
 
-#: app_ui/pages/chat.py:1883
+#: app_ui/pages/chat.py:1878
 msgid "About a finding"
 msgstr "Zu einem Hinweis"
 
-#: app_ui/pages/chat.py:1884
+#: app_ui/pages/chat.py:1879
 msgid "About a dossier"
 msgstr "Zu einem Dossier"
 
-#: app_ui/pages/chat.py:1885
+#: app_ui/pages/chat.py:1880
 msgid "About the findings overview"
 msgstr "Zur Übersicht der Hinweise"
 
-#: app_ui/pages/chat.py:1922 app_ui/pages/chat.py:1981
-#: app_ui/pages/chat.py:4271
+#: app_ui/pages/chat.py:1917 app_ui/pages/chat.py:1976
+#: app_ui/pages/chat.py:4266
 msgid "More"
 msgstr "Mehr"
 
-#: app_ui/pages/chat.py:1924
+#: app_ui/pages/chat.py:1919
 msgid "Unpin"
 msgstr "Lösen"
 
-#: app_ui/pages/chat.py:1924
+#: app_ui/pages/chat.py:1919
 msgid "Pin to the top"
 msgstr "Oben anheften"
 
-#: app_ui/pages/chat.py:1926
+#: app_ui/pages/chat.py:1921
 msgid "Move to a folder …"
 msgstr "In einen Ordner verschieben …"
 
-#: app_ui/pages/chat.py:1930
+#: app_ui/pages/chat.py:1925
 msgid "Move to another expert …"
 msgstr "Zu einem anderen Experten verschieben …"
 
-#: app_ui/pages/chat.py:1947
+#: app_ui/pages/chat.py:1942
 msgid "Current chat"
 msgstr "Aktueller Chat"
 
-#: app_ui/pages/chat.py:1955
+#: app_ui/pages/chat.py:1950
 msgid "No conversation mentions this."
 msgstr "Kein Gespräch erwähnt das."
 
-#: app_ui/pages/chat.py:1985 app_ui/pages/chat.py:2254
-#: app_ui/pages/findings.py:1198 app_ui/pages/findings.py:1296
+#: app_ui/pages/chat.py:1980 app_ui/pages/chat.py:2249
+#: app_ui/pages/findings.py:1199 app_ui/pages/findings.py:1297
 msgid "Delete folder"
 msgstr "Ordner löschen"
 
-#: app_ui/pages/chat.py:1998
+#: app_ui/pages/chat.py:1993
 msgid "Universal"
 msgstr "Universal"
 
-#: app_ui/pages/chat.py:1998
+#: app_ui/pages/chat.py:1993
 msgid "Removed expert"
 msgstr "Entfernter Experte"
 
-#: app_ui/pages/chat.py:2017 app_ui/pages/findings.py:314
+#: app_ui/pages/chat.py:2012 app_ui/pages/findings.py:315
 msgid "Show fewer"
 msgstr "Weniger anzeigen"
 
-#: app_ui/pages/chat.py:2017
+#: app_ui/pages/chat.py:2012
 #, python-brace-format
 msgid "Show all {n}"
 msgstr "Alle {n} anzeigen"
 
-#: app_ui/pages/chat.py:2045
+#: app_ui/pages/chat.py:2040
 #, python-brace-format
 msgid "Context: {ct} / {cw}"
 msgstr "Kontext: {ct} / {cw}"
 
-#: app_ui/pages/chat.py:2063 app_ui/pages/chat.py:2778
+#: app_ui/pages/chat.py:2058 app_ui/pages/chat.py:2773
 msgid "Context: –"
 msgstr "Kontext: –"
 
-#: app_ui/pages/chat.py:2132
+#: app_ui/pages/chat.py:2127
 msgid "Rename conversation"
 msgstr "Gespräch umbenennen"
 
-#: app_ui/pages/chat.py:2193 app_ui/pages/chat.py:2378
-#: app_ui/pages/chat.py:2470
+#: app_ui/pages/chat.py:2188 app_ui/pages/chat.py:2373
+#: app_ui/pages/chat.py:2465
 msgid "Wait until the answer is written."
 msgstr "Warte, bis die Antwort fertig ist."
 
-#: app_ui/pages/chat.py:2201
+#: app_ui/pages/chat.py:2196
 #, python-brace-format
 msgid "{title} (continued)"
 msgstr "{title} (fortgesetzt)"
 
-#: app_ui/pages/chat.py:2202
+#: app_ui/pages/chat.py:2197
 #, python-brace-format
 msgid "From the conversation “{title}”:"
 msgstr "Aus dem Gespräch „{title}“:"
 
-#: app_ui/pages/chat.py:2223
+#: app_ui/pages/chat.py:2218
 msgid "Folder name"
 msgstr "Ordnername"
 
-#: app_ui/pages/chat.py:2241 app_ui/pages/findings.py:1196
-#: app_ui/pages/findings.py:1304
+#: app_ui/pages/chat.py:2236 app_ui/pages/findings.py:1197
+#: app_ui/pages/findings.py:1305
 msgid "Rename folder"
 msgstr "Ordner umbenennen"
 
-#: app_ui/pages/chat.py:2248
+#: app_ui/pages/chat.py:2243
 #, python-brace-format
 msgid "Delete the folder “{name}”?"
 msgstr "Ordner „{name}“ löschen?"
 
-#: app_ui/pages/chat.py:2250
+#: app_ui/pages/chat.py:2245
 msgid "Its conversations stay pinned, outside any folder."
 msgstr "Seine Gespräche bleiben angeheftet, außerhalb eines Ordners."
 
-#: app_ui/pages/chat.py:2266
+#: app_ui/pages/chat.py:2261
 msgid "No folder"
 msgstr "Kein Ordner"
 
-#: app_ui/pages/chat.py:2266
+#: app_ui/pages/chat.py:2261
 msgid "New folder …"
 msgstr "Neuer Ordner …"
 
-#: app_ui/pages/chat.py:2268
+#: app_ui/pages/chat.py:2263
 msgid "Move to a folder"
 msgstr "In einen Ordner verschieben"
 
-#: app_ui/pages/chat.py:2269
+#: app_ui/pages/chat.py:2264
 msgid "A conversation in a folder is pinned."
 msgstr "Ein Gespräch in einem Ordner ist angeheftet."
 
-#: app_ui/pages/chat.py:2295
+#: app_ui/pages/chat.py:2290
 msgid "Move to another expert"
 msgstr "Zu einem anderen Experten verschieben"
 
-#: app_ui/pages/chat.py:2296
+#: app_ui/pages/chat.py:2291
 msgid ""
 "The next answer uses the new expert's focus and skills. Earlier answers "
 "stay as they are and may mention documents outside that focus."
@@ -4959,47 +5017,47 @@ msgstr ""
 "Frühere Antworten bleiben, wie sie sind, und können Dokumente außerhalb "
 "dieses Fokus erwähnen."
 
-#: app_ui/pages/chat.py:2313
+#: app_ui/pages/chat.py:2308
 #, python-brace-format
 msgid "Moved to {name}."
 msgstr "Verschoben zu {name}."
 
-#: app_ui/pages/chat.py:2355 app_ui/pages/findings.py:2193
+#: app_ui/pages/chat.py:2350 app_ui/pages/findings.py:2194
 #, python-brace-format
 msgid "{n} selected"
 msgstr "{n} ausgewählt"
 
-#: app_ui/pages/chat.py:2355
+#: app_ui/pages/chat.py:2350
 msgid "Tick messages to remove or compact them."
 msgstr "Nachrichten anhaken, um sie zu entfernen oder zusammenzufassen."
 
-#: app_ui/pages/chat.py:2364
+#: app_ui/pages/chat.py:2359
 msgid "Compact"
 msgstr "Zusammenfassen"
 
-#: app_ui/pages/chat.py:2370
+#: app_ui/pages/chat.py:2365
 msgid "Switch this conversation to another expert"
 msgstr "Dieses Gespräch einem anderen Experten zuordnen"
 
-#: app_ui/pages/chat.py:2381
+#: app_ui/pages/chat.py:2376
 msgid "Nothing to edit yet."
 msgstr "Noch nichts zu bearbeiten."
 
-#: app_ui/pages/chat.py:2417 app_ui/pages/chat.py:4350
-#: app_ui/pages/chat.py:4989 app_ui/pages/settings.py:62
+#: app_ui/pages/chat.py:2412 app_ui/pages/chat.py:4345
+#: app_ui/pages/chat.py:4984 app_ui/pages/settings.py:62
 msgid "New conversation"
 msgstr "Neues Gespräch"
 
-#: app_ui/pages/chat.py:2447
+#: app_ui/pages/chat.py:2442
 msgid "Removed. “Undo” brings it back until you leave the page."
 msgstr "Entfernt. „Rückgängig“ holt es zurück, bis du die Seite verlässt."
 
-#: app_ui/pages/chat.py:2475 app_ui/pages/chat.py:2852
-#: app_ui/pages/findings.py:1566
+#: app_ui/pages/chat.py:2470 app_ui/pages/chat.py:2847
+#: app_ui/pages/findings.py:1567
 msgid "Add a note"
 msgstr "Notiz hinzufügen"
 
-#: app_ui/pages/chat.py:2476
+#: app_ui/pages/chat.py:2471
 msgid ""
 "Your own words for the conversation — context, not a question. The model "
 "reads it as a note and does not answer it."
@@ -5007,258 +5065,258 @@ msgstr ""
 "Deine eigenen Worte für das Gespräch – Kontext, keine Frage. Das Modell "
 "liest sie als Notiz und beantwortet sie nicht."
 
-#: app_ui/pages/chat.py:2479
+#: app_ui/pages/chat.py:2474
 msgid "e.g. Ignore the 2023 contract, it was cancelled."
 msgstr "z. B. Ignoriere den Vertrag von 2023, er wurde gekündigt."
 
-#: app_ui/pages/chat.py:2483
+#: app_ui/pages/chat.py:2478
 msgid "Add note"
 msgstr "Notiz hinzufügen"
 
-#: app_ui/pages/chat.py:2498
+#: app_ui/pages/chat.py:2493
 msgid "No conversation to compress"
 msgstr "Kein Gespräch zum Komprimieren"
 
-#: app_ui/pages/chat.py:2498
+#: app_ui/pages/chat.py:2493
 msgid "Chat running"
 msgstr "Chat läuft"
 
-#: app_ui/pages/chat.py:2530
+#: app_ui/pages/chat.py:2525
 msgid "Compressing…"
 msgstr "Komprimierung läuft…"
 
-#: app_ui/pages/chat.py:2553
+#: app_ui/pages/chat.py:2548
 #, python-brace-format
 msgid "Error compressing: {err}"
 msgstr "Fehler beim Komprimieren: {err}"
 
-#: app_ui/pages/chat.py:2564
+#: app_ui/pages/chat.py:2559
 msgid "Compression produced no result"
 msgstr "Komprimierung ergab kein Ergebnis"
 
-#: app_ui/pages/chat.py:2570
+#: app_ui/pages/chat.py:2565
 msgid "**[Summary]**"
 msgstr "**[Zusammenfassung]**"
 
-#: app_ui/pages/chat.py:2597
+#: app_ui/pages/chat.py:2592
 msgid "New chat"
 msgstr "Neuer Chat"
 
-#: app_ui/pages/chat.py:2606
+#: app_ui/pages/chat.py:2601
 msgid "Search conversations …"
 msgstr "Gespräche durchsuchen …"
 
-#: app_ui/pages/chat.py:2613
+#: app_ui/pages/chat.py:2608
 msgid "Group conversations"
 msgstr "Gespräche gruppieren"
 
-#: app_ui/pages/chat.py:2615
+#: app_ui/pages/chat.py:2610
 msgid "By expert"
 msgstr "Nach Experte"
 
-#: app_ui/pages/chat.py:2616
+#: app_ui/pages/chat.py:2611
 msgid "By date"
 msgstr "Nach Datum"
 
-#: app_ui/pages/chat.py:2645
+#: app_ui/pages/chat.py:2640
 msgid "Show/hide search results"
 msgstr "Suchergebnisse ein-/ausblenden"
 
-#: app_ui/pages/chat.py:2744
+#: app_ui/pages/chat.py:2739
 msgid "Conversation history"
 msgstr "Gesprächsverlauf"
 
-#: app_ui/pages/chat.py:2831
+#: app_ui/pages/chat.py:2826
 msgid "No models configured"
 msgstr "Keine Modelle konfiguriert"
 
-#: app_ui/pages/chat.py:2851
+#: app_ui/pages/chat.py:2846
 msgid "Edit conversation"
 msgstr "Gespräch bearbeiten"
 
-#: app_ui/pages/chat.py:2854
+#: app_ui/pages/chat.py:2849
 msgid "Download conversation as Markdown"
 msgstr "Gespräch als Markdown herunterladen"
 
-#: app_ui/pages/chat.py:2856
+#: app_ui/pages/chat.py:2851
 msgid "Download conversation as Word"
 msgstr "Gespräch als Word herunterladen"
 
-#: app_ui/pages/chat.py:2858
+#: app_ui/pages/chat.py:2853
 msgid "Save conversation …"
 msgstr "Gespräch speichern …"
 
-#: app_ui/pages/chat.py:2862
+#: app_ui/pages/chat.py:2857
 msgid "Deep research from this chat"
 msgstr "Tiefenrecherche aus diesem Chat"
 
-#: app_ui/pages/chat.py:2866 app_ui/pages/chat.py:3164
+#: app_ui/pages/chat.py:2861 app_ui/pages/chat.py:3159
 msgid "Configure tools"
 msgstr "Tools konfigurieren"
 
-#: app_ui/pages/chat.py:2868 app_ui/pages/chat.py:3172
+#: app_ui/pages/chat.py:2863 app_ui/pages/chat.py:3167
 msgid "Compress chat"
 msgstr "Chat komprimieren"
 
-#: app_ui/pages/chat.py:2871
+#: app_ui/pages/chat.py:2866
 msgid "Delete conversation"
 msgstr "Gespräch löschen"
 
-#: app_ui/pages/chat.py:2877
+#: app_ui/pages/chat.py:2872
 msgid "Maximize the chat"
 msgstr "Chat vergrößern"
 
-#: app_ui/pages/chat.py:2878
+#: app_ui/pages/chat.py:2873
 msgid "Back to the item"
 msgstr "Zurück zum Eintrag"
 
-#: app_ui/pages/chat.py:2928
+#: app_ui/pages/chat.py:2923
 msgid "Sync running — chat is locked"
 msgstr "Sync läuft — Chat ist gesperrt"
 
-#: app_ui/pages/chat.py:2946
+#: app_ui/pages/chat.py:2941
 msgid "No chat model configured"
 msgstr "Kein Chat-Modell konfiguriert"
 
-#: app_ui/pages/chat.py:2950
+#: app_ui/pages/chat.py:2945
 msgid "Set one up"
 msgstr "Jetzt einrichten"
 
-#: app_ui/pages/chat.py:2990
+#: app_ui/pages/chat.py:2985
 msgid "Hybrid"
 msgstr "Hybrid"
 
-#: app_ui/pages/chat.py:2990
+#: app_ui/pages/chat.py:2985
 msgid "Crawl4AI (thorough)"
 msgstr "Crawl4AI (gründlich)"
 
-#: app_ui/pages/chat.py:3013
+#: app_ui/pages/chat.py:3008
 msgid "Max. model rounds"
 msgstr "Max. Modell-Durchläufe"
 
-#: app_ui/pages/chat.py:3032
+#: app_ui/pages/chat.py:3027
 msgid "Quick actions bar"
 msgstr "Schnellaktionsleiste"
 
-#: app_ui/pages/chat.py:3193
+#: app_ui/pages/chat.py:3188
 msgid "Attach a PDF or picture (not saved to Paperless)"
 msgstr "PDF oder Bild anhängen (wird nicht in Paperless gespeichert)"
 
-#: app_ui/pages/chat.py:3200 app_ui/pages/chat.py:3205
+#: app_ui/pages/chat.py:3195 app_ui/pages/chat.py:3200
 msgid "Message …"
 msgstr "Nachricht …"
 
-#: app_ui/pages/chat.py:3204
+#: app_ui/pages/chat.py:3199
 msgid "Message … (Shift+Enter for a new line)"
 msgstr "Nachricht … (Shift+Enter für Zeilenumbruch)"
 
-#: app_ui/pages/chat.py:3274
+#: app_ui/pages/chat.py:3269
 msgid "Back to the chat"
 msgstr "Zurück zum Chat"
 
-#: app_ui/pages/chat.py:3312
+#: app_ui/pages/chat.py:3307
 msgid "Recording — press again to stop"
 msgstr "Aufnahme — zum Beenden erneut drücken"
 
-#: app_ui/pages/chat.py:3524 app_ui/pages/chat.py:3653
-#: app_ui/pages/chat.py:3679 app_ui/pages/experts.py:138
+#: app_ui/pages/chat.py:3519 app_ui/pages/chat.py:3648
+#: app_ui/pages/chat.py:3674 app_ui/pages/experts.py:139
 #, python-brace-format
 msgid "Document #{id} not found or no access."
 msgstr "Dokument #{id} nicht gefunden oder kein Zugriff."
 
-#: app_ui/pages/chat.py:3539
+#: app_ui/pages/chat.py:3534
 #, python-brace-format
 msgid "Document #{id} cannot be displayed: {err}"
 msgstr "Dokument #{id} kann nicht angezeigt werden: {err}"
 
-#: app_ui/pages/chat.py:3566
+#: app_ui/pages/chat.py:3561
 msgid "Click a reference number in an answer to see its source here."
 msgstr ""
 "Tippe in einer Antwort auf eine Quellennummer, um die Quelle hier zu "
 "sehen."
 
-#: app_ui/pages/chat.py:3587 app_ui/pages/chat.py:3589
+#: app_ui/pages/chat.py:3582 app_ui/pages/chat.py:3584
 #, python-brace-format
 msgid "Page {n} of {total}"
 msgstr "Seite {n} von {total}"
 
-#: app_ui/pages/chat.py:3597
+#: app_ui/pages/chat.py:3592
 msgid "Open document"
 msgstr "Dokument öffnen"
 
-#: app_ui/pages/chat.py:3604
+#: app_ui/pages/chat.py:3599
 msgid "The passage could not be located on the page image."
 msgstr "Die Stelle ließ sich im Seitenbild nicht finden."
 
-#: app_ui/pages/chat.py:3720
+#: app_ui/pages/chat.py:3715
 msgid "Note could not be opened."
 msgstr "Notiz konnte nicht geöffnet werden."
 
-#: app_ui/pages/chat.py:4018 app_ui/pages/chat.py:4033
+#: app_ui/pages/chat.py:4013 app_ui/pages/chat.py:4028
 #, python-brace-format
 msgid "About: {name}"
 msgstr "Zum Thema: {name}"
 
-#: app_ui/pages/chat.py:4023
+#: app_ui/pages/chat.py:4018
 msgid "Back to finding"
 msgstr "Zurück zum Hinweis"
 
-#: app_ui/pages/chat.py:4029
+#: app_ui/pages/chat.py:4024
 msgid "Remove finding from the chat"
 msgstr "Hinweis aus dem Chat entfernen"
 
-#: app_ui/pages/chat.py:4038
+#: app_ui/pages/chat.py:4033
 msgid "Remove dossier from the chat"
 msgstr "Dossier aus dem Chat entfernen"
 
-#: app_ui/pages/chat.py:4042
+#: app_ui/pages/chat.py:4037
 msgid "About: the findings overview"
 msgstr "Zum Thema: Übersicht der Hinweise"
 
-#: app_ui/pages/chat.py:4047
+#: app_ui/pages/chat.py:4042
 msgid "Remove the overview from the chat"
 msgstr "Übersicht aus dem Chat entfernen"
 
-#: app_ui/pages/chat.py:4099
+#: app_ui/pages/chat.py:4094
 msgid "This answer is no longer in the conversation."
 msgstr "Diese Antwort ist nicht mehr im Gespräch."
 
-#: app_ui/pages/chat.py:4135 app_ui/pages/chat.py:4170
-#: app_ui/pages/chat.py:4764
+#: app_ui/pages/chat.py:4130 app_ui/pages/chat.py:4165
+#: app_ui/pages/chat.py:4759
 msgid "Nothing to save yet."
 msgstr "Noch nichts zu speichern."
 
-#: app_ui/pages/chat.py:4184
+#: app_ui/pages/chat.py:4179
 msgid "Expert scope"
 msgstr "Bereich des Experten"
 
-#: app_ui/pages/chat.py:4184
+#: app_ui/pages/chat.py:4179
 msgid "Expert briefing"
 msgstr "Briefing des Experten"
 
-#: app_ui/pages/chat.py:4184 app_ui/pages/experts.py:684
+#: app_ui/pages/chat.py:4179 app_ui/pages/experts.py:685
 #: services/briefings.py:380
 msgid "Archive map"
 msgstr "Archivkarte"
 
-#: app_ui/pages/chat.py:4185 app_ui/pages/experts.py:168
-#: app_ui/pages/experts.py:267 app_ui/pages/experts.py:753
+#: app_ui/pages/chat.py:4180 app_ui/pages/experts.py:169
+#: app_ui/pages/experts.py:268 app_ui/pages/experts.py:754
 msgid "Skills"
 msgstr "Skills"
 
-#: app_ui/pages/chat.py:4192
+#: app_ui/pages/chat.py:4187
 msgid "Expert block"
 msgstr "Block des Experten"
 
-#: app_ui/pages/chat.py:4194
+#: app_ui/pages/chat.py:4189
 msgid "Personality"
 msgstr "Persönlichkeit"
 
-#: app_ui/pages/chat.py:4200
+#: app_ui/pages/chat.py:4195
 msgid "System prompt"
 msgstr "Systemprompt"
 
-#: app_ui/pages/chat.py:4201
+#: app_ui/pages/chat.py:4196
 #, python-brace-format
 msgid ""
 "The blocks below are part of it, shown on their own: they depend on you "
@@ -5267,11 +5325,11 @@ msgstr ""
 "Die Blöcke darunter gehören dazu und stehen für sich: sie hängen von dir "
 "und vom Experten{name} ab."
 
-#: app_ui/pages/chat.py:4208
+#: app_ui/pages/chat.py:4203
 msgid "Context of this question"
 msgstr "Kontext dieser Frage"
 
-#: app_ui/pages/chat.py:4210
+#: app_ui/pages/chat.py:4205
 msgid ""
 "Put in front of the question: an opened finding or dossier, pinned "
 "documents."
@@ -5279,12 +5337,12 @@ msgstr ""
 "Vor die Frage gestellt: ein geöffneter Hinweis oder ein Dossier, "
 "angeheftete Dokumente."
 
-#: app_ui/pages/chat.py:4213
+#: app_ui/pages/chat.py:4208
 #, python-brace-format
 msgid "Earlier messages ({n})"
 msgstr "Frühere Nachrichten ({n})"
 
-#: app_ui/pages/chat.py:4215
+#: app_ui/pages/chat.py:4210
 msgid ""
 "Only questions and answers: the tool results of earlier turns are not "
 "sent again."
@@ -5292,53 +5350,53 @@ msgstr ""
 "Nur Fragen und Antworten: Die Tool-Ergebnisse früherer Runden werden "
 "nicht erneut gesendet."
 
-#: app_ui/pages/chat.py:4217
+#: app_ui/pages/chat.py:4212
 #, python-brace-format
 msgid "Tool definitions ({n})"
 msgstr "Tool-Definitionen ({n})"
 
-#: app_ui/pages/chat.py:4244
+#: app_ui/pages/chat.py:4239
 msgid "Select text first to save only that part"
 msgstr "Vorher Text markieren, um nur diesen Teil zu speichern"
 
-#: app_ui/pages/chat.py:4258
+#: app_ui/pages/chat.py:4253
 msgid "answer.md"
 msgstr "antwort.md"
 
-#: app_ui/pages/chat.py:4275
+#: app_ui/pages/chat.py:4270
 msgid "Download answer as Markdown"
 msgstr "Antwort als Markdown herunterladen"
 
-#: app_ui/pages/chat.py:4276
+#: app_ui/pages/chat.py:4271
 msgid "Download answer as Word"
 msgstr "Antwort als Word herunterladen"
 
-#: app_ui/pages/chat.py:4284
+#: app_ui/pages/chat.py:4279
 #, python-brace-format
 msgid "Table {n} as CSV"
 msgstr "Tabelle {n} als CSV"
 
-#: app_ui/pages/chat.py:4285
+#: app_ui/pages/chat.py:4280
 msgid "Download table as CSV"
 msgstr "Tabelle als CSV herunterladen"
 
-#: app_ui/pages/chat.py:4288
+#: app_ui/pages/chat.py:4283
 msgid "Save …"
 msgstr "Speichern …"
 
-#: app_ui/pages/chat.py:4290
+#: app_ui/pages/chat.py:4285
 msgid "Continue in a new chat"
 msgstr "In neuem Chat fortsetzen"
 
-#: app_ui/pages/chat.py:4292
+#: app_ui/pages/chat.py:4287
 msgid "Use as benchmark test"
 msgstr "Als Benchmark-Test verwenden"
 
-#: app_ui/pages/chat.py:4336
+#: app_ui/pages/chat.py:4331
 msgid "Start a new conversation with this expert?"
 msgstr "Ein neues Gespräch mit diesem Experten beginnen?"
 
-#: app_ui/pages/chat.py:4337
+#: app_ui/pages/chat.py:4332
 msgid ""
 "An expert is fixed per conversation, so earlier answers cannot leak into "
 "a narrower scope."
@@ -5346,140 +5404,140 @@ msgstr ""
 "Ein Experte gilt für ein ganzes Gespräch, damit frühere Antworten nicht "
 "in einen engeren Zugriff durchsickern."
 
-#: app_ui/pages/chat.py:4437
+#: app_ui/pages/chat.py:4432
 msgid "Web search"
 msgstr "Websuche"
 
-#: app_ui/pages/chat.py:4579 app_ui/pages/chat.py:4606
-#: app_ui/pages/chat.py:4762
+#: app_ui/pages/chat.py:4574 app_ui/pages/chat.py:4601
+#: app_ui/pages/chat.py:4757
 msgid "You"
 msgstr "Du"
 
-#: app_ui/pages/chat.py:4581 app_ui/pages/chat.py:4608
+#: app_ui/pages/chat.py:4576 app_ui/pages/chat.py:4603
 msgid "Nothing to download yet."
 msgstr "Noch nichts zum Herunterladen."
 
-#: app_ui/pages/chat.py:4583
+#: app_ui/pages/chat.py:4578
 msgid "conversation.md"
 msgstr "gespraech.md"
 
-#: app_ui/pages/chat.py:4598 werkbank/v2/ui/page.py:239
+#: app_ui/pages/chat.py:4593 werkbank/v2/ui/page.py:239
 #, python-brace-format
 msgid "Could not create the Word document: {err}"
 msgstr "Word-Dokument konnte nicht erstellt werden: {err}"
 
-#: app_ui/pages/chat.py:4630
+#: app_ui/pages/chat.py:4625
 msgid "Save document to Paperless"
 msgstr "Dokument in Paperless speichern"
 
-#: app_ui/pages/chat.py:4685
+#: app_ui/pages/chat.py:4680
 msgid "Preview"
 msgstr "Vorschau"
 
-#: app_ui/pages/chat.py:4703
+#: app_ui/pages/chat.py:4698
 msgid "Creating PDF…"
 msgstr "Erstelle PDF…"
 
-#: app_ui/pages/chat.py:4719
+#: app_ui/pages/chat.py:4714
 msgid "Uploading…"
 msgstr "Lade hoch…"
 
-#: app_ui/pages/chat.py:4733
+#: app_ui/pages/chat.py:4728
 #, python-brace-format
 msgid "Saved as: {filename}"
 msgstr "Gespeichert als: {filename}"
 
-#: app_ui/pages/chat.py:4751
+#: app_ui/pages/chat.py:4746
 msgid "Save to Paperless"
 msgstr "In Paperless speichern"
 
-#: app_ui/pages/chat.py:4785
+#: app_ui/pages/chat.py:4780
 msgid "Start deep research"
 msgstr "Tiefenrecherche starten"
 
-#: app_ui/pages/chat.py:4789
+#: app_ui/pages/chat.py:4784
 msgid "Review and adjust the task, then choose the model."
 msgstr "Prüfe und passe den Auftrag an, wähle dann das Modell."
 
-#: app_ui/pages/chat.py:4797
+#: app_ui/pages/chat.py:4792
 msgid "Task"
 msgstr "Auftrag"
 
-#: app_ui/pages/chat.py:4820
+#: app_ui/pages/chat.py:4815
 msgid "Formulating the assignment…"
 msgstr "Auftrag wird formuliert …"
 
-#: app_ui/pages/chat.py:4844
+#: app_ui/pages/chat.py:4839
 msgid "Run started — open it under AI deep research."
 msgstr "Lauf gestartet — unter KI-Tiefenrecherche zu finden."
 
-#: app_ui/pages/chat.py:4857
+#: app_ui/pages/chat.py:4852
 msgid "Start task"
 msgstr "Auftrag starten"
 
-#: app_ui/pages/chat.py:4879
+#: app_ui/pages/chat.py:4874
 #, python-brace-format
 msgid "At most {n} files per message."
 msgstr "Höchstens {n} Dateien pro Nachricht."
 
-#: app_ui/pages/chat.py:4882
+#: app_ui/pages/chat.py:4877
 msgid "reading …"
 msgstr "wird gelesen …"
 
-#: app_ui/pages/chat.py:4887
+#: app_ui/pages/chat.py:4882
 #, python-brace-format
 msgid "vision model, page {d} of {t} …"
 msgstr "Vision-Modell, Seite {d} von {t} …"
 
-#: app_ui/pages/chat.py:4901
+#: app_ui/pages/chat.py:4896
 msgid "could not be read"
 msgstr "konnte nicht gelesen werden"
 
-#: app_ui/pages/chat.py:4905
+#: app_ui/pages/chat.py:4900
 msgid "shortened"
 msgstr "gekürzt"
 
-#: app_ui/pages/chat.py:5050
+#: app_ui/pages/chat.py:5045
 msgid "The previous answer is still being written."
 msgstr "Die vorige Antwort wird noch geschrieben."
 
-#: app_ui/pages/chat.py:5075
+#: app_ui/pages/chat.py:5070
 msgid "The attached file is still being read."
 msgstr "Die angehängte Datei wird noch gelesen."
 
-#: app_ui/pages/chat.py:5082
+#: app_ui/pages/chat.py:5077
 msgid "No chat model configured — add one in Settings > AI Models."
 msgstr ""
 "Kein Chat-Modell konfiguriert — füge eines unter Einstellungen > KI-"
 "Modelle hinzu."
 
-#: app_ui/pages/chat.py:5087
+#: app_ui/pages/chat.py:5082
 msgid "Sync is currently running — please wait"
 msgstr "Sync läuft gerade — bitte warten"
 
-#: app_ui/pages/chat.py:5112
+#: app_ui/pages/chat.py:5107
 msgid "What is in this document?"
 msgstr "Was steht in diesem Dokument?"
 
-#: app_ui/pages/chat.py:5167
+#: app_ui/pages/chat.py:5162
 msgid "📓 Synchronizing vault …"
 msgstr "📓 Vault wird synchronisiert …"
 
-#: app_ui/pages/chat.py:5292
+#: app_ui/pages/chat.py:5287
 #, python-brace-format
 msgid "{n} calls"
 msgstr "{n} Aufrufe"
 
-#: app_ui/pages/chat.py:5369
+#: app_ui/pages/chat.py:5364
 msgid "No model configured — please set one up in Settings > AI Models."
 msgstr "Kein Modell konfiguriert — bitte in Einstellungen > KI-Modelle einrichten."
 
-#: app_ui/pages/chat.py:5433
+#: app_ui/pages/chat.py:5428
 #, python-brace-format
 msgid "The model host is starting… {s} s"
 msgstr "Der Modell-Rechner startet … {s} s"
 
-#: app_ui/pages/chat.py:5453
+#: app_ui/pages/chat.py:5448
 #, python-brace-format
 msgid ""
 "The model host {host} does not answer. Switch it on, or pick another "
@@ -5488,16 +5546,16 @@ msgstr ""
 "Der Modell-Rechner {host} antwortet nicht. Schalte ihn ein oder wähle für"
 " diesen Chat ein anderes Modell."
 
-#: app_ui/pages/chat.py:5493 app_ui/pages/chat.py:5494
-#: app_ui/pages/chat.py:5539
+#: app_ui/pages/chat.py:5488 app_ui/pages/chat.py:5489
+#: app_ui/pages/chat.py:5534
 msgid "💭 Thinking …"
 msgstr "💭 Denkt nach …"
 
-#: app_ui/pages/chat.py:5500
+#: app_ui/pages/chat.py:5495
 msgid "✍️ Writing the answer …"
 msgstr "✍️ Schreibt die Antwort …"
 
-#: app_ui/pages/chat.py:5588
+#: app_ui/pages/chat.py:5583
 #, python-brace-format
 msgid ""
 "{model} runs partly on the CPU of its host ({pct} %), which makes it "
@@ -5508,13 +5566,13 @@ msgstr ""
 "deshalb langsam. Ein weiteres Modell im Speicher oder ein großes "
 "Kontextfenster nimmt der GPU den Platz."
 
-#: app_ui/pages/chat.py:5637
+#: app_ui/pages/chat.py:5632
 msgid "The model ended without an answer. Please send your message again."
 msgstr ""
 "Das Modell hat ohne Antwort aufgehört. Bitte schick deine Nachricht noch "
 "einmal."
 
-#: app_ui/pages/chat.py:5711
+#: app_ui/pages/chat.py:5706
 msgid "The answer is still being written …"
 msgstr "Die Antwort wird noch geschrieben …"
 
@@ -5872,7 +5930,7 @@ msgstr "Keine Fristen gefunden."
 msgid "Overdue only"
 msgstr "Nur überfällige"
 
-#: app_ui/pages/dashboard.py:1599 app_ui/pages/findings.py:2098
+#: app_ui/pages/dashboard.py:1599 app_ui/pages/findings.py:2099
 msgid "Show all"
 msgstr "Alle anzeigen"
 
@@ -5910,81 +5968,81 @@ msgstr "Dok"
 msgid "Page {page} / {total}  ·  {count} entries"
 msgstr "Seite {page} / {total}  ·  {count} Einträge"
 
-#: app_ui/pages/experts.py:122
+#: app_ui/pages/experts.py:123
 msgid "The vault is not writable — experts cannot be saved."
 msgstr ""
 "Der Vault ist nicht beschreibbar — Experten können nicht gespeichert "
 "werden."
 
-#: app_ui/pages/experts.py:173 app_ui/pages/experts.py:860
+#: app_ui/pages/experts.py:174 app_ui/pages/experts.py:861
 msgid "New expert"
 msgstr "Neuer Experte"
 
-#: app_ui/pages/experts.py:176 app_ui/pages/experts.py:764
-#: app_ui/pages/experts.py:903
+#: app_ui/pages/experts.py:177 app_ui/pages/experts.py:765
+#: app_ui/pages/experts.py:904
 msgid "New skill"
 msgstr "Neuer Skill"
 
-#: app_ui/pages/experts.py:186
+#: app_ui/pages/experts.py:187
 msgid "Built in · all documents"
 msgstr "Eingebaut · alle Dokumente"
 
-#: app_ui/pages/experts.py:188
+#: app_ui/pages/experts.py:189
 msgid "All documents"
 msgstr "Alle Dokumente"
 
-#: app_ui/pages/experts.py:190
+#: app_ui/pages/experts.py:191
 msgid "Narrowed access"
 msgstr "Eingeschränkter Zugriff"
 
-#: app_ui/pages/experts.py:201 app_ui/pages/experts.py:267
+#: app_ui/pages/experts.py:202 app_ui/pages/experts.py:268
 #: app_ui/pages/settings.py:1089
 msgid "Briefing"
 msgstr "Auftragsklärung"
 
-#: app_ui/pages/experts.py:201
+#: app_ui/pages/experts.py:202
 msgid "No briefing"
 msgstr "Kein Briefing"
 
-#: app_ui/pages/experts.py:204
+#: app_ui/pages/experts.py:205
 msgid "My skills"
 msgstr "Meine Skills"
 
-#: app_ui/pages/experts.py:206
+#: app_ui/pages/experts.py:207
 msgid "No skills yet. Write one, or let the wizard help."
 msgstr "Noch keine Skills. Schreib einen, oder lass dir vom Assistenten helfen."
 
-#: app_ui/pages/experts.py:223
+#: app_ui/pages/experts.py:224
 #, python-brace-format
 msgid "by {owner}"
 msgstr "von {owner}"
 
-#: app_ui/pages/experts.py:259
+#: app_ui/pages/experts.py:260
 msgid "Built-in expert — all documents, all tools"
 msgstr "Eingebauter Experte — alle Dokumente, alle Tools"
 
-#: app_ui/pages/experts.py:266
+#: app_ui/pages/experts.py:267
 msgid "Delete expert"
 msgstr "Experten löschen"
 
-#: app_ui/pages/experts.py:267
+#: app_ui/pages/experts.py:268
 msgid "Profile"
 msgstr "Profil"
 
-#: app_ui/pages/experts.py:269
+#: app_ui/pages/experts.py:270
 msgid "Access"
 msgstr "Zugriff"
 
-#: app_ui/pages/experts.py:296
+#: app_ui/pages/experts.py:297
 #, python-brace-format
 msgid "New chats start with {name}."
 msgstr "Neue Chats starten mit {name}."
 
-#: app_ui/pages/experts.py:300
+#: app_ui/pages/experts.py:301
 msgid "Use as default expert"
 msgstr "Als Standard-Experte verwenden"
 
-#: app_ui/pages/experts.py:302
+#: app_ui/pages/experts.py:303
 msgid ""
 "New chats, and a dossier's chat without an expert of its own, start with "
 "it. Only one expert is the default."
@@ -5992,15 +6050,15 @@ msgstr ""
 "Neue Chats und der Chat eines Dossiers ohne eigenen Experten starten mit "
 "ihm. Nur ein Experte ist der Standard."
 
-#: app_ui/pages/experts.py:308
+#: app_ui/pages/experts.py:309
 msgid "Icon"
 msgstr "Symbol"
 
-#: app_ui/pages/experts.py:325
+#: app_ui/pages/experts.py:326
 msgid "Personality and instructions"
 msgstr "Persönlichkeit und Anweisungen"
 
-#: app_ui/pages/experts.py:327
+#: app_ui/pages/experts.py:328
 msgid ""
 "How this expert talks and works: tone, format, what matters in this area,"
 " your vocabulary. It shapes the answers; it cannot switch off the rules "
@@ -6011,7 +6069,7 @@ msgstr ""
 "das Erfinden von Dokument-IDs, Beträgen oder Daten verhindern, kann es "
 "nicht abschalten."
 
-#: app_ui/pages/experts.py:332
+#: app_ui/pages/experts.py:333
 msgid ""
 "Example: You are my insurance advisor. Answer briefly, always name notice"
 " periods and deductibles, compare with market prices when asked."
@@ -6020,16 +6078,16 @@ msgstr ""
 "Kündigungsfristen und Selbstbeteiligungen, vergleiche auf Wunsch mit "
 "Marktpreisen."
 
-#: app_ui/pages/experts.py:339
+#: app_ui/pages/experts.py:340
 #, python-brace-format
 msgid "{used} / {max} characters"
 msgstr "{used} / {max} Zeichen"
 
-#: app_ui/pages/experts.py:345
+#: app_ui/pages/experts.py:346
 msgid "Default model"
 msgstr "Standardmodell"
 
-#: app_ui/pages/experts.py:346
+#: app_ui/pages/experts.py:347
 msgid ""
 "Preselected in the chat when you pick this expert. You can still change "
 "it per conversation."
@@ -6037,37 +6095,37 @@ msgstr ""
 "Im Chat vorausgewählt, wenn du diesen Experten wählst. Pro Gespräch "
 "kannst du es trotzdem ändern."
 
-#: app_ui/pages/experts.py:348
+#: app_ui/pages/experts.py:349
 msgid "— chat's choice —"
 msgstr "— Auswahl des Chats —"
 
-#: app_ui/pages/experts.py:360 app_ui/pages/experts.py:868
+#: app_ui/pages/experts.py:361 app_ui/pages/experts.py:869
 msgid "Another expert already has that name."
 msgstr "Ein anderer Experte hat schon diesen Namen."
 
-#: app_ui/pages/experts.py:361 app_ui/pages/experts.py:869
+#: app_ui/pages/experts.py:362 app_ui/pages/experts.py:870
 msgid "Give the expert a name."
 msgstr "Gib dem Experten einen Namen."
 
-#: app_ui/pages/experts.py:364 app_ui/pages/experts.py:472
-#: app_ui/pages/experts.py:511 app_ui/pages/experts.py:573
-#: app_ui/pages/experts.py:805
+#: app_ui/pages/experts.py:365 app_ui/pages/experts.py:473
+#: app_ui/pages/experts.py:512 app_ui/pages/experts.py:574
+#: app_ui/pages/experts.py:806
 msgid "The file changed meanwhile (Obsidian?). Reload the page and try again."
 msgstr ""
 "Die Datei hat sich inzwischen geändert (Obsidian?). Lade die Seite neu "
 "und versuch es noch einmal."
 
-#: app_ui/pages/experts.py:368
+#: app_ui/pages/experts.py:369
 #, python-brace-format
 msgid "Saved, but only the first {max} characters are used."
 msgstr "Gespeichert, aber nur die ersten {max} Zeichen werden verwendet."
 
-#: app_ui/pages/experts.py:386 app_ui/pages/findings.py:1893
-#: app_ui/pages/findings.py:2177
+#: app_ui/pages/experts.py:387 app_ui/pages/findings.py:1894
+#: app_ui/pages/findings.py:2178
 msgid "Paperless is not reachable."
 msgstr "Paperless ist nicht erreichbar."
 
-#: app_ui/pages/experts.py:395
+#: app_ui/pages/experts.py:396
 msgid ""
 "“Only these” narrows the view: a field left empty does not restrict, "
 "filled fields all apply together, and within one field any value matches."
@@ -6077,70 +6135,70 @@ msgstr ""
 "ausgefüllte Felder gelten alle zusammen, und innerhalb eines Feldes passt"
 " jeder Wert. „Nie diese“ nimmt Dokumente heraus, egal was sonst passt."
 
-#: app_ui/pages/experts.py:399 app_ui/pages/experts.py:697
+#: app_ui/pages/experts.py:400 app_ui/pages/experts.py:698
 msgid "Correspondents"
 msgstr "Korrespondenten"
 
-#: app_ui/pages/experts.py:400 app_ui/pages/experts.py:697
+#: app_ui/pages/experts.py:401 app_ui/pages/experts.py:698
 msgid "Document types"
 msgstr "Dokumenttypen"
 
-#: app_ui/pages/experts.py:412
+#: app_ui/pages/experts.py:413
 msgid "only these"
 msgstr "nur diese"
 
-#: app_ui/pages/experts.py:412
+#: app_ui/pages/experts.py:413
 msgid "never these"
 msgstr "nie diese"
 
-#: app_ui/pages/experts.py:413
+#: app_ui/pages/experts.py:414
 msgid "none excluded"
 msgstr "keine ausgeschlossen"
 
-#: app_ui/pages/experts.py:415
+#: app_ui/pages/experts.py:416
 msgid "Only these"
 msgstr "Nur diese"
 
-#: app_ui/pages/experts.py:415
+#: app_ui/pages/experts.py:416
 msgid "Never these"
 msgstr "Nie diese"
 
-#: app_ui/pages/experts.py:421
+#: app_ui/pages/experts.py:422
 #, python-brace-format
 msgid "{n} only"
 msgstr "nur {n}"
 
-#: app_ui/pages/experts.py:421
+#: app_ui/pages/experts.py:422
 msgid "no restriction"
 msgstr "keine Einschränkung"
 
-#: app_ui/pages/experts.py:423
+#: app_ui/pages/experts.py:424
 #, python-brace-format
 msgid "{n} never"
 msgstr "{n} nie"
 
-#: app_ui/pages/experts.py:429
+#: app_ui/pages/experts.py:430
 msgid "Counting …"
 msgstr "Zähle …"
 
-#: app_ui/pages/experts.py:430
+#: app_ui/pages/experts.py:431
 msgid "Save access"
 msgstr "Zugriff speichern"
 
-#: app_ui/pages/experts.py:456
+#: app_ui/pages/experts.py:457
 #, python-brace-format
 msgid "This expert can see {n} of {total} documents"
 msgstr "Dieser Experte sieht {n} von {total} Dokumenten"
 
-#: app_ui/pages/experts.py:475
+#: app_ui/pages/experts.py:476
 msgid "Access saved."
 msgstr "Zugriff gespeichert."
 
-#: app_ui/pages/experts.py:489
+#: app_ui/pages/experts.py:490
 msgid "Tools this expert may use"
 msgstr "Tools, die dieser Experte nutzen darf"
 
-#: app_ui/pages/experts.py:491
+#: app_ui/pages/experts.py:492
 msgid ""
 "A switched-off group is never offered to the model, and the prompt does "
 "not mention it. Memory and notes stay on for every expert. The chat's own"
@@ -6150,15 +6208,15 @@ msgstr ""
 "erwähnt sie nicht. Gedächtnis und Notizen bleiben für jeden Experten an. "
 "Die Schalter im Chat gelten zusätzlich."
 
-#: app_ui/pages/experts.py:502
+#: app_ui/pages/experts.py:503
 msgid "Always on"
 msgstr "Immer an"
 
-#: app_ui/pages/experts.py:525
+#: app_ui/pages/experts.py:526
 msgid "Assigned skills"
 msgstr "Zugewiesene Skills"
 
-#: app_ui/pages/experts.py:527
+#: app_ui/pages/experts.py:528
 msgid ""
 "Each skill says when it applies. Few short skills go into the prompt as "
 "they are; more are listed and loaded on demand, so a small model's "
@@ -6168,23 +6226,23 @@ msgstr ""
 " den Prompt; mehr werden aufgelistet und bei Bedarf geladen, damit der "
 "Kontext eines kleinen Modells frei bleibt."
 
-#: app_ui/pages/experts.py:536
+#: app_ui/pages/experts.py:537
 msgid "No skills assigned."
 msgstr "Keine Skills zugewiesen."
 
-#: app_ui/pages/experts.py:543
+#: app_ui/pages/experts.py:544
 msgid "Skill no longer shared"
 msgstr "Skill wird nicht mehr geteilt"
 
-#: app_ui/pages/experts.py:554
+#: app_ui/pages/experts.py:555
 msgid "Add a skill"
 msgstr "Skill hinzufügen"
 
-#: app_ui/pages/experts.py:564
+#: app_ui/pages/experts.py:565
 msgid "Open the skill library"
 msgstr "Skill-Bibliothek öffnen"
 
-#: app_ui/pages/experts.py:594
+#: app_ui/pages/experts.py:595
 #, python-brace-format
 msgid ""
 "Built {when} · {model} · {n} of {total} documents studied · {s} without "
@@ -6193,11 +6251,11 @@ msgstr ""
 "Erstellt {when} · {model} · {n} von {total} Dokumenten gelesen · {s} ohne"
 " Extraktion übersprungen"
 
-#: app_ui/pages/experts.py:600
+#: app_ui/pages/experts.py:601
 msgid "No briefing yet"
 msgstr "Noch kein Briefing"
 
-#: app_ui/pages/experts.py:602
+#: app_ui/pages/experts.py:603
 msgid ""
 "A map, not evidence: the expert learns the parties, terms and time range "
 "of its documents, so its first searches hit. It still reads documents "
@@ -6208,41 +6266,41 @@ msgstr ""
 "treffen. Vor dem Antworten liest er trotzdem die Dokumente und zitiert "
 "sie, nie das Briefing."
 
-#: app_ui/pages/experts.py:608
+#: app_ui/pages/experts.py:609
 msgid "Edited by you"
 msgstr "Von dir bearbeitet"
 
-#: app_ui/pages/experts.py:611
+#: app_ui/pages/experts.py:612
 msgid "Listing documents …"
 msgstr "Dokumente werden aufgelistet …"
 
-#: app_ui/pages/experts.py:611
+#: app_ui/pages/experts.py:612
 msgid "Reading summaries …"
 msgstr "Zusammenfassungen werden gelesen …"
 
-#: app_ui/pages/experts.py:612
+#: app_ui/pages/experts.py:613
 msgid "Writing the briefing …"
 msgstr "Briefing wird geschrieben …"
 
-#: app_ui/pages/experts.py:612
+#: app_ui/pages/experts.py:613
 msgid "Checking …"
 msgstr "Wird geprüft …"
 
-#: app_ui/pages/experts.py:622
+#: app_ui/pages/experts.py:623
 #, python-brace-format
 msgid "The last study failed: {err}"
 msgstr "Das letzte Einlesen ist fehlgeschlagen: {err}"
 
-#: app_ui/pages/experts.py:625
+#: app_ui/pages/experts.py:626
 msgid "Stopped. The previous briefing is unchanged."
 msgstr "Gestoppt. Das bisherige Briefing ist unverändert."
 
-#: app_ui/pages/experts.py:644
+#: app_ui/pages/experts.py:645
 #, python-brace-format
 msgid "Studies all {n} documents it sees · about {c} model calls"
 msgstr "Liest alle {n} Dokumente, die er sieht · etwa {c} Modellaufrufe"
 
-#: app_ui/pages/experts.py:648
+#: app_ui/pages/experts.py:649
 #, python-brace-format
 msgid ""
 "Sees {total} documents, studies {n} of them (the newest {newest} and up "
@@ -6251,85 +6309,85 @@ msgstr ""
 "Sieht {total} Dokumente, liest {n} davon (die {newest} neuesten und bis "
 "zu {per} je Korrespondent) · etwa {c} Modellaufrufe"
 
-#: app_ui/pages/experts.py:654
+#: app_ui/pages/experts.py:655
 #, python-brace-format
 msgid "{n} new documents since the briefing"
 msgstr "{n} neue Dokumente seit dem Briefing"
 
-#: app_ui/pages/experts.py:656
+#: app_ui/pages/experts.py:657
 msgid "Access changed since the briefing — rebuild it"
 msgstr "Zugriff seit dem Briefing geändert — neu erstellen"
 
-#: app_ui/pages/experts.py:673
+#: app_ui/pages/experts.py:674
 msgid "Update"
 msgstr "Aktualisieren"
 
-#: app_ui/pages/experts.py:677
+#: app_ui/pages/experts.py:678
 msgid "Study documents"
 msgstr "Dokumente einlesen"
 
-#: app_ui/pages/experts.py:685
+#: app_ui/pages/experts.py:686
 msgid "made by code"
 msgstr "von Code erstellt"
 
-#: app_ui/pages/experts.py:686 services/briefings.py:117
+#: app_ui/pages/experts.py:687 services/briefings.py:117
 #, python-brace-format
 msgid "{n} documents, {first} – {last}"
 msgstr "{n} Dokumente, {first} – {last}"
 
-#: app_ui/pages/experts.py:707 services/briefings.py:125
+#: app_ui/pages/experts.py:708 services/briefings.py:125
 #, python-brace-format
 msgid "Recurring: {c} · {t} — {n} documents since {since}"
 msgstr "Wiederkehrend: {c} · {t} — {n} Dokumente seit {since}"
 
-#: app_ui/pages/experts.py:713 services/briefings.py:383
+#: app_ui/pages/experts.py:714 services/briefings.py:383
 msgid "Orientation"
 msgstr "Orientierung"
 
-#: app_ui/pages/experts.py:714
+#: app_ui/pages/experts.py:715
 msgid "written by the model, checked by code"
 msgstr "vom Modell geschrieben, von Code geprüft"
 
-#: app_ui/pages/experts.py:718
+#: app_ui/pages/experts.py:719
 msgid "Nothing survived the checks — the map above is all this expert gets."
 msgstr ""
 "Nichts hat die Prüfungen bestanden — die Karte oben ist alles, was dieser"
 " Experte bekommt."
 
-#: app_ui/pages/experts.py:721
+#: app_ui/pages/experts.py:722
 msgid "number not in the documents"
 msgstr "Zahl nicht in den Dokumenten"
 
-#: app_ui/pages/experts.py:721
+#: app_ui/pages/experts.py:722
 msgid "unknown document"
 msgstr "unbekanntes Dokument"
 
-#: app_ui/pages/experts.py:722
+#: app_ui/pages/experts.py:723
 msgid "no document cited"
 msgstr "kein Dokument zitiert"
 
-#: app_ui/pages/experts.py:722
+#: app_ui/pages/experts.py:723
 msgid "date not valid"
 msgstr "Datum ungültig"
 
-#: app_ui/pages/experts.py:722
+#: app_ui/pages/experts.py:723
 msgid "empty"
 msgstr "leer"
 
-#: app_ui/pages/experts.py:723
+#: app_ui/pages/experts.py:724
 #, python-brace-format
 msgid "Checks: {n} statements dropped"
 msgstr "Prüfungen: {n} Aussagen verworfen"
 
-#: app_ui/pages/experts.py:737
+#: app_ui/pages/experts.py:738
 msgid "Delete briefing"
 msgstr "Briefing löschen"
 
-#: app_ui/pages/experts.py:755
+#: app_ui/pages/experts.py:756
 msgid "Wizard"
 msgstr "Assistent"
 
-#: app_ui/pages/experts.py:760
+#: app_ui/pages/experts.py:761
 msgid ""
 "Skills are instruction packs: when to apply them, and how. One skill can "
 "serve many experts. Share one and other users can use it read-only."
@@ -6338,32 +6396,32 @@ msgstr ""
 "vielen Experten dienen. Teilst du einen, können andere Nutzer ihn lesend "
 "verwenden."
 
-#: app_ui/pages/experts.py:765
+#: app_ui/pages/experts.py:766
 msgid "Let the wizard help"
 msgstr "Lass dir vom Assistenten helfen"
 
-#: app_ui/pages/experts.py:773
+#: app_ui/pages/experts.py:774
 msgid "Use when …"
 msgstr "Verwenden, wenn …"
 
-#: app_ui/pages/experts.py:790
+#: app_ui/pages/experts.py:791
 msgid "Share with other users (read-only for them)"
 msgstr "Mit anderen Nutzern teilen (für sie nur lesbar)"
 
-#: app_ui/pages/experts.py:792
+#: app_ui/pages/experts.py:793
 #, python-brace-format
 msgid "Used by: {list}"
 msgstr "Verwendet von: {list}"
 
-#: app_ui/pages/experts.py:792
+#: app_ui/pages/experts.py:793
 msgid "Not assigned to an expert yet."
 msgstr "Noch keinem Experten zugewiesen."
 
-#: app_ui/pages/experts.py:827
+#: app_ui/pages/experts.py:828
 msgid "Copied to your skills."
 msgstr "In deine Skills kopiert."
 
-#: app_ui/pages/experts.py:832
+#: app_ui/pages/experts.py:833
 #, python-brace-format
 msgid ""
 "Shared by {owner}. Assign it to your experts as it is, or copy it to "
@@ -6372,24 +6430,24 @@ msgstr ""
 "Geteilt von {owner}. Weise ihn deinen Experten unverändert zu, oder "
 "kopiere ihn, um ihn zu ändern."
 
-#: app_ui/pages/experts.py:834
+#: app_ui/pages/experts.py:835
 msgid "Duplicate"
 msgstr "Duplizieren"
 
-#: app_ui/pages/experts.py:861
+#: app_ui/pages/experts.py:862
 msgid "e.g. Insurance, Taxes 2026, Flat"
 msgstr "z. B. Versicherung, Steuern 2026, Wohnung"
 
-#: app_ui/pages/experts.py:878 app_ui/pages/experts.py:919
+#: app_ui/pages/experts.py:879 app_ui/pages/experts.py:920
 msgid "Create"
 msgstr "Erstellen"
 
-#: app_ui/pages/experts.py:883
+#: app_ui/pages/experts.py:884
 #, python-brace-format
 msgid "Delete expert {name}?"
 msgstr "Experten {name} löschen?"
 
-#: app_ui/pages/experts.py:885
+#: app_ui/pages/experts.py:886
 msgid ""
 "Its file and briefing are removed from your vault. Conversations with it "
 "stay; they continue with the Universal expert."
@@ -6397,117 +6455,117 @@ msgstr ""
 "Seine Datei und sein Briefing werden aus deinem Vault entfernt. Gespräche"
 " mit ihm bleiben; sie laufen mit dem Universal-Experten weiter."
 
-#: app_ui/pages/findings.py:122
+#: app_ui/pages/findings.py:123
 #, python-brace-format
 msgid "{label} (deleted)"
 msgstr "{label} (gelöscht)"
 
-#: app_ui/pages/findings.py:201 app_ui/pages/findings.py:1066
+#: app_ui/pages/findings.py:202 app_ui/pages/findings.py:1067
 #, python-brace-format
 msgid "Due {date}"
 msgstr "Fällig {date}"
 
-#: app_ui/pages/findings.py:203 app_ui/pages/findings.py:1711
+#: app_ui/pages/findings.py:204 app_ui/pages/findings.py:1712
 #, python-brace-format
 msgid "Reminder on {date}"
 msgstr "Erinnerung am {date}"
 
-#: app_ui/pages/findings.py:260
+#: app_ui/pages/findings.py:261
 msgid "All statuses"
 msgstr "Alle Status"
 
-#: app_ui/pages/findings.py:264
+#: app_ui/pages/findings.py:265
 msgid "Status"
 msgstr "Status"
 
-#: app_ui/pages/findings.py:296
+#: app_ui/pages/findings.py:297
 msgid "open"
 msgstr "offen"
 
-#: app_ui/pages/findings.py:297
+#: app_ui/pages/findings.py:298
 msgid "due"
 msgstr "fällig"
 
-#: app_ui/pages/findings.py:308 app_ui/pages/findings.py:385
-#: app_ui/pages/findings.py:1432
+#: app_ui/pages/findings.py:309 app_ui/pages/findings.py:386
+#: app_ui/pages/findings.py:1433
 msgid "No topic"
 msgstr "Ohne Thema"
 
-#: app_ui/pages/findings.py:310
+#: app_ui/pages/findings.py:311
 #, python-brace-format
 msgid "{n} urgent"
 msgstr "{n} dringend"
 
-#: app_ui/pages/findings.py:314
+#: app_ui/pages/findings.py:315
 #, python-brace-format
 msgid "Show all {n} topics"
 msgstr "Alle {n} Themen anzeigen"
 
-#: app_ui/pages/findings.py:320
+#: app_ui/pages/findings.py:321
 msgid "Topics"
 msgstr "Themen"
 
-#: app_ui/pages/findings.py:342 app_ui/pages/findings.py:1430
+#: app_ui/pages/findings.py:343 app_ui/pages/findings.py:1431
 msgid "Topic colours"
 msgstr "Themenfarben"
 
-#: app_ui/pages/findings.py:343
+#: app_ui/pages/findings.py:344
 msgid "A colour outlines the cards of a topic. No colour is the default."
 msgstr "Eine Farbe umrandet die Karten eines Themas. Standard ist keine Farbe."
 
-#: app_ui/pages/findings.py:346
+#: app_ui/pages/findings.py:347
 msgid "No topics yet."
 msgstr "Noch keine Themen."
 
-#: app_ui/pages/findings.py:361
+#: app_ui/pages/findings.py:362
 msgid "No colour"
 msgstr "Keine Farbe"
 
-#: app_ui/pages/findings.py:425 app_ui/pages/findings.py:1471
-#: app_ui/pages/findings.py:1929
+#: app_ui/pages/findings.py:426 app_ui/pages/findings.py:1472
+#: app_ui/pages/findings.py:1930
 msgid "File in a dossier"
 msgstr "In ein Dossier ablegen"
 
-#: app_ui/pages/findings.py:964 app_ui/pages/findings.py:2566
+#: app_ui/pages/findings.py:965 app_ui/pages/findings.py:2567
 msgid "Folder"
 msgstr "Ordner"
 
-#: app_ui/pages/findings.py:965 app_ui/pages/findings.py:1092
-#: app_ui/pages/findings.py:1326 app_ui/pages/findings.py:1805
+#: app_ui/pages/findings.py:966 app_ui/pages/findings.py:1093
+#: app_ui/pages/findings.py:1327 app_ui/pages/findings.py:1806
 msgid "Overview"
 msgstr "Übersicht"
 
-#: app_ui/pages/findings.py:977
+#: app_ui/pages/findings.py:978
 msgid "Browse"
 msgstr "Durchsuchen"
 
-#: app_ui/pages/findings.py:995
+#: app_ui/pages/findings.py:996
 msgid "Search findings & dossiers"
 msgstr "Befunde & Dossiers durchsuchen"
 
-#: app_ui/pages/findings.py:1044
+#: app_ui/pages/findings.py:1045
 msgid "Searching …"
 msgstr "Suche …"
 
-#: app_ui/pages/findings.py:1070 app_ui/pages/findings.py:1806
+#: app_ui/pages/findings.py:1071 app_ui/pages/findings.py:1807
 #: proactive/dossiers.py:251
 msgid "Insights"
 msgstr "Erkenntnisse"
 
-#: app_ui/pages/findings.py:1094 app_ui/pages/findings.py:1345
-#: app_ui/pages/findings.py:1406
+#: app_ui/pages/findings.py:1095 app_ui/pages/findings.py:1346
+#: app_ui/pages/findings.py:1407
 msgid "Urgent"
 msgstr "Dringend"
 
-#: app_ui/pages/findings.py:1096 app_ui/pages/findings.py:1407
+#: app_ui/pages/findings.py:1097 app_ui/pages/findings.py:1408
 msgid "Not in a dossier"
 msgstr "Ohne Dossier"
 
-#: app_ui/pages/findings.py:1116 app_ui/pages/findings.py:2536
+#: app_ui/pages/findings.py:1117 app_ui/pages/findings.py:2537
 msgid "New dossier"
 msgstr "Neues Dossier"
 
-#: app_ui/pages/findings.py:1132
+#: app_ui/pages/findings.py:1133
 msgid ""
 "No dossiers yet. They appear when the system follows a matter — or make "
 "one yourself."
@@ -6515,42 +6573,42 @@ msgstr ""
 "Noch keine Dossiers. Sie entstehen, wenn das System einer Sache folgt — "
 "oder du legst selbst eins an."
 
-#: app_ui/pages/findings.py:1149 app_ui/pages/findings.py:2329
+#: app_ui/pages/findings.py:1150 app_ui/pages/findings.py:2330
 msgid "Rescan pending"
 msgstr "Neu erstellen ausstehend"
 
-#: app_ui/pages/findings.py:1150 app_ui/pages/findings.py:2361
-#: app_ui/pages/findings.py:2440
+#: app_ui/pages/findings.py:1151 app_ui/pages/findings.py:2362
+#: app_ui/pages/findings.py:2441
 msgid "Archive"
 msgstr "Archiv"
 
-#: app_ui/pages/findings.py:1151 app_ui/pages/findings.py:2361
+#: app_ui/pages/findings.py:1152 app_ui/pages/findings.py:2362
 msgid "Deleted dossiers"
 msgstr "Gelöschte Dossiers"
 
-#: app_ui/pages/findings.py:1176
+#: app_ui/pages/findings.py:1177
 msgid "This folder no longer exists."
 msgstr "Diesen Ordner gibt es nicht mehr."
 
-#: app_ui/pages/findings.py:1187
+#: app_ui/pages/findings.py:1188
 #, python-brace-format
 msgid "{n} dossiers"
 msgstr "{n} Dossiers"
 
-#: app_ui/pages/findings.py:1189
+#: app_ui/pages/findings.py:1190
 #, python-brace-format
 msgid "{n} folders"
 msgstr "{n} Ordner"
 
-#: app_ui/pages/findings.py:1195
+#: app_ui/pages/findings.py:1196
 msgid "New dossier here"
 msgstr "Neues Dossier hier"
 
-#: app_ui/pages/findings.py:1204
+#: app_ui/pages/findings.py:1205
 msgid "Empty. Move dossiers here, or make a new one."
 msgstr "Leer. Verschiebe Dossiers hierher oder lege ein neues an."
 
-#: app_ui/pages/findings.py:1248
+#: app_ui/pages/findings.py:1249
 msgid ""
 "Overview queued — the model writes it from the dossiers' current state; "
 "it gives way while you chat."
@@ -6558,11 +6616,11 @@ msgstr ""
 "Übersicht eingeplant — das Modell schreibt sie aus dem aktuellen Stand "
 "der Dossiers; es wartet, solange du chattest."
 
-#: app_ui/pages/findings.py:1253
+#: app_ui/pages/findings.py:1254
 msgid "No overview yet. It is written in the night, or now."
 msgstr "Noch keine Übersicht. Sie wird in der Nacht geschrieben – oder jetzt."
 
-#: app_ui/pages/findings.py:1255
+#: app_ui/pages/findings.py:1256
 #, python-brace-format
 msgid ""
 "The dossiers inside changed since the overview of {date} — it is "
@@ -6571,7 +6629,7 @@ msgstr ""
 "Die Dossiers darin haben sich seit der Übersicht vom {date} geändert — "
 "sie wird in der Nacht neu geschrieben, oder jetzt."
 
-#: app_ui/pages/findings.py:1258
+#: app_ui/pages/findings.py:1259
 #, python-brace-format
 msgid ""
 "Overview of {date}, from the dossiers' state. Their own pages are the "
@@ -6580,15 +6638,15 @@ msgstr ""
 "Übersicht vom {date}, aus dem Stand der Dossiers. Die Quelle sind deren "
 "eigene Seiten."
 
-#: app_ui/pages/findings.py:1262
+#: app_ui/pages/findings.py:1263
 msgid "Write now"
 msgstr "Jetzt schreiben"
 
-#: app_ui/pages/findings.py:1262
+#: app_ui/pages/findings.py:1263
 msgid "Rewrite now"
 msgstr "Jetzt neu schreiben"
 
-#: app_ui/pages/findings.py:1273
+#: app_ui/pages/findings.py:1274
 msgid ""
 "Allow background access first (Settings > Proactive) — the overview is "
 "written in the background, as you."
@@ -6596,11 +6654,11 @@ msgstr ""
 "Erlaube zuerst den Hintergrundzugriff (Einstellungen > Proaktiv) — die "
 "Übersicht wird im Hintergrund geschrieben, als du."
 
-#: app_ui/pages/findings.py:1278
+#: app_ui/pages/findings.py:1279
 msgid "Overview queued."
 msgstr "Übersicht eingeplant."
 
-#: app_ui/pages/findings.py:1286
+#: app_ui/pages/findings.py:1287
 msgid ""
 "The folder holds notes that are not dossiers — it stays. Remove them in "
 "your vault first."
@@ -6608,20 +6666,20 @@ msgstr ""
 "Der Ordner enthält Notizen, die keine Dossiers sind — er bleibt. Entferne"
 " sie zuerst in deinem Vault."
 
-#: app_ui/pages/findings.py:1287 app_ui/pages/findings.py:2520
+#: app_ui/pages/findings.py:1288 app_ui/pages/findings.py:2521
 msgid "Not a valid folder."
 msgstr "Kein gültiger Ordner."
 
-#: app_ui/pages/findings.py:1290
+#: app_ui/pages/findings.py:1291
 msgid "Folder deleted."
 msgstr "Ordner gelöscht."
 
-#: app_ui/pages/findings.py:1290
+#: app_ui/pages/findings.py:1291
 #, python-brace-format
 msgid "{n} dossiers moved up."
 msgstr "{n} Dossiers nach oben verschoben."
 
-#: app_ui/pages/findings.py:1295
+#: app_ui/pages/findings.py:1296
 #, python-brace-format
 msgid ""
 "Delete the folder “{name}”? Its dossiers move one level up; nothing else "
@@ -6630,59 +6688,59 @@ msgstr ""
 "Ordner „{name}“ löschen? Seine Dossiers rücken eine Ebene nach oben; "
 "sonst ändert sich nichts."
 
-#: app_ui/pages/findings.py:1305
+#: app_ui/pages/findings.py:1306
 msgid "Only the folder's name changes; the dossiers in it stay as they are."
 msgstr ""
 "Nur der Name des Ordners ändert sich; die Dossiers darin bleiben, wie sie"
 " sind."
 
-#: app_ui/pages/findings.py:1326
+#: app_ui/pages/findings.py:1327
 msgid "Back to the list"
 msgstr "Zurück zur Liste"
 
-#: app_ui/pages/findings.py:1326
+#: app_ui/pages/findings.py:1327
 msgid "Back to the dossier"
 msgstr "Zurück zum Dossier"
 
-#: app_ui/pages/findings.py:1344
+#: app_ui/pages/findings.py:1345
 msgid "In the inbox"
 msgstr "Im Posteingang"
 
-#: app_ui/pages/findings.py:1354
+#: app_ui/pages/findings.py:1355
 #, python-brace-format
 msgid "{n} being researched — it gives way while you chat."
 msgstr "{n} in Recherche — sie pausiert, solange du chattest."
 
-#: app_ui/pages/findings.py:1362
+#: app_ui/pages/findings.py:1363
 msgid "Due in the next 60 days"
 msgstr "Fällig in den nächsten 60 Tagen"
 
-#: app_ui/pages/findings.py:1364
+#: app_ui/pages/findings.py:1365
 msgid "Nothing due."
 msgstr "Nichts fällig."
 
-#: app_ui/pages/findings.py:1376
+#: app_ui/pages/findings.py:1377
 msgid "Latest insights"
 msgstr "Neueste Erkenntnisse"
 
-#: app_ui/pages/findings.py:1408
+#: app_ui/pages/findings.py:1409
 msgid "Open and relevant"
 msgstr "Offen und relevant"
 
-#: app_ui/pages/findings.py:1421
+#: app_ui/pages/findings.py:1422
 msgid "Group"
 msgstr "Gruppieren"
 
-#: app_ui/pages/findings.py:1424
+#: app_ui/pages/findings.py:1425
 msgid "Sort"
 msgstr "Sortierung"
 
-#: app_ui/pages/findings.py:1433
+#: app_ui/pages/findings.py:1434
 #, python-brace-format
 msgid "Topic: {t}"
 msgstr "Thema: {t}"
 
-#: app_ui/pages/findings.py:1435
+#: app_ui/pages/findings.py:1436
 msgid ""
 "Open findings whose topic has no dossier. File one into a dossier with "
 "the folder icon; its documents join that dossier."
@@ -6690,241 +6748,241 @@ msgstr ""
 "Offene Hinweise, deren Thema kein Dossier hat. Mit dem Ordner-Symbol "
 "legst du einen in ein Dossier ab; seine Dokumente kommen mit."
 
-#: app_ui/pages/findings.py:1440 app_ui/pages/findings.py:2368
+#: app_ui/pages/findings.py:1441 app_ui/pages/findings.py:2369
 msgid "Nothing here."
 msgstr "Hier ist nichts."
 
-#: app_ui/pages/findings.py:1465
+#: app_ui/pages/findings.py:1466
 msgid "Finding as PDF"
 msgstr "Hinweis als PDF"
 
-#: app_ui/pages/findings.py:1468
+#: app_ui/pages/findings.py:1469
 msgid "Finding as Word document"
 msgstr "Hinweis als Word-Dokument"
 
-#: app_ui/pages/findings.py:1471
+#: app_ui/pages/findings.py:1472
 msgid "Move to another dossier"
 msgstr "In ein anderes Dossier verschieben"
 
-#: app_ui/pages/findings.py:1475 proactive/reactions.py:56
+#: app_ui/pages/findings.py:1476 proactive/reactions.py:56
 msgid "This item no longer exists."
 msgstr "Diesen Eintrag gibt es nicht mehr."
 
-#: app_ui/pages/findings.py:1484
+#: app_ui/pages/findings.py:1485
 #, python-brace-format
 msgid "Dossier: {name}"
 msgstr "Dossier: {name}"
 
-#: app_ui/pages/findings.py:1491
+#: app_ui/pages/findings.py:1492
 msgid "Researched — the newest result is at the top, the report is in your vault."
 msgstr ""
 "Recherchiert — das neueste Ergebnis steht oben, der Bericht liegt in "
 "deinem Vault."
 
-#: app_ui/pages/findings.py:1504
+#: app_ui/pages/findings.py:1505
 msgid "Research running — it gives way while you chat."
 msgstr "Recherche läuft — sie pausiert, solange du chattest."
 
-#: app_ui/pages/findings.py:1507 app_ui/pages/findings.py:1527
+#: app_ui/pages/findings.py:1508 app_ui/pages/findings.py:1528
 msgid "Research queued — it starts as soon as the model is free."
 msgstr "Recherche wartet — sie startet, sobald das Modell frei ist."
 
-#: app_ui/pages/findings.py:1510
+#: app_ui/pages/findings.py:1511
 msgid "No research is running for this item."
 msgstr "Für diesen Eintrag läuft keine Recherche."
 
-#: app_ui/pages/findings.py:1515
+#: app_ui/pages/findings.py:1516
 msgid "The research failed."
 msgstr "Die Recherche ist fehlgeschlagen."
 
-#: app_ui/pages/findings.py:1519 app_ui/pages/findings.py:1557
+#: app_ui/pages/findings.py:1520 app_ui/pages/findings.py:1558
 msgid "Research again"
 msgstr "Erneut recherchieren"
 
-#: app_ui/pages/findings.py:1547
+#: app_ui/pages/findings.py:1548
 #, python-brace-format
 msgid "Apply “{action}” to this item?"
 msgstr "„{action}“ auf diesen Eintrag anwenden?"
 
-#: app_ui/pages/findings.py:1551 proactive/reactions.py:55
+#: app_ui/pages/findings.py:1552 proactive/reactions.py:55
 msgid "Already handled."
 msgstr "Bereits erledigt."
 
-#: app_ui/pages/findings.py:1558
+#: app_ui/pages/findings.py:1559
 msgid "Start research"
 msgstr "Recherchieren"
 
-#: app_ui/pages/findings.py:1567
+#: app_ui/pages/findings.py:1568
 msgid "e.g. The operation took place in April 2024."
 msgstr "z. B. Die Operation fand im April 2024 statt."
 
-#: app_ui/pages/findings.py:1574
+#: app_ui/pages/findings.py:1575
 msgid "Note added."
 msgstr "Notiz hinzugefügt."
 
-#: app_ui/pages/findings.py:1578
+#: app_ui/pages/findings.py:1579
 msgid "Save note"
 msgstr "Notiz speichern"
 
-#: app_ui/pages/findings.py:1611
+#: app_ui/pages/findings.py:1612
 msgid "Edit or delete note"
 msgstr "Notiz bearbeiten oder löschen"
 
-#: app_ui/pages/findings.py:1627
+#: app_ui/pages/findings.py:1628
 msgid "The note changed meanwhile — reload and try again."
 msgstr "Die Notiz wurde inzwischen geändert – neu laden und erneut versuchen."
 
-#: app_ui/pages/findings.py:1629
+#: app_ui/pages/findings.py:1630
 msgid "Note saved."
 msgstr "Notiz gespeichert."
 
-#: app_ui/pages/findings.py:1629
+#: app_ui/pages/findings.py:1630
 msgid "Note deleted."
 msgstr "Notiz gelöscht."
 
-#: app_ui/pages/findings.py:1637
+#: app_ui/pages/findings.py:1638
 msgid "Delete note"
 msgstr "Notiz löschen"
 
-#: app_ui/pages/findings.py:1654
+#: app_ui/pages/findings.py:1655
 msgid "Marked as urgent."
 msgstr "Als dringend markiert."
 
-#: app_ui/pages/findings.py:1654
+#: app_ui/pages/findings.py:1655
 msgid "No longer marked as urgent."
 msgstr "Nicht mehr als dringend markiert."
 
-#: app_ui/pages/findings.py:1661
+#: app_ui/pages/findings.py:1662
 msgid "Reminder removed."
 msgstr "Erinnerung entfernt."
 
-#: app_ui/pages/findings.py:1663
+#: app_ui/pages/findings.py:1664
 msgid "A reminder has to fall on or before the deadline."
 msgstr "Eine Erinnerung muss am oder vor dem Fristtag liegen."
 
-#: app_ui/pages/findings.py:1666
+#: app_ui/pages/findings.py:1667
 #, python-brace-format
 msgid "Reminder set for {date}."
 msgstr "Erinnerung am {date}."
 
-#: app_ui/pages/findings.py:1672
+#: app_ui/pages/findings.py:1673
 msgid "Remind me again in …"
 msgstr "Erneut erinnern in …"
 
-#: app_ui/pages/findings.py:1673
+#: app_ui/pages/findings.py:1674
 msgid "Days"
 msgstr "Tage"
 
-#: app_ui/pages/findings.py:1675
+#: app_ui/pages/findings.py:1676
 #, python-brace-format
 msgid "At most {n} days — the deadline is {date}."
 msgstr "Höchstens {n} Tage – die Frist endet am {date}."
 
-#: app_ui/pages/findings.py:1684
+#: app_ui/pages/findings.py:1685
 #, python-brace-format
 msgid "Enter a number from 1 to {n}."
 msgstr "Gib eine Zahl von 1 bis {n} ein."
 
-#: app_ui/pages/findings.py:1691
+#: app_ui/pages/findings.py:1692
 msgid "Set reminder"
 msgstr "Erinnerung setzen"
 
-#: app_ui/pages/findings.py:1696
+#: app_ui/pages/findings.py:1697
 msgid "Not urgent"
 msgstr "Nicht dringend"
 
-#: app_ui/pages/findings.py:1699
+#: app_ui/pages/findings.py:1700
 msgid "Mark as urgent"
 msgstr "Als dringend markieren"
 
-#: app_ui/pages/findings.py:1714
+#: app_ui/pages/findings.py:1715
 msgid "Remove reminder"
 msgstr "Erinnerung entfernen"
 
-#: app_ui/pages/findings.py:1715
+#: app_ui/pages/findings.py:1716
 msgid "Remind me in …"
 msgstr "Erinnern in …"
 
-#: app_ui/pages/findings.py:1715
+#: app_ui/pages/findings.py:1716
 msgid "Change reminder"
 msgstr "Erinnerung ändern"
 
-#: app_ui/pages/findings.py:1720
+#: app_ui/pages/findings.py:1721
 #, python-brace-format
 msgid "{n} days"
 msgstr "{n} Tage"
 
-#: app_ui/pages/findings.py:1720
+#: app_ui/pages/findings.py:1721
 msgid "1 day"
 msgstr "1 Tag"
 
-#: app_ui/pages/findings.py:1722
+#: app_ui/pages/findings.py:1723
 msgid "Other …"
 msgstr "Andere …"
 
-#: app_ui/pages/findings.py:1772 app_ui/pages/findings.py:2413
-#: app_ui/pages/findings.py:2433 app_ui/pages/findings.py:2447
-#: app_ui/pages/findings.py:2477
+#: app_ui/pages/findings.py:1773 app_ui/pages/findings.py:2414
+#: app_ui/pages/findings.py:2434 app_ui/pages/findings.py:2448
+#: app_ui/pages/findings.py:2478
 msgid "This dossier no longer exists."
 msgstr "Dieses Dossier gibt es nicht mehr."
 
-#: app_ui/pages/findings.py:1782
+#: app_ui/pages/findings.py:1783
 #, python-brace-format
 msgid "{n} findings"
 msgstr "{n} Befunde"
 
-#: app_ui/pages/findings.py:1783 app_ui/pages/findings.py:2382
+#: app_ui/pages/findings.py:1784 app_ui/pages/findings.py:2383
 #, python-brace-format
 msgid "{n} insights"
 msgstr "{n} Erkenntnisse"
 
-#: app_ui/pages/findings.py:1785
+#: app_ui/pages/findings.py:1786
 #, python-brace-format
 msgid "revisit {date}"
 msgstr "Wiedervorlage {date}"
 
-#: app_ui/pages/findings.py:1787
+#: app_ui/pages/findings.py:1788
 msgid "made by you"
 msgstr "von dir angelegt"
 
-#: app_ui/pages/findings.py:1791
+#: app_ui/pages/findings.py:1792
 msgid "Rescan — rewrite it from all its documents"
 msgstr "Neu erstellen — aus allen Dokumenten neu schreiben"
 
-#: app_ui/pages/findings.py:1792 app_ui/pages/findings.py:2170
-#: app_ui/pages/findings.py:2188
+#: app_ui/pages/findings.py:1793 app_ui/pages/findings.py:2171
+#: app_ui/pages/findings.py:2189
 msgid "Add documents"
 msgstr "Dokumente hinzufügen"
 
-#: app_ui/pages/findings.py:1795 app_ui/pages/findings.py:2566
+#: app_ui/pages/findings.py:1796 app_ui/pages/findings.py:2567
 msgid "Move to folder"
 msgstr "In Ordner verschieben"
 
-#: app_ui/pages/findings.py:1796
+#: app_ui/pages/findings.py:1797
 msgid "Merge into another dossier …"
 msgstr "Mit einem anderen Dossier zusammenführen …"
 
-#: app_ui/pages/findings.py:1797
+#: app_ui/pages/findings.py:1798
 msgid "Default expert for its chat"
 msgstr "Standard-Experte für seinen Chat"
 
-#: app_ui/pages/findings.py:1799
+#: app_ui/pages/findings.py:1800
 msgid "Archive — close the matter"
 msgstr "Archivieren — die Sache abschließen"
 
-#: app_ui/pages/findings.py:1800
+#: app_ui/pages/findings.py:1801
 msgid "Reset — delete and read its documents again"
 msgstr "Zurücksetzen — löschen und Dokumente neu lesen"
 
-#: app_ui/pages/findings.py:1802 app_ui/pages/findings.py:2400
+#: app_ui/pages/findings.py:1803 app_ui/pages/findings.py:2401
 msgid "Delete dossier"
 msgstr "Dossier löschen"
 
-#: app_ui/pages/findings.py:1807 proactive/dossiers.py:254
+#: app_ui/pages/findings.py:1808 proactive/dossiers.py:254
 msgid "Research"
 msgstr "Recherche"
 
-#: app_ui/pages/findings.py:1836
+#: app_ui/pages/findings.py:1837
 msgid ""
 "Rescan queued — the model rewrites this dossier from all documents of the"
 " matter; it gives way while you chat."
@@ -6932,7 +6990,7 @@ msgstr ""
 "Neu erstellen eingeplant — das Modell schreibt dieses Dossier aus allen "
 "Dokumenten der Angelegenheit neu; es wartet, solange du chattest."
 
-#: app_ui/pages/findings.py:1840
+#: app_ui/pages/findings.py:1841
 #, python-brace-format
 msgid ""
 "{n} documents of this matter are not in the dossier yet (added by you or "
@@ -6941,7 +6999,7 @@ msgstr ""
 "{n} Dokumente dieser Angelegenheit sind noch nicht im Dossier (von dir "
 "hinzugefügt oder aus seinen Hinweisen)."
 
-#: app_ui/pages/findings.py:1842
+#: app_ui/pages/findings.py:1843
 msgid ""
 "Changed by hand — the state is out of date. Rescan now, or it is "
 "rescanned in the night."
@@ -6949,11 +7007,11 @@ msgstr ""
 "Von Hand geändert — der Stand ist veraltet. Jetzt neu erstellen, oder es "
 "geschieht in der Nacht."
 
-#: app_ui/pages/findings.py:1844
+#: app_ui/pages/findings.py:1845
 msgid "Rescan"
 msgstr "Neu erstellen"
 
-#: app_ui/pages/findings.py:1853
+#: app_ui/pages/findings.py:1854
 msgid ""
 "Allow background access first (Settings > Proactive) — the rescan runs in"
 " the background, as you."
@@ -6961,13 +7019,13 @@ msgstr ""
 "Erlaube zuerst den Hintergrundzugriff (Einstellungen > Proaktiv) — das "
 "Neu-Erstellen läuft im Hintergrund, als du."
 
-#: app_ui/pages/findings.py:1857
+#: app_ui/pages/findings.py:1858
 msgid "This dossier has no documents yet. Add some, or file a finding into it."
 msgstr ""
 "Dieses Dossier hat noch keine Dokumente. Füge welche hinzu oder lege "
 "einen Hinweis darin ab."
 
-#: app_ui/pages/findings.py:1863
+#: app_ui/pages/findings.py:1864
 msgid ""
 "Rescan queued. State, timeline and open questions are rewritten; your "
 "insights, research and added documents stay."
@@ -6976,12 +7034,12 @@ msgstr ""
 "geschrieben; deine Erkenntnisse, Recherchen und hinzugefügten Dokumente "
 "bleiben."
 
-#: app_ui/pages/findings.py:1871
+#: app_ui/pages/findings.py:1872
 #, python-brace-format
 msgid "Add documents to “{name}”"
 msgstr "Dokumente zu „{name}“ hinzufügen"
 
-#: app_ui/pages/findings.py:1873
+#: app_ui/pages/findings.py:1874
 msgid ""
 "Search your documents by title or content, or type #123. Added documents "
 "are read on the next rescan and never dropped by a rebuild."
@@ -6990,23 +7048,23 @@ msgstr ""
 "Hinzugefügte Dokumente werden beim nächsten Neu-Erstellen gelesen und bei"
 " keinem Neuaufbau entfernt."
 
-#: app_ui/pages/findings.py:1875
+#: app_ui/pages/findings.py:1876
 msgid "Search documents"
 msgstr "Dokumente suchen"
 
-#: app_ui/pages/findings.py:1901
+#: app_ui/pages/findings.py:1902
 msgid "already in it"
 msgstr "schon darin"
 
-#: app_ui/pages/findings.py:1913
+#: app_ui/pages/findings.py:1914
 msgid "Added. Press Rescan to have the model read them."
 msgstr "Hinzugefügt. Mit „Neu erstellen“ liest das Modell sie."
 
-#: app_ui/pages/findings.py:1919 werkbank/v2/ui/brief_dialog.py:76
+#: app_ui/pages/findings.py:1920 werkbank/v2/ui/brief_dialog.py:76
 msgid "Add"
 msgstr "Hinzufügen"
 
-#: app_ui/pages/findings.py:1930
+#: app_ui/pages/findings.py:1931
 msgid ""
 "The finding moves to the dossier's topic; its documents join the dossier "
 "and are read on the next rescan."
@@ -7014,49 +7072,49 @@ msgstr ""
 "Der Hinweis bekommt das Thema des Dossiers; seine Dokumente kommen ins "
 "Dossier und werden beim nächsten Neu-Erstellen gelesen."
 
-#: app_ui/pages/findings.py:1946 app_ui/pages/findings.py:2519
+#: app_ui/pages/findings.py:1947 app_ui/pages/findings.py:2520
 msgid "That name is taken."
 msgstr "Dieser Name ist vergeben."
 
-#: app_ui/pages/findings.py:1946 app_ui/pages/findings.py:2519
+#: app_ui/pages/findings.py:1947 app_ui/pages/findings.py:2520
 msgid "Enter a name."
 msgstr "Gib einen Namen ein."
 
-#: app_ui/pages/findings.py:1951
+#: app_ui/pages/findings.py:1952
 #, python-brace-format
 msgid "Filed in “{name}”."
 msgstr "Abgelegt in „{name}“."
 
-#: app_ui/pages/findings.py:1957
+#: app_ui/pages/findings.py:1958
 msgid "File"
 msgstr "Ablegen"
 
-#: app_ui/pages/findings.py:1973 proactive/dossiers.py:241
+#: app_ui/pages/findings.py:1974 proactive/dossiers.py:241
 msgid "Current state"
 msgstr "Aktueller Stand"
 
-#: app_ui/pages/findings.py:1977
+#: app_ui/pages/findings.py:1978
 msgid "Not written yet — it is built from the documents of this matter."
 msgstr "Noch nicht geschrieben — er entsteht aus den Dokumenten dieser Sache."
 
-#: app_ui/pages/findings.py:1978
+#: app_ui/pages/findings.py:1979
 msgid "Save insights from the chat to fill this dossier."
 msgstr "Speichere Erkenntnisse aus dem Chat, um dieses Dossier zu füllen."
 
-#: app_ui/pages/findings.py:1985
+#: app_ui/pages/findings.py:1986
 msgid "Latest insight"
 msgstr "Neueste Erkenntnis"
 
-#: app_ui/pages/findings.py:1987
+#: app_ui/pages/findings.py:1988
 #, python-brace-format
 msgid "All {n}"
 msgstr "Alle {n}"
 
-#: app_ui/pages/findings.py:1991 proactive/dossiers.py:245
+#: app_ui/pages/findings.py:1992 proactive/dossiers.py:245
 msgid "Open questions"
 msgstr "Offene Fragen"
 
-#: app_ui/pages/findings.py:1992
+#: app_ui/pages/findings.py:1993
 msgid ""
 "Tick one off when it is answered, ask the chat about it, or remove it. A "
 "rescan never brings back what you ticked or removed."
@@ -7065,68 +7123,68 @@ msgstr ""
 "sie. Neu erstellen holt nichts zurück, was du abgehakt oder entfernt "
 "hast."
 
-#: app_ui/pages/findings.py:2000
+#: app_ui/pages/findings.py:2001
 msgid "None."
 msgstr "Keine."
 
-#: app_ui/pages/findings.py:2005
+#: app_ui/pages/findings.py:2006
 msgid "Answered"
 msgstr "Beantwortet"
 
-#: app_ui/pages/findings.py:2009
+#: app_ui/pages/findings.py:2010
 msgid "Ask the chat"
 msgstr "Den Chat fragen"
 
-#: app_ui/pages/findings.py:2012
+#: app_ui/pages/findings.py:2013
 msgid "Not a question here — remove"
 msgstr "Gehört nicht hierher — entfernen"
 
-#: app_ui/pages/findings.py:2017
+#: app_ui/pages/findings.py:2018
 msgid "Open again"
 msgstr "Wieder öffnen"
 
-#: app_ui/pages/findings.py:2022
+#: app_ui/pages/findings.py:2023
 msgid "Add a question of your own"
 msgstr "Eigene Frage hinzufügen"
 
-#: app_ui/pages/findings.py:2036
+#: app_ui/pages/findings.py:2037
 msgid "Open findings"
 msgstr "Offene Befunde"
 
-#: app_ui/pages/findings.py:2045
+#: app_ui/pages/findings.py:2046
 msgid "No timeline yet."
 msgstr "Noch keine Zeitachse."
 
-#: app_ui/pages/findings.py:2061
+#: app_ui/pages/findings.py:2062
 msgid "No findings on this matter."
 msgstr "Keine Befunde zu dieser Sache."
 
-#: app_ui/pages/findings.py:2069
+#: app_ui/pages/findings.py:2070
 msgid "reasoning only"
 msgstr "nur Überlegung"
 
-#: app_ui/pages/findings.py:2081
+#: app_ui/pages/findings.py:2082
 msgid "Open the conversation"
 msgstr "Gespräch öffnen"
 
-#: app_ui/pages/findings.py:2086
+#: app_ui/pages/findings.py:2087
 msgid "Insight removed."
 msgstr "Erkenntnis entfernt."
 
-#: app_ui/pages/findings.py:2091
+#: app_ui/pages/findings.py:2092
 msgid "Remove this insight from the dossier? The chat conversation stays."
 msgstr "Diese Erkenntnis aus dem Dossier entfernen? Das Chat-Gespräch bleibt."
 
-#: app_ui/pages/findings.py:2092
+#: app_ui/pages/findings.py:2093
 msgid "Remove insight"
 msgstr "Erkenntnis entfernen"
 
-#: app_ui/pages/findings.py:2119 proactive/dossiers.py:231
+#: app_ui/pages/findings.py:2120 proactive/dossiers.py:231
 #, python-brace-format
 msgid "unconfirmed numbers: {n}"
 msgstr "unbestätigte Zahlen: {n}"
 
-#: app_ui/pages/findings.py:2145
+#: app_ui/pages/findings.py:2146
 msgid ""
 "Saved from chat answers with “Save to dossier”. Sources come from the "
 "answer's own tool calls — the model cannot add any."
@@ -7135,36 +7193,36 @@ msgstr ""
 "stammen aus den Tool-Aufrufen der Antwort selbst — das Modell kann keine "
 "hinzufügen."
 
-#: app_ui/pages/findings.py:2148
+#: app_ui/pages/findings.py:2149
 msgid "Ask about this dossier"
 msgstr "Zu diesem Dossier fragen"
 
-#: app_ui/pages/findings.py:2169
+#: app_ui/pages/findings.py:2170
 msgid "No documents linked yet."
 msgstr "Noch keine Dokumente verknüpft."
 
-#: app_ui/pages/findings.py:2185 app_ui/pages/findings.py:2283
+#: app_ui/pages/findings.py:2186 app_ui/pages/findings.py:2284
 msgid "Take out"
 msgstr "Herausnehmen"
 
-#: app_ui/pages/findings.py:2216
+#: app_ui/pages/findings.py:2217
 msgid "added by you"
 msgstr "von dir hinzugefügt"
 
-#: app_ui/pages/findings.py:2217
+#: app_ui/pages/findings.py:2218
 msgid "not read yet"
 msgstr "noch nicht gelesen"
 
-#: app_ui/pages/findings.py:2245
+#: app_ui/pages/findings.py:2246
 msgid "There is no other dossier yet — make one first."
 msgstr "Es gibt noch kein anderes Dossier — lege zuerst eins an."
 
-#: app_ui/pages/findings.py:2248
+#: app_ui/pages/findings.py:2249
 #, python-brace-format
 msgid "Move {n} documents"
 msgstr "{n} Dokumente verschieben"
 
-#: app_ui/pages/findings.py:2250
+#: app_ui/pages/findings.py:2251
 #, python-brace-format
 msgid ""
 "They leave “{name}” for good — a rescan does not bring them back — and "
@@ -7174,20 +7232,20 @@ msgstr ""
 "— und kommen in das gewählte Dossier. Ein Fund, dessen Dokumente alle "
 "umziehen, geht mit."
 
-#: app_ui/pages/findings.py:2263
+#: app_ui/pages/findings.py:2264
 #, python-brace-format
 msgid "Moved. {n} findings went along."
 msgstr "Verschoben. {n} Funde sind mitgegangen."
 
-#: app_ui/pages/findings.py:2263
+#: app_ui/pages/findings.py:2264
 msgid "Moved."
 msgstr "Verschoben."
 
-#: app_ui/pages/findings.py:2278
+#: app_ui/pages/findings.py:2279
 msgid "Taken out of the dossier."
 msgstr "Aus dem Dossier genommen."
 
-#: app_ui/pages/findings.py:2281
+#: app_ui/pages/findings.py:2282
 #, python-brace-format
 msgid ""
 "Take {n} documents out of “{name}”? A rescan does not bring them back; "
@@ -7196,16 +7254,16 @@ msgstr ""
 "{n} Dokumente aus „{name}“ herausnehmen? „Neu erstellen“ holt sie nicht "
 "zurück; ihre Funde bleiben, wo sie sind."
 
-#: app_ui/pages/findings.py:2288
+#: app_ui/pages/findings.py:2289
 msgid "There is no other dossier to merge with."
 msgstr "Es gibt kein anderes Dossier zum Zusammenführen."
 
-#: app_ui/pages/findings.py:2291
+#: app_ui/pages/findings.py:2292
 #, python-brace-format
 msgid "Merge “{name}” into …"
 msgstr "„{name}“ zusammenführen mit …"
 
-#: app_ui/pages/findings.py:2293
+#: app_ui/pages/findings.py:2294
 #, python-brace-format
 msgid ""
 "The dossier you pick takes over its findings, documents, insights, "
@@ -7218,26 +7276,26 @@ msgstr ""
 "Dokument, das das Modell unter „{name}“ ablegt, landet ebenfalls dort. "
 "„{name}“ selbst bleibt als Eintrag unter „Gelöschte Dossiers“."
 
-#: app_ui/pages/findings.py:2307
+#: app_ui/pages/findings.py:2308
 #, python-brace-format
 msgid "Merged into “{name}”."
 msgstr "Zusammengeführt in „{name}“."
 
-#: app_ui/pages/findings.py:2312
+#: app_ui/pages/findings.py:2313
 msgid "Merge"
 msgstr "Zusammenführen"
 
-#: app_ui/pages/findings.py:2318
+#: app_ui/pages/findings.py:2319
 msgid "No research on this matter yet. “Start research” on one of its findings."
 msgstr ""
 "Zu dieser Sache gibt es noch keine Recherche. „Recherche starten“ bei "
 "einem ihrer Befunde."
 
-#: app_ui/pages/findings.py:2331
+#: app_ui/pages/findings.py:2332
 msgid "Rescan all"
 msgstr "Alle neu erstellen"
 
-#: app_ui/pages/findings.py:2333
+#: app_ui/pages/findings.py:2334
 msgid ""
 "Dossiers whose state is out of date: changed by hand — documents added, "
 "moved or taken out, merged — or with documents they do not cover yet. "
@@ -7249,20 +7307,20 @@ msgstr ""
 "Dokumenten, die sie noch nicht abdecken. Neu einlesen, wenn du fertig "
 "bist; übrige Handänderungen werden in der Nacht neu eingelesen."
 
-#: app_ui/pages/findings.py:2337
+#: app_ui/pages/findings.py:2338
 msgid "Nothing pending."
 msgstr "Nichts ausstehend."
 
-#: app_ui/pages/findings.py:2343
+#: app_ui/pages/findings.py:2344
 #, python-brace-format
 msgid "{n} new"
 msgstr "{n} neu"
 
-#: app_ui/pages/findings.py:2344
+#: app_ui/pages/findings.py:2345
 msgid "rescan queued"
 msgstr "Neu erstellen eingereiht"
 
-#: app_ui/pages/findings.py:2349
+#: app_ui/pages/findings.py:2350
 #, python-brace-format
 msgid ""
 "{n} rescans queued — they run one after another as soon as the model is "
@@ -7271,7 +7329,7 @@ msgstr ""
 "{n}-mal Neu erstellen eingereiht — sie laufen nacheinander, sobald das "
 "Modell frei ist."
 
-#: app_ui/pages/findings.py:2363
+#: app_ui/pages/findings.py:2364
 msgid ""
 "Closed matters. Their findings are done, nothing is sent for them; a new "
 "document of the matter is only noted. Unarchive brings everything back."
@@ -7280,7 +7338,7 @@ msgstr ""
 "gesendet; ein neues Dokument der Sache wird nur vermerkt. "
 "„Wiederherstellen“ holt alles zurück."
 
-#: app_ui/pages/findings.py:2365
+#: app_ui/pages/findings.py:2366
 msgid ""
 "What was deleted, kept as a record: restore it, or reset it — the worker "
 "then reads its documents again as if new."
@@ -7289,61 +7347,61 @@ msgstr ""
 "setze es zurück — dann liest der Worker seine Dokumente neu, als wären "
 "sie neu."
 
-#: app_ui/pages/findings.py:2375
+#: app_ui/pages/findings.py:2376
 #, python-brace-format
 msgid "archived {date}"
 msgstr "archiviert {date}"
 
-#: app_ui/pages/findings.py:2376
+#: app_ui/pages/findings.py:2377
 #, python-brace-format
 msgid "reset {date}"
 msgstr "zurückgesetzt {date}"
 
-#: app_ui/pages/findings.py:2377
+#: app_ui/pages/findings.py:2378
 #, python-brace-format
 msgid "deleted {date}"
 msgstr "gelöscht {date}"
 
-#: app_ui/pages/findings.py:2380
+#: app_ui/pages/findings.py:2381
 #, python-brace-format
 msgid "{n} new since"
 msgstr "{n} neu seitdem"
 
-#: app_ui/pages/findings.py:2386
+#: app_ui/pages/findings.py:2387
 msgid "Unarchive"
 msgstr "Aus dem Archiv holen"
 
-#: app_ui/pages/findings.py:2388 app_ui/pages/findings.py:2393
+#: app_ui/pages/findings.py:2389 app_ui/pages/findings.py:2394
 msgid "Back in your dossiers."
 msgstr "Wieder bei deinen Dossiers."
 
-#: app_ui/pages/findings.py:2391 proactive/notify/__init__.py:38
+#: app_ui/pages/findings.py:2392 proactive/notify/__init__.py:38
 msgid "Restore"
 msgstr "Wiederherstellen"
 
-#: app_ui/pages/findings.py:2397
+#: app_ui/pages/findings.py:2398
 msgid "Reset — read its documents again"
 msgstr "Zurücksetzen — Dokumente neu lesen"
 
-#: app_ui/pages/findings.py:2402
+#: app_ui/pages/findings.py:2403
 msgid "Remove the record for good"
 msgstr "Eintrag endgültig entfernen"
 
-#: app_ui/pages/findings.py:2405
+#: app_ui/pages/findings.py:2406
 msgid "Last state"
 msgstr "Letzter Stand"
 
-#: app_ui/pages/findings.py:2412 app_ui/pages/findings.py:2476
+#: app_ui/pages/findings.py:2413 app_ui/pages/findings.py:2477
 msgid "A dossier of that matter exists already — delete or archive it first."
 msgstr ""
 "Zu dieser Sache gibt es schon ein Dossier — lösche oder archiviere es "
 "zuerst."
 
-#: app_ui/pages/findings.py:2435
+#: app_ui/pages/findings.py:2436
 msgid "Archived. Its findings are done; you find it under Archive."
 msgstr "Archiviert. Seine Funde sind erledigt; du findest es unter Archiv."
 
-#: app_ui/pages/findings.py:2438
+#: app_ui/pages/findings.py:2439
 #, python-brace-format
 msgid ""
 "Archive “{name}”? Its open findings and deadlines are closed and nothing "
@@ -7354,11 +7412,11 @@ msgstr ""
 " und dazu wird nichts mehr gesendet. Ein neues Dokument der Sache wird "
 "nur vermerkt. Du kannst es jederzeit aus dem Archiv holen."
 
-#: app_ui/pages/findings.py:2449
+#: app_ui/pages/findings.py:2450
 msgid "Deleted. A record is kept under “Deleted dossiers”."
 msgstr "Gelöscht. Ein Eintrag bleibt unter „Gelöschte Dossiers“."
 
-#: app_ui/pages/findings.py:2452
+#: app_ui/pages/findings.py:2453
 #, python-brace-format
 msgid ""
 "Delete “{name}”? Its findings stay (they show as not in a dossier), and "
@@ -7370,7 +7428,7 @@ msgstr ""
 "Erkenntnisse — bleibt unter „Gelöschte Dossiers“, damit du es später "
 "wiederherstellen oder zurücksetzen kannst."
 
-#: app_ui/pages/findings.py:2460
+#: app_ui/pages/findings.py:2461
 msgid ""
 "Allow background access first (Settings > Proactive) — the worker reads "
 "the documents in the background, as you."
@@ -7378,7 +7436,7 @@ msgstr ""
 "Erlaube zuerst den Hintergrundzugriff (Einstellungen > Proaktiv) — der "
 "Worker liest die Dokumente im Hintergrund, als du."
 
-#: app_ui/pages/findings.py:2483
+#: app_ui/pages/findings.py:2484
 #, python-brace-format
 msgid ""
 "Reset. {n} documents are queued; the worker reads them as soon as the "
@@ -7387,7 +7445,7 @@ msgstr ""
 "Zurückgesetzt. {n} Dokumente sind eingereiht; der Worker liest sie, "
 "sobald das Modell frei ist, und schreibt Funde — und ein Dossier — neu."
 
-#: app_ui/pages/findings.py:2488
+#: app_ui/pages/findings.py:2489
 #, python-brace-format
 msgid ""
 "Reset “{name}”? The dossier and its {n} findings are deleted — notes and "
@@ -7400,22 +7458,22 @@ msgstr ""
 "Dokumente neu, als wären sie neu. Ein Eintrag des Dossiers bleibt unter "
 "„Gelöschte Dossiers“."
 
-#: app_ui/pages/findings.py:2491
+#: app_ui/pages/findings.py:2492
 msgid "Reset"
 msgstr "Zurücksetzen"
 
-#: app_ui/pages/findings.py:2496
+#: app_ui/pages/findings.py:2497
 msgid "Record removed."
 msgstr "Eintrag entfernt."
 
-#: app_ui/pages/findings.py:2500
+#: app_ui/pages/findings.py:2501
 #, python-brace-format
 msgid "Remove the record of “{name}” for good? This cannot be undone."
 msgstr ""
 "Den Eintrag von „{name}“ endgültig entfernen? Das lässt sich nicht "
 "rückgängig machen."
 
-#: app_ui/pages/findings.py:2537
+#: app_ui/pages/findings.py:2538
 msgid ""
 "A dossier is a binder for one matter. It starts empty: add documents to "
 "it, file findings into it, or save chat answers to it — then “Rescan” has"
@@ -7429,11 +7487,11 @@ msgstr ""
 "und offene Fragen aus diesen Dokumenten. Neue Hinweise, deren Thema zu "
 "seinem Namen passt, landen von selbst darin."
 
-#: app_ui/pages/findings.py:2547
+#: app_ui/pages/findings.py:2548
 msgid "Folder (use / for subfolders)"
 msgstr "Ordner (/ für Unterordner)"
 
-#: app_ui/pages/findings.py:2548
+#: app_ui/pages/findings.py:2549
 msgid ""
 "Folders only sort your dossiers, like folders in Obsidian (they are "
 "folders in your vault). Nothing reads them, and moving a dossier changes "
@@ -7443,11 +7501,11 @@ msgstr ""
 "Ordner in deinem Vault). Nichts liest sie, und das Verschieben eines "
 "Dossiers ändert nichts daran, was darin landet."
 
-#: app_ui/pages/findings.py:2557
+#: app_ui/pages/findings.py:2558
 msgid "Rename dossier"
 msgstr "Dossier umbenennen"
 
-#: app_ui/pages/findings.py:2558
+#: app_ui/pages/findings.py:2559
 msgid ""
 "Only the name changes. The dossier keeps its topic, so new findings and "
 "documents of this matter still land in it."
@@ -7455,20 +7513,20 @@ msgstr ""
 "Nur der Name ändert sich. Das Dossier behält sein Thema, neue Hinweise "
 "und Dokumente dieser Angelegenheit landen also weiter darin."
 
-#: app_ui/pages/findings.py:2565
+#: app_ui/pages/findings.py:2566
 msgid "(top level)"
 msgstr "(oberste Ebene)"
 
-#: app_ui/pages/findings.py:2574
+#: app_ui/pages/findings.py:2575
 #, python-brace-format
 msgid "Your default expert ({name})"
 msgstr "Dein Standard-Experte ({name})"
 
-#: app_ui/pages/findings.py:2579
+#: app_ui/pages/findings.py:2580
 msgid "Default expert for this dossier's chat"
 msgstr "Standard-Experte für den Chat dieses Dossiers"
 
-#: app_ui/pages/findings.py:2699
+#: app_ui/pages/findings.py:2700
 msgid "Talk about the selection"
 msgstr "Über die Auswahl sprechen"
 

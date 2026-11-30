@@ -21,6 +21,7 @@ from nicegui import app as ng_app
 from nicegui import ui
 
 from app_ui.layout import page_layout, require_auth
+from app_ui.markdown_extras import MD_EXTRAS
 from i18n import get_translator
 
 log = logging.getLogger("experts_page")
@@ -713,7 +714,7 @@ async def experts_page(e: str = "", view: str = "experts"):
                     ui.label(_("Orientation")).classes("pbx-label flex-1")
                     ui.label(_("written by the model, checked by code")).classes("pbx-hint")
                 if orient:
-                    ui.markdown(_doc_links(orient)).classes("pbx-md w-full")
+                    ui.markdown(_doc_links(orient), extras=MD_EXTRAS).classes("pbx-md w-full")
                 else:
                     ui.label(_("Nothing survived the checks — the map above is all this expert gets.")).classes(
                         "pbx-hint")

@@ -17,6 +17,7 @@ from collections.abc import Callable
 
 from nicegui import ui
 
+from app_ui.markdown_extras import MD_EXTRAS
 from i18n import get_translator
 
 log = logging.getLogger("dossier_save")
@@ -114,7 +115,7 @@ async def open_save_dialog(
             with ui.expansion(_("Excerpt ({n} characters)").format(n=len(excerpt)),
                               icon="format_quote", value=bool(selection) and cur["mode"] == "answer").classes(
                     "w-full").props("dense"):
-                ui.markdown(excerpt[:6000]).classes("chat-md text-sm").style("color:var(--c-text-2)")
+                ui.markdown(excerpt[:6000], extras=MD_EXTRAS).classes("chat-md text-sm").style("color:var(--c-text-2)")
             # Provenance, from the tool log — shown, never edited.
             with ui.column().classes("w-full gap-1").style(
                     "border:1px solid var(--c-border); border-radius:8px; padding:8px 10px;"):
