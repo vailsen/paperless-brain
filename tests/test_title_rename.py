@@ -270,3 +270,32 @@ def test_a_rename_rebuilds_the_chunk_header(state):
     asyncio.run(tr.rename_documents(pl, _Sidecars({1: "s"}), _Describer(), DEFAULT_TEMPLATE,
                                     path=state, on_renamed=on_renamed))
     assert seen == pl.patched == [(1, "2026_10_17_Rechnung_CPU_Amazon")]
+
+
+def test_a_stopped_sync_leaves_its_documents_to_the_next_one(state):
+    """Queued as ingested: a sync stopped before its rename step (130 documents
+    one evening) has them renamed by the next sync, which ingested only 15."""
+    pl = _Paperless([_doc(1, "a"), _doc(2, "b"), _doc(3, "c")])
+    sidecars = _Sidecars({1: "s", 2: "s", 3: "s"})
+    asyncio.run(tr.enqueue([1, 2], path=state))      # yesterday's sync, stopped
+    asyncio.run(tr.enqueue([3], path=state))         # today's
+    assert tr.queued(state) == [1, 2, 3]
+    asyncio.run(tr.rename_documents(pl, sidecars, _Describer(), "{description}",
+                                    doc_ids=tr.queued(state), path=state))
+    assert sorted(d for d, _ in pl.patched) == [1, 2, 3]
+    assert tr.queued(state) == []
+
+
+def test_the_queue_keeps_what_the_model_could_not_name_and_drops_the_rest(state):
+    pl = _Paperless([_doc(1, "a"), _doc(2, "b")])
+    asyncio.run(tr.enqueue([1, 2, 9], path=state))   # 9: gone from Paperless; 2: no analysis
+    asyncio.run(tr.rename_documents(pl, _Sidecars({1: "s"}), _Describer(("Rechnung", "")),
+                                    "{description}", doc_ids=tr.queued(state), path=state))
+    assert tr.queued(state) == [1]                   # retried by the next sync
+
+
+def test_a_renamed_document_is_never_queued_again(state):
+    pl = _Paperless([_doc(1, "a")])
+    asyncio.run(tr.rename_documents(pl, _Sidecars({1: "s"}), _Describer(), "{description}", path=state))
+    asyncio.run(tr.enqueue([1], path=state))         # re-ingested later
+    assert tr.queued(state) == []

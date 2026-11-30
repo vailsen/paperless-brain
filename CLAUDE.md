@@ -332,8 +332,11 @@ IMAP and CalDAV credentials per user stored via `services/credential_store.py`, 
   Paperless' `docker-compose.env`) the title change *is* the rename.
 - **The model fills only `{description}`** (and `{doc_type}` when Paperless has none). Date and
   correspondent come from Paperless metadata, never from the model.
-- **The automatic step renames only documents ingested in that sync.** The rest of the archive
-  is renamed solely through the Settings backfill, which always starts with a dry run.
+- **The automatic step renames only documents a sync ingested.** Each is queued the moment it
+  is ingested (`title_rename.enqueue`, section `queued` of the record) and leaves the queue once
+  renamed or no longer renameable — so a sync stopped before its rename step leaves its documents
+  to the next sync. The rest of the archive is renamed solely through the Settings backfill,
+  which always starts with a dry run.
 - **A document is renamed once.** The record (`data/title_renames.json`: old title, new title,
   cached model answer) lives outside the sidecar folder — re-ingest rewrites sidecars, and other
   scanners read every `.json` there. A renamed document is never touched again, so a later hand
