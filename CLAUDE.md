@@ -459,7 +459,9 @@ rendering), `services/doc_image_service.py` (access gate + cache), `app_ui/doc_i
   text layer (`citations.locate_fact`, same access check) — the text layer is another reading
   than the one checked, so `word_spans` looks in widening circles (strict; something glued on;
   one character off in a long id; the parts apart, as in two table cells). No mark is not an
-  accusation; nothing marks a fact as unverified.
+  accusation; nothing marks a fact as unverified. A fact inside a formula (`$…$`, `$$…$$`)
+  gets no mark (`fact_check._MATH_RE`): the mark's HTML landed in the LaTeX and the
+  formula showed as raw `<span …>`.
 - **A web source is a link, resolved from the tool log** (`services/web_citations.py`). A
   model verifying on the web writes `[^Cleveland Clinic]`; before the answer is stored, each
   such marker becomes `([Cleveland Clinic](url))` — matched by site or title against pages a
@@ -592,10 +594,15 @@ in `app_ui/pages/admin.py`.
   for), never the display name, which can be renamed.
 - **A run measures the model on the archive and nothing else**: tools
   `chat_service.BENCHMARK_TOOLS` only (`execute_tool` refuses any other inside a
-  run), no memory/note hints in `search`, no manual deadlines in `get_actions`,
+  run) — visual analysis (`view_document_page`, group `visual` with its prompt rule)
+  among them, for picture tests; it asks the ingestion vision model, no memory/note hints in `search`, no manual deadlines in `get_actions`,
   the Universal prompt without map, briefing, skills or personality. It does
   **not** yield to a chat (timing), but marks the GPU busy (`gpu_yield.touch`,
   `chat_touch`). One run at a time; a restart stops it, the user continues it.
+- **Several models run one after the other** (`runner.start_many`, ticked in a checkbox list
+  grouped by service, pref `bench_models`): each is a run of its own; a failed model is
+  passed, a stopped one ends the queue (`runner.queue_of`, process-local — a restart forgets
+  it). The run list keeps its open state across a refresh (a delete folded it).
 - **Test documents carry the admin's tag and are hidden from everything but a
   run** (`services/test_docs.py`, superuser lookup cached 60 s): the scoped
   client (every user-facing path — `get_session_paperless`, chat tools,

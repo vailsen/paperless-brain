@@ -5,7 +5,8 @@ What a run measures is the model on the user's frozen archive, nothing else:
 - **Only the snapshot exists** (`services.test_docs.set_run_ids`): every
   document tool goes through the scoped client, which sees exactly the ids the
   user's first run saw — test documents included, later uploads not.
-- **Archive tools only** (`chat_service.BENCHMARK_TOOLS`): no memory, notes,
+- **Archive tools only** (`chat_service.BENCHMARK_TOOLS`, visual analysis included —
+  it asks the ingestion vision model): no memory, notes,
   web, email, calendar; no memory or note hints inside `search`; no manual
   deadlines in `get_actions`. The Universal expert without personality,
   briefing, archive map or skills — the prompt must not change with the archive.
@@ -42,6 +43,7 @@ WARM_UP_STEP = "warm-up"
 ANSWER_LANGUAGE = "en"  # the shipped set is English; refusals are detected in English
 
 _TASKS: dict[str, asyncio.Task] = {}
+_QUEUES: dict[str, dict] = {}  # user → {"names": [...], "i": index of the model running now}
 _STOP: set[str] = set()
 _LIVE: dict[str, dict] = {}  # run_id → {"case": case_id, "started": t, "step": text}
 
@@ -139,6 +141,55 @@ async def start(user: str, token: str, model_name: str, *, resume: str | None = 
     return run_id
 
 
+def queue_of(user: str) -> dict | None:
+    """The user's models still to run, one after the other (None: no queue)."""
+    q = _QUEUES.get(user)
+    return dict(q) if q else None
+
+
+async def start_many(user: str, token: str, model_names: list[str]) -> None:
+    """Run the models one after the other, each a run of its own. The first starts
+    now, so Busy / NoCases reach the caller; a run that is stopped ends the queue."""
+    names = list(dict.fromkeys(n for n in model_names if n))
+    if not names:
+        raise ValueError("no model")
+    if user in _QUEUES:
+        raise Busy
+    first = await start(user, token, names[0])
+    q = {"names": names, "i": 0}
+    _QUEUES[user] = q
+
+    async def go() -> None:
+        rid = first
+        try:
+            for i in range(len(names)):
+                if i:
+                    q["i"] = i
+                    try:
+                        rid = await start(user, token, names[i])
+                    except (Busy, NoCases):
+                        break
+                    except Exception:  # noqa: BLE001 — a model gone from the registry: the next one
+                        log.exception("[benchmark] queue: %s could not start", names[i])
+                        continue
+                task = _TASKS.get(rid)
+                if task:
+                    try:
+                        await asyncio.shield(task)
+                    except Exception:  # noqa: BLE001 — the run's own status says what happened
+                        pass
+                run = store.get_run(rid)
+                if not run or run["status"] == "stopped":
+                    break  # the user stopped it: the queue stops too; a failed model is passed
+        finally:
+            _QUEUES.pop(user, None)
+
+    _QUEUE_TASKS[user] = asyncio.create_task(go())
+
+
+_QUEUE_TASKS: dict[str, asyncio.Task] = {}
+
+
 def _backend(rm: dict, user: str, token: str):
     from services.credential_store import load_credentials
     from services.skill_wizard import make_backend
@@ -162,7 +213,8 @@ async def _run(run_id: str, user: str, token: str, rm: dict, cases: list[dict], 
     status, error = "done", ""
     try:
         backend = _backend(rm, user, token)
-        system = build_system_prompt({"documents", "calculate"}, user, ANSWER_LANGUAGE)
+        # The chat's groups a run needs — "visual" brings view_document_page and its rule.
+        system = build_system_prompt({"documents", "calculate", "visual"}, user, ANSWER_LANGUAGE)
         tools = [t for t in cs.TOOL_DEFINITIONS if t["name"] in cs.BENCHMARK_TOOLS]
         temperature = float(rm.get("temperature") or 0.3)
         if cases and run_id not in _STOP:

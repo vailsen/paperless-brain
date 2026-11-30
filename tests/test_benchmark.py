@@ -491,3 +491,53 @@ def test_singular_and_plural_are_one_word():
     s, passed, _d = sc.score({"facts": ["three months | 3 months"], "docs": [{"id": 941, "page": 2}]}, answer)
     assert passed and s == 1.0
     assert not sc.has("three months", "The notice period is two months.")
+
+
+# ── Several models, one after the other ──────────────────────────────────────
+
+@pytest.mark.parametrize("outcomes, ran", [
+    ({}, ["A", "B", "C"]),                       # every model, in the order ticked
+    ({"B": "failed"}, ["A", "B", "C"]),          # a model that fails does not stop the others
+    ({"B": "stopped"}, ["A", "B"]),              # the user's stop ends the queue
+])
+def test_models_run_one_after_the_other(bstore, monkeypatch, outcomes, ran):
+    from services.benchmark import runner
+
+    started: list[str] = []
+
+    async def fake_start(user, token, name, *, resume=None):
+        assert not any(not t.done() for t in runner._TASKS.values()), "one run at a time"
+        started.append(name)
+        rid = bstore.create_run(user, 1, model_name=name, model_id=name, backend="x", host="h", temperature=0.3,
+                                embedding="e", app_version="0", n_cases=1)
+
+        async def work():
+            await asyncio.sleep(0)
+            bstore.update_run(rid, status=outcomes.get(name, "done"))
+
+        runner._TASKS[rid] = asyncio.create_task(work())
+        return rid
+
+    monkeypatch.setattr(runner, "start", fake_start)
+
+    async def go():
+        await runner.start_many("alice", "tok", ["A", "B", "A", "C"])
+        assert runner.queue_of("alice")["names"] == ["A", "B", "C"]
+        with pytest.raises(runner.Busy):
+            await runner.start_many("alice", "tok", ["D"])
+        await runner._QUEUE_TASKS["alice"]
+
+    try:
+        _run(go())
+    finally:
+        runner._TASKS.clear()
+        runner._QUEUE_TASKS.clear()
+    assert started == ran and runner.queue_of("alice") is None
+
+
+def test_a_run_may_look_at_a_page():
+    from config.chat_prompts import build_system_prompt
+    from services import chat_service as cs
+
+    assert "view_document_page" in cs.BENCHMARK_TOOLS
+    assert "view_document_page" in build_system_prompt({"documents", "calculate", "visual"})
