@@ -97,7 +97,10 @@ All settings via `.env` file (loaded by `config/settings.py` via pydantic-settin
 2. **Ingest** (`pipelines/ingest.py`): downloads PDF → extracts pages as images via pypdfium2 → sends each page to Ollama vision model → stores extracted JSON sidecar + ChromaDB embeddings.
 3. **Sidecar** (`services/sidecar_service.py`): per-document JSON files at `{EXTRACTION_SIDECAR_PATH}/{doc_id}.json` — contain full summary, page texts, actions/deadlines, cross-references, tables.
 4. **Cross-ref index** (`services/cross_ref_index.py`): built from all sidecars at startup; maps invoice numbers / file references to document IDs for the `get_related_documents` tool.
-5. **Chat** (`services/chat_service.py`): agentic loop with `MAX_ITERATIONS=16`. Two backends: `ClaudeChatBackend` (Anthropic API streaming) and `OllamaChatBackend` (httpx POST). Both emit the same `ChatEvent` union type. Tools are defined in `TOOL_DEFINITIONS` (list of dicts, Claude format); converted to Ollama format via `_to_ollama_tools()`.
+5. **Chat** (`services/chat_service.py`): agentic loop with `MAX_ITERATIONS=16`. **The last
+   round has no tools** (`_LAST_ROUND_MSG`; Anthropic `tool_choice: none`, OpenAI-compatible
+   without `tools`): a model that kept checking used up its rounds and answered nothing; one that
+   still writes nothing gets `_no_answer_text`, never an empty bubble. Two backends: `ClaudeChatBackend` (Anthropic API streaming) and `OllamaChatBackend` (httpx POST). Both emit the same `ChatEvent` union type. Tools are defined in `TOOL_DEFINITIONS` (list of dicts, Claude format); converted to Ollama format via `_to_ollama_tools()`.
 
 ### Literal matches and visibility in search
 
@@ -297,7 +300,7 @@ The bubble's old "Thoughts" box and its setting are gone: the thinking lives her
 works, the top of the bubble shows **live steps** (`_live_steps`): the current step with a
 spinner at the bottom, the three before it above, done and fading (the oldest barely), on one line with station
 dots — tool, "💭 Thinking" once a round's tools are back, "✍️ Writing the answer"; removed
-when the answer is done. The round heading carries model + tools. The step list is one scroll box that outlives its refresh (re-created, it jumped to the top on every pick). The chosen step is on the right
+when the answer is done. The round heading carries model + tools. The step list is one scroll box that outlives its refresh (re-created, it jumped to the top on every pick); so is the step on the right, which is redrawn only when what it shows changed (`_detail_sig`) and starts at its top only for another step — a live event elsewhere threw the reader back up. The chosen step is on the right
 (a phone shows one at a time, with "All steps"); only its content reaches the browser.
 Several tools in one round are parallel tool use: one answer asked for all of them.
 `open()` opens before it draws — `update()` draws only an open dialog, so a history closed
@@ -567,6 +570,10 @@ in `app_ui/pages/admin.py`.
   and plural as one word ("three-month" states "three months"). A change to
   the scoring bumps `score.SCORE_VERSION`; stored answers are scored again on
   page load (`runner.rescore`, only where the test is unchanged).
+- **The chart has no text on the plot** — a legend below it names every mark; the ranking
+  sorts by any column (score, passed, median, first word, tools and tokens per test; pref
+  `bench_sort`). Clicks inside `ui.html` go through the page's one delegated listener
+  (`data-bm-*` attributes): its sanitizer strips inline `onclick`.
 - **The model is loaded before the clock starts** (`runner._warm_up`): one
   untimed request with the run's prompt and tools, so a model switch in Ollama
   is not timed as the first test.
@@ -1556,10 +1563,12 @@ Prove the full loop works before touching the rest of the app.
 Hard invariants for anything rendered to a user. Full rationale and the phased
 work that established them: `docs/ui-polish-tasks.md`.
 
-- **Colour encodes state, not identity — with two exceptions, both chosen by the user.** Tag
+- **Colour encodes state, not identity — with three exceptions, all asked for by the user.** Tag
   chips inherit hue from Paperless because the user assigned it and it enables cross-document
   grouping. Finding topics get the colour the user picks (`app_ui/topic_colors.py`, tokens
-  `--topic-1…8`, outline of the card only). Everything else in the UI (icons, borders, buttons,
+  `--topic-1…8`, outline of the card only). The benchmark's models are a chart series
+  (`benchmark.marker_svg`, `--bm-s1…8`): colour *and* shape, so identity never rests on colour
+  alone, assigned by when a model was first tested so a sort never repaints them. Everything else in the UI (icons, borders, buttons,
   badges) is neutral unless it represents a state the user must react to.
 - **Tag row = Paperless data only.** Anything PaperSage generates (action flags, ingestion
   status, confidence) renders outside the tag row with its own treatment.

@@ -36,7 +36,8 @@ _CSS = """<style>
            min-width: 0; }
 .bm-muted { color: var(--c-text-muted); }
 .bm-mono { font-family: ui-monospace, monospace; font-size: 12px; overflow-wrap: anywhere; word-break: break-all; }
-.bm-row { display: grid; grid-template-columns: 28px minmax(0, 1.4fr) minmax(90px, 2fr) 64px 70px 76px;
+.bm-row { display: grid;
+          grid-template-columns: 24px minmax(0, 1.3fr) minmax(90px, 1.5fr) 52px 58px 64px 48px 60px;
           gap: 10px; align-items: center; padding: 9px 12px; cursor: pointer; border-top: 1px solid var(--c-border); }
 .bm-row:first-child { border-top: 0; }
 .bm-row:hover { background: var(--c-surface-2); }
@@ -46,14 +47,20 @@ _CSS = """<style>
 .bm-row .big { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; color: var(--c-text); }
 .bm-head { cursor: default; font-size: 11px; color: var(--c-text-muted); padding-top: 6px; padding-bottom: 6px; }
 .bm-head:hover { background: none; }
-.bm-head > span { font-size: 11px; color: var(--c-text-muted); }
+.bm-row.bm-head > span { font-size: 11px; color: var(--c-text-muted); }
+.bm-head [data-bm-sort] { cursor: pointer; user-select: none; }
+.bm-row.bm-head [data-bm-sort]:hover, .bm-row.bm-head .is-sort { color: var(--c-text); }
+.bm-row .nm { display: flex; align-items: center; gap: 6px; }
+.bm-row .nm > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; min-width: 0; }
+.bm-row .nm > svg { flex-shrink: 0; }
+@media (min-width: 701px) { .bm-sort-sm { display: none !important; } }
 .bm-track { height: 10px; border-radius: 0 4px 4px 0; background: var(--c-surface-3); position: relative; }
 .bm-fill { height: 10px; border-radius: 0 4px 4px 0; background: var(--c-accent); }
 .bm-pass-line { position: absolute; top: -3px; bottom: -3px; width: 0; border-left: 1px dashed var(--c-text-muted); }
 @media (max-width: 700px) {
-  .bm-row { grid-template-columns: 22px minmax(0, 1fr) auto; row-gap: 6px; }
-  .bm-row .hide-sm { display: none; }
-  .bm-row .bar { grid-column: 2 / 4; order: 2; }
+  .bm-row { grid-template-columns: 22px minmax(0, 1fr) auto auto; row-gap: 6px; }
+  .bm-row .hide-sm:not(.is-sort) { display: none; }
+  .bm-row .bar { grid-column: 2 / 5; order: 2; }
 }
 .bm-scroll { overflow-x: auto; width: 100%; max-width: 100%; }
 .bm-heat { border-collapse: separate; border-spacing: 2px; font-size: 12px; }
@@ -70,12 +77,24 @@ _CSS = """<style>
 body .bm-ok, body .q-expansion-item .q-icon.bm-ok { color: var(--c-ok) !important; }
 body .bm-bad, body .q-expansion-item .q-icon.bm-bad { color: var(--c-warn) !important; }
 .bm-svg text { fill: var(--c-text-muted); font-size: 11px; }
-.bm-svg .lbl { fill: var(--c-text-2); font-size: 11.5px; }
 .bm-svg .grid { stroke: var(--c-border); stroke-width: 1; }
-.bm-svg .dot { fill: var(--c-accent); stroke: var(--c-surface); stroke-width: 2; }
 .bm-svg .hit { fill: transparent; cursor: pointer; }
 .bm-svg [data-bm-open] { cursor: pointer; }
-.bm-svg .hit:hover + .dot, .bm-svg g:hover .dot { stroke: var(--c-text); }
+/* Model series: colour + shape (marker_svg). Dark is the default theme. */
+:root { --bm-s1: #338ced; --bm-s2: #e76624; --bm-s3: #00a888; --bm-s4: #9887ef;
+        --bm-s5: #e24d8b; --bm-s6: #0aac23; --bm-s7: #eb6263; --bm-s8: #d28e05; }
+body.body--light { --bm-s1: #257de0; --bm-s2: #f47230; --bm-s3: #00b894; --bm-s4: #6a4ce2;
+                   --bm-s5: #ee7fac; --bm-s6: #008a17; --bm-s7: #ec4647; --bm-s8: #f2a600; }
+.bm-svg .mk { stroke: var(--c-surface); stroke-width: 2px; fill: var(--c-text-muted); }
+.bm-svg .mk.s1 { fill: var(--bm-s1); } .bm-svg .mk.s2 { fill: var(--bm-s2); } .bm-svg .mk.s3 { fill: var(--bm-s3); }
+.bm-svg .mk.s4 { fill: var(--bm-s4); } .bm-svg .mk.s5 { fill: var(--bm-s5); } .bm-svg .mk.s6 { fill: var(--bm-s6); }
+.bm-svg .mk.s7 { fill: var(--bm-s7); } .bm-svg .mk.s8 { fill: var(--bm-s8); }
+.bm-svg g:hover .mk { stroke: var(--c-text); }
+.bm-legend-list { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.bm-leg { display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 12px; min-width: 0; }
+.bm-leg .n { color: var(--c-text-2); overflow-wrap: anywhere; }
+.bm-leg .v { color: var(--c-text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bm-leg:hover .n { color: var(--c-text); }
 .bm-legend { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--c-text-muted); }
 .bm-legend .ramp { width: 120px; height: 8px; border-radius: 4px;
   background: linear-gradient(90deg, color-mix(in srgb, var(--c-accent) 6%, var(--c-surface-2)), var(--c-accent)); }
@@ -117,6 +136,8 @@ _DOC_EVENT = "pb_bench_doc"
 _DOC_CLICK_JS = (
     "<script>document.addEventListener('click',function(e){"
     "if(!e.target.closest)return;"
+    "var so=e.target.closest('[data-bm-sort]');"
+    "if(so){emitEvent('bench_sort',so.getAttribute('data-bm-sort'));return;}"
     "var c=e.target.closest('[data-bm-cell]');"
     "if(c){emitEvent('bench_cell',JSON.parse(c.getAttribute('data-bm-cell')));return;}"
     "var o=e.target.closest('[data-bm-open]');"
@@ -159,19 +180,50 @@ def _nice_max(v: float) -> float:
     return 10 * e
 
 
-# A name's width as a share of the chart, at 11.5 px on a phone-wide card
-# (~340 px): wider charts only get more room than this assumes.
-_LABEL_PCT_PER_CHAR = 1.9
+# One mark per model: a colour AND a shape, so identity never rests on colour
+# alone (a scatter compares every pair of dots; only three colours stay apart
+# for every kind of colour vision). The colours are the validated categorical
+# order (dataviz reference palette, without its yellow, which sits too close to
+# orange), --bm-s1…8 per theme; a ninth model and later are grey.
+SERIES = 8
+_SHAPES = (
+    None,                                     # circle
+    "M-5.5,-5.5h11v11h-11z",                  # square
+    "M0,-7.5L6.8,5.2H-6.8z",                  # triangle
+    "M0,-7.5L7.5,0L0,7.5L-7.5,0z",            # diamond
+    "M0,7.5L6.8,-5.2H-6.8z",                  # triangle down
+    "M-6.2,-3.6L0,-7.2L6.2,-3.6L6.2,3.6L0,7.2L-6.2,3.6z",  # hexagon
+)
 
 
-def scatter_svg(rows: list[dict], x_label: str, y_label: str) -> str:
-    """Quality (score) against speed (median seconds per answer), one dot per
-    model, named beside it. A click opens the run (`bench_open`).
+def series_of(runs: list[dict]) -> dict[str, int]:
+    """model id → series slot, by when the model was first tested: a model keeps
+    its colour and shape whatever the sort, and a new one never repaints the rest."""
+    first: dict[str, str] = {}
+    for r in runs:
+        mid = r["model_id"]
+        if mid not in first or (r["started_at"] or "") < first[mid]:
+            first[mid] = r["started_at"] or ""
+    return {mid: i for i, mid in enumerate(sorted(first, key=lambda m: (first[m], m)))}
+
+
+def marker_svg(slot: int, *, x: str = "0", y: str = "0") -> str:
+    """The model's mark, centred on (x, y) — percentages work in a nested svg."""
+    cls = f"mk s{slot + 1}" if slot < SERIES else "mk s0"
+    shape = _SHAPES[slot % len(_SHAPES)]
+    body = '<circle r="6.5"/>' if shape is None else f'<path d="{shape}"/>'
+    return f'<svg x="{x}" y="{y}" overflow="visible" class="{cls}">{body}</svg>'
+
+
+def scatter_svg(rows: list[dict], x_label: str, y_label: str, series: dict[str, int]) -> str:
+    """Quality (score) against speed (median seconds per answer), one mark per
+    model and nothing written on the plot — the legend below names them
+    (`legend_html`). Hover names a mark; a click opens the run (`bench_open`).
 
     Horizontal positions are percentages, vertical ones pixels at a fixed
     height: the chart takes the card's width while its text stays 11 px — a
     scaled viewBox made it 4 px on a phone and 14 px on a desktop."""
-    h, t, b = 290, 26, 40
+    h, t, b = 270, 18, 40
     left, right = 9.0, 96.0  # % of the width
     xs = [(row["median_ms"] or 0) / 1000 for row in rows]
     xmax = _nice_max(max(xs + [1]) * 1.08)
@@ -192,31 +244,52 @@ def scatter_svg(rows: list[dict], x_label: str, y_label: str) -> str:
         x = xmax * k / 5
         out.append(f'<text x="{px(x):.2f}%" y="{t + ph + 16}" text-anchor="middle">{x:g}</text>')
     out.append(f'<text x="{(left + right) / 2:.1f}%" y="{h - 4}" text-anchor="middle">{html.escape(x_label)}</text>')
-    out.append(f'<text x="0" y="12" dx="2">{html.escape(y_label)}</text>')
-    # Each name takes a stretch of the width beside its dot; names whose stretches
-    # meet on one line move a line down or up — two models with the same score,
-    # one named leftwards and one rightwards, wrote over each other.
-    placed: list[tuple[float, float, float]] = []  # (from %, to %, baseline px)
-    for row, x in zip(rows, xs):
+    # Later series first, so the first-tested model's mark lies on top.
+    for row, x in sorted(zip(rows, xs), key=lambda p: -series.get(p[0]["model_id"], SERIES)):
         cx, cy = px(x), py(row["score"] or 0)
-        flip = cx > 62  # name to the left of a dot near the right edge
         name = row["model_name"] or row["model_id"]
-        w = _LABEL_PCT_PER_CHAR * len(name[:22]) + 3  # + the gap to the dot
-        x0, x1 = (cx - w, cx) if flip else (cx, cx + w)
-        for step in (0, 1, -1, 2, -2, 3, -3, 4, -4):
-            ly = cy + 4 + 14 * step
-            if t - 8 <= ly <= t + ph + 4 and not any(
-                    abs(ly - y_) < 13 and x0 < b_ and a_ < x1 for a_, b_, y_ in placed):
-                break
-        placed.append((x0, x1, ly))
         tip = f"{name} ({row['model_id']}) — {_pct(row['score'])} · {_secs(row['median_ms'])}"
-        anchor = 'text-anchor="end" dx="-10"' if flip else 'dx="10"'
         out.append(f'<g data-bm-open="{html.escape(row["run_id"], quote=True)}"><title>{html.escape(tip)}</title>'
                    f'<circle class="hit" cx="{cx:.2f}%" cy="{cy:.1f}" r="14"/>'
-                   f'<circle class="dot" cx="{cx:.2f}%" cy="{cy:.1f}" r="6"/>'
-                   f'<text class="lbl" x="{cx:.2f}%" {anchor} y="{ly:.1f}">{html.escape(name[:22])}</text></g>')
+                   + marker_svg(series.get(row["model_id"], SERIES), x=f"{cx:.2f}%", y=f"{cy:.1f}") + "</g>")
     out.append("</svg>")
     return "".join(out)
+
+
+def legend_html(rows: list[dict], series: dict[str, int]) -> str:
+    """One entry per model — its mark, its name, score and speed; a tap opens the run."""
+    items = []
+    for row in sorted(rows, key=lambda r: series.get(r["model_id"], SERIES)):
+        name = row["model_name"] or row["model_id"]
+        items.append(
+            f'<div class="bm-leg" data-bm-open="{html.escape(row["run_id"], quote=True)}" '
+            f'title="{html.escape(row["model_id"], quote=True)}">'
+            f'<svg class="bm-svg" width="16" height="16">{marker_svg(series.get(row["model_id"], SERIES), x="8", y="8")}'
+            f'</svg><span class="n">{html.escape(name)}</span>'
+            f'<span class="v">{_pct(row["score"])} · {_secs(row["median_ms"])}</span></div>')
+    return f'<div class="bm-legend-list">{"".join(items)}</div>'
+
+
+# Leaderboard columns: key → value to sort by, and the natural direction (better first).
+_SORT_KEYS = {
+    "score": lambda r: (r["score"] or 0, -(r["median_ms"] or 0)),
+    "passed": lambda r: (r["passed"] or 0, r["score"] or 0),
+    "speed": lambda r: r["median_ms"] or 0,
+    "ttft": lambda r: r["median_ttft_ms"] or 0,
+    "tools": lambda r: (r["tool_calls"] or 0) / max(r["done"] or 0, 1),
+    "tokens": lambda r: (r["out_tokens"] or 0) / max(r["done"] or 0, 1),
+}
+_SORT_DESC = {"score": True, "passed": True, "speed": False, "ttft": False, "tools": False, "tokens": False}
+
+
+def _sort_heads(_) -> list[tuple[str, str, str]]:
+    """(key, column head, tooltip) for every sortable column."""
+    return [("score", _("Score"), _("Score")),
+            ("passed", _("Passed"), _("passed")),
+            ("speed", _("Median"), _("median per answer")),
+            ("ttft", _("First word"), _("median to first word")),
+            ("tools", _("Tools"), _("tool calls per test")),
+            ("tokens", _("Tokens"), _("tokens written per test"))]
 
 
 @ui.page("/benchmark")
@@ -237,7 +310,10 @@ async def benchmark_page(run: str = ""):
     user: str = ng_app.storage.user.get("paperless_user", "")
     token = get_session_token() or ""
     admin = is_admin(user)
+    _sk = get_pref("bench_sort", "score")
+    _sk = _sk if _sk in _SORT_KEYS else "score"
     st: dict = {"run": run, "view": get_pref("bench_view", "results"), "heat": get_pref("bench_heat", "category"),
+                "sort": (_sk, bool(get_pref("bench_sort_desc", _SORT_DESC[_sk]))),
                 "notice": "", "last_status": None}
     models = [m for m in get_models(user, token) if m.get("enabled", True)]
 
@@ -402,38 +478,62 @@ async def benchmark_page(run: str = ""):
                         "text-xs bm-muted text-center").style("max-width:460px")
                 _history(runs)
                 return
-            # Catalog / leaderboard
+            series = series_of(runs)
+            # Leaderboard: every column sorts (tap its head; on a phone, the menu).
+            key, desc = st["sort"]
+            ordered = sorted(best, key=lambda r: _SORT_KEYS[key](r), reverse=desc)
             ui.label(_("Tested models")).classes("text-sm font-semibold mt-1")
+
+            def _sort_pick(e) -> None:
+                _sort_by(e.value)
+
+            ui.select({k: lab for k, lab, _t in _sort_heads(_)}, value=key, label=_("Sort by"),
+                      on_change=_sort_pick).props("outlined dense").classes("bm-sort-sm w-full")
+
+            def head(k: str, label: str, tip: str, cls: str) -> str:
+                arrow = (" ▾" if desc else " ▴") if k == key else ""
+                return (f"<span class='{cls}{' is-sort' if k == key else ''}' data-bm-sort='{k}' "
+                        f"title='{html.escape(tip, quote=True)}'>{html.escape(label)}{arrow}</span>")
+
+            heads = {k: (lab, tip) for k, lab, tip in _sort_heads(_)}
             # Each row is one HTML element: NiceGUI wraps every ui.html in a
             # div of its own, which would put the cells out of the row's grid.
             with ui.element("div").classes("bm-card"):
-                ui.html(f"<span></span><span>{html.escape(_('Model'))}</span>"
-                        f"<span class='bar'>{html.escape(_('Score'))}</span>"
-                        f"<span class='num'>{html.escape(_('Passed'))}</span>"
-                        f"<span class='num hide-sm'>{html.escape(_('Median'))}</span>"
-                        f"<span class='num hide-sm'>{html.escape(_('First word'))}</span>").classes("bm-row bm-head")
-                for i, r in enumerate(best, 1):
+                ui.html("<span></span>" + f"<span>{html.escape(_('Model'))}</span>"
+                        + head("score", *heads["score"], "bar")
+                        + head("passed", *heads["passed"], "num")
+                        + "".join(head(k, *heads[k], "num hide-sm") for k in ("speed", "ttft", "tools", "tokens"))
+                        ).classes("bm-row bm-head")
+                for i, r in enumerate(ordered, 1):
+                    n = max(r["done"] or 0, 1)
+                    cells = {"speed": _secs(r["median_ms"]), "ttft": _secs(r["median_ttft_ms"]),
+                             "tools": f"{(r['tool_calls'] or 0) / n:.1f}",
+                             "tokens": f"{(r['out_tokens'] or 0) / n:,.0f}"}
                     ui.html(
                         f"<span class='rank'>{i}</span>"
-                        f"<div class='name'><div class='text-sm'>{html.escape(r['model_name'] or '')}</div>"
+                        f"<div class='name'><div class='text-sm nm'>"
+                        f"<svg class='bm-svg' width='14' height='14'>"
+                        f"{marker_svg(series.get(r['model_id'], SERIES), x='7', y='7')}</svg>"
+                        f"<span>{html.escape(r['model_name'] or '')}</span></div>"
                         f"<div class='bm-mono bm-muted'>{html.escape(r['model_id'])}</div></div>"
                         f"<div class='bar' style='display:flex;align-items:center;gap:8px'>"
                         f"<div class='bm-track' style='flex:1'><div class='bm-fill' "
                         f"style='width:{(r['score'] or 0) * 100:.1f}%'></div>"
                         f"<div class='bm-pass-line' style='left:{PASS * 100:.0f}%'></div></div>"
                         f"<span class='big'>{_pct(r['score'])}</span></div>"
-                        f"<span class='num'>{r['passed'] or 0}/{r['done']}</span>"
-                        f"<span class='num hide-sm'>{_secs(r['median_ms'])}</span>"
-                        f"<span class='num hide-sm'>{_secs(r['median_ttft_ms'])}</span>"
+                        f"<span class='num{' is-sort' if key == 'passed' else ''}'>{r['passed'] or 0}/{r['done']}</span>"
+                        + "".join(f"<span class='num hide-sm{' is-sort' if k == key else ''}'>{cells[k]}</span>"
+                                  for k in ("speed", "ttft", "tools", "tokens"))
                     ).classes("bm-row").on("click", lambda _e, rid=r["run_id"]: _open(rid))
             ui.label(_("Score 0–100: facts 60 %, cited documents 30 %, wording 10 %. The dashed line is the pass "
-                       "mark. Median: time per answer; first word: until the answer starts.")).classes(
-                "text-xs bm-muted")
+                       "mark. Median: time per answer; first word: until the answer starts; tools and tokens: "
+                       "per test. Tap a column to sort.")).classes("text-xs bm-muted")
 
-            with ui.column().classes("bm-card p-3 gap-1"):
+            with ui.column().classes("bm-card p-3 gap-2"):
                 ui.label(_("Quality against speed")).classes("text-sm font-semibold")
                 ui.label(_("Up is better, left is faster. Click a model for its answers.")).classes("text-xs bm-muted")
-                ui.html(scatter_svg(best, _("seconds per answer (median)"), _("score"))).classes("w-full")
+                ui.html(scatter_svg(best, _("seconds per answer (median)"), _("score"), series)).classes("w-full")
+                ui.html(legend_html(best, series)).classes("w-full")
 
             _heatmap(best)
             _history(runs)
@@ -734,8 +834,20 @@ async def benchmark_page(run: str = ""):
             ui.run_javascript(f"setTimeout(()=>document.getElementById({json.dumps('case-' + cid)})"
                               f"?.scrollIntoView({{behavior:'smooth',block:'center'}}),150)")
 
+    def _sort_by(k: str) -> None:
+        """A column head: sort by it, better first; the same head again turns the order round."""
+        if k not in _SORT_KEYS:
+            return
+        cur, desc = st["sort"]
+        desc = (not desc) if k == cur else _SORT_DESC[k]
+        st["sort"] = (k, desc)
+        set_pref("bench_sort", k)
+        set_pref("bench_sort_desc", desc)
+        body.refresh()
+
     ui.on("bench_open", _on_open)
     ui.on("bench_cell", _on_cell)
+    ui.on("bench_sort", lambda e: _sort_by(str(e.args)))
 
     from app_ui.document_dialog import create_document_dialog
 

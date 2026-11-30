@@ -196,3 +196,36 @@ def test_the_answering_round_has_its_own_thinking_step():
     kinds = [s["kind"] for s in step_list(trace, calls, thinking={1: "a", 2: "now I answer"})]
     assert kinds == ["round", "model", "tool", "round", "think", "model"]
     assert "think" not in [s["kind"] for s in step_list(trace, calls, thinking={1: "a"})]
+
+
+def test_the_open_step_is_not_redrawn_by_events_elsewhere(monkeypatch):
+    """Reading a tool's result while the model thinks in the next round: each
+    thinking token redrew the pane and threw the reader back to its top."""
+    from app_ui import tool_trace
+
+    tv = tool_trace.TraceView.__new__(tool_trace.TraceView)
+    drawn = []
+
+    class _Dlg:
+        value = True
+
+    tv.dlg = _Dlg()
+    tv.trace = [{"iter": 1, "name": "search", "label": "Search", "input": {}, "output": "x" * 50,
+                 "duration_ms": 300}]
+    tv.calls, tv.thinking, tv.prompt, tv.prompt_open = [], {}, [], False
+    tv.running, tv.iteration, tv.phone_detail, tv._sig, tv._dsig = True, 2, False, None, None
+    tv.answer = None
+    for name in ("_head", "_nav", "_detail"):
+        monkeypatch.setattr(tv, name, type("R", (), {"refresh": lambda self, n=name: drawn.append(n)})(),
+                            raising=False)
+    monkeypatch.setattr(tv, "_detail_box", type("B", (), {
+        "html_id": "x", "client": type("C", (), {"run_javascript": lambda self, js: None})()})(), raising=False)
+    steps = [s for s in tv._steps_now() if s["kind"] == "tool"]
+    tv.sel = steps[0]["key"]           # the reader opened the tool's result
+    tv.update()
+    assert drawn.count("_detail") == 1
+    tv.thinking[2] = "the model thinks …"          # live events in round 2
+    tv.update()
+    tv.thinking[2] += " and more"
+    tv.update()
+    assert drawn.count("_detail") == 1 and drawn.count("_nav") == 3
