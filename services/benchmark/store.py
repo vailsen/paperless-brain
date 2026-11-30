@@ -269,6 +269,7 @@ def runs(user: str) -> list[dict]:
         rows = c.execute(
             "SELECT r.*, COUNT(x.case_id) AS done, AVG(x.score) AS score, SUM(x.passed) AS passed,"
             " SUM(x.total_ms) AS sum_ms, SUM(x.out_tokens) AS out_tokens, SUM(x.in_tokens) AS in_tokens,"
+            " SUM(x.tool_calls) AS tool_calls,"
             " SUM(CASE WHEN x.error IS NOT NULL AND x.error != '' THEN 1 ELSE 0 END) AS errors"
             " FROM bench_runs r LEFT JOIN bench_results x ON x.run_id = r.run_id"
             " WHERE r.user = ? GROUP BY r.run_id ORDER BY r.started_at DESC", (user,)).fetchall()

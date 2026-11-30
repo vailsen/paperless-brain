@@ -336,6 +336,7 @@ class TraceView:
         self.prompt_open = False          # the Prompt section starts folded
         self.phone_detail = False
         self._sig = None
+        self._dsig = None
         self._build()
 
     # ── public ───────────────────────────────────────────────────────────────
@@ -344,6 +345,7 @@ class TraceView:
         # opening left a dialog closed mid-turn showing what it had then.
         self.dlg.open()
         self._sig = None
+        self._dsig = ()  # never equal to a pane's signature: a reopened dialog redraws it
         self.update()
 
     def update(self) -> None:
@@ -358,7 +360,37 @@ class TraceView:
         self._sig = sig
         self._head.refresh()
         self._nav.refresh()
-        self._detail.refresh()
+        # The step on the right is redrawn only when what it shows changed: a live
+        # event elsewhere (a token of another round's thinking, a tool finishing)
+        # used to rebuild it and throw the reader back to its top.
+        dsig = self._detail_sig(self._selected(self._steps_now()))
+        if dsig != self._dsig:
+            other_step = (dsig or (None, None))[:2] != (self._dsig or (None, None))[:2]
+            self._dsig = dsig
+            self._detail.refresh()
+            box = getattr(self, "_detail_box", None)
+            if other_step and box is not None:  # another step starts at its top; the same keeps its place
+                # Through the element's client: update() also runs from the chat's
+                # background task, which has no UI slot.
+                box.client.run_javascript(
+                    f"var e=document.getElementById({json.dumps(box.html_id)});if(e)e.scrollTop=0")
+
+    def _detail_sig(self, cur: dict | None) -> tuple | None:
+        """What the detail pane of ``cur`` shows — its redraw happens only when this changes."""
+        if cur is None:
+            return None
+        kind, key = cur["kind"], cur["key"]
+        if kind == "prompt":
+            return kind, key, len(cur["part"]["text"])
+        if kind == "think":
+            return kind, key, len(self.thinking.get(cur["iter"]) or "")
+        if kind == "model":
+            call = cur["call"] or {}
+            answer = (self.answer() if callable(self.answer) else self.answer) or "" if cur["final"] else ""
+            return (kind, key, cur["running"], call.get("total_ms"), len(self.thinking.get(cur["iter"]) or ""),
+                    len(answer), len([t for t in self.trace if t["iter"] == cur["iter"]]))
+        t = cur["step"]
+        return kind, key, cur["running"], t.get("duration_ms"), len(t.get("output_full", t.get("output", "")) or "")
 
     def _tx(self):
         return self.transcript() if callable(self.transcript) else self.transcript
@@ -401,7 +433,9 @@ class TraceView:
                 # top on every pick and every live event.
                 with ui.element("div").classes("pb-tt-nav"):
                     self._nav()
-                self._detail()
+                # The same for the step on the right: the reader's place survives a redraw.
+                with ui.element("div").classes("pb-tt-detail") as self._detail_box:
+                    self._detail()
 
     @ui.refreshable_method
     def _head(self) -> None:
@@ -521,19 +555,18 @@ class TraceView:
         _ = self._
         steps = self._steps_now()
         cur = self._selected(steps)
-        with ui.element("div").classes("pb-tt-detail"):
-            ui.button(_("All steps"), icon="arrow_back", on_click=self._back).props(
-                "flat dense no-caps").classes("pb-tt-back self-start")
-            if cur is None:
-                return
-            if cur["kind"] == "prompt":
-                self._prompt_detail(cur["part"])
-            elif cur["kind"] == "think":
-                self._think_detail(cur)
-            elif cur["kind"] == "model":
-                self._model_detail(cur)
-            else:
-                self._tool_detail(cur)
+        ui.button(_("All steps"), icon="arrow_back", on_click=self._back).props(
+            "flat dense no-caps").classes("pb-tt-back self-start")
+        if cur is None:
+            return
+        if cur["kind"] == "prompt":
+            self._prompt_detail(cur["part"])
+        elif cur["kind"] == "think":
+            self._think_detail(cur)
+        elif cur["kind"] == "model":
+            self._model_detail(cur)
+        else:
+            self._tool_detail(cur)
 
     def _think_detail(self, s: dict) -> None:
         _ = self._
