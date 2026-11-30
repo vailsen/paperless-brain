@@ -30,7 +30,7 @@ from services import fact_check as fc
 from services.citations import CITE_RE
 
 PASS = 0.75
-SCORE_VERSION = 5
+SCORE_VERSION = 6
 WEIGHTS = {"facts": 0.6, "docs": 0.3, "keywords": 0.1}
 
 _UNITS = {"eur", "euro", "euros", "usd", "gbp", "chf", "€", "$", "£", "%", "percent", "per", "cent"}
@@ -49,7 +49,8 @@ _REFUSAL_RE = re.compile(
     r"|unable to (?:find|locate|determine|confirm)"
     r"|there(?: is|[’']s| are) no\b|nothing (?:in|about)"
     r"|keine (?:angabe|information|informationen|hinweise?|erwähnung)|nicht (?:erwähnt|angegeben|enthalten|gefunden)"
-    r"|konnte (?:ich )?(?:keine?|nicht)|ist nicht (?:vermerkt|ersichtlich))",
+    r"|konnte (?:ich )?(?:keine?|nicht)|ist nicht (?:vermerkt|ersichtlich)"
+    r"|nicht (?:vorhanden|auffindbar|ersichtlich)|(?:habe|finde) (?:ich )?keine)",
     re.I,
 )
 
@@ -92,6 +93,13 @@ def has(expected: str, answer: str) -> bool:
     for alt in (a.strip() for a in (expected or "").split(" | ")):
         if not alt:
             continue
+        # An id of letters and digits ("KA-ZY 243") matches however it is
+        # spaced ("KA ZY243"): the fact check reads "ZY 243" as the number 243,
+        # which never matches inside "ZY243".
+        compact = re.sub(r"[^0-9a-z]", "", alt.lower())
+        if (len(compact) >= 5 and re.search(r"[a-z]", compact) and re.search(r"[0-9]", compact)
+                and fc._code_pattern(compact).search(text)):
+            return True
         found = fc.facts(alt, hard_only=False)
         if not all(fc.find(f, text) for f in found):
             continue
