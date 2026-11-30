@@ -173,3 +173,13 @@ def test_verify_takes_a_table_rows_document_number():
     assert got == [("133.28", 252), ("66.64", 251)]
     assert [v.doc for v in fc.verify(text, {252}, pages.get)] == [252]  # #251 not shown to the user: no mark
     assert fc.verify("Item #1 costs 66.64.", {251}, pages.get) == []                  # "#1" is no source of 251
+
+
+def test_a_fact_inside_a_formula_gets_no_mark():
+    """The mark is HTML put into the text before rendering; inside $$…$$ it became
+    LaTeX, and the chat showed "<span class=…" in italic maths (2026-11-30)."""
+    pages = {941: [(1, "Kaltmiete 1.085,00 € · Nebenkosten 165,00 € · gesamt 1.250,00 €")]}
+    text = ("The rent is 1,085.00 EUR.[^941-p1]\n\n$$1{,}085.00 + 165.00 = 1{,}250.00$$\n\n"
+            "Inline $x = 165.00$ too.[^941-p1]")
+    got = [v.text for v in fc.verify(text, {941}, pages.get)]
+    assert got == ["1,085.00"]

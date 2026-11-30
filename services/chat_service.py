@@ -90,6 +90,10 @@ BENCHMARK_TOOLS = frozenset({
     "search", "search_exact", "find_similar_documents", "get_document_details",
     "get_document_table", "get_document_page_text", "get_actions",
     "calculate", "get_current_date",
+    # Visual analysis: tests on stamps, signatures, pictures. It asks the
+    # ingestion vision model, under the same rule as in the chat (only when the
+    # question asks to look at the page).
+    "view_document_page",
 })
 
 
