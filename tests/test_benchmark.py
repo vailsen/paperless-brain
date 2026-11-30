@@ -237,8 +237,21 @@ def test_every_expected_fact_is_in_its_documents():
         for fact in expect.get("facts", []):
             assert sc.has(fact, text), (question, fact)
         for fact in expect.get("forbidden", []):
+            # A look-alike from another document — never a fact of the expected
+            # one: a correct answer may quote that (the tip question's refusal
+            # named the invoice total and scored 0).
             other = " ".join(_doc_text(k) for k in DOCUMENTS if k not in keys)
-            assert sc.has(fact, other) or sc.has(fact, text), (question, fact)  # a real look-alike
+            assert sc.has(fact, other) and not sc.has(fact, text), (question, fact)
+
+
+def test_a_refusal_that_names_what_the_document_does_say_passes():
+    from services.benchmark.testset import CASES
+
+    expect = dict(next(e for _c, q, e in CASES if q.startswith("How much tip")), docs=[{"id": 947}])
+    answer = ("I found the Tidewell Auto Repair invoice, but it doesn't list any tip. The bill (TAR-5521, "
+              "9 March 2026) covers front brake pads and discs, totaling 312.30 EUR, paid in cash. [^947-p1]")
+    s, passed, _d = sc.score(expect, answer)
+    assert passed and s == 1.0
 
 
 def test_the_scan_has_no_text_layer():
