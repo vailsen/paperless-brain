@@ -160,3 +160,16 @@ def test_text_layer_with_the_parts_in_two_cells():
     assert fc.word_spans("215/50 R18", words) == [1, 5]
     far = ["215/50"] + ["x"] * 30 + ["R18"]
     assert fc.word_spans("215/50 R18", far) == []
+
+
+def test_verify_takes_a_table_rows_document_number():
+    """One invoice per row, named as "#id" with no reference marker: each amount is
+    looked up in its own row's document (a chat answer, 2026-11-30)."""
+    pages = {251: [(1, "Rechnung Dezember 2025 · Betrag 66,64 €")],
+             252: [(1, "Rechnung November 2025 · Betrag 133,28 €")]}
+    text = ("| Doc | Month | Amount |\n|---|---|---|\n"
+            "| [#252](#252) | Nov 2025 | 133.28 |\n| #251 | Dec 2025 | 66.64 |")
+    got = [(v.text, v.doc) for v in fc.verify(text, {251, 252}, pages.get)]
+    assert got == [("133.28", 252), ("66.64", 251)]
+    assert [v.doc for v in fc.verify(text, {252}, pages.get)] == [252]  # #251 not shown to the user: no mark
+    assert fc.verify("Item #1 costs 66.64.", {251}, pages.get) == []                  # "#1" is no source of 251

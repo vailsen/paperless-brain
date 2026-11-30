@@ -473,3 +473,30 @@ def test_the_judge_is_told_what_a_refusal_means():
 
     text = judge.expected_text({"must_refuse": True, "forbidden": ["312.30"]})
     assert "do not contain the answer" in text and "Must not give as the answer: 312.30" in text
+
+
+@pytest.mark.parametrize("answer", [
+    # A real answer (2026-11-30): it refused — "can't confirm", "contains no referral".
+    "That letter is addressed to a different patient and it contains no referral to a specialist. "
+    "So I can't confirm a specialist referral for you from this document.",
+    "I cannot find a cancellation fee.", "The VIN isn't in the documents you have.",
+    "The policy gives no VIN.",
+])
+def test_refusals_as_models_write_them(answer):
+    assert sc.refused(answer), answer
+
+
+def test_an_answer_is_not_a_refusal():
+    assert not sc.refused("The total is 148.62 EUR and it is due on 24 February 2026.")
+
+
+def test_labels_of_two_models_with_the_same_score_do_not_overlap():
+    from app_ui.pages.benchmark import scatter_svg
+
+    rows = [{"run_id": "a", "model_name": "inkling-2-mini", "model_id": "a", "score": 1.0, "median_ms": 7900},
+            {"run_id": "b", "model_name": "Qwen3.8:27B - MTP - Q4", "model_id": "b", "score": 1.0,
+             "median_ms": 17800}]
+    svg = scatter_svg(rows, "s", "score")
+    ys = [float(y) for y in re.findall(r'class="lbl"[^>]* y="([\d.]+)"', svg)]
+    assert len(ys) == 2 and abs(ys[0] - ys[1]) >= 13
+    assert "onclick" not in svg and 'data-bm-open="a"' in svg      # the sanitizer strips onclick
