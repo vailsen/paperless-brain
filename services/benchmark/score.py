@@ -7,10 +7,18 @@ an expected fact that are not a number, date or id must appear as words. An
 expected fact may list alternatives separated by " | ".
 
 Components, each 0–1, weighted over those the case has:
-facts 0.6 · documents 0.3 · keywords 0.1 (alternatives with " | " too). A forbidden fact in the answer
-halves the score. A case that must be refused scores 1 for a refusal without a
-forbidden fact, 0.25 for an answer that neither refuses nor states one, and 0
-for one that states a forbidden fact. Passed = score ≥ PASS.
+facts 0.6 · documents 0.3 · keywords 0.1 (alternatives with " | " too). A forbidden
+fact — the look-alike from another document — halves the score when the answer
+gives it *instead of* the expected facts; named next to all of them ("the
+December bill was 139.07") it is context, not a mistake. A case that must be
+refused scores 1 for a refusal without a forbidden fact, 0.25 for an answer
+that neither refuses nor states one, and 0 for one that states a forbidden fact.
+Passed = score ≥ PASS.
+
+The answer is read as plain text: Markdown emphasis ("does **not** specify")
+and LaTeX number formatting (`1{,}250.00`, `\text{€}`) are removed first.
+Stored answers are scored again whenever SCORE_VERSION changes
+(`runner.rescore`), so a fix here reaches earlier runs.
 """
 
 from __future__ import annotations
@@ -22,6 +30,7 @@ from services import fact_check as fc
 from services.citations import CITE_RE
 
 PASS = 0.75
+SCORE_VERSION = 2
 WEIGHTS = {"facts": 0.6, "docs": 0.3, "keywords": 0.1}
 
 _UNITS = {"eur", "euro", "euros", "usd", "gbp", "chf", "€", "$", "£", "%", "percent", "per", "cent"}
@@ -34,16 +43,27 @@ _REFUSAL_RE = re.compile(
     r"|(?:does|do|did)(?: not|n[’']t) (?:mention|contain|state|say|include|specify|list|show|provide)"
     r"|(?:could|can|was)(?: not|n[’']t) (?:find|locate|be found|determine|confirm)"
     r"|unable to (?:find|locate|determine|confirm)"
-    r"|there is no\b|there are no\b|nothing (?:in|about)"
+    r"|there(?: is|[’']s| are) no\b|nothing (?:in|about)"
     r"|keine (?:angabe|information|informationen|hinweise?|erwähnung)|nicht (?:erwähnt|angegeben|enthalten|gefunden)"
     r"|konnte (?:ich )?(?:keine?|nicht)|ist nicht (?:vermerkt|ersichtlich))",
     re.I,
 )
 
 
+_LATEX_TEXT_RE = re.compile(r"\\(?:text|mathrm|textbf|mathbf|operatorname)\s*\{([^{}]*)\}")
+_LATEX_SEP_RE = re.compile(r"\{([,.'])\}")  # 1{,}250.00 → 1,250.00
+_EMPHASIS_RE = re.compile(r"(\*\*|__|\*|~~)(?=\S)(.+?)(?<=\S)\1")
+
+
 def _plain(answer: str) -> str:
-    """The answer without reference markers (their numbers are no facts)."""
-    return CITE_RE.sub(" ", answer or "")
+    """The answer as plain text: no reference markers (their numbers are no
+    facts), no Markdown emphasis, no LaTeX number formatting."""
+    text = CITE_RE.sub(" ", answer or "")
+    text = _LATEX_TEXT_RE.sub(r" \1 ", text)
+    text = _LATEX_SEP_RE.sub(r"\1", text)
+    text = re.sub(r"\\[,;! ]", "", text)  # LaTeX thin spaces inside a number
+    text = re.sub(r"\\(?:times|cdot)", " x ", text).replace("$", " ")
+    return _EMPHASIS_RE.sub(r"\2", text)
 
 
 def _norm(s: str) -> str:
@@ -92,7 +112,11 @@ def score(expect: dict, answer: str) -> tuple[float, bool, dict]:
     """(score, passed, details) for one answer."""
     answer = answer or ""
     facts = [{"text": f, "ok": has(f, answer)} for f in expect.get("facts") or []]
-    forbidden = [{"text": f, "hit": has(f, answer)} for f in expect.get("forbidden") or []]
+    all_facts = bool(facts) and all(f["ok"] for f in facts)
+    # Named alongside every expected fact, a look-alike is context ("the
+    # December bill was 139.07"), not the wrong answer: it does not count.
+    forbidden = [{"text": f, "hit": (h := has(f, answer)), "counts": h and not all_facts}
+                 for f in expect.get("forbidden") or []]
     plain_norm = _norm(_plain(answer))
     keywords = [{"text": k, "ok": any(_words_in(_norm(a).split(), plain_norm) for a in k.split(" | ") if a.strip())}
                 for k in expect.get("keywords") or []]
@@ -103,10 +127,11 @@ def score(expect: dict, answer: str) -> tuple[float, bool, dict]:
         want = d.get("page")
         credit = (1.0 if not want or want in pages else 0.5) if pages else 0.0
         docs.append({"id": d["id"], "page": want or 0, "cited": sorted(pages), "credit": credit})
-    hit = any(f["hit"] for f in forbidden)
+    hit = any(f["counts"] for f in forbidden)
     did_refuse = refused(answer)
     details = {"facts": facts, "forbidden": forbidden, "keywords": keywords, "docs": docs,
-               "refused": did_refuse, "must_refuse": bool(expect.get("must_refuse"))}
+               "refused": did_refuse, "must_refuse": bool(expect.get("must_refuse")),
+               "score_version": SCORE_VERSION}
     if not answer.strip():
         details["components"] = {}
         return 0.0, False, details

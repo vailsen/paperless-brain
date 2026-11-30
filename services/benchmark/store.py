@@ -313,6 +313,41 @@ def add_result(run_id: str, case_id: str, r: dict) -> None:
              _now()))
 
 
+def update_score(run_id: str, case_id: str, score: float, passed: bool, details: dict) -> None:
+    """A stored answer scored again (`runner.rescore`); nothing else changes."""
+    with _conn() as c:
+        c.execute("UPDATE bench_results SET score = ?, passed = ?, details = ? WHERE run_id = ? AND case_id = ?",
+                  (float(score), 1 if passed else 0, json.dumps(details, ensure_ascii=False), run_id, case_id))
+
+
+def update_details(run_id: str, case_id: str, details: dict) -> None:
+    with _conn() as c:
+        c.execute("UPDATE bench_results SET details = ? WHERE run_id = ? AND case_id = ?",
+                  (json.dumps(details, ensure_ascii=False), run_id, case_id))
+
+
+def set_override(run_id: str, case_id: str, passed: bool) -> None:
+    """The user's decision on a failed answer: "Count as passed" (score 1, passed)
+    or undo it (the code's score again). Kept in `details` so a rescore keeps it."""
+    with _conn() as c:
+        row = c.execute("SELECT score, passed, details FROM bench_results WHERE run_id = ? AND case_id = ?",
+                        (run_id, case_id)).fetchone()
+        if not row:
+            return
+        d = json.loads(row["details"] or "{}")
+        if passed and not d.get("override"):
+            d["override"] = "pass"
+            d["code_score"], d["code_passed"] = row["score"], bool(row["passed"])
+            score, ok = 1.0, True
+        elif not passed and d.get("override"):
+            d.pop("override")
+            score, ok = float(d.pop("code_score", row["score"])), bool(d.pop("code_passed", False))
+        else:
+            return
+        c.execute("UPDATE bench_results SET score = ?, passed = ?, details = ? WHERE run_id = ? AND case_id = ?",
+                  (score, 1 if ok else 0, json.dumps(d, ensure_ascii=False), run_id, case_id))
+
+
 def results(run_id: str) -> list[dict]:
     with _conn() as c:
         rows = c.execute("SELECT * FROM bench_results WHERE run_id = ? ORDER BY created_at", (run_id,)).fetchall()

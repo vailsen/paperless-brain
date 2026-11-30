@@ -12,6 +12,7 @@ import logging
 
 from nicegui import ui
 
+from app_ui.markdown_extras import MD_EXTRAS
 from i18n import get_translator
 
 log = logging.getLogger("skill_wizard")
@@ -136,7 +137,7 @@ def open_wizard(*, user: str, token: str, models: list[dict], default_model: str
                 with ui.column().classes("gap-1").style(
                     "border:1px solid var(--c-border); border-radius:8px; padding:8px 10px; min-width:0;"):
                     ui.label(title).classes("text-xs font-semibold").style("color:var(--c-text-2)")
-                    cols.append(ui.markdown("").classes("chat-md text-sm w-full").style("overflow-wrap:anywhere;"))
+                    cols.append(ui.markdown("", extras=MD_EXTRAS).classes("chat-md text-sm w-full").style("overflow-wrap:anywhere;"))
 
         async def _run() -> None:
             if st["busy"]:

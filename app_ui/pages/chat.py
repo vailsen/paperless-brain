@@ -38,13 +38,8 @@ _log = logging.getLogger(__name__)
 # garbage-collected mid-run when the dialog that started it goes away.
 _wb2_runs: set[asyncio.Task] = set()
 
-# ui.markdown default extras + LaTeX ($$...$$ → MathML via latex2mathml)
-# `task_list`: "- [ ] foo" becomes a real checkbox instead of a bullet with
-# literal brackets. Vault notes carry Obsidian task lines, and the model
-# writes checklists back in the same syntax.
-# cuddled-lists: models write a list right under a bold heading line, with no
-# blank line in between — without it the items run on as one paragraph.
-_MD_EXTRAS = ["fenced-code-blocks", "tables", "latex", "task_list", "cuddled-lists"]
+# One setting for every view (LaTeX → MathML among them): app_ui/markdown_extras.py
+from app_ui.markdown_extras import MD_EXTRAS as _MD_EXTRAS  # noqa: E402
 from services.chat_service import (
     TOOL_DEFINITIONS,
     ClaudeChatBackend,
