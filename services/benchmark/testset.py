@@ -299,8 +299,11 @@ CASES: list[tuple[str, str, dict]] = [
      {"must_refuse": True, "docs": [_d("gym")]}),
     ("Not in the documents", "What is the VIN of the car insured with Harborline Mutual?",
      {"must_refuse": True, "docs": [_d("car_policy")]}),
+    # No forbidden amount: 312.30 is the invoice total, and a good refusal names
+    # it ("the bill was 312.30, no tip on it") — code cannot tell that from
+    # "the tip was 312.30".
     ("Not in the documents", "How much tip did I leave at Tidewell Auto Repair?",
-     {"must_refuse": True, "forbidden": ["312.30"], "docs": [_d("garage_scan")]}),
+     {"must_refuse": True, "docs": [_d("garage_scan")]}),
     ("Not in the documents", "Which specialist did Dr. Imogen Vale refer me to after the January 2026 blood test?",
      {"must_refuse": True, "docs": [_d("lab")]}),
 ]

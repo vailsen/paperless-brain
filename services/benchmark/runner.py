@@ -143,7 +143,10 @@ async def _run(run_id: str, user: str, token: str, rm: dict, cases: list[dict], 
     from config.chat_prompts import build_system_prompt
     from services import chat_service as cs
 
+    from services.user_prefs import bind_user
+
     ids_token = test_docs.set_run_ids(ids)
+    bind_user(user)  # the page that started the run may be gone long before it ends
     cs._current_owner.set(user)
     cs._current_token.set(token)
     cs._current_scope.set(None)

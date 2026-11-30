@@ -13,7 +13,7 @@ import httpx
 from nicegui import ui
 
 from services.session_auth import get_session_token
-from services.user_prefs import get_pref, set_pref
+from services.user_prefs import bind_user, get_pref, set_pref
 
 from app_ui.cluster_dialog import create_cluster_dialog
 from app_ui.document_dialog import create_document_dialog
@@ -812,6 +812,9 @@ window.__toggleHideAction = function(key) {{
         from services.vision import build_vision_client
 
         _vision = build_vision_client(_username, _token)
+        # A long sync outlives a phone put away: its preferences (text push,
+        # titles) are read at the end, when the browser storage may be gone.
+        bind_user(_username)
 
         _log("Sync started…")
         _model = getattr(_vision, "model", "") or "?"
@@ -846,6 +849,12 @@ window.__toggleHideAction = function(key) {{
                     )
                     _log(f"  ✓ #{doc_id}")
                     _ingested.append(doc_id)
+                    if get_pref("rename_titles", False):
+                        # Queued now, not at the end: a sync stopped before its
+                        # rename step leaves these to the next one.
+                        from pipelines.title_rename import enqueue as _rename_enqueue
+
+                        await _rename_enqueue([doc_id])
                     _notify(_("✓ #{id} imported").format(id=doc_id), type="positive", timeout=2000)
                 except Exception as exc:
                     _log(f"  ✗ #{doc_id}: {exc}")
@@ -945,23 +954,28 @@ window.__toggleHideAction = function(key) {{
                 except Exception as exc:
                     _log(f"  ✗ Text push failed: {exc}")
 
-            # Optional: title the documents this sync ingested from the user's
-            # template. Only these — the rest of the archive is renamed through
+            # Optional: title the documents syncs ingested from the user's
+            # template — this one's and those an earlier, stopped sync left in
+            # the queue. Only these — the rest of the archive is renamed through
             # the dry run in Settings, never behind the user's back.
-            if get_pref("rename_titles", False) and _ingested and not _stopped():
+            from pipelines.title_rename import queued as _rename_queued
+
+            _to_rename = _rename_queued() if get_pref("rename_titles", False) else []
+            if _to_rename and not _stopped():
                 try:
                     from pipelines.rechunk import after_rename
                     from pipelines.title_rename import DEFAULT_TEMPLATE, rename_documents
                     from services.clients import get_session_paperless
 
-                    _log(f"Renaming {len(_ingested)} new document(s)…")
+                    _log(f"Renaming {len(_to_rename)} new document(s)…")
                     _n_ren, _n_fail = await rename_documents(
                         get_session_paperless(),
                         sidecar_service,
                         _vision.describe_for_title,
                         get_pref("rename_title_template", DEFAULT_TEMPLATE) or DEFAULT_TEMPLATE,
-                        doc_ids=_ingested,
+                        doc_ids=_to_rename,
                         log=_log,
+                        should_stop=_stopped,
                         on_renamed=after_rename,
                     )
                     _log(f"  ✓ {_n_ren} renamed · {_n_fail} failed")

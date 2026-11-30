@@ -75,6 +75,8 @@ body .bm-bad, body .q-expansion-item .q-icon.bm-bad { color: var(--c-warn) !impo
 .bm-legend .ramp { width: 120px; height: 8px; border-radius: 4px;
   background: linear-gradient(90deg, color-mix(in srgb, var(--c-accent) 6%, var(--c-surface-2)), var(--c-accent)); }
 .bm-answer { font-size: 13px; max-width: 100%; overflow-x: auto; }
+.bm-answer a[href^="#pbdoc-"], a.bm-doclink { color: var(--c-accent-text); text-decoration: underline;
+  text-underline-offset: 2px; cursor: pointer; white-space: nowrap; }
 .bm-check { font-size: 13px; display: flex; gap: 6px; align-items: baseline; }
 </style>"""
 
@@ -100,10 +102,27 @@ def _heat_style(score: float) -> str:
     return f"background: color-mix(in srgb, var(--c-accent) {p}%, var(--c-surface-2)); color: {ink};"
 
 
+_DOC_EVENT = "pb_bench_doc"
+# One delegated listener: a reference in an answer and a "Cites #id" line are
+# plain anchors; a tap opens the document's detail view for cross-checking.
+_DOC_CLICK_JS = (
+    "<script>document.addEventListener('click',function(e){"
+    "var a=e.target.closest&&e.target.closest('.bm-answer a[href^=\"#pbdoc-\"],a.bm-doclink');if(!a)return;"
+    "e.preventDefault();e.stopPropagation();"
+    "emitEvent('" + _DOC_EVENT + "',parseInt(a.getAttribute('href').slice(7),10));"
+    "},true);</script>"
+)
+
+
 def _plain_refs(text: str) -> str:
+    """Reference markers as readable links to the document: `[^937-p2]` → `#937 p.2`."""
     from services.citations import CITE_RE
 
-    return CITE_RE.sub(lambda m: f" [#{m.group(1)}" + (f" p.{m.group(2)}]" if m.group(2) else "]"), text or "")
+    def link(m) -> str:
+        label = f"#{m.group(1)}" + (f" p.{m.group(2)}" if m.group(2) else "")
+        return f" [{label}](#pbdoc-{m.group(1)})"
+
+    return CITE_RE.sub(link, text or "")
 
 
 def latest_by_model(runs: list[dict]) -> list[dict]:
@@ -182,6 +201,7 @@ async def benchmark_page(run: str = ""):
     page_layout()
     _ = get_translator()
     ui.add_head_html(_CSS)
+    ui.add_body_html(_DOC_CLICK_JS)
     from app_ui.benchmark_case_dialog import open_case_dialog
     from app_ui.model_picker import model_select
     from services.admin import is_admin
@@ -536,8 +556,7 @@ async def benchmark_page(run: str = ""):
                     ui.icon("check_circle" if ok else "cancel", size="sm").classes(
                         ("bm-ok" if ok else "bm-bad") + " flex-shrink-0").tooltip(_("passed") if ok else _("failed"))
                     with ui.column().classes("gap-0 min-w-0 flex-1"):
-                        ui.label(question).classes("text-sm w-full").style(
-                            "overflow:hidden;white-space:nowrap;text-overflow:ellipsis")
+                        ui.label(question).classes("text-sm w-full").style("overflow-wrap:anywhere")
                         sub = f"{(case or {}).get('category') or ''} · {_secs(x['total_ms'])} · " \
                               f"{x['tool_calls']} {_('tools')}"
                         if changed:
@@ -564,7 +583,11 @@ async def benchmark_page(run: str = ""):
                     for doc in d.get("docs") or []:
                         want = f"#{doc['id']}" + (f" p.{doc['page']}" if doc.get("page") else "")
                         got = ", ".join(f"p.{p}" if p else "—" for p in doc.get("cited") or []) or _("not cited")
-                        check(doc["credit"] >= 1, _("Cites {doc} ({got})").format(doc=want, got=got))
+                        link = f"<a class='bm-doclink' href='#pbdoc-{int(doc['id'])}'>{html.escape(want)}</a>"
+                        with ui.element("div").classes("bm-check"):
+                            okv = doc["credit"] >= 1
+                            ui.icon("check" if okv else "close", size="xs").classes("bm-ok" if okv else "bm-bad")
+                            ui.html(_("Cites {doc} ({got})").format(doc=link, got=html.escape(got)))
                     for k in d.get("keywords") or []:
                         check(k["ok"], _("Uses the word {w}").format(w=k["text"]))
                     ui.label(_("Answer")).classes("text-xs bm-muted mt-1")
@@ -647,6 +670,36 @@ async def benchmark_page(run: str = ""):
 
     ui.on("bench_open", _on_open)
     ui.on("bench_cell", _on_cell)
+
+    from app_ui.document_dialog import create_document_dialog
+
+    open_document, _doc_dlg = create_document_dialog()
+
+    async def _open_doc(e) -> None:
+        """A document of a result, in its detail view. Test documents are hidden
+        everywhere but a run; here the user sees what their runs see — their
+        frozen archive — and Paperless still checks their own token."""
+        from config.settings import settings
+        from models.result_document import DocumentResult
+        from services.paperless import PaperlessClient
+
+        try:
+            doc_id = int(e.args)
+        except (TypeError, ValueError):
+            return
+        snap_now = store.snapshot(user)
+        doc = None
+        if snap_now and doc_id in snap_now["ids"]:
+            try:
+                doc = await PaperlessClient(settings.paperless_url, token).get_document(doc_id)
+            except Exception:  # noqa: BLE001 — gone, or no longer the user's
+                doc = None
+        if not doc:
+            ui.notify(_("#{id} not found").format(id=doc_id), type="warning")
+            return
+        await open_document(DocumentResult(document=doc))
+
+    ui.on(_DOC_EVENT, _open_doc)
 
     def _on_view(e) -> None:
         st["view"] = e.value

@@ -29,7 +29,7 @@ from models.brain_fact_result import BrainFactResult
 from models.result_document import DocumentResult
 from models.vault_note_result import VaultNoteResult
 from services import citations, doc_image_service, sync_state, web_citations
-from services.user_prefs import get_pref, set_pref
+from services.user_prefs import bind_user, get_pref, set_pref
 from services.session_auth import get_session_token
 
 _log = logging.getLogger(__name__)
@@ -5097,6 +5097,7 @@ window.__openVaultNote = function(noteId) {{
         _rs["web_results"] = []    # reset web result cards (accumulate per turn)
         docs_edge_handle.classes(remove="pulse")  # allow pulse re-trigger this turn
         _current_owner.set(ng_app.storage.user.get("paperless_user"))
+        bind_user(ng_app.storage.user.get("paperless_user") or "")  # the turn outlives its page
         _current_token.set(get_session_token())
         _web_fetch_mode.set(_s["web_fetch_mode"])
 
