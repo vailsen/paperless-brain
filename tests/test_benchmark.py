@@ -541,3 +541,37 @@ def test_a_run_may_look_at_a_page():
 
     assert "view_document_page" in cs.BENCHMARK_TOOLS
     assert "view_document_page" in build_system_prompt({"documents", "calculate", "visual"})
+
+
+def test_a_plate_matches_however_it_is_spaced():
+    for answer in ("KA ZY243", "KA-ZY 243", "| **KA ZY 243** |", "ka zy243"):
+        assert sc.has("KA-ZY 243", answer), answer
+    assert not sc.has("KA-ZY 243", "KA ZY2431")
+    assert not sc.has("KA-ZY 243", "KA ZY244")
+
+
+def test_only_the_shipped_set_is_forced_into_english():
+    from services.benchmark import runner
+
+    assert runner.answer_language({"set_key": "en-1"}) == "en"
+    assert runner.answer_language({"set_key": ""}) == ""
+
+
+def test_shipped_questions_do_not_speak_as_the_user():
+    # The documents are Jordan Ashcombe's; "my …" made a careful model answer
+    # "that is not yours" and fail.
+    from services.benchmark.testset import CASES
+
+    for _cat, question, _expect in CASES:
+        assert not re.search(r"\b(my|I|me|mine)\b", question), question
+
+
+def test_reworded_shipped_tests_reach_an_install(bstore, monkeypatch):
+    from services.benchmark import store, testset
+
+    docs = {k: 900 + i for i, k in enumerate(testset.DOCUMENTS)}
+    assert testset.write_cases(docs) > 0
+    assert testset.write_cases(docs) == 0
+    monkeypatch.setattr(testset, "CASES", [(c, q + " Exactly.", e) for c, q, e in testset.CASES])
+    assert testset.write_cases(docs) == len(testset.CASES)
+    assert store.get_case("en-1-01")["question"].endswith("Exactly.")
