@@ -78,6 +78,10 @@ body .bm-ok, body .q-expansion-item .q-icon.bm-ok { color: var(--c-ok) !importan
 body .bm-bad, body .q-expansion-item .q-icon.bm-bad { color: var(--c-warn) !important; }
 .bm-svg text { fill: var(--c-text-muted); font-size: 11px; }
 .bm-svg .grid { stroke: var(--c-border); stroke-width: 1; }
+.bm-models { display: flex; flex-direction: column; max-height: 240px; overflow-y: auto; min-width: 0; }
+.bm-models-h { font-size: 11px; color: var(--c-text-muted); margin: 6px 0 0 2px; }
+.bm-models-h:first-child { margin-top: 0; }
+.bm-models-c { min-width: 0; overflow-wrap: anywhere; }
 .bm-svg .hit { fill: transparent; cursor: pointer; }
 .bm-svg [data-bm-open] { cursor: pointer; }
 /* Model series: colour + shape (marker_svg). Dark is the default theme. */
@@ -301,7 +305,6 @@ async def benchmark_page(run: str = ""):
     ui.add_head_html(_CSS)
     ui.add_body_html(_DOC_CLICK_JS)
     from app_ui.benchmark_case_dialog import open_case_dialog
-    from app_ui.model_picker import model_select
     from services.admin import is_admin
     from services.model_registry import get_models
     from services.session_auth import get_session_token
@@ -361,33 +364,76 @@ async def benchmark_page(run: str = ""):
                             "background:var(--c-warn-bg)"):
                         ui.icon("info", size="xs").classes("bm-bad mt-0.5")
                         ui.label(st["notice"]).classes("text-xs")
+                q = runner.queue_of(user)
                 if live_run:
                     _progress(live_run)
+                    if q and live_run["user"] == user:
+                        rest = q["names"][q["i"] + 1:]
+                        ui.label(_("Model {i} of {n}").format(i=q["i"] + 1, n=len(q["names"])) + (
+                            " · " + _("next: {models}").format(models=", ".join(rest)) if rest else "")).classes(
+                            "text-xs bm-muted")
+                    return
+                if q:
+                    with ui.row().classes("items-center gap-2"):
+                        ui.spinner(size="sm")
+                        ui.label(_("Starting the next model …")).classes("text-sm")
                     return
                 if not models:
                     ui.label(_("No model yet — add one in Settings > AI Models.")).classes("text-sm bm-muted")
                     return
                 ready, waiting = _cases_now()
-                with ui.row().classes("w-full items-center gap-2 no-wrap"):
-                    sel = model_select(models, get_pref("bench_model", "") or models[0]["name"],
-                                       label=_("Model")).props("outlined dense").classes("flex-1 min-w-0")
+                # Models to test: tick several, they run one after the other.
+                from app_ui.model_picker import grouped_options, header_text, is_header
 
-                    async def _go() -> None:
-                        if not sel.value:
-                            return
-                        set_pref("bench_model", sel.value)
-                        try:
-                            await runner.start(user, token, sel.value)
-                        except runner.Busy:
-                            ui.notify(_("A benchmark is already running."), type="warning")
-                        except runner.NoCases:
-                            ui.notify(_("No test to run — add one under Tests."), type="warning")
-                        except Exception as exc:  # noqa: BLE001
-                            ui.notify(_("Could not start: {e}").format(e=exc), type="negative")
-                        _refresh_all()
+                opts = grouped_options(models)
+                names = [k for k in opts if not is_header(k)]
+                saved = get_pref("bench_models", None) or [get_pref("bench_model", "") or names[0]]
+                chosen = [n for n in names if n in set(saved)] or names[:1]
+                ui.label(_("Models to test — several run one after the other")).classes("text-xs bm-muted")
+                with ui.element("div").classes("bm-models w-full"):
+                    for k, lab in opts.items():
+                        if is_header(k):
+                            ui.label(header_text(lab)).classes("bm-models-h")
+                            continue
 
-                    ui.button(_("Run {n} tests").format(n=len(ready)), icon="play_arrow", on_click=_go).props(
-                        "unelevated no-caps").classes("bg-primary text-white flex-shrink-0").set_enabled(bool(ready))
+                        def _tick(e, k=k) -> None:
+                            if e.value and k not in chosen:
+                                chosen.append(k)
+                            elif not e.value and k in chosen:
+                                chosen.remove(k)
+                            chosen.sort(key=names.index)
+                            set_pref("bench_models", list(chosen))
+                            _label_go()
+
+                        ui.checkbox(lab, value=k in chosen, on_change=_tick).props("dense").classes("bm-models-c")
+
+                async def _go() -> None:
+                    if not chosen:
+                        return
+                    set_pref("bench_model", chosen[0])
+                    try:
+                        if len(chosen) == 1:
+                            await runner.start(user, token, chosen[0])
+                        else:
+                            await runner.start_many(user, token, list(chosen))
+                    except runner.Busy:
+                        ui.notify(_("A benchmark is already running."), type="warning")
+                    except runner.NoCases:
+                        ui.notify(_("No test to run — add one under Tests."), type="warning")
+                    except Exception as exc:  # noqa: BLE001
+                        ui.notify(_("Could not start: {e}").format(e=exc), type="negative")
+                    _refresh_all()
+
+                go_btn = ui.button("", icon="play_arrow", on_click=_go).props("unelevated no-caps").classes(
+                    "bg-primary text-white self-start")
+
+                def _label_go() -> None:
+                    go_btn.set_text(_("Run {n} tests").format(n=len(ready)) if len(chosen) <= 1 else
+                                    _("Run {n} tests on {m} models").format(
+                                        n=len(ready), m=len(chosen)))
+                    go_btn.set_enabled(bool(ready) and bool(chosen))
+
+                _label_go()
                 if snap:
                     line = _("Frozen archive: {n} documents, since {d}. New documents do not change the results.").format(
                         n=len(snap["ids"]), d=(snap["created_at"] or "")[:10])
@@ -593,7 +639,11 @@ async def benchmark_page(run: str = ""):
         def _history(runs: list[dict]) -> None:
             if not runs:
                 return
-            with ui.expansion(_("All runs ({n})").format(n=len(runs)), icon="history").classes(
+            # Open or folded as the user left it: a delete refreshes the page, and the
+            # list folded after every one.
+            with ui.expansion(_("All runs ({n})").format(n=len(runs)), icon="history",
+                              value=st.get("hist_open", False),
+                              on_value_change=lambda e: st.update(hist_open=e.value)).classes(
                     "bm-card w-full").props("dense"):
                 for r in runs:
                     status = {"done": _("done"), "running": _("running"), "stopped": _("stopped"),

@@ -286,6 +286,11 @@ _CITE_RE = re.compile(r"\[\^\s*#?(\d+)(?:\s*-\s*p(\d+))?\s*\]")
 # table lists one invoice per row as "| #251 | Dec 2025 | 66.64 |", with no
 # reference marker, and only the row's own invoice holds its amount.
 _DOCREF_RE = re.compile(r"(?<![\w&/#])#(\d{1,7})(?![\w-])")
+# A formula ($$…$$ on a line of its own, $…$ inline — the chat renders both as
+# MathML). A fact inside one gets no mark: the mark is HTML put into the text
+# before rendering, and inside a formula it became part of the LaTeX — the
+# chat showed "<span class=…" in italic maths.
+_MATH_RE = re.compile(r"\$\$.+?\$\$|(?<![\\$\w])\$(?!\s)[^$\n]+?(?<!\s)\$(?!\w)", re.S)
 _SENT_END_RE = re.compile(r"(?<=[.!?])\s+|\n")
 
 
@@ -371,7 +376,10 @@ def verify(text: str, allowed: set[int], pages_of) -> list[Verified]:
         return cache[doc]
 
     out: list[Verified] = []
+    math = [(m.start(), m.end()) for m in _MATH_RE.finditer(text)]
     for f in facts(text):
+        if any(a <= f.start < b for a, b in math):
+            continue
         order: list[tuple[int, int]] = []
         for d, p in _own_cites(text, f):
             if d in allowed and (d, p) not in order:

@@ -69,6 +69,11 @@ def is_header(value) -> bool:
     return isinstance(value, str) and value.startswith(_HEADER)
 
 
+def header_text(value: str) -> str:
+    """The provider name a header option shows."""
+    return value[len(_HEADER):] if is_header(value) else value
+
+
 def _ensure_css() -> None:
     client = context.client
     if getattr(client, "_model_picker_css", False):
