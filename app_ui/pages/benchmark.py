@@ -347,13 +347,10 @@ async def benchmark_page(run: str = ""):
         return {c["case_id"]: c for c in store.list_cases()}
 
     with ui.column().classes("bm-wrap p-3 gap-3"):
-        with ui.row().classes("w-full items-center justify-between no-wrap"):
-            with ui.column().classes("gap-0 min-w-0"):
-                ui.label(_("Model benchmark")).classes("text-xl font-semibold")
-                ui.label(_("The same questions to every model, checked in code against your documents.")).classes(
-                    "text-xs bm-muted")
-            view_toggle = ui.toggle({"results": _("Results"), "tests": _("Tests")}, value=st["view"]).props(
-                "dense no-caps unelevated toggle-color=primary").classes("flex-shrink-0")
+        with ui.column().classes("gap-0 min-w-0"):
+            ui.label(_("Model benchmark")).classes("text-xl font-semibold")
+            ui.label(_("The same questions to every model, checked in code against your documents.")).classes(
+                "text-xs bm-muted")
 
         # ── Start a run / progress ───────────────────────────────────────────
         @ui.refreshable
@@ -502,6 +499,10 @@ async def benchmark_page(run: str = ""):
                 _refresh_all()
 
         control()
+
+        # Below the run controls: it switches what follows, not the page.
+        view_toggle = ui.toggle({"results": _("Results"), "tests": _("Tests")}, value=st["view"]).props(
+            "dense no-caps unelevated toggle-color=primary").classes("self-start")
 
         # ── Results ──────────────────────────────────────────────────────────
         @ui.refreshable

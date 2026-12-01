@@ -592,3 +592,11 @@ def test_an_asterisk_lets_a_word_be_part_of_a_compound():
     assert not sc.has("grau", "Fensterrahmen: Steingrau")
     assert not sc.has("Halteverbot*", "kein Verbot")
     assert not sc.has("*grau", "graublau")
+
+
+@pytest.mark.parametrize("answer", [
+    "Dr. Imogen Vale did not refer Jordan Ashcombe — no referral to any specialist is mentioned.",
+    "I searched the archive for a referral letter and found none.",
+])
+def test_a_refusal_in_other_words_is_recognised(answer):
+    assert sc.refused(answer)
