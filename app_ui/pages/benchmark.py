@@ -799,12 +799,21 @@ async def benchmark_page(run: str = ""):
                             check(not f["hit"], _("Does not state {fact}").format(fact=f["text"]))
                     for doc in d.get("docs") or []:
                         want = f"#{doc['id']}" + (f" p.{doc['page']}" if doc.get("page") else "")
-                        got = ", ".join(f"p.{p}" if p else "—" for p in doc.get("cited") or []) or _("not cited")
+                        got = ", ".join(f"p.{p}" for p in doc.get("cited") or [] if p)
                         link = f"<a class='bm-doclink' href='#pbdoc-{int(doc['id'])}'>{html.escape(want)}</a>"
                         with ui.element("div").classes("bm-check"):
                             okv = doc["credit"] >= 1
                             ui.icon("check" if okv else "close", size="xs").classes("bm-ok" if okv else "bm-bad")
-                            ui.html(_("Cites {doc} ({got})").format(doc=link, got=html.escape(got)))
+                            # Says what the answer's [^id-pN] markers pointed at — a page named
+                            # only in the prose ("page 2 of invoice #937") is no reference.
+                            if okv:
+                                msg = _("Cites {doc}").format(doc=link)
+                            elif doc["credit"] > 0:
+                                msg = _("Cites {doc} — its references point to {got} only (half credit)").format(
+                                    doc=link, got=html.escape(got))
+                            else:
+                                msg = _("Cites {doc} — no reference to it in the answer").format(doc=link)
+                            ui.html(msg)
                     for k in d.get("keywords") or []:
                         check(k["ok"], _("Uses the word {w}").format(w=k["text"]))
                     ui.label(_("Answer")).classes("text-xs bm-muted mt-1")

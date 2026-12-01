@@ -46,8 +46,14 @@ ANSWER_LANGUAGE = "en"  # the shipped set is English; refusals are detected in E
 def answer_language(case: dict) -> str:
     """English is enforced only for the shipped set. A user's own test is
     answered in the language it is asked in: forced English turned "grau" into
-    "grey" and failed a correct answer."""
-    return ANSWER_LANGUAGE if case.get("set_key") else ""
+    "grey" and failed a correct answer. Named in the post-tool reminder when the
+    question settles it — written in it, or asking for one ("antworte auf
+    deutsch") — as in the chat; else no reminder, and the system prompt decides."""
+    if case.get("set_key"):
+        return ANSWER_LANGUAGE
+    from i18n import conversation_language
+
+    return conversation_language(case.get("question") or "", default="")
 
 _TASKS: dict[str, asyncio.Task] = {}
 _QUEUES: dict[str, dict] = {}  # user → {"names": [...], "i": index of the model running now}

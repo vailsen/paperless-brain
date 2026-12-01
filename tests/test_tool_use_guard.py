@@ -112,5 +112,5 @@ def test_the_chat_page_passes_the_detected_language():
     """Wiring check: the page resolves the language from the user's message and
     hands it to the backend. A silent drop here reverts the behaviour."""
     source = Path("app_ui/pages/chat.py").read_text(encoding="utf-8")
-    assert "detect_language(text" in source
+    assert "conversation_language(\n            text," in source
     assert "answer_language=_lang" in source
