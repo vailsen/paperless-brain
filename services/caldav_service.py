@@ -144,11 +144,17 @@ def _parse_ical_text(ical_text: str) -> list[dict[str, Any]]:
                 elif key == "DTEND":
                     ev["dtend"] = _parse_ical_date(params, val)
                 elif key == "DESCRIPTION":
-                    ev["description"] = val[:600]
+                    # Whole (bounded): the source viewer shows it; the tool
+                    # result cuts its own excerpt.
+                    ev["description"] = val[:20000]
                 elif key == "LOCATION":
                     ev["location"] = val
                 elif key == "STATUS":
                     ev["status"] = val
+                elif key == "UID":
+                    ev["uid"] = val  # identity for services/personal_refs
+                elif key == "ORGANIZER":
+                    ev["organizer"] = re.sub(r"(?i)^mailto:", "", val)
             if ev.get("summary") or ev.get("description"):
                 events.append(ev)
         elif in_event:
@@ -400,6 +406,58 @@ async def test_caldav_connection(url: str, username: str, password: str) -> str:
                 return f"HTTP {resp.status}"
     except Exception as e:
         return str(e)
+
+
+# ── One entry, live (the chat's source viewer) ─────────────────────────────
+
+
+def _same_entry(ev: dict, uid: str, start_raw: str) -> bool:
+    return ev.get("uid") == uid and (not start_raw or ev.get("dtstart_raw", "") == start_raw)
+
+
+async def fetch_event(config: dict, uid: str, start_raw: str) -> dict | None:
+    """The calendar entry with this UID (and start) as the calendar holds it
+    now; None when it is gone."""
+    if not uid:
+        return None
+    ical_urls: list[str] = config.get("ical_urls") or []
+    if not ical_urls and config.get("ical_url"):
+        ical_urls = [config["ical_url"]]
+    found: list[dict] = []
+    if ical_urls:
+        async with aiohttp.ClientSession() as session:
+            for url in ical_urls:
+                try:
+                    async with session.get(url, timeout=aiohttp.ClientTimeout(total=30),
+                                           allow_redirects=True) as resp:
+                        if resp.status != 200:
+                            continue
+                        found += [e for e in _parse_ical_text(await resp.text()) if e.get("uid") == uid]
+                except Exception:
+                    continue
+    elif config.get("url"):
+        day = (start_raw or "")[:8]
+        try:
+            centre = datetime.strptime(day, "%Y%m%d")
+        except ValueError:
+            centre = datetime.now()
+        report = _build_report_xml((centre - timedelta(days=2)).strftime("%Y%m%dT000000Z"),
+                                   (centre + timedelta(days=2)).strftime("%Y%m%dT235959Z"))
+        try:
+            async with aiohttp.ClientSession() as session:
+                async with session.request(
+                    "REPORT", config["url"], data=report.encode("utf-8"),
+                    headers={"Content-Type": "application/xml; charset=utf-8", "Depth": "1"},
+                    auth=aiohttp.BasicAuth(config.get("username", ""), config.get("password", "")),
+                    timeout=aiohttp.ClientTimeout(total=30),
+                ) as resp:
+                    if resp.status in (200, 207):
+                        for ical_text in _extract_ical_from_multistatus(await resp.read()):
+                            found += [e for e in _parse_ical_text(ical_text) if e.get("uid") == uid]
+        except Exception:
+            return None
+    exact = [e for e in found if _same_entry(e, uid, start_raw)]
+    return (exact or found or [None])[0]
 
 
 # ── Unified dispatcher ────────────────────────────────────────────────────────

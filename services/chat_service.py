@@ -595,7 +595,7 @@ TOOL_DEFINITIONS: list[dict] = [
     {
         "name": "search_emails",
         "description": (
-            "Searches the user's emails via IMAP — every folder, inbox and sent mail (needs an IMAP account in the settings). Sent emails ('when did I write X'): set to_addr. Nothing found: retry with a shorter or different term or with from_addr — never by guessing folder names. NEVER refer to an email as #N: that opens a Paperless document; write 'email 3' or '[E3]'."
+            "Searches the user's emails via IMAP — every folder, inbox and sent mail (needs an IMAP account in the settings). Sent emails ('when did I write X'): set to_addr. Nothing found: retry with a shorter or different term or with from_addr — never by guessing folder names. Never refer to an email as #N: that opens a Paperless document."
         ),
         "input_schema": {
             "type": "object",
@@ -2648,7 +2648,8 @@ async def _tool_search_emails(inputs: dict) -> tuple[str, list]:
     pagination = f", showing {offset + 1}–{end} of {total}" if total is not None else ""
     lines = [
         f"Email search: \'{label}' — {len(results)} hits{pagination} (folder: {folder_used})",
-        "IMPORTANT: emails have no document IDs. Never use #N notation for email references.\n",
+        "Each email carries its reference [^mail-…]: cite it like a document's. Never #N — that is a "
+        "Paperless document.\n",
     ]
     # Said outright, not left in the folder label: these hits answer a WIDER
     # query than the one that was asked, so the model must not present them as
@@ -2660,13 +2661,24 @@ async def _tool_search_emails(inputs: dict) -> tuple[str, list]:
             f"search for '{fallback}' and may be unrelated — check each one before "
             f"citing it, and say so if none of them actually match.",
         )
+    from services import personal_refs
+
     for i, r in enumerate(results, offset + 1):
-        lines.append(f"[E{i}] {r.get('date', '')} | From: {r.get('from', '')}")
+        ref = personal_refs.mail_ref(
+            r.get("message_id", ""), fallback=f"{r.get('date', '')}|{r.get('from', '')}|{r.get('subject', '')}")
+        lines.append(f"Email {i} {personal_refs.marker(ref)} {r.get('date', '')} | From: {r.get('from', '')}")
         lines.append(f"   Subject: {r.get('subject', '')}")
         body = r.get("snippet", "")
+        shown = body if detail == "full" else body[:300]
         if body:
-            lines.append(f"   Body: {body if detail == 'full' else body[:300]}")
+            lines.append(f"   Body: {shown}")
         lines.append("")
+        # What the viewer needs to find it again — never the text; the text
+        # the model read stays in memory for the fact check only.
+        personal_refs.remember(username, ref, {
+            "kind": "mail", "folder": r.get("folder", ""), "message_id": r.get("message_id", ""),
+            "subject": r.get("subject", ""), "from": r.get("from", ""), "date": r.get("date", ""),
+        }, f"{r.get('subject', '')}\n{shown}")
     if total is not None and end < total:
         lines.append(
             f"[Another {total - end} emails available — offset={end} for the next page]"
@@ -2716,17 +2728,30 @@ async def _tool_search_calendar(inputs: dict) -> tuple[str, list]:
     if not events:
         return f"No calendar entries found ({_label})", []
 
-    lines = [f"Calendar search {_label} — {len(events)} hits\n"]
+    from services import personal_refs
+
+    lines = [f"Calendar search {_label} — {len(events)} hits "
+             f"(each entry carries its reference [^cal-…]: cite it like a document's)\n"]
     for i, ev in enumerate(events, 1):
         start = ev.get("dtstart", "")
         end = ev.get("dtend", "")
         date_range = f"{start} – {end}" if end and end != start else start
-        lines.append(f"{i}. {ev.get('summary', "(no title)")} | {date_range}")
+        summary = ev.get("summary", "(no title)")
+        ref = personal_refs.cal_ref(ev.get("uid", ""), ev.get("dtstart_raw", ""),
+                                    fallback=f"{summary}|{ev.get('dtstart_raw', '')}")
+        lines.append(f"{i}. {personal_refs.marker(ref)} {summary} | {date_range}")
+        shown = [summary, date_range]
         if ev.get("location"):
             lines.append(f"   Location: {ev['location']}")
+            shown.append(ev["location"])
         if ev.get("description"):
             lines.append(f"   Description: {ev['description'][:200]}")
+            shown.append(ev["description"][:200])
         lines.append("")
+        personal_refs.remember(username, ref, {
+            "kind": "cal", "uid": ev.get("uid", ""), "start_raw": ev.get("dtstart_raw", ""),
+            "subject": summary, "date": date_range, "location": ev.get("location", ""),
+        }, "\n".join(shown))
     return "\n".join(lines), []
 
 

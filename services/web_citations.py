@@ -31,6 +31,8 @@ WEB_REF_RE = re.compile(r"\[\^\s*([^\]\n]*[^\W\d_][^\]\n]*?)\s*\]")
 _RUN_RE = re.compile(r"(?:\[\^[^\]\n]+\](?:[ \t]*,[ \t]*|[ \t]?)?)+")
 _MD_LINK_RE = re.compile(r"\[([^\]\n]{0,300})\]\((https?://[^)\s]+)\)")
 _URL_RE = re.compile(r"https?://[^\s<>()\[\]\"']+[^\s<>()\[\].,;:!?'\"]")
+# An email or calendar entry ([^mail-k2q7ab], services/personal_refs) is no web site.
+_PERSONAL_RE = re.compile(r"^(?:mail|cal)-[a-z2-7]{6}$", re.I)
 _DOC_REF_RE = re.compile(r"^\s*#?\d{1,7}(?:\s*[-,:]?\s*(?:p|S|page|Seite)\.?\s*\d{1,4})?\s*$", re.I)
 
 
@@ -127,9 +129,10 @@ def _rewrite(text: str, sources: list[dict] | None) -> str:
 
         for mm in re.finditer(r"\[\^([^\]\n]+)\]", chunk):
             label = mm.group(1).strip()
-            if _DOC_REF_RE.match(label) or not re.search(r"[^\W\d_]", label):
+            if (_DOC_REF_RE.match(label) or not re.search(r"[^\W\d_]", label)
+                    or _PERSONAL_RE.match(label)):
                 flush()
-                out.append(mm.group(0))      # a document citation: services.citations
+                out.append(mm.group(0))      # a document, email or calendar citation
             else:
                 web.append(label)
         flush()

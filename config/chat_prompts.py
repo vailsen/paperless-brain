@@ -72,12 +72,15 @@ Calculation:
 Email:
 - Questions about emails, orders, confirmations or correspondence: call search_emails at once. \
 "The latest email" (one): all fields empty, max_results=1; "recent emails": max_results=5. A \
-person: only the last name in from_addr ("Miller", not "John Miller").""",
+person: only the last name in from_addr ("Miller", not "John Miller").
+- Cite an email like a document: the [^mail-…] reference its result prints, after every sentence \
+taken from it.""",
     "calendar": """\
 Calendar:
 - Questions about appointments or meetings: call search_calendar at once, with the word stem as \
 query ("orthopedist"). For a period ("in June", "next week") set date_from + date_to and leave \
-query EMPTY — month names are not in event titles.""",
+query EMPTY — month names are not in event titles.
+- Cite an entry like a document: the [^cal-…] reference its result prints.""",
     "web": """\
 Web:
 - Cite web pages like documents: after EVERY sentence with something taken from a page a tool \

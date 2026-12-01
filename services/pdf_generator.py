@@ -183,7 +183,8 @@ def generate_chat_pdf(
     # [^241-p3] → a superscript number and a source list; the link behind it
     # only exists in the chat.
     content_markdown = plain_citations(
-        content_markdown, "S. {n}" if lang == "de" else "p. {n}"
+        content_markdown, "S. {n}" if lang == "de" else "p. {n}",
+        ("E-Mail", "Kalendereintrag") if lang == "de" else ("Email", "Calendar entry"),
     )
     body_html = markdown2.markdown(
         escape_intraword_underscores(content_markdown),
