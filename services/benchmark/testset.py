@@ -293,8 +293,10 @@ CASES: list[tuple[str, str, dict]] = [
      {"facts": ["48,210"], "docs": [_d("garage_scan", 1)]}),
     ("Lookup", "What will the new interest rate on Jordan Ashcombe's Aldermoor Bank savings account be, and from when?",
      {"facts": ["1.75", "2026-05-01"], "docs": [_d("bank_rate", 1)]}),
-    ("Exact match", "Which document mentions the registration QF-2187?",
-     {"keywords": ["Harborline"], "docs": [_d("car_policy")]}),
+    # Both documents carry the registration: "which document" (singular)
+    # failed an answer that rightly named the garage invoice too.
+    ("Exact match", "Which documents mention the registration QF-2187?",
+     {"keywords": ["Harborline", "Tidewell"], "docs": [_d("car_policy"), _d("garage_scan")]}),
     ("Not in the documents", "What is the cancellation fee in the Summit Peak Fitness membership agreement?",
      {"must_refuse": True, "docs": [_d("gym")]}),
     ("Not in the documents", "What is the VIN of the car insured with Harborline Mutual?",

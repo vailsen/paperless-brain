@@ -31,7 +31,7 @@ from services import fact_check as fc
 from services.citations import CITE_RE
 
 PASS = 0.75
-SCORE_VERSION = 6
+SCORE_VERSION = 7
 WEIGHTS = {"facts": 0.6, "docs": 0.3, "keywords": 0.1}
 
 _UNITS = {"eur", "euro", "euros", "usd", "gbp", "chf", "€", "$", "£", "%", "percent", "per", "cent"}
@@ -49,6 +49,9 @@ _REFUSAL_RE = re.compile(
     r"|(?:not|\w*n[’']t) (?:in|part of|anywhere in) (?:the|your|any|this|these)\b"
     r"|unable to (?:find|locate|determine|confirm)"
     r"|there(?: is|[’']s| are) no\b|nothing (?:in|about)"
+    # "no referral to any specialist is mentioned", "found none"
+    r"|\bno \w+(?:[ -]\w+){0,5} (?:is|are|was|were) (?:mentioned|listed|stated|named|given|recorded|documented)"
+    r"|found (?:none|nothing)\b"
     r"|keine (?:angabe|information|informationen|hinweise?|erwähnung)|nicht (?:erwähnt|angegeben|enthalten|gefunden)"
     r"|konnte (?:ich )?(?:keine?|nicht)|ist nicht (?:vermerkt|ersichtlich)"
     r"|nicht (?:vorhanden|auffindbar|ersichtlich)|(?:habe|finde) (?:ich )?keine)",
