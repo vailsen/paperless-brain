@@ -306,6 +306,7 @@ async def benchmark_page(run: str = ""):
     ui.add_body_html(_DOC_CLICK_JS)
     from app_ui.benchmark_case_dialog import open_case_dialog
     from services.admin import is_admin
+    from services.benchmark import judge
     from services.model_registry import get_models
     from services.session_auth import get_session_token
     from services.user_prefs import get_pref, set_pref
@@ -329,7 +330,9 @@ async def benchmark_page(run: str = ""):
                          "comparable. The next run freezes your archive again.").format(n=invalidated)
     try:
         testset.write_cases()  # a reworded shipped test reaches this install
-        runner.rescore(user)  # stored answers, scored with today's rules
+        _j = judge.current(user, token)
+        runner.rescore(user, _j["model_id"] if _j else "")  # today's rules, today's judge
+        judge.start(user, token)  # answers the judge has not read yet
     except Exception:  # noqa: BLE001 — the old scores still show
         log.exception("[benchmark] rescore failed")
 
@@ -447,6 +450,32 @@ async def benchmark_page(run: str = ""):
                              .format(n=len(waiting))).classes("text-xs bm-muted")
                 ui.label(_("A run gives no way to a chat: answers are timed. Memory, notes, web, email and "
                            "calendar are off.")).classes("text-xs bm-muted")
+                _judge_row()
+
+        def _judge_row() -> None:
+            """The judge for words and refusals (`services/benchmark/judge.py`)."""
+            from app_ui.model_picker import model_select
+
+            js = judge.state(user)
+            if js:
+                with ui.row().classes("w-full items-center gap-2 no-wrap"):
+                    ui.spinner(size="xs").classes("flex-shrink-0")
+                    ui.label(_("{model} is checking {n} answers …").format(model=js["model"], n=js["left"])).classes(
+                        "text-xs bm-muted min-w-0")
+
+            async def _pick(e) -> None:
+                set_pref(judge.PREF, e.value or "")
+                j = judge.current(user, token)
+                runner.rescore(user, j["model_id"] if j else "")
+                judge.start(user, token)
+                await _refresh_in_place()
+
+            model_select(models, get_pref(judge.PREF, "") or "", label=_("Judge for words and refusals"),
+                         on_change=_pick, allow_empty=True, empty_label=_("None — code only")).props(
+                "outlined dense").classes("w-full")
+            ui.label(_("Amounts, dates, ids and references are always checked in code. A judge only confirms "
+                       "words and refusals the code could not find, and must quote the answer.")).classes(
+                "text-xs bm-muted")
 
         def _progress(r: dict) -> None:
             mine = r["user"] == user
@@ -698,6 +727,10 @@ async def benchmark_page(run: str = ""):
                             "text-xs bm-bad")
                     if r["error"]:
                         ui.label(r["error"]).classes("text-xs bm-bad")
+                    _j = judge.current(user, token)
+                    if _j and _j["model_id"] and _j["model_id"] == r["model_id"]:
+                        ui.label(_("Checked by the judge {model} — the tested model itself, which tends to agree "
+                                   "with its own wording.").format(model=_j["name"])).classes("text-xs bm-bad")
                 n = len(results)
                 score = sum(x["score"] for x in results) / n if n else 0
                 times = sorted(x["total_ms"] for x in results)
@@ -780,15 +813,22 @@ async def benchmark_page(run: str = ""):
                         ui.label(x["error"]).classes("text-xs bm-bad")
                     _decision(x, d)
 
-                    def check(okv: bool, text: str) -> None:
+                    judge_name = ((d.get("judge") or {}).get("model") or "")
+
+                    def check(okv: bool, text: str, quote: str | None = None) -> None:
                         with ui.element("div").classes("bm-check"):
                             ui.icon("check" if okv else "close", size="xs").classes("bm-ok" if okv else "bm-bad")
-                            ui.label(text)
+                            with ui.column().classes("gap-0 min-w-0"):
+                                ui.label(text)
+                                if quote is not None:  # the judge's yes, with the words it found
+                                    ui.label(_("{model}: “{quote}”").format(model=judge_name, quote=quote)).classes(
+                                        "text-xs bm-muted").style("overflow-wrap:anywhere")
 
                     if d.get("must_refuse"):
-                        check(d.get("refused", False), _("Says the documents do not answer this"))
+                        check(d.get("refused", False), _("Says the documents do not answer this"),
+                              d.get("refused_judge"))
                     for f in d.get("facts") or []:
-                        check(f["ok"], _("States {fact}").format(fact=f["text"]))
+                        check(f["ok"], _("States {fact}").format(fact=f["text"]), f.get("judge"))
                     for f in d.get("forbidden") or []:
                         if f["hit"] and not f.get("counts", True):
                             # Named next to the right answer: context, not a mistake.
@@ -816,7 +856,7 @@ async def benchmark_page(run: str = ""):
                                 msg = _("Cites {doc} — no reference to it in the answer").format(doc=link)
                             ui.html(msg)
                     for k in d.get("keywords") or []:
-                        check(k["ok"], _("Uses the word {w}").format(w=k["text"]))
+                        check(k["ok"], _("Uses the word {w}").format(w=k["text"]), k.get("judge"))
                     ui.label(_("Answer")).classes("text-xs bm-muted mt-1")
                     ui.markdown(_plain_refs(x["answer"]) or "—", extras=MD_EXTRAS).classes("bm-answer w-full")
                     tools = d.get("tools") or []
@@ -963,13 +1003,18 @@ async def benchmark_page(run: str = ""):
         if y:
             ui.run_javascript(f"setTimeout(()=>window.scrollTo(0,{y}),60)")
 
-    def _poll() -> None:
+    async def _poll() -> None:
         r = store.running_run()
-        key = (r["run_id"], len(store.done_case_ids(r["run_id"]))) if r else None
+        js = judge.state(user)
+        key = ((r["run_id"], len(store.done_case_ids(r["run_id"]))) if r else None,
+               js["done"] if js else None)
         if r or key != st["last_status"]:
             control.refresh()
-            if key != st["last_status"] and not (st["view"] == "results" and st["run"]):
-                body.refresh()
+            if key != st["last_status"]:
+                if not (st["view"] == "results" and st["run"]):
+                    body.refresh()
+                elif not js and st["last_status"] and st["last_status"][1] is not None:
+                    await _refresh_in_place()  # the judge is done: this run's scores changed
         st["last_status"] = key
 
     ui.timer(1.5, _poll)
