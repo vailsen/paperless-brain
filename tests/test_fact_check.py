@@ -183,3 +183,15 @@ def test_a_fact_inside_a_formula_gets_no_mark():
             "Inline $x = 165.00$ too.[^941-p1]")
     got = [v.text for v in fc.verify(text, {941}, pages.get)]
     assert got == ["1,085.00"]
+
+
+@pytest.mark.parametrize("fact,words,want", [
+    ("4110", ["Länge:", "4110mm"], [1]),        # a data sheet glues the unit on
+    ("4110 mm", ["Länge:", "4110mm,", "Breite"], [1]),
+    ("75 kW", ["Leistung", "75kW"], [1]),
+    ("1.250,00", ["Summe", "1.250,00€"], [1]),
+    ("4110", ["A4110B"], []),                   # never a piece of an id
+    ("4110", ["VR4110xyz12"], []),
+])
+def test_a_number_with_its_unit_glued_on_is_marked(fact, words, want):
+    assert fc.word_spans(fact, words) == want
