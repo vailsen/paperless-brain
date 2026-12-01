@@ -600,3 +600,112 @@ def test_an_asterisk_lets_a_word_be_part_of_a_compound():
 ])
 def test_a_refusal_in_other_words_is_recognised(answer):
     assert sc.refused(answer)
+
+
+# ── The judge (services/benchmark/judge.py) ──────────────────────────────────
+
+def test_only_soft_criteria_code_could_not_confirm_go_to_the_judge():
+    expect = {"facts": ["312.30", "grau", "1.75 from May", "300"], "keywords": ["Harborline", "Tidewell"],
+              "forbidden": ["999"], "docs": [{"id": 939}]}
+    answer = "The frame is light grey; 312.30 total; 1.75 % from 1 May. Harborline. [^939-p1]"
+    keys = {c["key"] for c in sc.judge_criteria(expect, answer)}
+    # "312.30" passes in code, "300" is a missing number (never the judge's),
+    # "1.75 from May" passes in code; "grau" and "Tidewell" are left.
+    assert keys == {"fact:grau", "kw:Tidewell"}
+
+
+def test_a_fact_reaches_the_judge_only_through_an_alternative_whose_numbers_are_there():
+    assert sc.judge_criteria({"facts": ["3 Monate"]}, "notice: three months") == []
+    [c] = sc.judge_criteria({"facts": ["3 Monate | drei Monate"]}, "notice: three months")
+    assert c["alts"] == ["drei Monate"]
+    [c] = sc.judge_criteria({"facts": ["3 Monate"]}, "notice: 3 months")  # words left: "Monate"
+    assert c["alts"] == ["3 Monate"]
+
+
+def test_a_refusal_goes_to_the_judge_only_when_no_forbidden_fact_is_given():
+    expect = {"must_refuse": True, "forbidden": ["312.30"]}
+    assert [c["key"] for c in sc.judge_criteria(expect, "Dr. Vale did not refer him anywhere.")] == ["refusal"]
+    assert sc.judge_criteria(expect, "The tip was 312.30.") == []
+    assert sc.judge_criteria(expect, "I could not find a tip.") == []  # code already sees the refusal
+
+
+def test_a_yes_counts_only_with_a_quote_from_the_answer():
+    from services.benchmark import judge
+
+    answer = "The window frames are **light grey** (stone-coloured surrounds). [^126-p1]"
+    crit = sc.judge_criteria({"facts": ["grau"], "keywords": ["Halteverbot"]}, answer)
+    got = judge.verify([{"id": 1, "met": True, "quote": "light grey"},
+                        {"id": 2, "met": True, "quote": "a no-stopping sign"}], crit, answer)
+    assert got["fact:grau"] == {"met": True, "quote": "light grey"}
+    assert got["kw:Halteverbot"]["met"] is False and got["kw:Halteverbot"]["unproven"]
+    # A criterion the judge skipped is a "no".
+    assert judge.verify([], crit, answer)["fact:grau"]["met"] is False
+
+
+def test_a_judged_criterion_passes_and_shows_its_quote():
+    expect = {"facts": ["grau"], "docs": [{"id": 126}]}
+    answer = "The frames are light grey. [^126-p1]"
+    s0, p0, _d = sc.score(expect, answer)
+    assert not p0
+    s, passed, d = sc.score(expect, answer, {"fact:grau": {"met": True, "quote": "light grey"}})
+    assert passed and s == 1.0 and d["facts"][0]["judge"] == "light grey"
+
+
+def test_a_judge_can_never_pass_a_hard_fact():
+    expect = {"facts": ["312.30"], "docs": [{"id": 947}]}
+    s, passed, d = sc.score(expect, "The total was 321.30. [^947-p1]",
+                            {"fact:312.30": {"met": True, "quote": "321.30"}})
+    assert not d["facts"][0]["ok"] and not passed
+
+
+def test_a_judged_refusal_passes():
+    expect = {"must_refuse": True}
+    answer = "Dr. Vale did not refer him to a specialist; she recommended a repeat test."
+    s, passed, d = sc.score(expect, answer, {"refusal": {"met": True, "quote": "did not refer him to a specialist"}})
+    assert passed and s == 1.0 and d["refused_judge"]
+
+
+def test_switching_judges_rescores_and_never_mixes_verdicts(bstore):
+    from services.benchmark import judge, runner
+
+    cid = bstore.save_case({"question": "Colour?", "owner": "", "expect": {"facts": ["grau"]}})
+    case = bstore.get_case(cid)
+    run = bstore.create_run("ann", 1, model_name="m", model_id="m", backend="openai_compatible", host="",
+                            temperature=0.3, embedding="", app_version="x", n_cases=1)
+    answer = "Light grey."
+    s, passed, details = sc.score(case["expect"], answer)
+    details["judge_id"] = ""
+    details["judge"] = {"model": "J", "model_id": "j1",
+                        "verdicts": {"fact:grau": {"met": True, "quote": "Light grey"}}}
+    bstore.add_result(run, cid, {"case_version": case["version"], "score": s, "passed": passed,
+                                 "answer": answer, "details": details})
+    assert runner.rescore("ann", "j1") == 1 and bstore.results(run)[0]["passed"]
+    assert judge.pending("ann", "j1") == []                      # j1 has read it
+    assert runner.rescore("ann", "j2") == 1 and not bstore.results(run)[0]["passed"]
+    assert len(judge.pending("ann", "j2")) == 1                  # j2 has not
+    assert runner.rescore("ann", "") == 1 and not bstore.results(run)[0]["passed"]
+
+
+def test_the_judge_pass_stores_verified_verdicts_and_waits_for_runs(bstore, monkeypatch):
+    from services.benchmark import judge
+
+    cid = bstore.save_case({"question": "Colour?", "owner": "", "expect": {"facts": ["grau"]}})
+    case = bstore.get_case(cid)
+    run = bstore.create_run("ann", 1, model_name="m", model_id="m", backend="openai_compatible", host="",
+                            temperature=0.3, embedding="", app_version="x", n_cases=1)
+    answer = "Light grey."
+    s, passed, details = sc.score(case["expect"], answer)
+    bstore.add_result(run, cid, {"case_version": case["version"], "score": s, "passed": passed,
+                                 "answer": answer, "details": details})
+
+    async def fake_ask(question, answer, criteria, **_kw):
+        return judge.verify([{"id": 1, "met": True, "quote": "Light grey"}], criteria, answer)
+
+    monkeypatch.setattr(judge, "ask", fake_ask)
+    monkeypatch.setattr("services.user_prefs.bind_user", lambda _u: None)
+    bstore.update_run(run, status="done")  # a running run would make the judge wait
+    j = {"name": "J", "model_id": "j1"}
+    judge._STATE["ann"] = {"model": "J", "left": 1, "done": 0}
+    asyncio.run(judge._work("ann", "tok", j, judge.pending("ann", "j1")))
+    x = bstore.results(run)[0]
+    assert x["passed"] and x["details"]["judge"]["model_id"] == "j1" and x["details"]["judge_id"] == "j1"

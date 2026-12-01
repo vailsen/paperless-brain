@@ -561,11 +561,18 @@ Page `/benchmark` (`app_ui/pages/benchmark.py`, module hidden by default), code
 `services/test_docs.py`, editor `app_ui/benchmark_case_dialog.py`, admin section
 in `app_ui/pages/admin.py`.
 
-- **Scored in code, never by a model** (`benchmark/score.py`): expected facts go
-  through `fact_check` (numbers by value, dates by day, ids without separators),
-  documents through the answer's own `[^id-pN]` markers, "must refuse" through a
-  refusal phrase and no forbidden fact. A model judge would make the result as
-  unreliable as what it measures.
+- **Hard facts are scored in code, never by a model** (`benchmark/score.py`): expected
+  facts go through `fact_check` (numbers by value, dates by day, ids without
+  separators), documents through the answer's own `[^id-pN]` markers, forbidden facts
+  in code only; "must refuse" through a refusal phrase and no forbidden fact. An
+  asterisk makes a word match inside a compound (`*grau`, `Halteverbot*`).
+- **A judge model confirms only soft criteria, with proof** (`benchmark/judge.py`, pref
+  `bench_judge`, "" = code only): words of a fact whose numbers/dates/ids code already
+  found, expected words, a refusal — only what code could not confirm
+  (`score.judge_criteria`). A "yes" counts only with a quote code finds in the answer
+  (`judge.verify`). Verdicts are stored with the judge's model id and count only while
+  that model is the judge (`details["judge_id"]`); switching judges rescores. The judge
+  reads answers in a background pass after a run, never between its timed answers.
   A forbidden fact (a look-alike) counts only when the answer gives it *instead
   of* the expected facts — named beside them it is context. The answer is read
   without Markdown emphasis and LaTeX number formatting (`1{,}250`), singular

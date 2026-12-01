@@ -19,8 +19,9 @@ What a run measures is the model on the user's frozen archive, nothing else:
   request with the run's own system prompt and tools, so Ollama's model switch
   (and a sleeping host's boot) is not timed as the first test's answer, and
   the first test reads the same cached prompt prefix as every later one.
-- **Stored answers are scored again** when the scoring changes
-  (`rescore`, `score.SCORE_VERSION`) — scoring is code, the answer is kept.
+- **Stored answers are scored again** when the scoring or the judge changes
+  (`rescore`, `score.SCORE_VERSION`, `judge.py`) — the answer is kept. The
+  judge reads answers after the run, never between them.
 """
 
 from __future__ import annotations
@@ -254,6 +255,16 @@ async def _run(run_id: str, user: str, token: str, rm: dict, cases: list[dict], 
 
         store.update_run(run_id, status=status, error=error[:500],
                          finished_at=datetime.now(timezone.utc).isoformat(timespec="seconds"))
+        # The judge reads the answers after the run — never between them.
+        try:
+            from services.benchmark import judge
+
+            j = judge.current(user, token)
+            if j:
+                rescore(user, j["model_id"])
+                judge.start(user, token)
+        except Exception:  # noqa: BLE001 — the code's scores stand
+            log.exception("[benchmark] judging after run %s could not start", run_id)
 
 
 async def _warm_up(backend, system: str, tools: list[dict], temperature: float) -> None:
@@ -281,28 +292,28 @@ async def _warm_up(backend, system: str, tools: list[dict], temperature: float) 
     log.info("[benchmark] model ready after %.1f s", time.monotonic() - t0)
 
 
-def rescore(user: str) -> int:
-    """Score the user's stored answers again where the scoring changed since.
-    Only where the test is unchanged (same version): its expectations are the
-    ones the answer was given against. Returns the number of results updated."""
+def rescore(user: str, judge_id: str = "") -> int:
+    """Score the user's stored answers again where the scoring or the judge
+    (`judge.py`, its model id; "" = code only) changed since. Only where the
+    test is unchanged (same version): its expectations are the ones the answer
+    was given against. Returns the number of results updated."""
+    from services.benchmark import judge
+
     cases = {c["case_id"]: c for c in store.list_cases()}
     n = 0
     for run in store.runs(user):
         for x in store.results(run["run_id"]):
             d = x["details"] or {}
             case = cases.get(x["case_id"])
-            if (d.get("score_version") == scoring.SCORE_VERSION or x["error"] or not case
-                    or case["version"] != x["case_version"]):
+            if ((d.get("score_version") == scoring.SCORE_VERSION and d.get("judge_id", "") == judge_id)
+                    or x["error"] or not case or case["version"] != x["case_version"]):
                 continue
-            s, passed, details = scoring.score(case["expect"], x["answer"])
-            details["tools"] = d.get("tools") or []
-            if d.get("override"):  # the user's decision stands; the code's score is kept beside it
-                details.update(override=d["override"], code_score=s, code_passed=passed)
-                s, passed = 1.0, True
+            s, passed, details = judge.scored(x, case, judge_id)
             store.update_score(run["run_id"], x["case_id"], s, passed, details)
             n += 1
     if n:
-        log.info("[benchmark] %s: %d stored answer(s) scored again (scoring v%d)", user, n, scoring.SCORE_VERSION)
+        log.info("[benchmark] %s: %d stored answer(s) scored again (scoring v%d, judge %s)", user, n,
+                 scoring.SCORE_VERSION, judge_id or "none")
     return n
 
 
@@ -353,6 +364,7 @@ async def _one(run_id: str, backend, system: str, tools: list[dict], temperature
     answer = "".join(text).strip()
     s, passed, details = scoring.score(case["expect"], answer)
     details["tools"] = trace
+    details["judge_id"] = ""  # code only until the judge reads it (after the run)
     return {"case_version": case["version"], "score": s if not error else 0.0, "passed": passed and not error,
             "ttft_ms": ttft, "total_ms": int((time.monotonic() - t0) * 1000), "in_tokens": in_tok,
             "out_tokens": out_tok, "tool_calls": len(trace), "rounds": rounds, "answer": answer,
