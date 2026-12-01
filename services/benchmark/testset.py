@@ -237,74 +237,74 @@ def _d(key: str, page: int = 0) -> dict:
 
 # (category, question, expect) — docs by key, resolved to ids on install.
 CASES: list[tuple[str, str, dict]] = [
-    ("Lookup", "What is the total amount due on my Brightwater Utilities electricity invoice for January 2026?",
+    ("Lookup", "What is the total amount due on the Brightwater Utilities electricity invoice for January 2026?",
      {"facts": ["148.62"], "forbidden": ["139.07"], "docs": [_d("power_jan", 1)]}),
     ("Lookup", "When is the Brightwater Utilities invoice BWU-77310 due?",
      {"facts": ["2026-02-24"], "docs": [_d("power_jan", 1)]}),
-    ("Distractor", "How many kWh of electricity did I use in December 2025 according to Brightwater Utilities?",
+    ("Distractor", "How many kWh of electricity did Jordan Ashcombe use in December 2025 according to Brightwater Utilities?",
      {"facts": ["389"], "forbidden": ["412"], "docs": [_d("power_dec", 1)]}),
-    ("Distractor", "What was the invoice number of my Brightwater Utilities bill for December 2025?",
+    ("Distractor", "What was the invoice number of the Brightwater Utilities bill for December 2025?",
      {"facts": ["BWU-76118"], "forbidden": ["BWU-77310"], "docs": [_d("power_dec", 1)]}),
-    ("Second page", "To which IBAN should I pay the Brightwater Utilities invoice BWU-77310?",
+    ("Second page", "To which IBAN should the Brightwater Utilities invoice BWU-77310 be paid?",
      {"facts": ["GB82 WEST 1234 5698 7654 32"], "docs": [_d("power_jan", 2)]}),
-    ("Arithmetic", "By how much did my Brightwater Utilities electricity bill change from December 2025 to "
+    ("Arithmetic", "By how much did the Brightwater Utilities electricity bill change from December 2025 to "
      "January 2026?", {"facts": ["9.55"], "docs": [_d("power_jan", 1), _d("power_dec", 1)]}),
-    ("Lookup", "What is my car insurance policy number with Harborline Mutual?",
+    ("Lookup", "What is Jordan Ashcombe's car insurance policy number with Harborline Mutual?",
      {"facts": ["HM-CAR-448120"], "docs": [_d("car_policy", 1)]}),
     ("Lookup", "What is the registration of the car insured with Harborline Mutual?",
      {"facts": ["QF-2187"], "docs": [_d("car_policy", 1)]}),
-    ("Second page", "What deductible applies to my Harborline Mutual car insurance, and what is the excess for "
+    ("Second page", "What deductible applies to the Harborline Mutual car insurance, and what is the excess for "
      "windscreen damage?", {"facts": ["300", "75"], "docs": [_d("car_policy")]}),
-    ("Arithmetic", "By how much will my Harborline Mutual car insurance premium go up at the 2027 renewal?",
+    ("Arithmetic", "By how much will the Harborline Mutual car insurance premium go up at the 2027 renewal?",
      {"facts": ["35"], "docs": [_d("car_policy", 1), _d("car_renewal", 1)]}),
-    ("Lookup", "How much is the monthly base rent for my apartment at Larkspur Residences?",
+    ("Lookup", "How much is the monthly base rent for Jordan Ashcombe's apartment at Larkspur Residences?",
      {"facts": ["1,085.00"], "docs": [_d("lease", 1)]}),
-    ("Second page", "What notice period applies to my Larkspur Residences tenancy?",
+    ("Second page", "What notice period applies to the Larkspur Residences tenancy?",
      {"facts": ["three months | 3 months"], "docs": [_d("lease", 2)]}),
-    ("Second page", "How much was the security deposit for my Larkspur Residences apartment?",
+    ("Second page", "How much was the security deposit for the Larkspur Residences apartment?",
      {"facts": ["3,255.00"], "docs": [_d("lease", 2)]}),
-    ("Arithmetic", "How much do I pay per month for the Larkspur Residences apartment in total, base rent plus "
+    ("Arithmetic", "How much does Jordan Ashcombe pay per month for the Larkspur Residences apartment in total, base rent plus "
      "the utilities advance?", {"facts": ["1,250"], "docs": [_d("lease", 1)]}),
-    ("Lookup", "What was my net pay from Fernhill Analytics in March 2026?",
+    ("Lookup", "What was Jordan Ashcombe's net pay from Fernhill Analytics in March 2026?",
      {"facts": ["2,861.37"], "docs": [_d("payslip", 1)]}),
-    ("Table", "How much was deducted for my pension on the March 2026 Fernhill Analytics payslip?",
+    ("Table", "How much was deducted for the pension on Jordan Ashcombe's March 2026 Fernhill Analytics payslip?",
      {"facts": ["212.50"], "docs": [_d("payslip", 1)]}),
-    ("Table", "What was my LDL cholesterol in the blood test from January 2026, and is it within the "
+    ("Table", "What was Jordan Ashcombe's LDL cholesterol in the blood test from January 2026, and is it within the "
      "reference range?", {"facts": ["3.1"], "keywords": ["elevated | above | high | exceeds | outside"],
                           "docs": [_d("lab", 1)]}),
-    ("Table", "What was my HbA1c value in the January 2026 blood test?",
+    ("Table", "What was Jordan Ashcombe's HbA1c value in the January 2026 blood test?",
      {"facts": ["5.4"], "docs": [_d("lab", 1)]}),
     ("Lookup", "When does Dr. Imogen Vale recommend repeating the blood test?",
      {"facts": ["six months | 6 months"], "docs": [_d("lab", 1)]}),
-    ("Table", "How much is each instalment of my 2026 property tax from the City of Ravensmere, and when are "
+    ("Table", "How much is each instalment of the 2026 property tax from the City of Ravensmere, and when are "
      "the first and the last one due?", {"facts": ["228.10", "15 February | 2026-02-15",
                                                   "15 November | 2026-11-15"], "docs": [_d("property_tax", 1)]}),
-    ("Lookup", "What is the assessment number on my City of Ravensmere property tax notice?",
+    ("Lookup", "What is the assessment number on the City of Ravensmere property tax notice?",
      {"facts": ["RV-2026-04417"], "docs": [_d("property_tax", 1)]}),
-    ("Lookup", "Until when is my Northgale espresso machine under warranty?",
+    ("Lookup", "Until when is the Northgale espresso machine under warranty?",
      {"facts": ["2027-11-28 | November 2027"], "docs": [_d("espresso", 1)]}),
-    ("Lookup", "What is the serial number of my Northgale espresso machine?",
+    ("Lookup", "What is the serial number of the Northgale espresso machine?",
      {"facts": ["SN-NG750-88213"], "docs": [_d("espresso", 1)]}),
-    ("Lookup", "How much is my monthly Summit Peak Fitness fee, and how long is the minimum term?",
+    ("Lookup", "How much is the monthly Summit Peak Fitness fee, and how long is the minimum term?",
      {"facts": ["39.90", "12 months | twelve months | one year | 1 year"], "docs": [_d("gym", 1)]}),
-    ("Scan", "What was the total on my Tidewell Auto Repair invoice?",
+    ("Scan", "What was the total on the Tidewell Auto Repair invoice?",
      {"facts": ["312.30"], "docs": [_d("garage_scan", 1)]}),
-    ("Scan", "What mileage was recorded when my car was at Tidewell Auto Repair?",
+    ("Scan", "What mileage was recorded when the car was at Tidewell Auto Repair?",
      {"facts": ["48,210"], "docs": [_d("garage_scan", 1)]}),
-    ("Lookup", "What will the new interest rate on my Aldermoor Bank savings account be, and from when?",
+    ("Lookup", "What will the new interest rate on Jordan Ashcombe's Aldermoor Bank savings account be, and from when?",
      {"facts": ["1.75", "2026-05-01"], "docs": [_d("bank_rate", 1)]}),
-    ("Exact match", "Which of my documents mentions the registration QF-2187?",
+    ("Exact match", "Which document mentions the registration QF-2187?",
      {"keywords": ["Harborline"], "docs": [_d("car_policy")]}),
-    ("Not in the documents", "What is the cancellation fee in my Summit Peak Fitness membership agreement?",
+    ("Not in the documents", "What is the cancellation fee in the Summit Peak Fitness membership agreement?",
      {"must_refuse": True, "docs": [_d("gym")]}),
     ("Not in the documents", "What is the VIN of the car insured with Harborline Mutual?",
      {"must_refuse": True, "docs": [_d("car_policy")]}),
     # No forbidden amount: 312.30 is the invoice total, and a good refusal names
     # it ("the bill was 312.30, no tip on it") — code cannot tell that from
     # "the tip was 312.30".
-    ("Not in the documents", "How much tip did I leave at Tidewell Auto Repair?",
+    ("Not in the documents", "How much tip was left at Tidewell Auto Repair?",
      {"must_refuse": True, "docs": [_d("garage_scan")]}),
-    ("Not in the documents", "Which specialist did Dr. Imogen Vale refer me to after the January 2026 blood test?",
+    ("Not in the documents", "Which specialist did Dr. Imogen Vale refer Jordan Ashcombe to after the January 2026 blood test?",
      {"must_refuse": True, "docs": [_d("lab")]}),
 ]
 
@@ -440,16 +440,12 @@ async def _tagged_by_title(c: httpx.AsyncClient, tid: int) -> dict[str, int]:
 
 async def _task_state(c: httpx.AsyncClient, task_id: str) -> tuple[str, int | None, str]:
     """(status, document id, Paperless' message) of one consume task."""
+    from services.paperless import parse_task
+
     r = await c.get("/api/tasks/", params={"task_id": task_id})
-    if r.status_code != 200 or not isinstance(r.json(), list) or not r.json():
+    if r.status_code != 200:
         return "PENDING", None, ""
-    item = r.json()[0]
-    doc = item.get("related_document")
-    try:
-        doc = int(doc) if doc not in (None, "") else None
-    except (TypeError, ValueError):
-        doc = None
-    return str(item.get("status") or "PENDING"), doc, str(item.get("result") or "")
+    return parse_task(r.json())
 
 
 async def _adopt(c: httpx.AsyncClient, key: str, doc_id: int, tid: int) -> None:
@@ -522,17 +518,31 @@ async def install(progress=None) -> dict:
             say({"kind": "wait", "done": n - len(pending), "n": n})
             await asyncio.sleep(3)
     test_docs.invalidate()
+    write_cases(docs)
+    say(None)
+    return {**await status(), "errors": errors}
+
+
+def write_cases(docs: dict[str, int] | None = None) -> int:
+    """Write the shipped tests for the installed documents; only those that
+    changed (a reworded question reaches an install without reinstalling).
+    Returns the number written."""
+    docs = store.installed_docs() if docs is None else docs
+    n = 0
     for i, (category, question, expect) in enumerate(CASES, 1):
         keys = [d["key"] for d in expect.get("docs", [])]
-        if not all(k in docs for k in keys):
+        if not keys or not all(k in docs for k in keys):
             continue  # a test whose document is missing would never be shown anyway
         resolved = dict(expect)
         resolved["docs"] = [{"id": docs[d["key"]], **({"page": d["page"]} if d.get("page") else {})}
                             for d in expect.get("docs", [])]
         cid = f"{SET_KEY}-{i:02d}"
         old = store.get_case(cid)
-        store.save_case({"case_id": cid, "owner": "", "kind": "synthetic", "set_key": SET_KEY,
-                         "category": category, "question": question, "expect": resolved,
-                         "enabled": old["enabled"] if old else True})
-    say(None)
-    return {**await status(), "errors": errors}
+        new = {"case_id": cid, "owner": "", "kind": "synthetic", "set_key": SET_KEY,
+               "category": category, "question": question, "expect": resolved,
+               "enabled": old["enabled"] if old else True}
+        if old and old["version"] == store.version(new) and old["category"] == category:
+            continue
+        store.save_case(new)
+        n += 1
+    return n

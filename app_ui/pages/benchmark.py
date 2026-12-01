@@ -25,7 +25,7 @@ from nicegui import ui
 from app_ui.layout import page_layout, require_auth
 from app_ui.markdown_extras import MD_EXTRAS
 from i18n import get_translator
-from services.benchmark import runner, store
+from services.benchmark import runner, store, testset
 from services.benchmark.score import PASS
 
 log = logging.getLogger(__name__)
@@ -328,6 +328,7 @@ async def benchmark_page(run: str = ""):
         st["notice"] = _("A document of your frozen archive is gone, so {n} earlier runs are no longer "
                          "comparable. The next run freezes your archive again.").format(n=invalidated)
     try:
+        testset.write_cases()  # a reworded shipped test reaches this install
         runner.rescore(user)  # stored answers, scored with today's rules
     except Exception:  # noqa: BLE001 — the old scores still show
         log.exception("[benchmark] rescore failed")
