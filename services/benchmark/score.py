@@ -16,6 +16,10 @@ refused scores 1 for a refusal without a forbidden fact, 0.25 for an answer
 that neither refuses nor states one, and 0 for one that states a forbidden fact.
 Passed = score ≥ PASS.
 
+Soft criteria code cannot confirm (words, a refusal in other words) may be met
+by a judge model's verified verdicts (`judge_criteria`, `judge.py`); a number,
+date, id, reference or forbidden fact never is.
+
 The answer is read as plain text: Markdown emphasis ("does **not** specify")
 and LaTeX number formatting (`1{,}250.00`, `\text{€}`) are removed first.
 Stored answers are scored again whenever SCORE_VERSION changes
@@ -31,7 +35,7 @@ from services import fact_check as fc
 from services.citations import CITE_RE
 
 PASS = 0.75
-SCORE_VERSION = 7
+SCORE_VERSION = 8
 WEIGHTS = {"facts": 0.6, "docs": 0.3, "keywords": 0.1}
 
 _UNITS = {"eur", "euro", "euros", "usd", "gbp", "chf", "€", "$", "£", "%", "percent", "per", "cent"}
@@ -112,32 +116,46 @@ def _words_in(words: list[str], answer_norm: str) -> bool:
     return all(_word_in(w, answer_norm) for w in words)
 
 
+def _alt_state(alt: str, text: str, norm: str) -> str:
+    """One alternative of an expected fact: "ok" (code finds it), "words" (its
+    numbers, dates and ids are there, only its words are not — a judge may
+    confirm those) or "no" (a hard part is missing, or nothing to look for)."""
+    # An id of letters and digits ("KA-ZY 243") matches however it is
+    # spaced ("KA ZY243"): the fact check reads "ZY 243" as the number 243,
+    # which never matches inside "ZY243".
+    compact = re.sub(r"[^0-9a-z]", "", alt.lower())
+    if (len(compact) >= 5 and re.search(r"[a-z]", compact) and re.search(r"[0-9]", compact)
+            and fc._code_pattern(compact).search(text)):
+        return "ok"
+    found = fc.facts(alt, hard_only=False)
+    if not all(fc.find(f, text) for f in found):
+        return "no"
+    rest = alt
+    for f in sorted(found, key=lambda f: -f.start):
+        rest = rest[:f.start] + " " + rest[f.end:]
+    words = [w for w in _words(rest) if w not in _UNITS]
+    if not found and not words:
+        return "no"
+    return "ok" if _words_in(words, norm) else ("words" if words else "no")
+
+
+def _alts(expected: str) -> list[str]:
+    return [a.strip() for a in (expected or "").split(" | ") if a.strip()]
+
+
 def has(expected: str, answer: str) -> bool:
     """Whether ``answer`` states ``expected`` (any of its " | " alternatives)."""
     text = _plain(answer)
     norm = _norm(text)
-    for alt in (a.strip() for a in (expected or "").split(" | ")):
-        if not alt:
-            continue
-        # An id of letters and digits ("KA-ZY 243") matches however it is
-        # spaced ("KA ZY243"): the fact check reads "ZY 243" as the number 243,
-        # which never matches inside "ZY243".
-        compact = re.sub(r"[^0-9a-z]", "", alt.lower())
-        if (len(compact) >= 5 and re.search(r"[a-z]", compact) and re.search(r"[0-9]", compact)
-                and fc._code_pattern(compact).search(text)):
-            return True
-        found = fc.facts(alt, hard_only=False)
-        if not all(fc.find(f, text) for f in found):
-            continue
-        rest = alt
-        for f in sorted(found, key=lambda f: -f.start):
-            rest = rest[:f.start] + " " + rest[f.end:]
-        words = [w for w in _words(rest) if w not in _UNITS]
-        if not found and not words:
-            continue
-        if _words_in(words, norm):
-            return True
-    return False
+    return any(_alt_state(a, text, norm) == "ok" for a in _alts(expected))
+
+
+def _judgeable_alts(expected: str, text: str, norm: str) -> list[str]:
+    """The alternatives a judge may confirm: none when code already finds one."""
+    states = [(a, _alt_state(a, text, norm)) for a in _alts(expected)]
+    if any(st == "ok" for _a, st in states):
+        return []
+    return [a.replace("*", "") for a, st in states if st == "words"]
 
 
 def refused(answer: str) -> bool:
@@ -152,18 +170,65 @@ def cited(answer: str) -> dict[int, set[int]]:
     return out
 
 
-def score(expect: dict, answer: str) -> tuple[float, bool, dict]:
-    """(score, passed, details) for one answer."""
+def judge_criteria(expect: dict, answer: str) -> list[dict]:
+    """The soft criteria code could not confirm — what a judge model is asked
+    (`services/benchmark/judge.py`). Never a number, date, id, reference or
+    forbidden fact: a fact goes to the judge only through an alternative whose
+    hard parts code already found, so only its words are left to confirm.
+    [{"key", "kind": fact|keyword|refusal, "alts": [...]}]"""
     answer = answer or ""
-    facts = [{"text": f, "ok": has(f, answer)} for f in expect.get("facts") or []]
+    if not answer.strip():
+        return []
+    text = _plain(answer)
+    norm = _norm(text)
+    out: list[dict] = []
+    if expect.get("must_refuse"):
+        hit = any(has(f, answer) for f in expect.get("forbidden") or [])
+        if not hit and not refused(answer):
+            out.append({"key": "refusal", "kind": "refusal", "alts": []})
+        return out
+    for f in expect.get("facts") or []:
+        alts = _judgeable_alts(f, text, norm)
+        if alts:
+            out.append({"key": "fact:" + f, "kind": "fact", "alts": alts})
+    for k in expect.get("keywords") or []:
+        alts = _alts(k)
+        if alts and not any(_words_in(_words(a), norm) for a in alts):
+            out.append({"key": "kw:" + k, "kind": "keyword", "alts": [a.replace("*", "") for a in alts]})
+    return out
+
+
+def score(expect: dict, answer: str, judged: dict | None = None) -> tuple[float, bool, dict]:
+    """(score, passed, details) for one answer.
+
+    ``judged``: the judge's verified verdicts, criterion key → {"met", "quote"}
+    (`judge.verify`). Only a criterion `judge_criteria` lists can be met by
+    one; everything else stays the code's."""
+    answer = answer or ""
+    open_keys = {c["key"] for c in judge_criteria(expect, answer)} if judged else set()
+
+    def by_judge(key: str) -> dict | None:
+        v = (judged or {}).get(key)
+        return v if key in open_keys and v and v.get("met") else None
+
+    facts = []
+    for f in expect.get("facts") or []:
+        row = {"text": f, "ok": has(f, answer)}
+        if not row["ok"] and (v := by_judge("fact:" + f)):
+            row.update(ok=True, judge=v.get("quote", ""))
+        facts.append(row)
     all_facts = bool(facts) and all(f["ok"] for f in facts)
     # Named alongside every expected fact, a look-alike is context ("the
     # December bill was 139.07"), not the wrong answer: it does not count.
     forbidden = [{"text": f, "hit": (h := has(f, answer)), "counts": h and not all_facts}
                  for f in expect.get("forbidden") or []]
     plain_norm = _norm(_plain(answer))
-    keywords = [{"text": k, "ok": any(_words_in(_words(a), plain_norm) for a in k.split(" | ") if a.strip())}
-                for k in expect.get("keywords") or []]
+    keywords = []
+    for k in expect.get("keywords") or []:
+        row = {"text": k, "ok": any(_words_in(_words(a), plain_norm) for a in _alts(k))}
+        if not row["ok"] and (v := by_judge("kw:" + k)):
+            row.update(ok=True, judge=v.get("quote", ""))
+        keywords.append(row)
     cites = cited(answer)
     docs = []
     for d in expect.get("docs") or []:
@@ -176,9 +241,14 @@ def score(expect: dict, answer: str) -> tuple[float, bool, dict]:
         docs.append({"id": d["id"], "page": want or 0, "cited": sorted(pages), "credit": credit})
     hit = any(f["counts"] for f in forbidden)
     did_refuse = refused(answer)
+    refusal_by_judge = (by_judge("refusal") or {}) if expect.get("must_refuse") and not did_refuse else {}
+    if refusal_by_judge:
+        did_refuse = True
     details = {"facts": facts, "forbidden": forbidden, "keywords": keywords, "docs": docs,
                "refused": did_refuse, "must_refuse": bool(expect.get("must_refuse")),
                "score_version": SCORE_VERSION}
+    if refusal_by_judge:
+        details["refused_judge"] = refusal_by_judge.get("quote", "")
     if not answer.strip():
         details["components"] = {}
         return 0.0, False, details
