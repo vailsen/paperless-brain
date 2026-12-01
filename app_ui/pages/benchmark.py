@@ -44,6 +44,7 @@ _CSS = """<style>
 .bm-row .rank { color: var(--c-text-muted); font-variant-numeric: tabular-nums; text-align: right; }
 .bm-row .name { min-width: 0; } .bm-row .name > div { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .bm-row .num { text-align: right; font-variant-numeric: tabular-nums; color: var(--c-text-2); font-size: 13px; }
+.bm-row .num.is-sort { color: var(--c-text); font-weight: 600; }
 .bm-row .big { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; color: var(--c-text); }
 .bm-head { cursor: default; font-size: 11px; color: var(--c-text-muted); padding-top: 6px; padding-bottom: 6px; }
 .bm-head:hover { background: none; }
@@ -57,10 +58,34 @@ _CSS = """<style>
 .bm-track { height: 10px; border-radius: 0 4px 4px 0; background: var(--c-surface-3); position: relative; }
 .bm-fill { height: 10px; border-radius: 0 4px 4px 0; background: var(--c-accent); }
 .bm-pass-line { position: absolute; top: -3px; bottom: -3px; width: 0; border-left: 1px dashed var(--c-text-muted); }
+/* A phone: each model is a small card — name, score bar, and every metric in a
+   strip below (the sorted one stands out); the column heads become sort chips. */
+.bm-row .stats { display: none; }
+.bm-chips { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 4px; scrollbar-width: none; }
+.bm-chips::-webkit-scrollbar { display: none; }
+.bm-chip { flex-shrink: 0; font-size: 12px; padding: 4px 10px; border-radius: 999px; cursor: pointer;
+           border: 1px solid var(--c-border); color: var(--c-text-2); background: var(--c-surface);
+           user-select: none; white-space: nowrap; }
+.bm-chip.is-sort { background: var(--c-accent-soft); border-color: var(--c-accent-border);
+                   color: var(--c-accent-text); font-weight: 600; }
 @media (max-width: 700px) {
-  .bm-row { grid-template-columns: 22px minmax(0, 1fr) auto auto; row-gap: 6px; }
-  .bm-row .hide-sm:not(.is-sort) { display: none; }
-  .bm-row .bar { grid-column: 2 / 5; order: 2; }
+  .bm-row { grid-template-columns: 22px minmax(0, 1fr); row-gap: 8px; padding: 12px; align-items: start; }
+  .bm-row.bm-head { display: none; }
+  .bm-row.bm-head + .bm-row { border-top: 0; }
+  .bm-row .num { display: none; }
+  .bm-row .rank { padding-top: 1px; }
+  .bm-row .bar { grid-column: 2; }
+  .bm-row .stats { grid-column: 2; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px;
+                   background: var(--c-surface-2); border-radius: 8px; padding: 6px 4px; }
+  .bm-row .st { display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 2px 0;
+                border-radius: 6px; }
+  .bm-row .st b { font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--c-text-2);
+                  white-space: nowrap; }
+  .bm-row .st span { font-size: 10.5px; color: var(--c-text-muted); max-width: 100%; overflow: hidden;
+                     white-space: nowrap; text-overflow: ellipsis; }
+  .bm-row .st.is-sort { background: var(--c-surface); }
+  .bm-row .st.is-sort b { color: var(--c-accent-text); font-weight: 700; }
+  .bm-row .st.is-sort span { color: var(--c-text-2); }
 }
 .bm-scroll { overflow-x: auto; width: 100%; max-width: 100%; }
 .bm-heat { border-collapse: separate; border-spacing: 2px; font-size: 12px; }
@@ -141,7 +166,7 @@ _DOC_CLICK_JS = (
     "<script>document.addEventListener('click',function(e){"
     "if(!e.target.closest)return;"
     "var so=e.target.closest('[data-bm-sort]');"
-    "if(so){emitEvent('bench_sort',so.getAttribute('data-bm-sort'));return;}"
+    "if(so){e.stopPropagation();emitEvent('bench_sort',so.getAttribute('data-bm-sort'));return;}"
     "var c=e.target.closest('[data-bm-cell]');"
     "if(c){emitEvent('bench_cell',JSON.parse(c.getAttribute('data-bm-cell')));return;}"
     "var o=e.target.closest('[data-bm-open]');"
@@ -162,6 +187,36 @@ def _plain_refs(text: str) -> str:
         return f" [{label}](#pbdoc-{m.group(1)})"
 
     return CITE_RE.sub(link, text or "")
+
+
+_STAT_KEYS = ("passed", "speed", "ttft", "tools", "tokens")
+
+
+def rank_row_html(i: int, r: dict, series_ix, key: str, labels: dict[str, str]) -> str:
+    """One model of the ranking: the table's cells (wide screen) and the same
+    numbers as a strip under the score bar (phone, `.stats`). One HTML element:
+    NiceGUI wraps every ui.html in a div, which would break the row's grid."""
+    n = max(r["done"] or 0, 1)
+    cells = {"passed": f"{r['passed'] or 0}/{r['done']}",
+             "speed": _secs(r["median_ms"]), "ttft": _secs(r["median_ttft_ms"]),
+             "tools": f"{(r['tool_calls'] or 0) / n:.1f}",
+             "tokens": f"{(r['out_tokens'] or 0) / n:,.0f}"}
+    sort = lambda k: " is-sort" if k == key else ""  # noqa: E731
+    return (
+        f"<span class='rank'>{i}</span>"
+        f"<div class='name'><div class='text-sm nm'>"
+        f"<svg class='bm-svg' width='14' height='14'>{marker_svg(series_ix, x='7', y='7')}</svg>"
+        f"<span>{html.escape(r['model_name'] or '')}</span></div>"
+        f"<div class='bm-mono bm-muted'>{html.escape(r['model_id'])}</div></div>"
+        f"<div class='bar' style='display:flex;align-items:center;gap:8px'>"
+        f"<div class='bm-track' style='flex:1'><div class='bm-fill' "
+        f"style='width:{(r['score'] or 0) * 100:.1f}%'></div>"
+        f"<div class='bm-pass-line' style='left:{PASS * 100:.0f}%'></div></div>"
+        f"<span class='big'>{_pct(r['score'])}</span></div>"
+        + "".join(f"<span class='num{sort(k)}'>{cells[k]}</span>" for k in _STAT_KEYS)
+        + "<div class='stats'>" + "".join(
+            f"<div class='st{sort(k)}'><b>{cells[k]}</b><span>{html.escape(labels[k])}</span></div>"
+            for k in _STAT_KEYS) + "</div>")
 
 
 def latest_by_model(runs: list[dict]) -> list[dict]:
@@ -561,11 +616,11 @@ async def benchmark_page(run: str = ""):
             ordered = sorted(best, key=lambda r: _SORT_KEYS[key](r), reverse=desc)
             ui.label(_("Tested models")).classes("text-sm font-semibold mt-1")
 
-            def _sort_pick(e) -> None:
-                _sort_by(e.value)
-
-            ui.select({k: lab for k, lab, _t in _sort_heads(_)}, value=key, label=_("Sort by"),
-                      on_change=_sort_pick).props("outlined dense").classes("bm-sort-sm w-full")
+            arrow = " ▾" if desc else " ▴"
+            ui.html("<div class='bm-chips'>" + "".join(
+                f"<span class='bm-chip{' is-sort' if k == key else ''}' data-bm-sort='{k}' "
+                f"title='{html.escape(tip, quote=True)}'>{html.escape(lab)}{arrow if k == key else ''}</span>"
+                for k, lab, tip in _sort_heads(_)) + "</div>").classes("bm-sort-sm w-full")
 
             def head(k: str, label: str, tip: str, cls: str) -> str:
                 arrow = (" ▾" if desc else " ▴") if k == key else ""
@@ -579,29 +634,12 @@ async def benchmark_page(run: str = ""):
                 ui.html("<span></span>" + f"<span>{html.escape(_('Model'))}</span>"
                         + head("score", *heads["score"], "bar")
                         + head("passed", *heads["passed"], "num")
-                        + "".join(head(k, *heads[k], "num hide-sm") for k in ("speed", "ttft", "tools", "tokens"))
+                        + "".join(head(k, *heads[k], "num") for k in ("speed", "ttft", "tools", "tokens"))
                         ).classes("bm-row bm-head")
                 for i, r in enumerate(ordered, 1):
-                    n = max(r["done"] or 0, 1)
-                    cells = {"speed": _secs(r["median_ms"]), "ttft": _secs(r["median_ttft_ms"]),
-                             "tools": f"{(r['tool_calls'] or 0) / n:.1f}",
-                             "tokens": f"{(r['out_tokens'] or 0) / n:,.0f}"}
-                    ui.html(
-                        f"<span class='rank'>{i}</span>"
-                        f"<div class='name'><div class='text-sm nm'>"
-                        f"<svg class='bm-svg' width='14' height='14'>"
-                        f"{marker_svg(series.get(r['model_id'], SERIES), x='7', y='7')}</svg>"
-                        f"<span>{html.escape(r['model_name'] or '')}</span></div>"
-                        f"<div class='bm-mono bm-muted'>{html.escape(r['model_id'])}</div></div>"
-                        f"<div class='bar' style='display:flex;align-items:center;gap:8px'>"
-                        f"<div class='bm-track' style='flex:1'><div class='bm-fill' "
-                        f"style='width:{(r['score'] or 0) * 100:.1f}%'></div>"
-                        f"<div class='bm-pass-line' style='left:{PASS * 100:.0f}%'></div></div>"
-                        f"<span class='big'>{_pct(r['score'])}</span></div>"
-                        f"<span class='num{' is-sort' if key == 'passed' else ''}'>{r['passed'] or 0}/{r['done']}</span>"
-                        + "".join(f"<span class='num hide-sm{' is-sort' if k == key else ''}'>{cells[k]}</span>"
-                                  for k in ("speed", "ttft", "tools", "tokens"))
-                    ).classes("bm-row").on("click", lambda _e, rid=r["run_id"]: _open(rid))
+                    ui.html(rank_row_html(i, r, series.get(r["model_id"], SERIES), key,
+                                          {k: lab for k, (lab, _t) in heads.items()})
+                            ).classes("bm-row").on("click", lambda _e, rid=r["run_id"]: _open(rid))
             ui.label(_("Score 0–100: facts 60 %, cited documents 30 %, wording 10 %. The dashed line is the pass "
                        "mark. Median: time per answer; first word: until the answer starts; tools and tokens: "
                        "per test. Tap a column to sort.")).classes("text-xs bm-muted")
