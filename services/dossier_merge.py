@@ -84,7 +84,11 @@ def plain_refs(text: str) -> str:
     def repl(m: re.Match) -> str:
         return f"[#{int(m.group(1))}" + (f" p{int(m.group(2))}" if m.group(2) else "") + "]"
 
-    return CITE_RE.sub(repl, text or "")
+    from services.personal_refs import REF_RE, kind_of
+
+    text = CITE_RE.sub(repl, text or "")
+    # An email or calendar entry: what it is; its heading lives in the chat.
+    return REF_RE.sub(lambda m: "[email]" if kind_of(m.group(1).lower()) == "mail" else "[calendar]", text)
 
 
 _PLAIN_REF = re.compile(r"\[#\d+(?: p\d+)?\]")

@@ -645,7 +645,11 @@ def _parse_one(msg_bytes: bytes, detail: str = "snippet") -> dict | None:
         "date": _format_email_date(raw_date),
         "_raw_date": raw_date,
         "from": _decode_header(msg.get("From", "")),
+        "to": _decode_header(msg.get("To", "")),
         "subject": _decode_header(msg.get("Subject", "")) or "(no subject)",
+        # Where to find it again (services/personal_refs): the folder is set by
+        # the caller, which knows which one it searched.
+        "message_id": " ".join((msg.get("Message-ID") or "").split()),
     }
     if detail != "headers":
         r["snippet"] = _body_snippet(msg, max_chars=_DETAIL_CHARS[detail])
@@ -899,6 +903,8 @@ def _search_sync(
                 conn, page, max_results, sort_by_date=False,
                 detail=detail, preserve_order=True,
             )
+            for r in results:
+                r["folder"] = fname
             return {"folder": folder_display(fname), "results": results, "total": total, "offset": offset}
 
         is_gmail = gmail
@@ -914,6 +920,8 @@ def _search_sync(
                 conn, page, len(page), sort_by_date=False,
                 detail=detail, preserve_order=True,
             )
+            for r in results:
+                r["folder"] = fname
             if fallback_term:
                 results = _rank_by_term(results, fallback_term)
             results = results[:max_results]
@@ -956,6 +964,7 @@ def _search_sync(
                     if msg_data and isinstance(msg_data[0], tuple):
                         r = _parse_one(msg_data[0][1], detail=detail)
                         if r:
+                            r["folder"] = fname
                             ordered.append((rank, r))
                 except Exception:
                     continue
@@ -975,6 +984,121 @@ def _search_sync(
             conn.logout()
         except Exception:
             pass
+
+
+# ── One email, live (the chat's source viewer) ──────────────────────────────
+
+_BLOCK_END_RE = re.compile(r"(?i)<\s*(?:br\s*/?|/p|/div|/tr|/li|/h[1-6]|/table|/blockquote)\s*>")
+
+
+def _html_to_readable(html: str) -> str:
+    """HTML as the text a reader sees: blocks on their own lines, no markup,
+    no link targets. Never rendered as HTML — no remote images, no scripts."""
+    import html as _html
+
+    html = re.sub(r"(?is)<(script|style|head)\b.*?</\1>", " ", html)
+    html = _BLOCK_END_RE.sub("\n", html)
+    html = re.sub(r"(?i)<\s*/t[dh]\s*>", "  ", html)
+    text = _html.unescape(re.sub(r"<[^>]+>", " ", html))
+    return text
+
+
+def _readable(text: str) -> str:
+    lines = [" ".join(line.split()) for line in text.replace("\r\n", "\n").replace("\r", "\n").split("\n")]
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
+
+
+def message_view(msg: email.message.Message) -> dict:
+    """Headers, body text (plain part, else the HTML part as text) and the
+    attachments' names of one message."""
+    plain, html, files = "", "", []
+    for part in msg.walk() if msg.is_multipart() else [msg]:
+        if part.get_content_maintype() == "multipart":
+            continue
+        name = part.get_filename()
+        if name:
+            files.append(_decode_header(name))
+            continue
+        ctype = part.get_content_type()
+        if ctype == "text/plain" and not plain:
+            plain = _decode_part(part)
+        elif ctype == "text/html" and not html:
+            html = _decode_part(part)
+    body = _readable(plain) if plain.strip() else _readable(_html_to_readable(html))
+    return {
+        "from": _decode_header(msg.get("From", "")),
+        "to": _decode_header(msg.get("To", "")),
+        "cc": _decode_header(msg.get("Cc", "")),
+        "date": _format_email_date(msg.get("Date", "")),
+        "subject": _decode_header(msg.get("Subject", "")) or "(no subject)",
+        "body": body[:200_000],
+        "attachments": files[:50],
+    }
+
+
+def _find_by_message_id(conn: imaplib.IMAP4, folder: str, message_id: str) -> bytes | None:
+    try:
+        st, _ = conn.select(folder, readonly=True)
+        if st != "OK":
+            return None
+        mid = message_id.replace('"', "")
+        st, data = conn.search(None, "HEADER", "Message-ID", f'"{mid}"')
+        ids = (data[0] or b"").split() if st == "OK" and data else []
+        return ids[-1] if ids else None
+    except Exception:
+        return None
+
+
+def _fetch_email_sync(host: str, port: int, username: str, password: str, use_ssl: bool,
+                      folder: str, message_id: str) -> dict | None:
+    ConnClass = imaplib.IMAP4_SSL if use_ssl else imaplib.IMAP4
+    conn = ConnClass(host, port)
+    try:
+        conn.login(username, password)
+        if not message_id:
+            return None
+        tried: list[str] = []
+        candidates = [folder] if folder else []
+        for f in candidates:
+            tried.append(f)
+            seq = _find_by_message_id(conn, f, message_id)
+            if seq:
+                break
+        else:
+            seq = None
+            # Moved since (or a label on Gmail): All Mail, then every folder.
+            more = [_has_allmail_folder(conn)] if _is_gmail(host, conn) else []
+            more += [f for f in _all_searchable_folders(conn)]
+            for f in more:
+                if not f or f in tried:
+                    continue
+                tried.append(f)
+                seq = _find_by_message_id(conn, f, message_id)
+                if seq:
+                    folder = f
+                    break
+        if not seq:
+            return None
+        _, data = conn.fetch(seq, "(BODY.PEEK[]<0.2097152>)")
+        raw = next((x[1] for x in data or [] if isinstance(x, tuple) and len(x) > 1), None)
+        if not raw:
+            return None
+        view = message_view(email.message_from_bytes(raw))
+        view["folder"] = folder_display(folder)
+        return view
+    finally:
+        try:
+            conn.logout()
+        except Exception:
+            pass
+
+
+async def fetch_email(host: str, port: int, username: str, password: str, use_ssl: bool,
+                      folder: str, message_id: str) -> dict | None:
+    """One email by its Message-ID — in ``folder`` first, then wherever it went.
+    None when it is no longer in the mailbox."""
+    return await asyncio.to_thread(_fetch_email_sync, host, port, username, password, use_ssl,
+                                   folder, message_id)
 
 
 def _test_connection_sync(

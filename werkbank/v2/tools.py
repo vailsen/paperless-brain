@@ -184,7 +184,8 @@ _HIT_PATTERNS = (
     re.compile(r"^\s*\d+\.\s+\[", re.M),        # web_search result list
     re.compile(r"^\s*\d+\.\s+#\d+", re.M),      # paperless search result list
     re.compile(r"^\s*(?:Document|Dokument)\s+#\d+", re.M),
-    re.compile(r"^\s*\[E\d+\]", re.M),           # e-mail result list
+    re.compile(r"^\s*\[E\d+\]", re.M),           # e-mail result list (before references)
+    re.compile(r"^\s*Email\s+\d+\s+\[\^mail-", re.M),  # e-mail result list
     re.compile(r"^\s*[-*•]\s+", re.M),
 )
 
