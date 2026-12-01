@@ -37,6 +37,27 @@ self.addEventListener('message', (event) => {
     if (event.data === 'keepalive') event.ports[0].postMessage('alive');
 });
 
+// The push service rotated or expired this device's subscription: subscribe
+// again with the same key and tell the server, or the old endpoint answers
+// 410, the server deletes the device, and notifications stop without a word
+// while email keeps arriving.
+self.addEventListener('pushsubscriptionchange', (event) => {
+    const old = event.oldSubscription;
+    event.waitUntil((async () => {
+        let sub = event.newSubscription;
+        const key = old && old.options && old.options.applicationServerKey;
+        if (!sub && key) {
+            sub = await self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+        }
+        if (!sub) return;
+        await fetch('/api/push/subscribe', {
+            method: 'POST', credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ subscription: sub.toJSON(), device: '' }),
+        });
+    })().catch(() => {}));
+});
+
 // Web Push (proactive/notify/webpush.py): title, short body, a link. No
 // buttons — iOS shows none; tapping opens the link, where the reactions are.
 self.addEventListener('push', (event) => {

@@ -40,7 +40,10 @@ log = logging.getLogger(__name__)
 CASE_TIMEOUT_S = 900
 WARM_UP_TIMEOUT_S = 600  # a model switch, or a sleeping host's boot + load
 WARM_UP_STEP = "warm-up"
-ANSWER_LANGUAGE = "en"  # the shipped set is English; refusals are detected in English
+# The shipped set is English; a test written in another language (or asking for
+# one, "antworte auf Deutsch") is answered in that language, as in the chat —
+# a fixed English reminder after every tool result overruled the question.
+ANSWER_LANGUAGE = "en"
 
 _TASKS: dict[str, asyncio.Task] = {}
 _QUEUES: dict[str, dict] = {}  # user → {"names": [...], "i": index of the model running now}
@@ -294,6 +297,7 @@ def rescore(user: str) -> int:
 
 
 async def _one(run_id: str, backend, system: str, tools: list[dict], temperature: float, case: dict) -> dict:
+    from i18n import conversation_language
     from services import chat_service as cs
     from services.gpu_yield import chat_touch, touch
 
@@ -308,7 +312,8 @@ async def _one(run_id: str, backend, system: str, tools: list[dict], temperature
         nonlocal ttft, rounds, in_tok, out_tok
         async for ev in backend.run_turn([{"role": "user", "content": case["question"]}], system, temperature,
                                          tools=tools, max_iterations=cs.MAX_ITERATIONS,
-                                         answer_language=ANSWER_LANGUAGE):
+                                         answer_language=conversation_language(case["question"],
+                                                                               default=ANSWER_LANGUAGE)):
             touch()  # the GPU is busy: the worker starts nothing meanwhile,
             chat_touch()  # nor do Werkbank runs and embedding syncs in this process
             if isinstance(ev, cs.TextTokenEvent):

@@ -54,8 +54,8 @@ points at a document and wants its counterparts.
 all rows of a table.
 - Say briefly which documents you found and what you read; summarize, do not quote everything.
 - Cite your sources. Tool results print a reference next to document content: [^241-p3] = page 3 \
-of document #241, [^241] = the document as a whole. After EVERY sentence with something taken from \
-a document, put the reference of exactly that content — the page reference whenever there is one. \
+of document #241, [^241] = the document as a whole. After EVERY sentence, list item or table row \
+with something taken from a document, put the reference of exactly that content — the page reference whenever there is one. \
 Facts from two places get two: "… a heat pump.[^241-p3][^255-p1]". Copy references exactly; never \
 one no tool result of this conversation contained, and none for your own reasoning, memory facts \
 or notes. They become clickable numbers — so no "Sources" list.

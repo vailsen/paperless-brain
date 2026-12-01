@@ -249,3 +249,31 @@ def test_answer_language_reminder_falls_back_for_unknown_code():
     assert i18n.answer_language_reminder("klingon") == i18n.answer_language_reminder(
         i18n.DEFAULT_LANG
     )
+
+
+@pytest.mark.parametrize("text,lang", [
+    ("Beschreibe das Bild auf Seite 1 von #126 und antworte auf deutsch", "de"),
+    ("What is on page 1 of #126? Please answer in German.", "de"),
+    ("Was steht in #937? Antworte bitte auf Englisch.", "en"),
+])
+def test_an_asked_for_language_beats_the_language_of_the_request(text, lang):
+    assert i18n.conversation_language(text, default="en") == lang
+
+
+def test_a_translation_question_is_no_request_for_the_answer_language():
+    assert i18n.asked_language("What is 'Rechnung' in English?") == ""
+
+
+def test_a_short_follow_up_keeps_the_conversation_language():
+    """"und #937?" fell back to the UI language and the reminder after the
+    tools then ordered English in the middle of a German conversation."""
+    earlier = ["Was steht in der Rechnung von Vodafone?"]
+    assert i18n.conversation_language("und #937?", earlier, default="en") == "de"
+    assert i18n.conversation_language("ok", ["Antworte ab jetzt auf Englisch", "Was steht in der Rechnung?"],
+                                      default="de") == "en"
+
+
+def test_a_message_that_settles_it_wins_over_the_conversation():
+    earlier = ["Was steht in der Rechnung von Vodafone?"]
+    assert i18n.conversation_language("What is the total of this invoice?", earlier, default="de") == "en"
+    assert i18n.conversation_language("ok", [], default="de") == "de"
