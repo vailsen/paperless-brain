@@ -578,3 +578,14 @@ def test_reworded_shipped_tests_reach_an_install(bstore, monkeypatch):
     monkeypatch.setattr(testset, "CASES", [(c, q + " Exactly.", e) for c, q, e in testset.CASES])
     assert testset.write_cases(docs) == len(testset.CASES)
     assert store.get_case("en-1-01")["question"].endswith("Exactly.")
+
+
+def test_a_word_counts_inside_a_german_compound():
+    from services.benchmark import score as sc
+
+    assert sc.has("grau", "Fensterrahmen: Steingrau")
+    assert sc.has("Halteverbot", "Ein Halteverbotsschild steht links.")
+    assert sc.has("rosa | salmon | rot", "Fassade: rosarot")
+    # Short words stay whole words.
+    assert not sc.has("rot", "laut Protokoll")
+    assert not sc.has("ein", "keine Fenster")

@@ -3,7 +3,8 @@
 A fact the answer must state is looked up with the chat's own fact check
 (`services.fact_check`): numbers by value (dot/comma, thousands), dates by day
 in any format, ids without regard to spaces, separators or case. The words of
-an expected fact that are not a number, date or id must appear as words. An
+an expected fact that are not a number, date or id must appear as words — one
+of four letters or more also as part of a word (German compounds). An
 expected fact may list alternatives separated by " | ".
 
 Components, each 0–1, weighted over those the case has:
@@ -82,8 +83,26 @@ def _norm(s: str) -> str:
     return " " + " ".join(_stem(w) for w in re.findall(r"[a-z0-9]+", s.lower())) + " "
 
 
+#: An expected word this long also counts as part of a longer word: German
+#: compounds ("grau" in "Steingrau", "Halteverbot" in "Halteverbotsschild").
+#: Shorter ones stay whole words — "rot" is in "Protokoll", "ein" in "keine".
+COMPOUND_MIN = 4
+
+
 def _words_in(words: list[str], answer_norm: str) -> bool:
-    return all(f" {w} " in answer_norm for w in words)
+    """Every word in the answer: whole, or (from COMPOUND_MIN letters) as part
+    of an answer word that no other expected word matched whole — "Brightwater
+    Water" must not find "water" inside the "brightwater" it already used."""
+    tokens = answer_norm.split()
+    whole = {w for w in words if w in tokens}
+    for w in words:
+        if w in whole:
+            continue
+        if len(w) < COMPOUND_MIN or not w.isalpha():
+            return False
+        if not any(w in t and t not in whole for t in tokens):
+            return False
+    return True
 
 
 def has(expected: str, answer: str) -> bool:
