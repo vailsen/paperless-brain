@@ -239,3 +239,26 @@ def test_findings_go_out_with_high_urgency_and_the_result_is_recorded(proactive_
     assert sorted(calls) == ["high", "normal"]
     (dev,) = webpush.devices("alice")
     assert dev["last_status"] == 201 and dev["last_sent"]
+
+
+def test_a_resync_keeps_the_device_name_and_date(push_on):
+    """Every page of a device with notifications on sends its subscription
+    again (layout.PUSH_RESYNC_JS) — without a name, and it must not make the
+    device look new."""
+    from proactive.db import connect
+    from proactive.notify import webpush
+
+    webpush.subscribe("alice", SUB, "Android · Chrome")
+    with connect() as conn:
+        conn.execute("UPDATE push_subscription SET created_at = '2026-01-01T00:00:00+00:00'")
+    webpush.subscribe("alice", SUB, "")
+    [d] = webpush.devices("alice")
+    assert d["device"] == "Android · Chrome"
+    assert d["created_at"].startswith("2026-01-01")
+
+
+def test_the_service_worker_resubscribes_when_the_push_service_rotates():
+    from pathlib import Path
+
+    sw = Path("app_ui/static/sw.js").read_text(encoding="utf-8")
+    assert "pushsubscriptionchange" in sw and "/api/push/subscribe" in sw

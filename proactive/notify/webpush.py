@@ -52,7 +52,9 @@ def _host_ok(endpoint: str) -> bool:
 
 def subscribe(user: str, sub: dict, device: str = "") -> None:
     """Store a browser `PushSubscription.toJSON()` for `user`. An endpoint
-    belongs to one device, so re-subscribing moves it to the current user."""
+    belongs to one device, so re-subscribing moves it to the current user.
+    Idempotent: every signed-in page of a device with notifications on sends
+    its subscription again once per session (`layout.PUSH_RESYNC_JS`)."""
     endpoint = str(sub.get("endpoint") or "")
     keys = sub.get("keys") or {}
     p256dh, auth = str(keys.get("p256dh") or ""), str(keys.get("auth") or "")
@@ -62,8 +64,12 @@ def subscribe(user: str, sub: dict, device: str = "") -> None:
         conn.execute(
             "INSERT INTO push_subscription (endpoint, user, p256dh, auth, device, created_at)"
             " VALUES (?,?,?,?,?,?) ON CONFLICT(endpoint) DO UPDATE SET user = excluded.user,"
-            " p256dh = excluded.p256dh, auth = excluded.auth, device = excluded.device,"
-            " created_at = excluded.created_at",
+            " p256dh = excluded.p256dh, auth = excluded.auth,"
+            # A resync (`layout.PUSH_RESYNC_JS`, the worker's pushsubscriptionchange)
+            # sends no device name and must not make an old device look new.
+            " device = CASE WHEN excluded.device = '' THEN push_subscription.device ELSE excluded.device END,"
+            " created_at = CASE WHEN push_subscription.user = excluded.user"
+            " THEN push_subscription.created_at ELSE excluded.created_at END",
             (endpoint, user, p256dh, auth, device[:80], clock.now_iso()),
         )
 

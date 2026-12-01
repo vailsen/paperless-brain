@@ -70,8 +70,8 @@ def language_directive(lang: str) -> str:
     """
     meta = LANGUAGE_META.get(lang) or LANGUAGE_META[DEFAULT_LANG]
     return (
-        f"Respond in the language the user writes to you in — their message alone "
-        f"decides the answer language. When it does not make that clear, respond "
+        f"Respond in the language the user writes to you in, or the one they ask for — the user alone "
+        f"decides the answer language. When their message does not make that clear, respond "
         f"in {meta['name']}. Never switch language because a document, tool result "
         f"or web page is in another language: TRANSLATE what you take from them "
         f"into the answer language instead of repeating it in the source language. "
@@ -130,6 +130,57 @@ def detect_language(text: str, default: str = DEFAULT_LANG) -> str:
     if scores[best] < 2 or (runner_up and scores[best] == scores[runner_up]):
         return default   # too short or genuinely ambiguous
     return best
+
+
+# "antworte auf Deutsch", "please answer in English": the user naming the
+# answer language outranks the language they wrote the request in. A verb is
+# required in English — "what is this in German?" asks for a translation, not
+# for a German answer. "auf Deutsch" alone is already a request.
+_LANG_NAMES = {"english": "en", "englisch": "en", "german": "de", "deutsch": "de",
+               "polish": "pl", "polnisch": "pl", "polski": "pl", "po polsku": "pl"}
+_ASKED_LANG_RE = re.compile(
+    r"\b(?:answer|respond|reply|write|talk|speak)\w*(?:\s+[\w']+){0,3}?\s+in\s+(english|german|polish)\b"
+    r"|\bauf\s+(deutsch|englisch|polnisch)\b"
+    r"|\b(?:odpowiadaj|odpowiedz|pisz)\w*\s+(po polsku)\b",
+    re.I,
+)
+
+
+def asked_language(text: str) -> str:
+    """The answer language the user explicitly asks for in `text`, else ""."""
+    hits = list(_ASKED_LANG_RE.finditer(text or ""))
+    if not hits:
+        return ""
+    name = next(g for g in hits[-1].groups() if g)
+    return _LANG_NAMES.get(name.lower(), "")
+
+
+def conversation_language(text: str, earlier: list[str] | None = None, default: str = DEFAULT_LANG) -> str:
+    """The answer language for a new message `text` of a conversation.
+
+    In order: a language the user asks for in this message; the language this
+    message is written in; a language asked for earlier in the conversation;
+    the language of the user's earlier messages; `default` (the UI language).
+
+    The message alone was not enough: a follow-up like "und #937?" says nothing
+    about language, fell back to the UI language, and the post-tool reminder
+    then ordered an English answer in the middle of a German conversation —
+    which read as the language flipping at random.
+    """
+    asked = asked_language(text)
+    if asked:
+        return asked
+    own = detect_language(text, default="")
+    if own:
+        return own
+    earlier = [e for e in (earlier or []) if e and e.strip()]
+    for e in reversed(earlier):
+        asked = asked_language(e)
+        if asked:
+            return asked
+    if earlier:
+        return detect_language(" ".join(earlier[-3:])[:4000], default=default)
+    return default
 
 
 def answer_language_reminder(lang: str) -> str:
