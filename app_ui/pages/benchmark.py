@@ -669,9 +669,9 @@ async def benchmark_page(run: str = ""):
                             ui.button(icon="play_arrow", on_click=_resume, color=None).props(
                                 "flat dense round").tooltip(_("Continue"))
                         if r["status"] != "running":
-                            def _del(rid=r["run_id"]) -> None:
+                            async def _del(rid=r["run_id"]) -> None:
                                 store.delete_run(rid)
-                                body.refresh()
+                                await _refresh_in_place()
 
                             ui.button(icon="delete_outline", on_click=_del, color=None).props(
                                 "flat dense round").classes("bm-muted").tooltip(_("Delete"))
@@ -836,7 +836,7 @@ async def benchmark_page(run: str = ""):
             with ui.row().classes("w-full items-center justify-between"):
                 ui.label(_("{n} tests in your next run").format(n=len(ready))).classes("text-sm font-semibold")
                 ui.button(_("New test"), icon="add", on_click=lambda: open_case_dialog(
-                    None, owner=user, token=token, on_saved=_refresh_all)).props("unelevated dense no-caps").classes(
+                    None, owner=user, token=token, on_saved=_refresh_in_place)).props("unelevated dense no-caps").classes(
                     "bg-primary text-white")
             ui.label(_("Tests from the admin are shown when you can open their documents. Your own tests are "
                        "yours alone; \"Use as benchmark test\" in a chat answer's menu starts one from that "
@@ -872,7 +872,7 @@ async def benchmark_page(run: str = ""):
                             if editable:
                                 ui.button(icon="edit", color=None, on_click=lambda c=c: open_case_dialog(
                                     c, owner=c["owner"], token=token, kind=c["kind"], admin=admin,
-                                    on_saved=_refresh_all)).props("flat dense round")
+                                    on_saved=_refresh_in_place)).props("flat dense round")
 
         body()
 
@@ -949,6 +949,18 @@ async def benchmark_page(run: str = ""):
     def _refresh_all() -> None:
         control.refresh()
         body.refresh()
+
+    async def _refresh_in_place() -> None:
+        """Redraw after an edit or delete without leaving the reader's place: a
+        refresh rebuilds the whole list, the page shrinks for a moment, and the
+        browser threw the reader back to the top."""
+        try:
+            y = float(await ui.run_javascript("window.scrollY", timeout=2) or 0)
+        except Exception:  # noqa: BLE001 — no answer: redraw anyway
+            y = 0.0
+        _refresh_all()
+        if y:
+            ui.run_javascript(f"setTimeout(()=>window.scrollTo(0,{y}),60)")
 
     def _poll() -> None:
         r = store.running_run()

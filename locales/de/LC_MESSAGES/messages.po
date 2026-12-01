@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-01 07:08+0000\n"
+"POT-Creation-Date: 2026-12-01 08:20+0000\n"
 "PO-Revision-Date: 2026-07-18 19:48+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -100,7 +100,7 @@ msgid "Service saved."
 msgstr "Dienst gespeichert."
 
 #: app_ui/ai_models_settings.py:172 app_ui/ai_models_settings.py:325
-#: app_ui/ai_models_settings.py:372 app_ui/benchmark_case_dialog.py:160
+#: app_ui/ai_models_settings.py:372 app_ui/benchmark_case_dialog.py:161
 #: app_ui/compose_dialogs.py:319 app_ui/document_dialog.py:981
 #: app_ui/memory_save.py:144 app_ui/pages/admin.py:380
 #: app_ui/pages/admin.py:404 app_ui/pages/admin.py:423
@@ -128,7 +128,7 @@ msgid "Cancel"
 msgstr "Abbrechen"
 
 #: app_ui/ai_models_settings.py:173 app_ui/ai_models_settings.py:326
-#: app_ui/benchmark_case_dialog.py:161 app_ui/dossier_save.py:108
+#: app_ui/benchmark_case_dialog.py:162 app_ui/dossier_save.py:108
 #: app_ui/memo_dialog.py:340 app_ui/memory_save.py:145
 #: app_ui/pages/admin.py:507 app_ui/pages/admin.py:565
 #: app_ui/pages/admin.py:589 app_ui/pages/admin.py:753
@@ -307,7 +307,7 @@ msgid "Service deleted."
 msgstr "Dienst gelöscht."
 
 #: app_ui/ai_models_settings.py:379 app_ui/ai_models_settings.py:459
-#: app_ui/ai_models_settings.py:500 app_ui/benchmark_case_dialog.py:155
+#: app_ui/ai_models_settings.py:500 app_ui/benchmark_case_dialog.py:156
 #: app_ui/pages/admin.py:438 app_ui/pages/benchmark.py:677
 #: app_ui/pages/brain.py:396 app_ui/pages/brain.py:1354
 #: app_ui/pages/brain.py:1749 app_ui/pages/chat.py:1928
@@ -413,52 +413,53 @@ msgstr "Die Dokumente beantworten das nicht – die Antwort muss das sagen"
 
 #: app_ui/benchmark_case_dialog.py:98
 msgid ""
-"One per line. Alternatives: a | b. Numbers, dates and ids match however "
-"they are written."
+"One per line. Alternatives: a | b. Part of a word: *grau, Halteverbot*. "
+"Numbers, dates and ids match however they are written."
 msgstr ""
-"Eins pro Zeile. Alternativen: a | b. Zahlen, Daten und Nummern passen in "
-"jeder Schreibweise."
+"Eins pro Zeile. Alternativen: a | b. Teil eines Wortes: *grau, "
+"Halteverbot*. Zahlen, Daten und Nummern passen, wie auch immer sie "
+"geschrieben sind."
 
-#: app_ui/benchmark_case_dialog.py:99
+#: app_ui/benchmark_case_dialog.py:100
 msgid "Facts the answer must state"
 msgstr "Fakten, die die Antwort nennen muss"
 
-#: app_ui/benchmark_case_dialog.py:103
+#: app_ui/benchmark_case_dialog.py:104
 msgid "Documents it must cite (#id, optionally p<page>)"
 msgstr "Dokumente, die sie zitieren muss (#ID, optional p<Seite>)"
 
-#: app_ui/benchmark_case_dialog.py:105
+#: app_ui/benchmark_case_dialog.py:106
 msgid "Facts it must not state"
 msgstr "Fakten, die sie nicht nennen darf"
 
-#: app_ui/benchmark_case_dialog.py:107
+#: app_ui/benchmark_case_dialog.py:108
 msgid "Words it should use (optional)"
 msgstr "Wörter, die sie verwenden soll (optional)"
 
-#: app_ui/benchmark_case_dialog.py:109
+#: app_ui/benchmark_case_dialog.py:110
 msgid "Included in runs"
 msgstr "In Läufen enthalten"
 
-#: app_ui/benchmark_case_dialog.py:116
+#: app_ui/benchmark_case_dialog.py:117
 msgid "A test needs a question."
 msgstr "Ein Test braucht eine Frage."
 
-#: app_ui/benchmark_case_dialog.py:119
+#: app_ui/benchmark_case_dialog.py:120
 msgid "Name at least one fact, document or word the answer must contain."
 msgstr ""
 "Nenne mindestens einen Fakt, ein Dokument oder ein Wort, das die Antwort "
 "enthalten muss."
 
-#: app_ui/benchmark_case_dialog.py:132
+#: app_ui/benchmark_case_dialog.py:133
 #, python-brace-format
 msgid "You cannot open these documents: {ids}"
 msgstr "Diese Dokumente kannst du nicht öffnen: {ids}"
 
-#: app_ui/benchmark_case_dialog.py:138
+#: app_ui/benchmark_case_dialog.py:139
 msgid "Test saved"
 msgstr "Test gespeichert"
 
-#: app_ui/benchmark_case_dialog.py:147
+#: app_ui/benchmark_case_dialog.py:148
 msgid "Test deleted"
 msgstr "Test gelöscht"
 

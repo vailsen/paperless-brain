@@ -3,7 +3,8 @@
 A fact the answer must state is looked up with the chat's own fact check
 (`services.fact_check`): numbers by value (dot/comma, thousands), dates by day
 in any format, ids without regard to spaces, separators or case. The words of
-an expected fact that are not a number, date or id must appear as words. An
+an expected fact that are not a number, date or id must appear as words; an
+asterisk lets one be part of a word ("*grau" — "Steingrau", "Halteverbot*"). An
 expected fact may list alternatives separated by " | ".
 
 Components, each 0–1, weighted over those the case has:
@@ -82,8 +83,30 @@ def _norm(s: str) -> str:
     return " " + " ".join(_stem(w) for w in re.findall(r"[a-z0-9]+", s.lower())) + " "
 
 
+def _words(expected: str) -> list[str]:
+    """The expected text's words, normalized like the answer. An asterisk is a
+    wildcard the test writer sets: "*grau" matches "Steingrau", "Halteverbot*"
+    "Halteverbotsschild", "*fenster*" "Dachfensterrahmen". Without one a word
+    must stand on its own — "rot" is in "Protokoll", "water" in "Brightwater"."""
+    out = []
+    for raw in re.findall(r"\*?[^\s*]+\*?", expected or ""):
+        lead, trail = raw.startswith("*"), raw.endswith("*") and len(raw) > 1
+        for i, w in enumerate(ws := _norm(raw.strip("*")).split()):
+            out.append(("*" if lead and i == 0 else "") + w + ("*" if trail and i == len(ws) - 1 else ""))
+    return out
+
+
+def _word_in(w: str, answer_norm: str) -> bool:
+    core = w.strip("*")
+    if not core:
+        return True
+    lead = r"[a-z0-9]*" if w.startswith("*") else ""
+    trail = r"[a-z0-9]*" if w.endswith("*") else ""
+    return re.search(rf" {lead}{re.escape(core)}{trail} ", answer_norm) is not None
+
+
 def _words_in(words: list[str], answer_norm: str) -> bool:
-    return all(f" {w} " in answer_norm for w in words)
+    return all(_word_in(w, answer_norm) for w in words)
 
 
 def has(expected: str, answer: str) -> bool:
@@ -106,7 +129,7 @@ def has(expected: str, answer: str) -> bool:
         rest = alt
         for f in sorted(found, key=lambda f: -f.start):
             rest = rest[:f.start] + " " + rest[f.end:]
-        words = [w for w in _norm(rest).split() if w not in _UNITS]
+        words = [w for w in _words(rest) if w not in _UNITS]
         if not found and not words:
             continue
         if _words_in(words, norm):
@@ -136,7 +159,7 @@ def score(expect: dict, answer: str) -> tuple[float, bool, dict]:
     forbidden = [{"text": f, "hit": (h := has(f, answer)), "counts": h and not all_facts}
                  for f in expect.get("forbidden") or []]
     plain_norm = _norm(_plain(answer))
-    keywords = [{"text": k, "ok": any(_words_in(_norm(a).split(), plain_norm) for a in k.split(" | ") if a.strip())}
+    keywords = [{"text": k, "ok": any(_words_in(_words(a), plain_norm) for a in k.split(" | ") if a.strip())}
                 for k in expect.get("keywords") or []]
     cites = cited(answer)
     docs = []
