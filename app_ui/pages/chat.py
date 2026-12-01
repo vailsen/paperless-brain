@@ -25,6 +25,7 @@ from config.proactive import is_enabled as proactive_enabled
 from werkbank.settings_store import get_archive_language
 from i18n import DEFAULT_LANG, conversation_language, detect_language, get_translator
 from services.citations import group_sources, number_citations
+from services import personal_refs
 from models.brain_fact_result import BrainFactResult
 from models.result_document import DocumentResult
 from models.vault_note_result import VaultNoteResult
@@ -147,11 +148,12 @@ def _fact_mark(v) -> str:
     label = _html.escape(_("Fact verified against source"), quote=True)
     return (f'<span class="pb-fact" role="button" tabindex="0" title="{label}" aria-label="{label}" '
             f'data-fact="{v.doc}-{v.page}" data-fact-q="{_html.escape(v.text, quote=True)}">{_CHECK_SVG}</span>')
+# (An email's or calendar entry's check carries its reference: "mail-k2q7ab-0".)
 
 
 def _inject_doc_links(
     text: str, vault_index: dict | None = None, titles: dict[int, str] | None = None,
-    facts: list | None = None,
+    facts: list | None = None, personal: dict | None = None,
 ) -> str:
     # The verified facts' marks go in first, while the positions are the raw
     # text's; placeholders now, the mark itself at the end.
@@ -206,6 +208,24 @@ def _inject_doc_links(
     text = web_citations.plain_web_refs(text)
     text, sources = number_citations(text, _sup)
 
+    # Emails and calendar entries (services/personal_refs): numbered after the
+    # documents, each citation its own number like a document's; a tap opens
+    # the item in the Source tab, fetched live.
+    pers: list[tuple[int, str]] = []
+    last = [-1, ""]
+
+    def _pers_sub(m: re.Match) -> str:
+        ref = m.group(1).lower()
+        if m.start() == last[0] and ref == last[1]:
+            return ""
+        last[0], last[1] = m.end(), ref
+        n = len(sources) + len(pers) + 1
+        pers.append((n, ref))
+        sups.append(f'<sup class="pb-cite pb-pers-cite" data-cite="{ref}" data-n="{n}">{n}</sup>')
+        return f"\x00{len(sups) - 1}\x00"
+
+    text = personal_refs.REF_RE.sub(_pers_sub, text)
+
     # Web sources: numbered after the documents, in order of first use; the
     # number opens the page in a new tab, the box below lists name and link.
     web: dict[str, tuple[int, str]] = {}
@@ -214,7 +234,7 @@ def _inject_doc_links(
         chips = []
         for name, url in _WEB_ONE_RE.findall(m.group(1)):
             if url not in web:
-                web[url] = (len(sources) + len(web) + 1, name)
+                web[url] = (len(sources) + len(pers) + len(web) + 1, name)
             n = web[url][0]
             sups.append(
                 f'<a class="pb-cite pb-web-cite" href="{_html.escape(url, quote=True)}" target="_blank" '
@@ -228,7 +248,7 @@ def _inject_doc_links(
     text, listed = web_citations.split_source_list(text)
     for name, url in listed:
         if url not in web:
-            web[url] = (len(sources) + len(web) + 1, name)
+            web[url] = (len(sources) + len(pers) + len(web) + 1, name)
 
     text = _MD_DOC_LINK_RE.sub(
         lambda m: (
@@ -250,10 +270,10 @@ def _inject_doc_links(
     )
     for key, mark in fact_marks.items():
         text = text.replace(key, mark)
-    if not sources and not web:
+    if not sources and not web and not pers:
         return text
     text = re.sub("\x00(\\d+)\x00", lambda m: sups[int(m.group(1))], text)
-    return text.rstrip() + "\n\n" + _citation_list(sources, titles or {}, web) + "\n"
+    return text.rstrip() + "\n\n" + _citation_list(sources, titles or {}, web, pers, personal) + "\n"
 
 
 #: Source rows shown before "Show more".
@@ -261,7 +281,8 @@ SOURCES_SHOWN = 3
 
 
 def _citation_list(sources: list[tuple[int, int, int]], titles: dict[int, str],
-                   web: dict[str, tuple[int, str]] | None = None) -> str:
+                   web: dict[str, tuple[int, str]] | None = None,
+                   pers: list[tuple[int, str]] | None = None, personal: dict | None = None) -> str:
     """The source box under an answer: one row per document, its cited pages as
     numbered chips that open the page. A title not known yet is filled in by
     the browser once ``_fill_cite_titles`` has it."""
@@ -290,6 +311,25 @@ def _citation_list(sources: list[tuple[int, int, int]], titles: dict[int, str],
             f'<span class="pb-cite-pages">{chips}</span>'
             f'<a class="pb-cite-dl" href="/api/doc-download/{doc}" download title="{dl_label}" '
             f'aria-label="{dl_label}"><i class="q-icon notranslate material-icons">download</i></a></div>'
+        )
+    # Emails and calendar entries: one row each, the numbers that cite it.
+    by_ref: dict[str, list[int]] = {}
+    for n, ref in pers or []:
+        by_ref.setdefault(ref, []).append(n)
+    for ref, ns in by_ref.items():
+        rec = (personal or {}).get(ref) or {}
+        is_mail = personal_refs.kind_of(ref) == "mail"
+        title = rec.get("subject") or (_("Email") if is_mail else _("Calendar entry"))
+        sub = " · ".join(x for x in ((rec.get("from") or "") if is_mail else (rec.get("location") or ""),
+                                     rec.get("date") or "") if x)
+        icon = "mail" if is_mail else "event"
+        rows.append(
+            f'<div class="pb-cite-doc"><a href="#" class="pb-cite-doclink" data-cite="{ref}" data-n="{ns[0]}">'
+            f'<i class="q-icon notranslate material-icons pb-cite-kind">{icon}</i>'
+            f'<span class="pb-cite-title">{_html.escape(title)}</span>'
+            f'<span class="pb-cite-id">{_html.escape(sub)}</span></a>'
+            f'<span class="pb-cite-pages"><span class="pb-cite-item is-bare" data-cite="{ref}" data-n="{ns[0]}">'
+            f'<b>{", ".join(map(str, ns))}</b></span></span></div>'
         )
     for url, (n, name) in sorted((web or {}).items(), key=lambda kv: kv[1][0]):
         from urllib.parse import urlparse
@@ -895,6 +935,18 @@ body.pb-editing .chat-quick-strip { display: none !important; }
     mix-blend-mode: multiply;
 }
 .pb-src-hl.is-other { background: var(--c-hl-soft); box-shadow: none; }
+/* An email or calendar entry in the Source tab (services/personal_refs). */
+.pb-pers { padding: 10px 12px 16px; font-size: .85rem; line-height: 1.55; color: var(--c-text-2); min-width: 0; }
+.pb-pers-head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px;
+    padding-bottom: 8px; margin-bottom: 10px; border-bottom: 1px solid var(--c-border); font-size: .78rem; }
+.pb-pers-row { display: contents; }
+.pb-pers-row .k { color: var(--c-text-muted); }
+.pb-pers-row .v { overflow-wrap: anywhere; }
+.pb-pers-body { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--c-text); }
+.pb-pers-body mark.pb-mark { background: var(--c-hl); color: inherit; border-radius: 2px;
+    box-shadow: 0 0 0 1px var(--c-hl-line); }
+.pb-pers-body mark.pb-mark.is-other { background: var(--c-hl-soft); box-shadow: none; }
+.pb-cite-kind { font-size: 15px; margin-right: 4px; color: var(--c-text-muted); vertical-align: -3px; }
 /* Same trap, message list: without the cap the content box grows to the
    max-content width of the widest thing in the conversation — one wide table
    and every bubble's `max-width: 85%` is suddenly 85% of something far larger
@@ -1667,8 +1719,18 @@ async def chat(finding: str = "", expert: str = "", dossier: str = "", embed: in
                     pass
         return out
 
-    def _facts_for(text: str, extra_meta: dict | None = None) -> list:
-        """The answer's hard facts found in its sources — each gets a check mark."""
+    def _personal_records() -> dict:
+        """Every email and calendar entry this conversation cited, by reference
+        (`services/personal_refs`) — where to find it again, never its text."""
+        out: dict = {}
+        for meta in (_s.get("turn_meta") or {}).values():
+            out.update(meta.get("personal") or {})
+        return out
+
+    def _facts_for(text: str, extra_meta: dict | None = None, idx: int | None = None) -> list:
+        """The answer's hard facts found in its sources — each gets a check mark.
+        Documents are checked now; emails and calendar entries were checked
+        when the answer was stored (their text is never kept)."""
         from services import fact_check
 
         def _pages(doc: int) -> list[tuple[int, str]]:
@@ -1677,10 +1739,16 @@ async def chat(finding: str = "", expert: str = "", dossier: str = "", embed: in
             return _fact_pages[doc]
 
         try:
-            return fact_check.verify(text or "", _fact_docs(extra_meta), _pages)
+            found = fact_check.verify(text or "", _fact_docs(extra_meta), _pages)
         except Exception:  # noqa: BLE001 — a check mark is a nicety; the answer renders without
             _log.warning("fact check failed", exc_info=True)
-            return []
+            found = []
+        meta = extra_meta if extra_meta is not None else (
+            (_s.get("turn_meta") or {}).get(idx, {}) if idx is not None else {})
+        taken = {v.start for v in found}
+        found += [v for v in personal_refs.stored_facts(text or "", meta.get("personal_facts"))
+                  if v.start not in taken]
+        return found
 
     def _render_stored_msg(msg: dict, idx: int = -1) -> None:
         """Render a single stored message dict into messages_container.
@@ -1698,7 +1766,8 @@ async def chat(finding: str = "", expert: str = "", dossier: str = "", embed: in
                 ) as _sb:
                     ui.markdown(
                         _inject_doc_links(msg["content"], None, _rs.get("doc_titles"),
-                                          facts=_facts_for(msg["content"])),
+                                          facts=_facts_for(msg["content"], idx=idx),
+                                          personal=_personal_records()),
                         sanitize=False,
                         extras=_MD_EXTRAS,
                     ).classes("chat-md")
@@ -3565,6 +3634,9 @@ window.__pbMicLang = {json.dumps(_speech_lang())};
             with ui.column().classes("w-full h-full items-center justify-center"):
                 ui.spinner(size="lg").classes("text-gray-400")
             return
+        if st.get("personal"):
+            _personal_body(st["personal"])
+            return
         t = st["target"]
         total = max(t.page_count, 1)
         ratios = t.ratios if len(t.ratios) >= total else [1 / 1.414] * total
@@ -3679,6 +3751,102 @@ window.__pbMicLang = {json.dumps(_speech_lang())};
             f"window.__pbScrollToHighlight && window.__pbScrollToHighlight({target.page})"
         )
 
+    def _personal_body(p: dict) -> None:
+        """An email or calendar entry in the Source tab: its headings, then its
+        text with the cited passage marked — plain text, never its HTML."""
+        with ui.column().classes("pb-src w-full h-full gap-0 no-wrap").style("min-width:0;"):
+            with ui.row().classes("pb-src-head w-full items-center no-wrap gap-1"):
+                ui.icon(p["icon"], size="xs").classes("text-gray-400")
+                ui.label(p["title"]).classes("pb-src-title text-sm text-gray-200 font-semibold").tooltip(p["title"])
+            with ui.element("div").classes("pb-src-scroll"):
+                if p.get("missing"):
+                    ui.label(p["missing"]).classes("text-sm text-gray-400 p-4")
+                    return
+                rows = "".join(
+                    f'<div class="pb-pers-row"><span class="k">{_html.escape(k)}</span>'
+                    f'<span class="v">{_html.escape(v)}</span></div>'
+                    for k, v in p["rows"] if v)
+                if p.get("attachments"):
+                    rows += (f'<div class="pb-pers-row"><span class="k">{_html.escape(_("Attachments"))}</span>'
+                             f'<span class="v">{_html.escape(", ".join(p["attachments"]))}</span></div>')
+                ui.html(f'<div class="pb-pers-head">{rows}</div>'
+                        f'<div class="pb-pers-body">{p["html"]}</div>').classes("pb-pers w-full")
+                if not p.get("marked"):
+                    ui.label(_("The passage could not be located in the text.")).classes(
+                        "text-xs text-gray-500 px-3 pb-3")
+
+    async def _open_personal(ref: str, claim: str = "", others: list[str] = (), fact: str = "") -> None:
+        """A cited email or calendar entry, fetched live with the user's own
+        credentials (`services/personal_refs`); the passage marked in code."""
+        _rs["preview"] = {"loading": True}
+        _render_preview()
+        _show_drawer_tab("preview")
+        if _src_overlay is not None:
+            _src_overlay.classes(add="open")
+        if not _s["docs_visible"]:
+            _set_docs_visible(True)
+        rec = _personal_records().get(ref) or personal_refs.recalled(_username, ref) or {}
+        is_mail = personal_refs.kind_of(ref) == "mail"
+        title = rec.get("subject") or (_("Email") if is_mail else _("Calendar entry"))
+        view: dict | None = None
+        missing = ""
+        try:
+            creds = load_credentials(_username, get_session_token() or "")
+            if is_mail:
+                cfg = creds.get("imap") or {}
+                if not (cfg.get("host") and cfg.get("username") and cfg.get("password")):
+                    missing = _("No email account is set up in the settings.")
+                else:
+                    from services.imap_service import fetch_email
+
+                    view = await fetch_email(cfg["host"], int(cfg.get("port", 993)), cfg["username"],
+                                             cfg["password"], bool(cfg.get("use_ssl", True)),
+                                             rec.get("folder", ""), rec.get("message_id", ""))
+                    missing = "" if view else _("This email is no longer in the mailbox.")
+            else:
+                cfg = creds.get("calendar") or {}
+                if not cfg:
+                    missing = _("No calendar is set up in the settings.")
+                else:
+                    from services.caldav_service import fetch_event
+
+                    view = await fetch_event(cfg, rec.get("uid", ""), rec.get("start_raw", ""))
+                    missing = "" if view else _("This calendar entry no longer exists.")
+        except Exception as exc:  # noqa: BLE001 — the server may be away
+            _log.warning("source %s could not be fetched: %s", ref, exc)
+            missing = _("The source could not be loaded: {e}").format(e=type(exc).__name__)
+        if view is None:
+            _rs["preview"] = {"personal": {"icon": "mail" if is_mail else "event", "title": title,
+                                           "missing": missing}}
+            _render_preview()
+            return
+        if is_mail:
+            title = view.get("subject") or title
+            text = f"{view.get('subject', '')}\n\n{view.get('body', '')}"
+            rows = [(_("From"), view.get("from", "")), (_("To"), view.get("to", "")),
+                    (_("Cc"), view.get("cc", "")), (_("Date"), view.get("date", "")),
+                    (_("Folder"), view.get("folder", ""))]
+        else:
+            title = view.get("summary") or title
+            start, end = view.get("dtstart", ""), view.get("dtend", "")
+            text = f"{view.get('summary', '')}\n\n{view.get('description', '')}"
+            rows = [(_("When"), f"{start} – {end}" if end and end != start else start),
+                    (_("Location"), view.get("location", "")), (_("Organizer"), view.get("organizer", "")),
+                    (_("Status"), view.get("status", ""))]
+        if fact:
+            marks = personal_refs.fact_spans(text, fact)
+            other = []
+        else:
+            marks = personal_refs.passage_spans(text, claim) if claim else []
+            other = [sp for c in others for sp in personal_refs.passage_spans(text, c)]
+        _rs["preview"] = {"personal": {
+            "icon": "mail" if is_mail else "event", "title": title, "rows": rows,
+            "attachments": view.get("attachments") or [],
+            "html": personal_refs.marked_html(text, marks, other), "marked": bool(marks),
+        }}
+        _render_preview()
+        ui.run_javascript("window.__pbScrollToMark && window.__pbScrollToMark()")
+
     _render_preview()  # the empty state, until a reference is clicked
 
     _cite_handler = ui.element("div").style("display:none;")
@@ -3689,6 +3857,13 @@ window.__pbMicLang = {json.dumps(_speech_lang())};
             if isinstance(args, (list, tuple)):
                 args = args[0] if args else None
             data = json.loads(args) if isinstance(args, str) else (args or {})
+            pm = re.match(r"((?:mail|cal)-[a-z2-7]{6})", str(data.get("c", "")))
+            if pm:  # an email or calendar entry (services/personal_refs)
+                await _open_personal(
+                    pm.group(1), str(data.get("claim", ""))[:500],
+                    [str(c)[:500] for c in (data.get("others") or [])[:8]],
+                    fact=str(data.get("fact") or "")[:120])
+                return
             doc_s, _sep, page_s = str(data.get("c", "")).partition("-")
             if data.get("fact"):
                 await _open_fact(int(doc_s), int(page_s or 0), str(data["fact"])[:120])
@@ -3863,6 +4038,17 @@ window.__pbSrcHost = function() {{
         if (w > 0 && h > 0 && w * h > area) {{ area = w * h; best = x; }}
     }});
     return best;
+}};
+window.__pbScrollToMark = function(tries) {{
+    tries = tries || 0;
+    var host = window.__pbSrcHost();
+    var m = host && (host.querySelector('mark.pb-mark:not(.is-other)') || host.querySelector('mark.pb-mark'));
+    if (!m) {{
+        if (tries < 40) setTimeout(function() {{ window.__pbScrollToMark(tries + 1); }}, 100);
+        return;
+    }}
+    var off = m.getBoundingClientRect().top - host.getBoundingClientRect().top;
+    host.scrollTop = Math.max(0, host.scrollTop + off - host.clientHeight / 3);
 }};
 window.__pbScrollToHighlight = function(page, tries) {{
     tries = tries || 0;
@@ -5619,6 +5805,7 @@ window.__openVaultNote = function(noteId) {{
             except Exception:  # noqa: BLE001 — the page may be gone; the answer is stored below
                 pass
             activity_row.set_visibility(False)
+            _personal_now: dict = {}
             if _shown_images:
                 accumulated[0] = with_images(accumulated[0], _shown_images, _)
             if accumulated[0]:
@@ -5634,6 +5821,14 @@ window.__openVaultNote = function(noteId) {{
                         citations.repair_pages, accumulated[0])
                 except Exception as exc:
                     _log.warning("citation page repair failed: %s", exc)
+                # [^mail-…] / [^cal-…]: kept only for an item a tool returned
+                # (this turn or earlier in the conversation); the rest removed.
+                try:
+                    accumulated[0], _personal_now = personal_refs.resolve(
+                        accumulated[0], _username, _tool_trace, _personal_records())
+                except Exception as exc:
+                    _log.warning("email/calendar reference check failed: %s", exc)
+                    _personal_now = {}
             if not accumulated[0] and not _s["stop_requested"]:
                 # Not saved: it is no answer. But an empty bubble looks like a hang.
                 streaming_label[0].set_content(
@@ -5661,12 +5856,25 @@ window.__openVaultNote = function(noteId) {{
                 _loaded_now = _skills_mod.loaded_names(_tool_trace)
                 if _loaded_now:
                     _prov["skills"] = _loaded_now
+                if _personal_now:
+                    _prov["personal"] = _personal_now
+                    # Hard facts against the text the tool showed — checked now,
+                    # stored as positions; the email's text is not kept.
+                    try:
+                        _pf = personal_refs.verify_facts(accumulated[0], {
+                            r: personal_refs.recalled_text(_username, r) for r in _personal_now})
+                    except Exception:
+                        _log.warning("email/calendar fact check failed", exc_info=True)
+                        _pf = []
+                    if _pf:
+                        _prov["personal_facts"] = _pf
                 streaming_label[0].set_content(
                     _inject_doc_links(
                         accumulated[0],
                         _rs.get("vault_index"),
                         await _resolve_cite_titles([accumulated[0]]),
                         facts=await asyncio.to_thread(_facts_for, accumulated[0], _prov),
+                        personal={**_personal_records(), **_personal_now},
                     )
                 )
                 _s["messages"].append({"role": "assistant", "content": accumulated[0]})

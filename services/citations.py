@@ -81,18 +81,32 @@ def group_sources(sources: list[tuple[int, int, int]]) -> list[tuple[int, int, l
     return [(doc, page, ns) for (doc, page), ns in groups.items()]
 
 
-def plain_citations(text: str, page_label: str = "p. {n}") -> str:
-    """Markers as superscript numbers plus a source list — for a PDF or a copy."""
+def plain_citations(text: str, page_label: str = "p. {n}",
+                    kinds: tuple[str, str] = ("Email", "Calendar entry")) -> str:
+    """Markers as superscript numbers plus a source list — for a PDF or a copy.
+    An email or calendar entry (`[^mail-…]`, `[^cal-…]`) is numbered after the
+    documents and listed by kind — its heading lives only in the chat."""
+    from services.personal_refs import REF_RE, kind_of
     from services.web_citations import plain_web_refs
 
     out, sources = number_citations(plain_web_refs(text), lambda n, _d, _p: f"<sup>{n}</sup>")
-    if not sources:
+    pers: dict[str, list[int]] = {}
+
+    def _pers(m: re.Match) -> str:
+        n = len(sources) + sum(map(len, pers.values())) + 1
+        pers.setdefault(m.group(1).lower(), []).append(n)
+        return f"<sup>{n}</sup>"
+
+    out = REF_RE.sub(_pers, out)
+    if not sources and not pers:
         return out
-    items = "  \n".join(
+    items = [
         f"<sup>{', '.join(map(str, ns))}</sup> #{doc}" + (" · " + page_label.format(n=page) if page else "")
         for doc, page, ns in group_sources(sources)
-    )
-    return f"{out.rstrip()}\n\n---\n\n{items}\n"
+    ]
+    items += [f"<sup>{', '.join(map(str, ns))}</sup> {kinds[0] if kind_of(ref) == 'mail' else kinds[1]}"
+              for ref, ns in pers.items()]
+    return f"{out.rstrip()}\n\n---\n\n" + "  \n".join(items) + "\n"
 
 
 # Words that carry no content in either archive language. Kept short on
