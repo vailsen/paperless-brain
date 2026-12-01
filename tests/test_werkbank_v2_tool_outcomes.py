@@ -84,8 +84,9 @@ CASES = [
      "1. #163 — Auflistung", OUTCOME_OK, 1),
     ("vault_search", "Vault: 5 hits\n\n• [[To-Dos]] › …", OUTCOME_OK, 5),
     ("search_memory", "Memory: 2 relevant fact(s)\n\n• [0.24] ID: 387d…", OUTCOME_OK, 2),
-    ("search_calendar", "Calendar search 'Marcel Milbich' — 1 hits\n\n"
-     "1. Essen bei Marcella | 20.01.2024 18:00", OUTCOME_OK, 1),
+    ("search_calendar", "Calendar search 'Marcel Milbich' — 1 hits (each entry carries its reference "
+     "[^cal-…]: cite it like a document's)\n\n"
+     "1. [^cal-abcdef] Essen bei Marcella | 20.01.2024 18:00", OUTCOME_OK, 1),
     ("web_search", "Web search: 'Marcel Milbich'\n\n1. [Marcel](https://x)\n"
      "   Ein Text\n\n2. [Milbich](https://y)\n", OUTCOME_OK, 2),
 ]
@@ -103,8 +104,9 @@ def test_the_pagination_total_is_the_finding_not_the_page_size():
     text = (
         "Email search: 'Marcel Milbich' — 50 hits, showing 1–50 of 143 "
         "(folder: searched: [Google Mail]/Alle Nachrichten(143))\n"
-        "IMPORTANT: emails have no document IDs.\n\n"
-        "[E1] 05.03.2025 10:10 | From: \"V.Pichlmaier\"\n   Subject: Fragen\n"
+        "Each email carries its reference [^mail-…]: cite it like a document's. Never #N — that is a "
+        "Paperless document.\n\n"
+        "Email 1 [^mail-abcdef] 05.03.2025 10:10 | From: \"V.Pichlmaier\"\n   Subject: Fragen\n"
     )
     assert _hits_from("search_emails", text) == 143
 
@@ -116,7 +118,7 @@ def test_a_broader_fallback_search_has_no_countable_hits():
         "Email search: 'Milbich Rechnung' — 12 hits (folder: All)\n"
         "NOTE: no email contains 'Milbich Rechnung'. The hits below come from a "
         "broader search for 'Milbich' and may be unrelated.\n\n"
-        "[E1] 05.03.2025 | From: x\n"
+        "Email 1 [^mail-abcdef] 05.03.2025 | From: x\n"
     )
     assert _hits_from("search_emails", text) is None
 
@@ -226,12 +228,12 @@ def test_the_reporting_call_gets_the_retrieved_text_back(reg):
     belt = tools.ToolBelt(registry=reg, allowed_tools=["search_emails", "search"],
                           user_id="alice", persist=False)
     belt._record("search_emails", {"query": "Milbich"},
-                 "Email search: 'Milbich' — 2 hits\n\n[E1] 05.03.2025 | Subject: Dach")
+                 "Email search: 'Milbich' — 2 hits\n\nEmail 1 [^mail-abcdef] 05.03.2025 | Subject: Dach")
     belt._record("search", {"query": "Milbich"}, "Tool 'search' failed: 500")
 
     block = evidence_block(belt)
 
-    assert "[E1] 05.03.2025 | Subject: Dach" in block      # quotable text is there
+    assert "Email 1 [^mail-abcdef] 05.03.2025 | Subject: Dach" in block  # quotable text is there
     assert "2 hits" in block
     assert "s2: search" in block and "FAILED" in block
     assert "500" not in block                              # an error is not evidence

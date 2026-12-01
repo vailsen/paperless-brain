@@ -46,7 +46,9 @@ def markdown_to_docx(content_markdown: str, title: str, *, username: str = "", m
     from i18n import format_datetime
 
     content_markdown = _UNRESOLVED_DOC_IMAGE_RE.sub("", content_markdown or "")
-    content_markdown = plain_citations(content_markdown, "S. {n}" if lang == "de" else "p. {n}")
+    content_markdown = plain_citations(
+        content_markdown, "S. {n}" if lang == "de" else "p. {n}",
+        ("E-Mail", "Kalendereintrag") if lang == "de" else ("Email", "Calendar entry"))
     body_html = markdown2.markdown(
         escape_intraword_underscores(content_markdown),
         extras=["fenced-code-blocks", "tables", "strike", "cuddled-lists", "link-patterns"],

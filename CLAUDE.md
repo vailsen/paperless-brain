@@ -499,6 +499,18 @@ rendering), `services/doc_image_service.py` (access gate + cache), `app_ui/doc_i
   into view. A 60-page contract used to request every page and every text layer at once,
   and the viewer then forced all pages to load — it never finished. Paperless' "yes" to the
   access check is kept `ACCESS_TTL_S` (60 s) per token and document; a "no" never is.
+- **Emails and calendar entries are sources too** (`services/personal_refs.py`, 2026-12-01).
+  `search_emails` / `search_calendar` print a stable reference per item — `[^mail-xxxxxx]` from
+  its Message-ID, `[^cal-xxxxxx]` from its iCal UID + start — and the model copies it like a
+  document's. Numbered after the documents (each citation its own number), web pages after
+  them; a Source row per item. **Only an item a tool returned may be cited** (`resolve` at store
+  time: this turn's trace or the conversation's earlier records; anything else is removed).
+  The turn keeps **where to find it again** (folder + Message-ID, UID + start) and its heading —
+  **never its text**: a tap fetches it live with the user's own credentials
+  (`imap_service.fetch_email`, `caldav_service.fetch_event`) and shows it as plain text, never
+  its HTML (no remote images, no scripts), the passage marked by `best_passage`. Hard facts are
+  checked at store time against the text the tool showed (`verify_facts`, memory only) and
+  stored as positions (`personal_facts`). `web_citations` must leave these markers alone.
 - **A finding's evidence carries reference numbers** (`findings.cite_evidence`,
   page by `page_for` at render time — no rescan): a tap opens the dock chat's
   own source viewer over the chat (`chat-src-overlay`, "Back to the chat"),
