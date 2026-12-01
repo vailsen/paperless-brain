@@ -580,12 +580,15 @@ def test_reworded_shipped_tests_reach_an_install(bstore, monkeypatch):
     assert store.get_case("en-1-01")["question"].endswith("Exactly.")
 
 
-def test_a_word_counts_inside_a_german_compound():
+def test_an_asterisk_lets_a_word_be_part_of_a_compound():
     from services.benchmark import score as sc
 
-    assert sc.has("grau", "Fensterrahmen: Steingrau")
-    assert sc.has("Halteverbot", "Ein Halteverbotsschild steht links.")
-    assert sc.has("rosa | salmon | rot", "Fassade: rosarot")
-    # Short words stay whole words.
-    assert not sc.has("rot", "laut Protokoll")
-    assert not sc.has("ein", "keine Fenster")
+    assert sc.has("*grau", "Fensterrahmen: Steingrau")
+    assert sc.has("Halteverbot*", "Ein Halteverbotsschild steht links.")
+    assert sc.has("rosa | salmon | *rot", "Fassade: rosarot")
+    assert sc.has("*fenster*", "drei Dachfensterrahmen")
+    assert sc.has("grau", "Farbe: grau")  # a wildcard word still matches whole
+    # Without an asterisk a word stands on its own.
+    assert not sc.has("grau", "Fensterrahmen: Steingrau")
+    assert not sc.has("Halteverbot*", "kein Verbot")
+    assert not sc.has("*grau", "graublau")
