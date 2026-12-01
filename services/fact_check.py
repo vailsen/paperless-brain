@@ -430,6 +430,14 @@ def word_spans(fact_text: str, words: list[str]) -> list[int]:
     spans = find(f, joined)
     if spans:
         return to_words(*spans[0])
+    if f.kind == "number":
+        # A unit glued on ("4110mm", "75kW"): data sheets write it so, the
+        # vision reading the check ran on puts a space between.
+        split, back = _unglue_units(joined)
+        spans = find(f, split)
+        if spans:
+            s, e = spans[0]
+            return to_words(back[s], back[e - 1] + 1)
     compact = _compact(f.text)
     if f.kind != "date" and len(compact) >= 5:
         body = _SEP_CLASS.join(_OCR.get(c, re.escape(c)) for c in compact)
@@ -444,6 +452,24 @@ def word_spans(fact_text: str, words: list[str]) -> list[int]:
     if len(parts) > 1:
         return _closest_parts(parts, joined, to_words)
     return []
+
+
+_GLUED_UNIT_RE = re.compile(r"(?<=\d)(?=[^\W\d_]{1,4}\b|[€$£%°‰])")
+
+
+def _unglue_units(text: str) -> tuple[str, list[int]]:
+    """``text`` with a space between a number and a unit glued to it, and for
+    each character of the result its position in ``text``."""
+    out: list[str] = []
+    back: list[int] = []
+    cuts = {m.start() for m in _GLUED_UNIT_RE.finditer(text)}
+    for i, ch in enumerate(text):
+        if i in cuts:
+            out.append(" ")
+            back.append(i)
+        out.append(ch)
+        back.append(i)
+    return "".join(out), back
 
 
 def _near_miss(compact: str, joined: str) -> tuple[int, int] | None:
