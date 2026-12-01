@@ -23,7 +23,7 @@ from app_ui.pages.browser import _render_card
 from config.chat_prompts import build_system_prompt
 from config.proactive import is_enabled as proactive_enabled
 from werkbank.settings_store import get_archive_language
-from i18n import DEFAULT_LANG, detect_language, get_translator
+from i18n import DEFAULT_LANG, conversation_language, detect_language, get_translator
 from services.citations import group_sources, number_citations
 from models.brain_fact_result import BrainFactResult
 from models.result_document import DocumentResult
@@ -5113,6 +5113,8 @@ window.__openVaultNote = function(noteId) {{
         with messages_container:
             _user_bubble(content)
 
+        _earlier_user = [attachments.strip_for_title(str(m.get("content") or ""))
+                         for m in _s["messages"] if m.get("role") == "user"]
         _s["messages"].append({"role": "user", "content": content})
         _question = attachments.strip_for_title(content)  # for the tool history's heading
         await _scroll_bottom()
@@ -5373,7 +5375,13 @@ window.__openVaultNote = function(noteId) {{
         # the UI language is only the fallback when the message is too short to
         # tell. Resolved here so both the system prompt and the post-tool
         # reminder name the same language.
-        _lang = detect_language(text, default=get_pref("language", DEFAULT_LANG))
+        # A short follow-up ("und #937?") keeps the conversation's language,
+        # and "antworte auf Deutsch" beats the language the request is written in.
+        _lang = conversation_language(
+            text,
+            _earlier_user,
+            default=get_pref("language", DEFAULT_LANG),
+        )
         # Build the prompt from only the ACTIVE tool groups — the model is never
         # told to use a tool that was filtered out of its tool list.
         _exp = _expert()

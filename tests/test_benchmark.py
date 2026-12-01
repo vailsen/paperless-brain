@@ -555,6 +555,9 @@ def test_only_the_shipped_set_is_forced_into_english():
 
     assert runner.answer_language({"set_key": "en-1"}) == "en"
     assert runner.answer_language({"set_key": ""}) == ""
+    # A user's own test names its language when the question settles it.
+    assert runner.answer_language({"set_key": "", "question": "Beschreibe das Bild und antworte auf deutsch"}) == "de"
+    assert runner.answer_language({"set_key": "", "question": "#126?"}) == ""
 
 
 def test_shipped_questions_do_not_speak_as_the_user():

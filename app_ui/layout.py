@@ -306,6 +306,41 @@ if ('serviceWorker' in navigator) {
 </script>"""
 
 
+# A device with notifications on sends its subscription again once per
+# session. The server deletes a device the push service called gone (404/410),
+# and a subscription Chrome rotated was never reported (sw.js now handles
+# `pushsubscriptionchange`) — both ended push silently while email went on.
+# Only a subscription the browser still holds is sent: "Turn off for this
+# device" unsubscribes the browser too, so it is never brought back.
+PUSH_RESYNC_JS = """<script>
+(function(){
+  try {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return;
+    if (Notification.permission !== 'granted' || sessionStorage.getItem('pbPushResync')) return;
+    sessionStorage.setItem('pbPushResync', '1');
+  } catch (_) { return; }
+  navigator.serviceWorker.ready.then(function(r){ return r.pushManager.getSubscription(); })
+    .then(function(sub){
+      if (!sub) return;
+      return fetch('/api/push/subscribe', {
+        method: 'POST', credentials: 'same-origin',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({subscription: sub.toJSON(), device: ''}),
+      });
+    }).catch(function(){});
+})();
+</script>"""
+
+
+def _push_on() -> bool:
+    try:
+        from config.proactive import is_enabled, proactive_settings
+
+        return is_enabled() and bool(proactive_settings().push_available)
+    except Exception:
+        return False
+
+
 def page_layout() -> None:
     """Call at the top of every page to inject the shared header + drawer."""
     apply_theme()
@@ -334,6 +369,8 @@ def page_layout() -> None:
     ui.add_head_html(SOCKET_REVIVE_JS)
     ui.add_head_html(DRAFT_JS)
     ui.add_head_html(PUSH_OPEN_JS)
+    if _push_on() and ng_app.storage.user.get("paperless_user"):
+        ui.add_head_html(PUSH_RESYNC_JS)
     ui.add_head_html(PAGE_VIEWER_HTML)
 
     _ = get_translator()
