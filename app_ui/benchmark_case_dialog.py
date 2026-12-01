@@ -95,7 +95,8 @@ async def open_case_dialog(case: dict | None, *, owner: str, token: str, kind: s
             "w-full")
         refuse = ui.checkbox(_("The documents do not answer this — the answer must say so"),
                              value=exp["must_refuse"])
-        hint = _("One per line. Alternatives: a | b. Numbers, dates and ids match however they are written.")
+        hint = _("One per line. Alternatives: a | b. Part of a word: *grau, Halteverbot*. "
+              "Numbers, dates and ids match however they are written.")
         facts = ui.textarea(_("Facts the answer must state"), value="\n".join(exp["facts"])).props(
             "outlined dense autogrow").classes("w-full")
         facts.bind_visibility_from(refuse, "value", backward=lambda v: not v)
