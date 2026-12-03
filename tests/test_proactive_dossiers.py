@@ -625,3 +625,63 @@ def test_folder_rename_keeps_its_dossiers(env):
             await dossiers.rename_folder("alice", "Geld", "_Archive")
 
     asyncio.run(go())
+
+
+def test_night_check_also_rescans_a_dossier_with_unread_documents(env, monkeypatch):
+    """"Rescan pending" lists dossiers changed by hand *and* those with
+    documents not read in yet; the night took only the first kind, so the
+    second waited in the list for good."""
+    from proactive import dossiers, findings, jobs, windows
+    from proactive.tasks import topics
+
+    async def go():
+        await dossiers.create_manual("alice", "Riester")
+        d = dossiers.load("alice", "riester")
+        d.doc_ids = [10]
+        await dossiers.write("alice", d)
+        await findings.create("alice", _finding("riester", "r1", docs=(10, 12)))  # 12 is new to it
+
+    asyncio.run(go())
+    d = dossiers.load("alice", "riester")
+    assert not d.stale and dossiers.pending_docs("alice", d) == [12]
+    monkeypatch.setattr(windows, "current", lambda *a, **k: object())
+    asyncio.run(topics.dossier_stale_check(None))
+    assert jobs.is_pending(dossiers.relook_key("alice", "riester"))
+
+
+def test_a_rescan_that_cannot_read_a_document_does_not_ask_again(env, remote, monkeypatch):
+    """A rescan reads what the user can still open, at most its newest
+    RELOOK_MAX_DOCS: the rest stayed "unread" and the dossier pending forever."""
+    from proactive import dossiers, findings, internal_client
+    from proactive.tasks.topics import _build_or_update
+
+    async def go():
+        await dossiers.create_manual("alice", "Riester")
+        d = dossiers.load("alice", "riester")
+        d.doc_ids = [11]
+        await dossiers.write("alice", d)
+        await findings.create("alice", _finding("riester", "r2", docs=(10, 11, 12)))
+
+    asyncio.run(go())
+    assert dossiers.pending_docs("alice", dossiers.load("alice", "riester")) == [10, 12]
+
+    async def reads_some(user, topic, seed, existing, model, doc_ids=None):  # 10 is gone
+        return {"mode": "relook", "doc_ids": [11, 12], "read_doc_ids": [11, 12], "current_state": "x",
+                "open_questions": [], "timeline": []}
+
+    monkeypatch.setattr(internal_client, "dossier", reads_some)
+    asyncio.run(_build_or_update("alice", "riester", 0, doc_ids=[10, 11, 12]))
+    d = dossiers.load("alice", "riester")
+    assert d.doc_ids == [11, 12] and d.rescanned_docs == [10]
+    assert dossiers.pending_docs("alice", d) == [] and not dossiers.needs_rescan("alice")
+
+    # A new document of the matter makes it pending again.
+    asyncio.run(findings.create("alice", _finding("riester", "r3", docs=(14,))))
+    assert dossiers.pending_docs("alice", dossiers.load("alice", "riester")) == [14]
+
+    async def reads_none(user, topic, seed, existing, model, doc_ids=None):
+        return {"error": "no documents"}
+
+    monkeypatch.setattr(internal_client, "dossier", reads_none)
+    asyncio.run(_build_or_update("alice", "riester", 0, doc_ids=[10, 11, 12, 14]))
+    assert not dossiers.needs_rescan("alice")

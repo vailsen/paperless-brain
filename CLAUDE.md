@@ -858,9 +858,13 @@ page `app_ui/pages/experts.py`.
 - **A hand change marks the dossier `stale`** (add, move, take out, merge,
   filing a finding with new documents); only a rescan (`dossier_relook`, it
   reads every document) clears it — an update for one new letter keeps it.
-  The navigator lists them under "Rescan pending" with "Rescan all";
-  `topics.dossier_stale_check` queues the rest inside a sweep window, so
-  nothing waits past the night.
+  The navigator lists them under "Rescan pending" with "Rescan all" — hand-changed
+  ones and those with documents of the matter not read in yet (`needs_rescan`);
+  `topics.dossier_stale_check` queues exactly that list inside a sweep window, so
+  nothing waits past the night (it took only the hand-changed ones until 2026-12-03).
+  What a rescan was given but could not read (gone, no access, beyond its newest
+  `RELOOK_MAX_DOCS`) is `rescanned_docs`: covered, not pending — else the dossier
+  asked for a rescan forever.
 - **Every findings dialog is a child of the page** (`findings._page_dialog`),
   never of the navigator or viewer: their re-render (the 20 s watch after a
   worker write, or the action itself) took the dialog's buttons with them —
