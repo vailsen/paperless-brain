@@ -127,33 +127,51 @@ async def set_pressing(user: str, finding_id: str, on: bool) -> findings.Finding
         {"pressing": bool(on)} if f.pressing != bool(on) else None))
 
 
-async def set_reminder(user: str, finding_id: str, days: int | None) -> findings.Finding | None:
-    """Remind the user of a deadline again in `days` days (None takes the
-    reminder back). Only for an open deadline, never past its date: returns
-    None when the finding is gone or the request does not fit."""
+async def set_reminder(user: str, finding_id: str, days: int | None = None, *,
+                       at: str | None = None) -> findings.Finding | None:
+    """Remind the user of a deadline again — at ``at`` ("YYYY-MM-DDTHH:MM",
+    local), or in ``days`` days (a bare date: that day's reminder time).
+    Neither takes the reminder back. Only for an open deadline, in the future
+    and never after its date: returns None when the finding is gone or the
+    request does not fit."""
+    from datetime import datetime
+
     from proactive.states import DISPLAY
 
     open_ = DISPLAY["open"] | DISPLAY["relevant"]
-    today = clock.local_now().date()
+    now = clock.local_now()
+    today = now.date()
+    when: str | None = None
+    if at:
+        try:
+            dt = datetime.strptime(at.strip()[:16], "%Y-%m-%dT%H:%M")
+        except ValueError:
+            return None
+        if dt <= now.replace(tzinfo=None):
+            return None
+        when = dt.strftime("%Y-%m-%dT%H:%M")
 
     def mutate(f: findings.Finding) -> dict | None:
-        if days is None:
+        if days is None and when is None:
             return {"remind_on": None} if f.remind_on else None
         dd = f.deadline_date
         if f.kind != "deadline" or f.status not in open_ or dd is None:
             return None
+        if when is not None:
+            return {"remind_on": when} if when[:10] <= dd.isoformat() else None
         if not 1 <= int(days) <= (dd - today).days:
             return None
         return {"remind_on": (today + timedelta(days=int(days))).isoformat()}
 
     out = await findings.update(user, finding_id, mutate)
-    if out is None or (days is not None and not out.remind_on):
+    if out is None or ((days is not None or when is not None) and not out.remind_on):
         return None
     return out
 
 
 async def surface(
     user: str, finding_id: str, *, event: str = "push", counts: bool = True, full_text: str = "", note: str = "",
+    quiet: bool = True,
 ) -> bool:
     """Move a finding to `surfaced` and notify. False if the event does not
     apply (already surfaced, dismissed, …) — then nothing is sent."""
@@ -185,7 +203,7 @@ async def surface(
         counts=counts,
         note=note,
     )
-    notify.enqueue(n)
+    notify.enqueue(n, quiet=quiet)
     return True
 
 

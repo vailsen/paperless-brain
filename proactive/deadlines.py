@@ -17,8 +17,12 @@ findings, and from those to reminders.
   `proactive.db` never sends one twice. A worker that was down past several
   offsets sends one reminder, not a burst.
 - On top of the offsets, one reminder the user asked for on the finding page
-  ("remind me in 5 days", `remind_on`). Sent once, then cleared; never after
+  (`remind_on`: a day and time, "YYYY-MM-DDTHH:MM" local; an older bare date
+  means that day's reminder time). Sent at that time — also inside quiet
+  hours, since the user picked the moment — once, then cleared; never after
   the deadline.
+- The offsets go out at the user's reminder time (`prefs.reminder_time`, else
+  `PROACTIVE_DAILY_RUN_TIME`): `deadline_tick` looks every 5 minutes.
 - Urgency by code: ≤ 1 day or a legally binding window (cancellation,
   objection) is `critical`; critical reminders are never held back (Phase 7).
 - The reminder run needs no LLM: it reads the ledger, so reminders go out
@@ -225,23 +229,62 @@ def due_offsets(f: findings.Finding, offsets: list[int], today: date) -> list[in
     return [o for o in offsets if left <= o and o not in f.reminders_sent]
 
 
-def own_reminder_due(f: findings.Finding, today: date) -> bool:
-    """The user's own reminder has come due (and the deadline has not passed)."""
+def _minute(dt) -> str:
+    return dt.strftime("%Y-%m-%dT%H:%M")
+
+
+def own_reminder_due(f: findings.Finding, today: date, now=None) -> bool:
+    """The user's own reminder has come due (and the deadline has not passed).
+    A bare date is due all that day; a date and time from that minute on."""
     dd = f.deadline_date
-    return bool(f.remind_on) and dd is not None and dd >= today and str(f.remind_on) <= today.isoformat()
+    if not f.remind_on or dd is None or dd < today:
+        return False
+    at = str(f.remind_on)[:16]
+    return at <= (_minute(now) if now is not None else today.isoformat() + "T23:59")
 
 
-async def remind(user: str, offsets: list[int]) -> int:
-    """Send the reminders that are due for one user. Returns how many."""
+def own_reminder_has_time(f: findings.Finding) -> bool:
+    return len(str(f.remind_on or "")) >= 16
+
+
+def reminder_time(user: str):
+    """When the user's automatic reminders go out (local `time`)."""
+    from datetime import time as _time
+
+    from config.proactive import proactive_settings
+    from proactive import prefs
+
+    raw = prefs.get(user).reminder_time
+    if raw:
+        h, _sep, m = raw.partition(":")
+        try:
+            return _time(int(h), int(m))
+        except ValueError:
+            pass
+    return proactive_settings().daily_run_time
+
+
+async def remind(user: str, offsets: list[int], *, offsets_due: bool = True) -> int:
+    """Send the reminders that are due for one user. Returns how many.
+    ``offsets_due`` False: before the user's reminder time — only their own
+    reminders with a time that has come go out."""
     from proactive import reactions
 
-    today = clock.local_now().date()
+    now = clock.local_now()
+    today = now.date()
     sent = 0
     for f in findings.list_findings(user):
         if f.kind != "deadline" or f.status not in ("new", "surfaced", "held", "snoozed", "relevant"):
             continue
-        due = due_offsets(f, offsets, today)
-        own = own_reminder_due(f, today)
+        due = due_offsets(f, offsets, today) if offsets_due else []
+
+        def own_due(x: findings.Finding) -> bool:
+            # With a time: from that minute. A bare date: at that day's reminder time.
+            if own_reminder_has_time(x):
+                return own_reminder_due(x, today, now)
+            return offsets_due and own_reminder_due(x, today)
+
+        own = own_due(f)
         if not due and not own:
             continue
         # A snooze holds the offsets back; a reminder the user set does not.
@@ -250,9 +293,11 @@ async def remind(user: str, offsets: list[int]) -> int:
         crit = is_critical(f, today)
         left = (f.deadline_date - today).days
 
+        timed = own and own_reminder_has_time(f)
+
         def mark(x: findings.Finding, due=due) -> dict | None:
             missing = [o for o in due if o not in x.reminders_sent]
-            mine = own_reminder_due(x, today)
+            mine = own_due(x)
             if not missing and not mine:
                 return None  # another run got here first
             changes: dict = {"urgency": "critical" if crit else x.urgency}
@@ -272,17 +317,18 @@ async def remind(user: str, offsets: list[int]) -> int:
         text = _("{n} days left.").format(n=left) if left > 1 else (
             _("Due tomorrow.") if left == 1 else _("Due today.")
         )
+        # A reminder at a time the user picked goes out then, quiet hours or not.
         if f.status in ("new", "held"):
-            await reactions.surface(user, f.finding_id, counts=not crit, note=text)
+            await reactions.surface(user, f.finding_id, counts=not crit, note=text, quiet=not timed)
         else:
-            await _resend(user, updated, text, counts=not crit)
+            await _resend(user, updated, text, counts=not crit, quiet=not timed)
         sent += 1
         log.info("%s: reminder for finding %s (%d days left, offsets %s%s)", user, f.finding_id, left, due,
                  ", own reminder" if own else "")
     return sent
 
 
-async def _resend(user: str, f: findings.Finding, text: str, *, counts: bool) -> None:
+async def _resend(user: str, f: findings.Finding, text: str, *, counts: bool, quiet: bool = True) -> None:
     from proactive import notify
     from proactive.notify import DEADLINE_ACTIONS
 
@@ -293,7 +339,7 @@ async def _resend(user: str, f: findings.Finding, text: str, *, counts: bool) ->
     notify.enqueue(notify.compose(
         user, f.lang, finding_id=f.finding_id, title=f.title, urgency=f.urgency,
         note=text, actions=DEADLINE_ACTIONS, counts=counts,
-    ))
+    ), quiet=quiet)
 
 
 # ── Dashboard ────────────────────────────────────────────────────────────────

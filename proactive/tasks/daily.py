@@ -1,6 +1,8 @@
-"""The daily run (`PROACTIVE_DAILY_RUN_TIME`): deadline reminders for every
-eligible user — from the ledger only, no LLM — and (Phase 7) the quiet-period
-digest."""
+"""Deadline reminders — from the ledger only, no LLM: `deadline_tick` every 5
+minutes, at each user's own reminder time (Settings, else
+`PROACTIVE_DAILY_RUN_TIME`) and at the day and time of a reminder they set.
+The daily run (`PROACTIVE_DAILY_RUN_TIME`) does the same, plus the
+quiet-period digest and the dossier revisits."""
 
 from __future__ import annotations
 
@@ -22,15 +24,36 @@ def also(fn):
     return fn
 
 
-@handler(DAILY_RUN)
-async def daily_run(job: Job) -> None:
+DEADLINE_TICK = "deadline_tick"
+DEADLINE_TICK_SECONDS = 300
+
+
+async def _remind(user: str) -> None:
+    """The user's due reminders: the offsets from their reminder time on,
+    their own timed reminders from the minute they set. Idempotent — what was
+    sent is in the finding (`reminders_sent`, `remind_on` cleared)."""
     from config.proactive import proactive_settings
 
-    default = proactive_settings().deadline_offsets
+    from proactive import clock
+
+    offsets = prefs.get(user).deadline_offsets or proactive_settings().deadline_offsets
+    offsets_due = clock.local_now().time().replace(tzinfo=None) >= deadlines.reminder_time(user)
+    n = await deadlines.remind(user, offsets, offsets_due=offsets_due)
+    if n:
+        log.info("%s: %d deadline reminder(s)", user, n)
+
+
+@handler(DEADLINE_TICK)
+async def deadline_tick(job: Job) -> None:
+    """Every 5 minutes: reminders at each user's own reminder time, and the
+    reminders they set for a day and time (no LLM — reads the ledger)."""
     for user, _tok in users.eligible():
-        offsets = prefs.get(user).deadline_offsets or default
-        n = await deadlines.remind(user, offsets)
-        if n:
-            log.info("%s: %d deadline reminder(s)", user, n)
+        await _remind(user)
+
+
+@handler(DAILY_RUN)
+async def daily_run(job: Job) -> None:
+    for user, _tok in users.eligible():
+        await _remind(user)
         for fn in _extra:
             await fn(user)

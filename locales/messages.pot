@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-01 19:25+0000\n"
+"POT-Creation-Date: 2026-12-03 14:29+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -113,11 +113,11 @@ msgstr ""
 #: app_ui/pages/chat.py:5034 app_ui/pages/dashboard.py:1048
 #: app_ui/pages/dashboard.py:1253 app_ui/pages/experts.py:878
 #: app_ui/pages/experts.py:898 app_ui/pages/experts.py:919
-#: app_ui/pages/findings.py:1641 app_ui/pages/findings.py:1691
-#: app_ui/pages/findings.py:1919 app_ui/pages/findings.py:1957
-#: app_ui/pages/findings.py:2140 app_ui/pages/findings.py:2269
-#: app_ui/pages/findings.py:2312 app_ui/pages/findings.py:2528
-#: app_ui/pages/findings.py:2606 app_ui/pages/settings.py:1260
+#: app_ui/pages/findings.py:1641 app_ui/pages/findings.py:1701
+#: app_ui/pages/findings.py:1931 app_ui/pages/findings.py:1969
+#: app_ui/pages/findings.py:2152 app_ui/pages/findings.py:2281
+#: app_ui/pages/findings.py:2324 app_ui/pages/findings.py:2540
+#: app_ui/pages/findings.py:2618 app_ui/pages/settings.py:1260
 #: app_ui/save_chooser.py:68 app_ui/title_rename_settings.py:79
 #: app_ui/title_rename_settings.py:186 app_ui/title_rename_settings.py:245
 #: werkbank/v2/ui/brief_dialog.py:158 werkbank/v2/ui/page.py:546
@@ -136,8 +136,8 @@ msgstr ""
 #: app_ui/pages/settings.py:711 app_ui/pages/settings.py:764
 #: app_ui/pages/settings.py:841 app_ui/pages/settings.py:946
 #: app_ui/pages/settings.py:997 app_ui/pages/settings.py:1042
-#: app_ui/pages/settings.py:1148 app_ui/proactive_settings.py:532
-#: app_ui/proactive_settings.py:558 app_ui/save_chooser.py:43
+#: app_ui/pages/settings.py:1148 app_ui/proactive_settings.py:543
+#: app_ui/proactive_settings.py:570 app_ui/save_chooser.py:43
 #: werkbank/ui/archetype_dialog.py:183
 msgid "Save"
 msgstr ""
@@ -296,7 +296,7 @@ msgstr ""
 #: app_ui/pages/brain.py:396 app_ui/pages/brain.py:1354
 #: app_ui/pages/brain.py:1749 app_ui/pages/chat.py:1997
 #: app_ui/pages/experts.py:820 app_ui/pages/experts.py:899
-#: app_ui/pages/findings.py:2455 werkbank/v2/ui/page.py:283
+#: app_ui/pages/findings.py:2467 werkbank/v2/ui/page.py:283
 msgid "Delete"
 msgstr ""
 
@@ -462,8 +462,8 @@ msgstr ""
 msgid "Cards"
 msgstr ""
 
-#: app_ui/cluster_dialog.py:201 app_ui/pages/findings.py:1806
-#: proactive/dossiers.py:242
+#: app_ui/cluster_dialog.py:201 app_ui/pages/findings.py:1818
+#: proactive/dossiers.py:247
 msgid "Timeline"
 msgstr ""
 
@@ -530,7 +530,7 @@ msgstr ""
 #: app_ui/pages/brain.py:1246 app_ui/pages/experts.py:306
 #: app_ui/pages/experts.py:771 app_ui/pages/experts.py:862
 #: app_ui/pages/experts.py:905 app_ui/pages/findings.py:1305
-#: app_ui/pages/findings.py:2537 app_ui/pages/findings.py:2558
+#: app_ui/pages/findings.py:2549 app_ui/pages/findings.py:2570
 #: app_ui/skill_wizard_dialog.py:93 werkbank/ui/archetype_dialog.py:118
 msgid "Name"
 msgstr ""
@@ -767,8 +767,8 @@ msgstr ""
 
 #: app_ui/doc_library.py:140 app_ui/pages/browser.py:316
 #: app_ui/pages/browser.py:447 app_ui/pages/experts.py:191
-#: app_ui/pages/findings.py:1782 app_ui/pages/findings.py:2195
-#: app_ui/pages/findings.py:2379
+#: app_ui/pages/findings.py:1794 app_ui/pages/findings.py:2207
+#: app_ui/pages/findings.py:2391
 #, python-brace-format
 msgid "{n} documents"
 msgstr ""
@@ -793,7 +793,7 @@ msgid "Show in PDF"
 msgstr ""
 
 #: app_ui/document_dialog.py:455 app_ui/document_dialog.py:535
-#: proactive/deadlines.py:106 proactive/deadlines.py:107
+#: proactive/deadlines.py:110 proactive/deadlines.py:111
 #: proactive/deep_dive_app.py:120 proactive/findings.py:464
 #: proactive/findings.py:871 proactive/findings.py:872
 msgid "Summary"
@@ -982,16 +982,16 @@ msgstr ""
 msgid "Re-ingest (extraction + embedding)"
 msgstr ""
 
-#: app_ui/dossier_save.py:30 app_ui/pages/findings.py:2069
-#: proactive/dossiers.py:224
+#: app_ui/dossier_save.py:30 app_ui/pages/findings.py:2081
+#: proactive/dossiers.py:229
 msgid "documents"
 msgstr ""
 
-#: app_ui/dossier_save.py:30 app_ui/pages/findings.py:2069
+#: app_ui/dossier_save.py:30 app_ui/pages/findings.py:2081
 msgid "web"
 msgstr ""
 
-#: app_ui/dossier_save.py:30 app_ui/pages/findings.py:2069
+#: app_ui/dossier_save.py:30 app_ui/pages/findings.py:2081
 msgid "documents + web"
 msgstr ""
 
@@ -999,7 +999,7 @@ msgstr ""
 msgid "reasoning only — no tool evidence"
 msgstr ""
 
-#: app_ui/dossier_save.py:65 app_ui/pages/findings.py:1928
+#: app_ui/dossier_save.py:65 app_ui/pages/findings.py:1940
 msgid "New dossier …"
 msgstr ""
 
@@ -1008,12 +1008,12 @@ msgid "Save to dossier"
 msgstr ""
 
 #: app_ui/dossier_save.py:79 app_ui/pages/findings.py:965
-#: app_ui/pages/findings.py:1933 app_ui/pages/findings.py:2254
-#: app_ui/pages/findings.py:2298
+#: app_ui/pages/findings.py:1945 app_ui/pages/findings.py:2266
+#: app_ui/pages/findings.py:2310
 msgid "Dossier"
 msgstr ""
 
-#: app_ui/dossier_save.py:80 app_ui/pages/findings.py:1935
+#: app_ui/dossier_save.py:80 app_ui/pages/findings.py:1947
 msgid "Name of the new dossier"
 msgstr ""
 
@@ -1151,9 +1151,9 @@ msgstr ""
 msgid "Give the dossier a name."
 msgstr ""
 
-#: app_ui/dossier_save.py:283 app_ui/pages/findings.py:1948
-#: app_ui/pages/findings.py:2261 app_ui/pages/findings.py:2305
-#: app_ui/pages/findings.py:2521
+#: app_ui/dossier_save.py:283 app_ui/pages/findings.py:1960
+#: app_ui/pages/findings.py:2273 app_ui/pages/findings.py:2317
+#: app_ui/pages/findings.py:2533
 msgid "Could not save."
 msgstr ""
 
@@ -1301,7 +1301,7 @@ msgid ""
 msgstr ""
 
 #: app_ui/help_dialog.py:31 app_ui/modules.py:36 app_ui/pages/findings.py:1064
-#: app_ui/pages/findings.py:1343 app_ui/pages/findings.py:1807
+#: app_ui/pages/findings.py:1343 app_ui/pages/findings.py:1819
 #: app_ui/quick_switcher.py:124 app_ui/quick_switcher.py:143
 msgid "Findings"
 msgstr ""
@@ -1831,7 +1831,7 @@ msgid "This model is not allowed for proactive jobs."
 msgstr ""
 
 #: app_ui/pages/brain.py:406 app_ui/proactive_settings.py:167
-#: app_ui/proactive_settings.py:530 app_ui/proactive_settings.py:556
+#: app_ui/proactive_settings.py:541 app_ui/proactive_settings.py:568
 msgid "Saved"
 msgstr ""
 
@@ -1976,7 +1976,7 @@ msgid "Unknown device"
 msgstr ""
 
 #: app_ui/pages/chat.py:2427 app_ui/pages/chat.py:3200
-#: app_ui/pages/findings.py:2141 app_ui/pages/findings.py:2502
+#: app_ui/pages/findings.py:2153 app_ui/pages/findings.py:2514
 #: app_ui/proactive_settings.py:363
 msgid "Remove"
 msgstr ""
@@ -2050,54 +2050,69 @@ msgstr ""
 msgid "Empty = {default}."
 msgstr ""
 
-#: app_ui/proactive_settings.py:524
+#: app_ui/proactive_settings.py:519
+msgid "Reminder time"
+msgstr ""
+
+#: app_ui/proactive_settings.py:521
+msgid ""
+"Deadline reminders go out at this time of day. A reminder you set on a "
+"finding goes out at the day and time you pick."
+msgstr ""
+
+#: app_ui/proactive_settings.py:529
 msgid "Enter whole numbers of days, separated by commas."
 msgstr ""
 
-#: app_ui/proactive_settings.py:535
+#: app_ui/proactive_settings.py:538
+msgid "Enter a time like 07:30."
+msgstr ""
+
+#: app_ui/proactive_settings.py:546
 msgid "Quiet hours"
 msgstr ""
 
-#: app_ui/pages/chat.py:3826 app_ui/proactive_settings.py:537
+#: app_ui/pages/chat.py:3826 app_ui/proactive_settings.py:548
 msgid "From"
 msgstr ""
 
-#: app_ui/proactive_settings.py:539
+#: app_ui/proactive_settings.py:550
 msgid "Until"
 msgstr ""
 
-#: app_ui/proactive_settings.py:543
+#: app_ui/proactive_settings.py:554
 msgid ""
-"Reminders and insights found in this time are sent when it ends. The same"
-" time twice = no quiet hours."
+"Reminders and insights found in this time are sent when it ends — the "
+"night's analysis as well. A reminder you set for a time of your own is "
+"sent then. The same time twice = no quiet hours."
 msgstr ""
 
-#: app_ui/proactive_settings.py:554
+#: app_ui/proactive_settings.py:566
 msgid "Enter times as HH:MM."
 msgstr ""
 
-#: app_ui/proactive_settings.py:563
+#: app_ui/proactive_settings.py:575
 msgid "Language of findings"
 msgstr ""
 
-#: app_ui/proactive_settings.py:564
+#: app_ui/proactive_settings.py:576
 msgid "Same as the app"
 msgstr ""
 
-#: app_ui/proactive_settings.py:570
+#: app_ui/proactive_settings.py:582
 msgid "Saved — applies to new findings."
 msgstr ""
 
-#: app_ui/proactive_settings.py:582
+#: app_ui/proactive_settings.py:594
 msgid "nothing sent yet"
 msgstr ""
 
-#: app_ui/proactive_settings.py:587
+#: app_ui/proactive_settings.py:599
 #, python-brace-format
 msgid "last message accepted {when}"
 msgstr ""
 
-#: app_ui/proactive_settings.py:588
+#: app_ui/proactive_settings.py:600
 #, python-brace-format
 msgid "last message refused ({status}) {when}"
 msgstr ""
@@ -2113,7 +2128,7 @@ msgstr ""
 
 #: app_ui/pages/chat.py:1138 app_ui/pages/chat.py:4615
 #: app_ui/pages/dashboard.py:415 app_ui/pages/experts.py:128
-#: app_ui/pages/findings.py:1076 app_ui/pages/findings.py:1808
+#: app_ui/pages/findings.py:1076 app_ui/pages/findings.py:1820
 #: app_ui/pages/settings.py:453 app_ui/quick_switcher.py:109
 #: app_ui/quick_switcher.py:115 app_ui/quick_switcher.py:132
 #: app_ui/quick_switcher.py:143
@@ -2168,7 +2183,7 @@ msgstr ""
 msgid "Go to … documents, notes, findings, settings"
 msgstr ""
 
-#: app_ui/pages/findings.py:1047 app_ui/pages/findings.py:1898
+#: app_ui/pages/findings.py:1047 app_ui/pages/findings.py:1910
 #: app_ui/quick_switcher.py:187
 msgid "Nothing found."
 msgstr ""
@@ -2706,7 +2721,7 @@ msgid ""
 msgstr ""
 
 #: app_ui/pages/benchmark.py:898 app_ui/pages/chat.py:4458
-#: app_ui/pages/findings.py:2021 app_ui/tool_trace.py:634
+#: app_ui/pages/findings.py:2033 app_ui/tool_trace.py:634
 msgid "Answer"
 msgstr ""
 
@@ -3749,8 +3764,8 @@ msgstr ""
 msgid "document not visible to you"
 msgstr ""
 
-#: app_ui/pages/brain.py:382 app_ui/pages/findings.py:2529
-#: app_ui/pages/findings.py:2607
+#: app_ui/pages/brain.py:382 app_ui/pages/findings.py:2541
+#: app_ui/pages/findings.py:2619
 msgid "OK"
 msgstr ""
 
@@ -4003,7 +4018,7 @@ msgstr ""
 
 #: app_ui/pages/brain.py:1200 app_ui/pages/brain.py:1665
 #: app_ui/pages/chat.py:2029 app_ui/pages/chat.py:2297
-#: app_ui/pages/findings.py:1115 app_ui/pages/findings.py:2548
+#: app_ui/pages/findings.py:1115 app_ui/pages/findings.py:2560
 msgid "New folder"
 msgstr ""
 
@@ -4026,7 +4041,7 @@ msgstr ""
 #: app_ui/pages/brain.py:1246 app_ui/pages/brain.py:1352
 #: app_ui/pages/brain.py:1726 app_ui/pages/brain.py:1747
 #: app_ui/pages/chat.py:1992 app_ui/pages/chat.py:2047
-#: app_ui/pages/findings.py:1795
+#: app_ui/pages/findings.py:1807
 msgid "Rename"
 msgstr ""
 
@@ -4040,7 +4055,7 @@ msgid "Move “{name}” to …"
 msgstr ""
 
 #: app_ui/pages/brain.py:1300 app_ui/pages/chat.py:2337
-#: app_ui/pages/chat.py:2366 app_ui/pages/findings.py:2270
+#: app_ui/pages/chat.py:2366 app_ui/pages/findings.py:2282
 msgid "Move"
 msgstr ""
 
@@ -4066,7 +4081,7 @@ msgid "Open"
 msgstr ""
 
 #: app_ui/pages/brain.py:1353 app_ui/pages/brain.py:1748
-#: app_ui/pages/findings.py:2183
+#: app_ui/pages/findings.py:2195
 msgid "Move to …"
 msgstr ""
 
@@ -4743,7 +4758,7 @@ msgstr ""
 msgid "Moved to {name}."
 msgstr ""
 
-#: app_ui/pages/chat.py:2419 app_ui/pages/findings.py:2194
+#: app_ui/pages/chat.py:2419 app_ui/pages/findings.py:2206
 #, python-brace-format
 msgid "{n} selected"
 msgstr ""
@@ -4999,12 +5014,12 @@ msgid "Cc"
 msgstr ""
 
 #: app_ui/pages/chat.py:3827 app_ui/pages/dashboard.py:1689
-#: proactive/deadlines.py:47
+#: proactive/deadlines.py:51
 msgid "Date"
 msgstr ""
 
 #: app_ui/pages/chat.py:3828 app_ui/pages/findings.py:965
-#: app_ui/pages/findings.py:2567
+#: app_ui/pages/findings.py:2579
 msgid "Folder"
 msgstr ""
 
@@ -5684,7 +5699,7 @@ msgstr ""
 msgid "Overdue only"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:1599 app_ui/pages/findings.py:2099
+#: app_ui/pages/dashboard.py:1599 app_ui/pages/findings.py:2111
 msgid "Show all"
 msgstr ""
 
@@ -5855,8 +5870,8 @@ msgstr ""
 msgid "Saved, but only the first {max} characters are used."
 msgstr ""
 
-#: app_ui/pages/experts.py:387 app_ui/pages/findings.py:1894
-#: app_ui/pages/findings.py:2178
+#: app_ui/pages/experts.py:387 app_ui/pages/findings.py:1906
+#: app_ui/pages/findings.py:2190
 msgid "Paperless is not reachable."
 msgstr ""
 
@@ -6174,7 +6189,7 @@ msgstr ""
 msgid "Due {date}"
 msgstr ""
 
-#: app_ui/pages/findings.py:204 app_ui/pages/findings.py:1712
+#: app_ui/pages/findings.py:204 app_ui/pages/findings.py:1722
 #, python-brace-format
 msgid "Reminder on {date}"
 msgstr ""
@@ -6227,12 +6242,12 @@ msgid "No colour"
 msgstr ""
 
 #: app_ui/pages/findings.py:426 app_ui/pages/findings.py:1472
-#: app_ui/pages/findings.py:1930
+#: app_ui/pages/findings.py:1942
 msgid "File in a dossier"
 msgstr ""
 
 #: app_ui/pages/findings.py:966 app_ui/pages/findings.py:1093
-#: app_ui/pages/findings.py:1327 app_ui/pages/findings.py:1806
+#: app_ui/pages/findings.py:1327 app_ui/pages/findings.py:1818
 msgid "Overview"
 msgstr ""
 
@@ -6248,8 +6263,8 @@ msgstr ""
 msgid "Searching …"
 msgstr ""
 
-#: app_ui/pages/findings.py:1071 app_ui/pages/findings.py:1807
-#: proactive/dossiers.py:251
+#: app_ui/pages/findings.py:1071 app_ui/pages/findings.py:1819
+#: proactive/dossiers.py:256
 msgid "Insights"
 msgstr ""
 
@@ -6262,7 +6277,7 @@ msgstr ""
 msgid "Not in a dossier"
 msgstr ""
 
-#: app_ui/pages/findings.py:1117 app_ui/pages/findings.py:2537
+#: app_ui/pages/findings.py:1117 app_ui/pages/findings.py:2549
 msgid "New dossier"
 msgstr ""
 
@@ -6272,16 +6287,16 @@ msgid ""
 "one yourself."
 msgstr ""
 
-#: app_ui/pages/findings.py:1150 app_ui/pages/findings.py:2330
+#: app_ui/pages/findings.py:1150 app_ui/pages/findings.py:2342
 msgid "Rescan pending"
 msgstr ""
 
-#: app_ui/pages/findings.py:1151 app_ui/pages/findings.py:2362
-#: app_ui/pages/findings.py:2441
+#: app_ui/pages/findings.py:1151 app_ui/pages/findings.py:2374
+#: app_ui/pages/findings.py:2453
 msgid "Archive"
 msgstr ""
 
-#: app_ui/pages/findings.py:1152 app_ui/pages/findings.py:2362
+#: app_ui/pages/findings.py:1152 app_ui/pages/findings.py:2374
 msgid "Deleted dossiers"
 msgstr ""
 
@@ -6355,7 +6370,7 @@ msgid ""
 "your vault first."
 msgstr ""
 
-#: app_ui/pages/findings.py:1288 app_ui/pages/findings.py:2521
+#: app_ui/pages/findings.py:1288 app_ui/pages/findings.py:2533
 msgid "Not a valid folder."
 msgstr ""
 
@@ -6431,7 +6446,7 @@ msgid ""
 "the folder icon; its documents join that dossier."
 msgstr ""
 
-#: app_ui/pages/findings.py:1441 app_ui/pages/findings.py:2369
+#: app_ui/pages/findings.py:1441 app_ui/pages/findings.py:2381
 msgid "Nothing here."
 msgstr ""
 
@@ -6533,389 +6548,389 @@ msgstr ""
 msgid "No longer marked as urgent."
 msgstr ""
 
-#: app_ui/pages/findings.py:1662
+#: app_ui/pages/findings.py:1670
 msgid "Reminder removed."
 msgstr ""
 
-#: app_ui/pages/findings.py:1664
-msgid "A reminder has to fall on or before the deadline."
+#: app_ui/pages/findings.py:1672
+msgid "A reminder has to be in the future and on or before the deadline."
 msgstr ""
 
-#: app_ui/pages/findings.py:1667
+#: app_ui/pages/findings.py:1675
 #, python-brace-format
 msgid "Reminder set for {date}."
 msgstr ""
 
-#: app_ui/pages/findings.py:1673
-msgid "Remind me again in …"
+#: app_ui/pages/findings.py:1686
+msgid "Remind me on …"
 msgstr ""
 
-#: app_ui/pages/findings.py:1674
-msgid "Days"
+#: app_ui/pages/findings.py:1688
+msgid "Day"
 msgstr ""
 
-#: app_ui/pages/findings.py:1676
+#: app_ui/pages/findings.py:1691
+msgid "Time"
+msgstr ""
+
+#: app_ui/pages/findings.py:1693
 #, python-brace-format
-msgid "At most {n} days — the deadline is {date}."
+msgid "The deadline is {date}."
 msgstr ""
 
-#: app_ui/pages/findings.py:1685
-#, python-brace-format
-msgid "Enter a number from 1 to {n}."
-msgstr ""
-
-#: app_ui/pages/findings.py:1692
+#: app_ui/pages/findings.py:1702
 msgid "Set reminder"
 msgstr ""
 
-#: app_ui/pages/findings.py:1697
+#: app_ui/pages/findings.py:1707
 msgid "Not urgent"
 msgstr ""
 
-#: app_ui/pages/findings.py:1700
+#: app_ui/pages/findings.py:1710
 msgid "Mark as urgent"
 msgstr ""
 
-#: app_ui/pages/findings.py:1715
+#: app_ui/pages/findings.py:1726
 msgid "Remove reminder"
 msgstr ""
 
-#: app_ui/pages/findings.py:1716
-msgid "Remind me in …"
+#: app_ui/pages/findings.py:1727
+msgid "Remind me …"
 msgstr ""
 
-#: app_ui/pages/findings.py:1716
+#: app_ui/pages/findings.py:1727
 msgid "Change reminder"
 msgstr ""
 
-#: app_ui/pages/findings.py:1721
+#: app_ui/pages/findings.py:1732
 #, python-brace-format
-msgid "{n} days"
+msgid "Tomorrow at {time}"
 msgstr ""
 
-#: app_ui/pages/findings.py:1721
-msgid "1 day"
+#: app_ui/pages/findings.py:1733
+#, python-brace-format
+msgid "In {n} days at {time}"
 msgstr ""
 
-#: app_ui/pages/findings.py:1723
-msgid "Other …"
+#: app_ui/pages/findings.py:1735
+msgid "Pick a day and time …"
 msgstr ""
 
-#: app_ui/pages/findings.py:1773 app_ui/pages/findings.py:2414
-#: app_ui/pages/findings.py:2434 app_ui/pages/findings.py:2448
-#: app_ui/pages/findings.py:2478
+#: app_ui/pages/findings.py:1785 app_ui/pages/findings.py:2426
+#: app_ui/pages/findings.py:2446 app_ui/pages/findings.py:2460
+#: app_ui/pages/findings.py:2490
 msgid "This dossier no longer exists."
 msgstr ""
 
-#: app_ui/pages/findings.py:1783
+#: app_ui/pages/findings.py:1795
 #, python-brace-format
 msgid "{n} findings"
 msgstr ""
 
-#: app_ui/pages/findings.py:1784 app_ui/pages/findings.py:2383
+#: app_ui/pages/findings.py:1796 app_ui/pages/findings.py:2395
 #, python-brace-format
 msgid "{n} insights"
 msgstr ""
 
-#: app_ui/pages/findings.py:1786
+#: app_ui/pages/findings.py:1798
 #, python-brace-format
 msgid "revisit {date}"
 msgstr ""
 
-#: app_ui/pages/findings.py:1788
+#: app_ui/pages/findings.py:1800
 msgid "made by you"
 msgstr ""
 
-#: app_ui/pages/findings.py:1792
+#: app_ui/pages/findings.py:1804
 msgid "Rescan — rewrite it from all its documents"
 msgstr ""
 
-#: app_ui/pages/findings.py:1793 app_ui/pages/findings.py:2171
-#: app_ui/pages/findings.py:2189
+#: app_ui/pages/findings.py:1805 app_ui/pages/findings.py:2183
+#: app_ui/pages/findings.py:2201
 msgid "Add documents"
 msgstr ""
 
-#: app_ui/pages/findings.py:1796 app_ui/pages/findings.py:2567
+#: app_ui/pages/findings.py:1808 app_ui/pages/findings.py:2579
 msgid "Move to folder"
 msgstr ""
 
-#: app_ui/pages/findings.py:1797
+#: app_ui/pages/findings.py:1809
 msgid "Merge into another dossier …"
 msgstr ""
 
-#: app_ui/pages/findings.py:1798
+#: app_ui/pages/findings.py:1810
 msgid "Default expert for its chat"
 msgstr ""
 
-#: app_ui/pages/findings.py:1800
+#: app_ui/pages/findings.py:1812
 msgid "Archive — close the matter"
 msgstr ""
 
-#: app_ui/pages/findings.py:1801
+#: app_ui/pages/findings.py:1813
 msgid "Reset — delete and read its documents again"
 msgstr ""
 
-#: app_ui/pages/findings.py:1803 app_ui/pages/findings.py:2401
+#: app_ui/pages/findings.py:1815 app_ui/pages/findings.py:2413
 msgid "Delete dossier"
 msgstr ""
 
-#: app_ui/pages/findings.py:1808 proactive/dossiers.py:254
+#: app_ui/pages/findings.py:1820 proactive/dossiers.py:259
 msgid "Research"
 msgstr ""
 
-#: app_ui/pages/findings.py:1837
+#: app_ui/pages/findings.py:1849
 msgid ""
 "Rescan queued — the model rewrites this dossier from all documents of the"
 " matter; it gives way while you chat."
 msgstr ""
 
-#: app_ui/pages/findings.py:1841
+#: app_ui/pages/findings.py:1853
 #, python-brace-format
 msgid ""
 "{n} documents of this matter are not in the dossier yet (added by you or "
 "from its findings)."
 msgstr ""
 
-#: app_ui/pages/findings.py:1843
+#: app_ui/pages/findings.py:1855
 msgid ""
 "Changed by hand — the state is out of date. Rescan now, or it is "
 "rescanned in the night."
 msgstr ""
 
-#: app_ui/pages/findings.py:1845
+#: app_ui/pages/findings.py:1857
 msgid "Rescan"
 msgstr ""
 
-#: app_ui/pages/findings.py:1854
+#: app_ui/pages/findings.py:1866
 msgid ""
 "Allow background access first (Settings > Proactive) — the rescan runs in"
 " the background, as you."
 msgstr ""
 
-#: app_ui/pages/findings.py:1858
+#: app_ui/pages/findings.py:1870
 msgid "This dossier has no documents yet. Add some, or file a finding into it."
 msgstr ""
 
-#: app_ui/pages/findings.py:1864
+#: app_ui/pages/findings.py:1876
 msgid ""
 "Rescan queued. State, timeline and open questions are rewritten; your "
 "insights, research and added documents stay."
 msgstr ""
 
-#: app_ui/pages/findings.py:1872
+#: app_ui/pages/findings.py:1884
 #, python-brace-format
 msgid "Add documents to “{name}”"
 msgstr ""
 
-#: app_ui/pages/findings.py:1874
+#: app_ui/pages/findings.py:1886
 msgid ""
 "Search your documents by title or content, or type #123. Added documents "
 "are read on the next rescan and never dropped by a rebuild."
 msgstr ""
 
-#: app_ui/pages/findings.py:1876
+#: app_ui/pages/findings.py:1888
 msgid "Search documents"
 msgstr ""
 
-#: app_ui/pages/findings.py:1902
+#: app_ui/pages/findings.py:1914
 msgid "already in it"
 msgstr ""
 
-#: app_ui/pages/findings.py:1914
+#: app_ui/pages/findings.py:1926
 msgid "Added. Press Rescan to have the model read them."
 msgstr ""
 
-#: app_ui/pages/findings.py:1920 werkbank/v2/ui/brief_dialog.py:76
+#: app_ui/pages/findings.py:1932 werkbank/v2/ui/brief_dialog.py:76
 msgid "Add"
 msgstr ""
 
-#: app_ui/pages/findings.py:1931
+#: app_ui/pages/findings.py:1943
 msgid ""
 "The finding moves to the dossier's topic; its documents join the dossier "
 "and are read on the next rescan."
 msgstr ""
 
-#: app_ui/pages/findings.py:1947 app_ui/pages/findings.py:2520
+#: app_ui/pages/findings.py:1959 app_ui/pages/findings.py:2532
 msgid "That name is taken."
 msgstr ""
 
-#: app_ui/pages/findings.py:1947 app_ui/pages/findings.py:2520
+#: app_ui/pages/findings.py:1959 app_ui/pages/findings.py:2532
 msgid "Enter a name."
 msgstr ""
 
-#: app_ui/pages/findings.py:1952
+#: app_ui/pages/findings.py:1964
 #, python-brace-format
 msgid "Filed in “{name}”."
 msgstr ""
 
-#: app_ui/pages/findings.py:1958
+#: app_ui/pages/findings.py:1970
 msgid "File"
 msgstr ""
 
-#: app_ui/pages/findings.py:1974 proactive/dossiers.py:241
+#: app_ui/pages/findings.py:1986 proactive/dossiers.py:246
 msgid "Current state"
 msgstr ""
 
-#: app_ui/pages/findings.py:1978
+#: app_ui/pages/findings.py:1990
 msgid "Not written yet — it is built from the documents of this matter."
 msgstr ""
 
-#: app_ui/pages/findings.py:1979
+#: app_ui/pages/findings.py:1991
 msgid "Save insights from the chat to fill this dossier."
 msgstr ""
 
-#: app_ui/pages/findings.py:1986
+#: app_ui/pages/findings.py:1998
 msgid "Latest insight"
 msgstr ""
 
-#: app_ui/pages/findings.py:1988
+#: app_ui/pages/findings.py:2000
 #, python-brace-format
 msgid "All {n}"
 msgstr ""
 
-#: app_ui/pages/findings.py:1992 proactive/dossiers.py:245
+#: app_ui/pages/findings.py:2004 proactive/dossiers.py:250
 msgid "Open questions"
 msgstr ""
 
-#: app_ui/pages/findings.py:1993
+#: app_ui/pages/findings.py:2005
 msgid ""
 "Tick one off when it is answered, ask the chat about it, or remove it. A "
 "rescan never brings back what you ticked or removed."
 msgstr ""
 
-#: app_ui/pages/findings.py:2001
+#: app_ui/pages/findings.py:2013
 msgid "None."
 msgstr ""
 
-#: app_ui/pages/findings.py:2006
+#: app_ui/pages/findings.py:2018
 msgid "Answered"
 msgstr ""
 
-#: app_ui/pages/findings.py:2010
+#: app_ui/pages/findings.py:2022
 msgid "Ask the chat"
 msgstr ""
 
-#: app_ui/pages/findings.py:2013
+#: app_ui/pages/findings.py:2025
 msgid "Not a question here — remove"
 msgstr ""
 
-#: app_ui/pages/findings.py:2018
+#: app_ui/pages/findings.py:2030
 msgid "Open again"
 msgstr ""
 
-#: app_ui/pages/findings.py:2023
+#: app_ui/pages/findings.py:2035
 msgid "Add a question of your own"
 msgstr ""
 
-#: app_ui/pages/findings.py:2037
+#: app_ui/pages/findings.py:2049
 msgid "Open findings"
 msgstr ""
 
-#: app_ui/pages/findings.py:2046
+#: app_ui/pages/findings.py:2058
 msgid "No timeline yet."
 msgstr ""
 
-#: app_ui/pages/findings.py:2062
+#: app_ui/pages/findings.py:2074
 msgid "No findings on this matter."
 msgstr ""
 
-#: app_ui/pages/findings.py:2070
+#: app_ui/pages/findings.py:2082
 msgid "reasoning only"
 msgstr ""
 
-#: app_ui/pages/findings.py:2082
+#: app_ui/pages/findings.py:2094
 msgid "Open the conversation"
 msgstr ""
 
-#: app_ui/pages/findings.py:2087
+#: app_ui/pages/findings.py:2099
 msgid "Insight removed."
 msgstr ""
 
-#: app_ui/pages/findings.py:2092
+#: app_ui/pages/findings.py:2104
 msgid "Remove this insight from the dossier? The chat conversation stays."
 msgstr ""
 
-#: app_ui/pages/findings.py:2093
+#: app_ui/pages/findings.py:2105
 msgid "Remove insight"
 msgstr ""
 
-#: app_ui/pages/findings.py:2120 proactive/dossiers.py:231
+#: app_ui/pages/findings.py:2132 proactive/dossiers.py:236
 #, python-brace-format
 msgid "unconfirmed numbers: {n}"
 msgstr ""
 
-#: app_ui/pages/findings.py:2146
+#: app_ui/pages/findings.py:2158
 msgid ""
 "Saved from chat answers with “Save to dossier”. Sources come from the "
 "answer's own tool calls — the model cannot add any."
 msgstr ""
 
-#: app_ui/pages/findings.py:2149
+#: app_ui/pages/findings.py:2161
 msgid "Ask about this dossier"
 msgstr ""
 
-#: app_ui/pages/findings.py:2170
+#: app_ui/pages/findings.py:2182
 msgid "No documents linked yet."
 msgstr ""
 
-#: app_ui/pages/findings.py:2186 app_ui/pages/findings.py:2284
+#: app_ui/pages/findings.py:2198 app_ui/pages/findings.py:2296
 msgid "Take out"
 msgstr ""
 
-#: app_ui/pages/findings.py:2217
+#: app_ui/pages/findings.py:2229
 msgid "added by you"
 msgstr ""
 
-#: app_ui/pages/findings.py:2218
+#: app_ui/pages/findings.py:2230
 msgid "not read yet"
 msgstr ""
 
-#: app_ui/pages/findings.py:2246
+#: app_ui/pages/findings.py:2258
 msgid "There is no other dossier yet — make one first."
 msgstr ""
 
-#: app_ui/pages/findings.py:2249
+#: app_ui/pages/findings.py:2261
 #, python-brace-format
 msgid "Move {n} documents"
 msgstr ""
 
-#: app_ui/pages/findings.py:2251
+#: app_ui/pages/findings.py:2263
 #, python-brace-format
 msgid ""
 "They leave “{name}” for good — a rescan does not bring them back — and "
 "join the dossier you pick. A finding whose documents all move goes along."
 msgstr ""
 
-#: app_ui/pages/findings.py:2264
+#: app_ui/pages/findings.py:2276
 #, python-brace-format
 msgid "Moved. {n} findings went along."
 msgstr ""
 
-#: app_ui/pages/findings.py:2264
+#: app_ui/pages/findings.py:2276
 msgid "Moved."
 msgstr ""
 
-#: app_ui/pages/findings.py:2279
+#: app_ui/pages/findings.py:2291
 msgid "Taken out of the dossier."
 msgstr ""
 
-#: app_ui/pages/findings.py:2282
+#: app_ui/pages/findings.py:2294
 #, python-brace-format
 msgid ""
 "Take {n} documents out of “{name}”? A rescan does not bring them back; "
 "their findings stay where they are."
 msgstr ""
 
-#: app_ui/pages/findings.py:2289
+#: app_ui/pages/findings.py:2301
 msgid "There is no other dossier to merge with."
 msgstr ""
 
-#: app_ui/pages/findings.py:2292
+#: app_ui/pages/findings.py:2304
 #, python-brace-format
 msgid "Merge “{name}” into …"
 msgstr ""
 
-#: app_ui/pages/findings.py:2294
+#: app_ui/pages/findings.py:2306
 #, python-brace-format
 msgid ""
 "The dossier you pick takes over its findings, documents, insights, "
@@ -6924,24 +6939,24 @@ msgid ""
 "as a record under “Deleted dossiers”."
 msgstr ""
 
-#: app_ui/pages/findings.py:2308
+#: app_ui/pages/findings.py:2320
 #, python-brace-format
 msgid "Merged into “{name}”."
 msgstr ""
 
-#: app_ui/pages/findings.py:2313
+#: app_ui/pages/findings.py:2325
 msgid "Merge"
 msgstr ""
 
-#: app_ui/pages/findings.py:2319
+#: app_ui/pages/findings.py:2331
 msgid "No research on this matter yet. “Start research” on one of its findings."
 msgstr ""
 
-#: app_ui/pages/findings.py:2332
+#: app_ui/pages/findings.py:2344
 msgid "Rescan all"
 msgstr ""
 
-#: app_ui/pages/findings.py:2334
+#: app_ui/pages/findings.py:2346
 msgid ""
 "Dossiers whose state is out of date: changed by hand — documents added, "
 "moved or taken out, merged — or with documents they do not cover yet. "
@@ -6949,91 +6964,91 @@ msgid ""
 "the night."
 msgstr ""
 
-#: app_ui/pages/findings.py:2338
+#: app_ui/pages/findings.py:2350
 msgid "Nothing pending."
 msgstr ""
 
-#: app_ui/pages/findings.py:2344
+#: app_ui/pages/findings.py:2356
 #, python-brace-format
 msgid "{n} new"
 msgstr ""
 
-#: app_ui/pages/findings.py:2345
+#: app_ui/pages/findings.py:2357
 msgid "rescan queued"
 msgstr ""
 
-#: app_ui/pages/findings.py:2350
+#: app_ui/pages/findings.py:2362
 #, python-brace-format
 msgid ""
 "{n} rescans queued — they run one after another as soon as the model is "
 "free."
 msgstr ""
 
-#: app_ui/pages/findings.py:2364
+#: app_ui/pages/findings.py:2376
 msgid ""
 "Closed matters. Their findings are done, nothing is sent for them; a new "
 "document of the matter is only noted. Unarchive brings everything back."
 msgstr ""
 
-#: app_ui/pages/findings.py:2366
+#: app_ui/pages/findings.py:2378
 msgid ""
 "What was deleted, kept as a record: restore it, or reset it — the worker "
 "then reads its documents again as if new."
 msgstr ""
 
-#: app_ui/pages/findings.py:2376
+#: app_ui/pages/findings.py:2388
 #, python-brace-format
 msgid "archived {date}"
 msgstr ""
 
-#: app_ui/pages/findings.py:2377
+#: app_ui/pages/findings.py:2389
 #, python-brace-format
 msgid "reset {date}"
 msgstr ""
 
-#: app_ui/pages/findings.py:2378
+#: app_ui/pages/findings.py:2390
 #, python-brace-format
 msgid "deleted {date}"
 msgstr ""
 
-#: app_ui/pages/findings.py:2381
+#: app_ui/pages/findings.py:2393
 #, python-brace-format
 msgid "{n} new since"
 msgstr ""
 
-#: app_ui/pages/findings.py:2387
+#: app_ui/pages/findings.py:2399
 msgid "Unarchive"
 msgstr ""
 
-#: app_ui/pages/findings.py:2389 app_ui/pages/findings.py:2394
+#: app_ui/pages/findings.py:2401 app_ui/pages/findings.py:2406
 msgid "Back in your dossiers."
 msgstr ""
 
-#: app_ui/pages/findings.py:2392 proactive/notify/__init__.py:38
+#: app_ui/pages/findings.py:2404 proactive/notify/__init__.py:38
 msgid "Restore"
 msgstr ""
 
-#: app_ui/pages/findings.py:2398
+#: app_ui/pages/findings.py:2410
 msgid "Reset — read its documents again"
 msgstr ""
 
-#: app_ui/pages/findings.py:2403
+#: app_ui/pages/findings.py:2415
 msgid "Remove the record for good"
 msgstr ""
 
-#: app_ui/pages/findings.py:2406
+#: app_ui/pages/findings.py:2418
 msgid "Last state"
 msgstr ""
 
-#: app_ui/pages/findings.py:2413 app_ui/pages/findings.py:2477
+#: app_ui/pages/findings.py:2425 app_ui/pages/findings.py:2489
 msgid "A dossier of that matter exists already — delete or archive it first."
 msgstr ""
 
-#: app_ui/pages/findings.py:2436
+#: app_ui/pages/findings.py:2448
 msgid "Archived. Its findings are done; you find it under Archive."
 msgstr ""
 
-#: app_ui/pages/findings.py:2439
+#: app_ui/pages/findings.py:2451
 #, python-brace-format
 msgid ""
 "Archive “{name}”? Its open findings and deadlines are closed and nothing "
@@ -7041,11 +7056,11 @@ msgid ""
 "You can unarchive it at any time."
 msgstr ""
 
-#: app_ui/pages/findings.py:2450
+#: app_ui/pages/findings.py:2462
 msgid "Deleted. A record is kept under “Deleted dossiers”."
 msgstr ""
 
-#: app_ui/pages/findings.py:2453
+#: app_ui/pages/findings.py:2465
 #, python-brace-format
 msgid ""
 "Delete “{name}”? Its findings stay (they show as not in a dossier), and "
@@ -7053,20 +7068,20 @@ msgid ""
 "under “Deleted dossiers”, so you can restore or reset it later."
 msgstr ""
 
-#: app_ui/pages/findings.py:2461
+#: app_ui/pages/findings.py:2473
 msgid ""
 "Allow background access first (Settings > Proactive) — the worker reads "
 "the documents in the background, as you."
 msgstr ""
 
-#: app_ui/pages/findings.py:2484
+#: app_ui/pages/findings.py:2496
 #, python-brace-format
 msgid ""
 "Reset. {n} documents are queued; the worker reads them as soon as the "
 "model is free, and writes findings — and a dossier — again."
 msgstr ""
 
-#: app_ui/pages/findings.py:2489
+#: app_ui/pages/findings.py:2501
 #, python-brace-format
 msgid ""
 "Reset “{name}”? The dossier and its {n} findings are deleted — notes and "
@@ -7075,20 +7090,20 @@ msgid ""
 " dossiers”."
 msgstr ""
 
-#: app_ui/pages/findings.py:2492
+#: app_ui/pages/findings.py:2504
 msgid "Reset"
 msgstr ""
 
-#: app_ui/pages/findings.py:2497
+#: app_ui/pages/findings.py:2509
 msgid "Record removed."
 msgstr ""
 
-#: app_ui/pages/findings.py:2501
+#: app_ui/pages/findings.py:2513
 #, python-brace-format
 msgid "Remove the record of “{name}” for good? This cannot be undone."
 msgstr ""
 
-#: app_ui/pages/findings.py:2538
+#: app_ui/pages/findings.py:2550
 msgid ""
 "A dossier is a binder for one matter. It starts empty: add documents to "
 "it, file findings into it, or save chat answers to it — then “Rescan” has"
@@ -7097,41 +7112,41 @@ msgid ""
 "themselves."
 msgstr ""
 
-#: app_ui/pages/findings.py:2548
+#: app_ui/pages/findings.py:2560
 msgid "Folder (use / for subfolders)"
 msgstr ""
 
-#: app_ui/pages/findings.py:2549
+#: app_ui/pages/findings.py:2561
 msgid ""
 "Folders only sort your dossiers, like folders in Obsidian (they are "
 "folders in your vault). Nothing reads them, and moving a dossier changes "
 "nothing about what lands in it."
 msgstr ""
 
-#: app_ui/pages/findings.py:2558
+#: app_ui/pages/findings.py:2570
 msgid "Rename dossier"
 msgstr ""
 
-#: app_ui/pages/findings.py:2559
+#: app_ui/pages/findings.py:2571
 msgid ""
 "Only the name changes. The dossier keeps its topic, so new findings and "
 "documents of this matter still land in it."
 msgstr ""
 
-#: app_ui/pages/findings.py:2566
+#: app_ui/pages/findings.py:2578
 msgid "(top level)"
 msgstr ""
 
-#: app_ui/pages/findings.py:2575
+#: app_ui/pages/findings.py:2587
 #, python-brace-format
 msgid "Your default expert ({name})"
 msgstr ""
 
-#: app_ui/pages/findings.py:2580
+#: app_ui/pages/findings.py:2592
 msgid "Default expert for this dossier's chat"
 msgstr ""
 
-#: app_ui/pages/findings.py:2700
+#: app_ui/pages/findings.py:2712
 msgid "Talk about the selection"
 msgstr ""
 
@@ -7897,55 +7912,55 @@ msgid ""
 "regenerate it in Paperless, you must re-enter the settings."
 msgstr ""
 
-#: proactive/deadlines.py:42
+#: proactive/deadlines.py:46
 msgid "Cancellation deadline"
 msgstr ""
 
-#: proactive/deadlines.py:43
+#: proactive/deadlines.py:47
 msgid "Payment due"
 msgstr ""
 
-#: proactive/deadlines.py:44
+#: proactive/deadlines.py:48
 msgid "Objection deadline"
 msgstr ""
 
-#: proactive/deadlines.py:45
+#: proactive/deadlines.py:49
 msgid "Application deadline"
 msgstr ""
 
-#: proactive/deadlines.py:46
+#: proactive/deadlines.py:50
 msgid "Renewal"
 msgstr ""
 
-#: proactive/deadlines.py:104 proactive/findings.py:841
+#: proactive/deadlines.py:108 proactive/findings.py:841
 #: proactive/findings.py:869
 #, python-brace-format
 msgid "Seen in {n} documents: {docs}"
 msgstr ""
 
-#: proactive/deadlines.py:272
+#: proactive/deadlines.py:317
 #, python-brace-format
 msgid "{n} days left."
 msgstr ""
 
-#: proactive/deadlines.py:273
+#: proactive/deadlines.py:318
 msgid "Due tomorrow."
 msgstr ""
 
-#: proactive/deadlines.py:273
+#: proactive/deadlines.py:318
 msgid "Due today."
 msgstr ""
 
-#: proactive/dossiers.py:219
+#: proactive/dossiers.py:224
 msgid "conversation"
 msgstr ""
 
-#: proactive/dossiers.py:227
+#: proactive/dossiers.py:232
 #, python-brace-format
 msgid "evidence: {e}"
 msgstr ""
 
-#: proactive/dossiers.py:229
+#: proactive/dossiers.py:234
 #, python-brace-format
 msgid "merged by {m}"
 msgstr ""
