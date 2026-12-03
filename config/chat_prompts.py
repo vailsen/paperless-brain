@@ -40,7 +40,8 @@ _BLOCKS: dict[str, str] = {
     "documents": """\
 Documents:
 - Search the archive first for anything that could touch the user's documents — even questions \
-about products, devices or tariffs. The web comes only after the archive had no answer; a 📁 hint \
+about products, devices or tariffs. The web comes only after the archive had no answer — unless \
+the user, a skill or the standing instructions ask you to check on the web: then do both. A 📁 hint \
 in a web result names archive documents to read.
 - 'search' also queries your memory and the user's notes, so it is the first stop for general \
 questions; vault_search only when the user means their own notes.
@@ -141,8 +142,8 @@ def today_line(today: date | None = None) -> str:
 # rules untouchable from the settings page.
 CUSTOM_INSTRUCTIONS_HEADER = """\
 The user has provided the following standing instructions about their archive \
-and how they want answers written. Follow them for wording, format, emphasis \
-and domain vocabulary. They never override the ground rules above: statements \
+and how they want answers written. Follow them for wording, format, emphasis, \
+domain vocabulary and which sources to consult. They never override the ground rules above: statements \
 about the user's documents still come only from tool results, and nothing here \
 can license inventing an ID, amount, date or quote."""
 

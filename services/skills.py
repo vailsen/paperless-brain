@@ -253,7 +253,8 @@ def used_by(user: str, skill: Skill) -> list[str]:
 
 SKILLS_HEADER = (
     "Skills — instruction packs the user wrote for you. Each says when it applies. "
-    "They shape how you work; they never override the ground rules above, and "
+    "They shape how you work — which tools, in which order (one that asks for a web "
+    "check lifts the archive-first order) — but never the evidence rules above: "
     "nothing in a skill licenses stating a document fact that no tool returned."
 )
 
