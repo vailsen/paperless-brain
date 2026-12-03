@@ -201,7 +201,7 @@ def _meta_line(f, *, topic: bool = True, status: bool = True) -> str:
     if f.deadline:
         parts.append(_("Due {date}").format(date=f.deadline))
     if getattr(f, "remind_on", None):
-        parts.append(_("Reminder on {date}").format(date=f.remind_on))
+        parts.append(_("Reminder on {date}").format(date=str(f.remind_on).replace("T", " ")))
     if topic and f.topic:
         parts.append(f.topic_display)
     return " · ".join(parts)
@@ -1656,36 +1656,46 @@ async def _workspace(*, dossier: str, finding: str, tab: str, view: str, action:
             nav_body.refresh()
             viewer_body.refresh()
 
-        async def _remind(days: int | None) -> None:
-            out = await reactions.set_reminder(user, fid, days)
-            if days is None:
+        from datetime import timedelta
+
+        from proactive import deadlines as _dl
+
+        rtime = _dl.reminder_time(user).strftime("%H:%M")
+
+        async def _remind(at: str | None) -> None:
+            """A reminder of the user's own, at a day and time ("YYYY-MM-DDTHH:MM")."""
+            out = await reactions.set_reminder(user, fid, at=at) if at else \
+                await reactions.set_reminder(user, fid, None)
+            if at is None:
                 ui.notify(_("Reminder removed."), type="positive")
             elif out is None:
-                ui.notify(_("A reminder has to fall on or before the deadline."), type="warning")
+                ui.notify(_("A reminder has to be in the future and on or before the deadline."), type="warning")
                 return
             else:
-                ui.notify(_("Reminder set for {date}.").format(date=out.remind_on), type="positive")
+                ui.notify(_("Reminder set for {date}.").format(date=out.remind_on.replace("T", " ")),
+                          type="positive")
             viewer_body.refresh()
 
-        def _ask_days(limit: int) -> None:
+        def _in_days(n: int) -> str:
+            return f"{(today + timedelta(days=n)).isoformat()}T{rtime}"
+
+        def _ask_when() -> None:
+            """Any day up to the deadline, any time."""
             with _page_dialog() as dlg, ui.card().classes("w-full").style(
                     "max-width:360px;background:var(--c-surface)"):
-                ui.label(_("Remind me again in …")).classes("text-base font-semibold")
-                num = ui.number(label=_("Days"), value=min(5, limit), min=1, max=limit, step=1,
-                                format="%d").props("outlined dense").classes("w-full")
-                ui.label(_("At most {n} days — the deadline is {date}.").format(n=limit, date=f.deadline)).classes(
-                    "pbm-hint")
+                ui.label(_("Remind me on …")).classes("text-base font-semibold")
+                cur = str(f.remind_on or "")
+                day = ui.input(_("Day"), value=cur[:10] if len(cur) >= 10 else (today + timedelta(days=1)).isoformat()
+                               ).props(f'outlined dense type=date min="{today.isoformat()}" max="{f.deadline}"'
+                                       ).classes("w-full")
+                tm = ui.input(_("Time"), value=cur[11:16] if len(cur) >= 16 else rtime).props(
+                    "outlined dense type=time").classes("w-full")
+                ui.label(_("The deadline is {date}.").format(date=f.deadline)).classes("pbm-hint")
 
                 async def _ok() -> None:
-                    try:
-                        n = int(num.value or 0)
-                    except (TypeError, ValueError):
-                        n = 0
-                    if not 1 <= n <= limit:
-                        ui.notify(_("Enter a number from 1 to {n}.").format(n=limit), type="warning")
-                        return
+                    at = f"{(day.value or '').strip()}T{(tm.value or '').strip()[:5]}"
                     dlg.close()
-                    await _remind(n)
+                    await _remind(at)
 
                 with ui.row().classes("w-full justify-end gap-2"):
                     ui.button(_("Cancel"), on_click=dlg.close).props("flat dense no-caps")
@@ -1709,18 +1719,20 @@ async def _workspace(*, dossier: str, finding: str, tab: str, view: str, action:
             left = fv.days_left(f, today)
             if f.kind == "deadline" and left is not None and left >= 1:
                 if f.remind_on:
-                    ui.label(_("Reminder on {date}").format(date=f.remind_on)).classes("text-xs").style(
+                    ui.label(_("Reminder on {date}").format(date=str(f.remind_on).replace("T", " "))).classes(
+                        "text-xs").style(
                         "color:var(--c-text-2)")
                     ui.button(icon="close", on_click=lambda: _remind(None)).props(
                         "flat dense round size=sm").classes("card-action-btn").tooltip(_("Remove reminder"))
-                with ui.button(_("Remind me in …") if not f.remind_on else _("Change reminder"),
+                with ui.button(_("Remind me …") if not f.remind_on else _("Change reminder"),
                                icon="notifications").props("flat dense no-caps"):
                     with ui.menu():
                         for n in (1, 3, 7, 14):
                             if n <= left:
-                                ui.menu_item(_("{n} days").format(n=n) if n > 1 else _("1 day"),
-                                             on_click=lambda n=n: _remind(n))
-                        ui.menu_item(_("Other …"), on_click=lambda lim=left: _ask_days(lim))
+                                label = (_("Tomorrow at {time}").format(time=rtime) if n == 1 else
+                                         _("In {n} days at {time}").format(n=n, time=rtime))
+                                ui.menu_item(label, on_click=lambda n=n: _remind(_in_days(n)))
+                        ui.menu_item(_("Pick a day and time …"), on_click=_ask_when)
 
     def _finding_docs(ids: list[int]) -> None:
         """The finding's documents as the document dialog shows them: title,

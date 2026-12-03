@@ -587,3 +587,85 @@ def test_overview_topic_tap_lists_what_the_overview_counted():
     assert counted == 1
     assert _bucket_items(items, "open", today, set()) == []
     assert len(_bucket_items(items, "live", today, set())) == counted
+
+
+def _at(hh: int, mm: int = 0):
+    from datetime import timedelta
+
+    from proactive import clock
+
+    now = clock.local_now()
+    clock.advance(now.replace(hour=hh, minute=mm, second=0, microsecond=0) - now
+                  + (timedelta(days=1) if (hh, mm) < (now.hour, now.minute) else timedelta(0)))
+
+
+def test_own_reminder_at_a_day_and_time_goes_out_then_once(env, fake_llm):
+    from proactive import findings, reactions
+
+    _make_findings(env, fake_llm)
+    pay = lambda: next(f for f in findings.list_findings("alice") if f.deadline == "2026-11-15")  # noqa: E731
+    _worker_run("deadline_tick")                 # 2026-10-26 08:00: offset 30
+    assert len(_texts(env)) == 1
+    f = asyncio.run(reactions.set_reminder("alice", pay().finding_id, at="2026-10-26T15:30"))
+    assert f is not None and f.remind_on == "2026-10-26T15:30"
+    _at(15, 25)
+    _worker_run("deadline_tick")                 # not yet
+    assert len(_texts(env)) == 1
+    _at(15, 30)
+    _worker_run("deadline_tick")
+    assert len(_texts(env)) == 2 and pay().remind_on is None
+    _worker_run("deadline_tick")                 # once only
+    assert len(_texts(env)) == 2
+
+
+def test_own_reminder_at_night_is_not_held_by_quiet_hours(env, fake_llm):
+    from proactive import findings, reactions
+
+    _make_findings(env, fake_llm)
+    pay = next(f for f in findings.list_findings("alice") if f.deadline == "2026-11-15")
+    _worker_run("deadline_tick")
+    assert asyncio.run(reactions.set_reminder("alice", pay.finding_id, at="2026-10-26T23:15"))
+    _at(23, 20)                                   # quiet hours 22:00–07:00
+    _worker_run("deadline_tick")
+    assert len(_texts(env)) == 2                  # the user picked this time
+
+
+def test_a_reminder_must_be_in_the_future_and_not_after_the_deadline(env, fake_llm):
+    from proactive import findings, reactions
+
+    _make_findings(env, fake_llm)
+    pay = next(f for f in findings.list_findings("alice") if f.deadline == "2026-11-15")
+    assert asyncio.run(reactions.set_reminder("alice", pay.finding_id, at="2026-10-26T07:00")) is None  # past
+    assert asyncio.run(reactions.set_reminder("alice", pay.finding_id, at="2026-11-16T09:00")) is None  # after
+    assert asyncio.run(reactions.set_reminder("alice", pay.finding_id, at="tomorrow")) is None
+    assert asyncio.run(reactions.set_reminder("alice", pay.finding_id, at="2026-11-15T09:00")).remind_on \
+        == "2026-11-15T09:00"
+
+
+def test_automatic_reminders_wait_for_the_users_reminder_time(env, fake_llm):
+    from proactive import prefs
+
+    p = prefs.get("alice")
+    p.reminder_time = "18:00"
+    prefs.save(p)
+    _make_findings(env, fake_llm)
+    _worker_run("deadline_tick")                 # 08:00 — not yet
+    _worker_run("daily_run")                     # the daily run follows the same time
+    assert _texts(env) == []
+    _at(18, 5)
+    _worker_run("deadline_tick")
+    assert len(_texts(env)) == 1
+    assert prefs.get("alice").reminder_time == "18:00"
+
+
+def test_findings_from_a_scan_the_user_started_are_announced_at_once(env, monkeypatch):
+    from proactive import jobs
+
+    async def _fake(job) -> None:  # noqa: ARG001 — "Analyse now" did its work
+        return None
+
+    monkeypatch.setitem(jobs._HANDLERS, "sweep_now", jobs._Registered(_fake, False))
+    jobs.enqueue("sweep_now", "alice", {}, needs_llm=False)
+    job = jobs.claim_next(kinds={"sweep_now"})
+    asyncio.run(jobs.run_one(job, max_attempts=1, base_seconds=1))
+    assert jobs.is_pending("ledger_scan:soon")
