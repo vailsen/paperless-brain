@@ -44,6 +44,12 @@ async def _build_or_update(user: str, topic: str, seed: int, *, rebuild: bool = 
         raise Defer(f"app not reachable ({exc})", 600) from exc
     if res.get("error"):
         log.info("%s: dossier %s not written: %s", user, topic, res["error"])
+        if doc_ids and existing is not None and res["error"] == "no documents":
+            # None of its documents is readable any more: a rescan cannot do
+            # better, so it stops asking for one (night after night).
+            existing.stale = ""
+            existing.rescanned_docs = sorted(set(doc_ids))
+            await dossiers.write(user, existing)
         return
     llm.record_cloud_doc(user, model)
     lang = prefs.get(user).content_language
@@ -52,6 +58,10 @@ async def _build_or_update(user: str, topic: str, seed: int, *, rebuild: bool = 
         # Only a rescan reads every document of the matter; an update for one
         # new letter leaves the hand changes still unread.
         d.stale = existing.stale
+    if doc_ids:
+        # What the rescan was given and could not read in (gone, no access,
+        # beyond its newest RELOOK_MAX_DOCS): covered, not pending.
+        d.rescanned_docs = sorted(set(doc_ids) - set(d.doc_ids))
     await dossiers.write(user, d)
     log.info(
         "%s: dossier %s %s — read %d document(s), %d timeline entries",
@@ -221,9 +231,10 @@ STALE_CHECK_SECONDS = 1800
 
 @handler(STALE_CHECK)
 async def dossier_stale_check(job: Job) -> None:
-    """A dossier changed by hand and not rescanned (the user pressed "Later",
-    or nothing) is rescanned in the night: inside a sweep window, every half
-    hour, a `dossier_relook` for each such dossier — the same job as the
+    """A dossier that asks for a rescan — changed by hand, or with documents of
+    the matter not read in yet (`dossiers.needs_rescan`, exactly the
+    navigator's "Rescan pending") — is rescanned in the night: inside a sweep
+    window, every half hour, a `dossier_relook` for each — the same job as the
     button, deduplicated by its key, so a queued one is not queued twice."""
     if windows.current() is None:
         return
@@ -231,12 +242,14 @@ async def dossier_stale_check(job: Job) -> None:
         model = resolve_model(user, tok)
         if model is None:
             continue
-        for d in dossiers.stale_dossiers(user):
+        for d in dossiers.needs_rescan(user):
             if not dossiers.all_doc_ids(user, d):
                 continue
-            jobs.enqueue("dossier_relook", user, {"topic": d.topic}, needs_llm=True, model=model,
-                         dedupe_key=dossiers.relook_key(user, d.topic))
-            log.info("%s: dossier %s changed by hand since %s — rescan queued", user, d.topic, d.stale)
+            if jobs.enqueue("dossier_relook", user, {"topic": d.topic}, needs_llm=True, model=model,
+                            dedupe_key=dossiers.relook_key(user, d.topic)):
+                log.info("%s: dossier %s — rescan queued (%s)", user, d.topic,
+                         f"changed by hand since {d.stale}" if d.stale
+                         else f"{len(dossiers.pending_docs(user, d))} unread document(s)")
         # A folder's overview after its dossiers changed — after their own
         # rescans, which change them again (the job waits for those).
         for folder in folder_overview.stale_folders(user):
