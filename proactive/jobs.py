@@ -363,4 +363,15 @@ async def run_one(job: Job, *, max_attempts: int, base_seconds: int) -> RunResul
         )
         return RunResult(job, status, error)
     finish(job)
+    _announce_soon(job)
     return RunResult(job, "done")
+
+
+def _announce_soon(job: Job) -> None:
+    """Work the user asked for ("Analyse now", a rescan, a re-read) may have
+    produced findings: the ledger scan that decides and sends runs now, not at
+    its next 5-minute tick. Quiet hours still apply to what it sends."""
+    from proactive import windows
+
+    if job.kind in windows.USER_REQUESTED_KINDS and job.kind != "ledger_scan":
+        enqueue("ledger_scan", needs_llm=False, dedupe_key="ledger_scan:soon")

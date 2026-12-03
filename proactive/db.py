@@ -163,7 +163,11 @@ CREATE INDEX quiet_hold_user ON quiet_hold(user);
 
 # Append-only. Entry i moves `PRAGMA user_version` from BASE_VERSION + i to
 # BASE_VERSION + i + 1; never edit a shipped step, add a new one.
-MIGRATIONS: list[str] = []
+MIGRATIONS: list[str] = [
+    # 1: the time of day the user's automatic deadline reminders go out ("" =
+    # PROACTIVE_DAILY_RUN_TIME).
+    "ALTER TABLE proactive_prefs ADD COLUMN reminder_time TEXT NOT NULL DEFAULT '';",
+]
 
 SCHEMA_VERSION = BASE_VERSION + len(MIGRATIONS)
 
