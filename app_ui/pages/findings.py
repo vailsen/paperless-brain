@@ -1885,6 +1885,63 @@ async def _workspace(*, dossier: str, finding: str, tab: str, view: str, action:
                 "text-base font-semibold").style("color:var(--c-text)")
             ui.label(_("Search your documents by title or content, or type #123. Added documents are read "
                        "on the next rescan and never dropped by a rebuild.")).classes("pbm-hint")
+
+            # "Find with AI" (services/dossier_search): the findings model picks
+            # among candidates code found; the picks arrive ticked, the user adds.
+            with ui.expansion(_("Find with AI"), icon="auto_awesome").props("dense").classes("w-full"):
+                about = ui.textarea(
+                    _("What is this matter about?"), value=d.display,
+                    placeholder=_("e.g. the roof repair in 2025: offers, invoices, letters from the insurance"),
+                ).props("outlined dense autogrow").classes("w-full")
+                ai_res = ui.column().classes("w-full gap-1").style("max-height:40vh; overflow-y:auto;")
+
+                async def _ai() -> None:
+                    from services import dossier_search
+                    from services.session_auth import get_session_token
+
+                    ai_res.clear()
+                    with ai_res:
+                        with ui.row().classes("items-center gap-2"):
+                            ui.spinner(size="sm")
+                            ui.label(_("Searching your archive and asking your model for reminders and insights …")).classes(
+                                "pbm-hint")
+                    try:
+                        found, n = await dossier_search.suggest(
+                            user, get_session_token() or "", get_session_paperless(), d, about.value or d.display)
+                    except dossier_search.SearchUnavailable as exc:
+                        ai_res.clear()
+                        with ai_res:
+                            ui.label(_("Your model for reminders and insights cannot be used right now ({why}).").format(why=exc)).classes(
+                                "pbm-hint")
+                        return
+                    except Exception as exc:  # noqa: BLE001 — the model or Paperless away
+                        ai_res.clear()
+                        with ai_res:
+                            ui.label(_("The search failed: {e}").format(e=type(exc).__name__)).classes("pbm-hint")
+                        return
+                    ai_res.clear()
+                    with ai_res:
+                        if not found:
+                            ui.label(_("Nothing more found ({n} documents read).").format(n=n)).classes(
+                                "pbm-hint")
+                            return
+                        ui.label(_("{k} of {n} documents read belong to it — untick what does not:").format(
+                            k=len(found), n=n)).classes("pbm-hint")
+                        for sg in found:
+                            chosen[sg.id] = sg.title
+                            with ui.column().classes("gap-0 w-full min-w-0"):
+                                ui.checkbox(f"{sg.title} (#{sg.id}) · {sg.date}" + (f" · {sg.sender}" if sg.sender else ""),
+                                            value=True,
+                                            on_change=lambda e, i=sg.id, t=sg.title: (
+                                                chosen.__setitem__(i, t) if e.value else chosen.pop(i, None))
+                                            ).props("dense").classes("text-sm w-full")
+                                if sg.reason:
+                                    ui.label(sg.reason).classes("pbm-hint w-full").style(
+                                        "padding-left:28px; overflow-wrap:anywhere;")
+
+                ui.button(_("Search with AI"), icon="auto_awesome", on_click=_ai).props(
+                    "flat dense no-caps").classes("self-start")
+
             q = ui.input(placeholder=_("Search documents")).props("outlined dense clearable debounce=400").classes(
                 "w-full")
             res = ui.element("div").classes("w-full").style("flex:1; min-height:120px; overflow-y:auto;")
