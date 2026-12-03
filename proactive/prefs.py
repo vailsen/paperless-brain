@@ -31,6 +31,7 @@ class ProactivePrefs:
     findings_language: str = ""  # "" = `language` (the app's)
     quiet_start: str = "22:00"  # HH:MM local; start == end = no quiet hours
     quiet_end: str = "07:00"
+    reminder_time: str = ""  # HH:MM local for automatic deadline reminders; "" = operator default
 
     @property
     def content_language(self) -> str:
@@ -57,6 +58,7 @@ def _from_row(r) -> ProactivePrefs:
         findings_language=r["findings_language"] or "",
         quiet_start=r["quiet_start"] or "22:00",
         quiet_end=r["quiet_end"] or "07:00",
+        reminder_time=(r["reminder_time"] if "reminder_time" in r.keys() else "") or "",
     )
 
 
@@ -67,7 +69,7 @@ def get(user: str) -> ProactivePrefs:
 
 
 def save(p: ProactivePrefs) -> None:
-    for hhmm in (p.quiet_start, p.quiet_end):
+    for hhmm in (p.quiet_start, p.quiet_end, *([p.reminder_time] if p.reminder_time else [])):
         h, _, m = hhmm.partition(":")
         if not (h.isdigit() and m.isdigit() and int(h) < 24 and int(m) < 60):
             raise ValueError(f"not a time: {hhmm!r}")
@@ -78,8 +80,9 @@ def save(p: ProactivePrefs) -> None:
         conn.execute(
             "INSERT INTO proactive_prefs (user, proactive_optin, channels, model,"
             " deadline_offsets, language, chat_model,"
-            " notify_sync, notify_werkbank, findings_language, quiet_start, quiet_end, updated_at)"
-            " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)"
+            " notify_sync, notify_werkbank, findings_language, quiet_start, quiet_end, reminder_time,"
+            " updated_at)"
+            " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
             " ON CONFLICT(user) DO UPDATE SET proactive_optin = excluded.proactive_optin,"
             " channels = excluded.channels, model = excluded.model,"
             " deadline_offsets = excluded.deadline_offsets,"
@@ -87,6 +90,7 @@ def save(p: ProactivePrefs) -> None:
             " notify_sync = excluded.notify_sync, notify_werkbank = excluded.notify_werkbank,"
             " findings_language = excluded.findings_language,"
             " quiet_start = excluded.quiet_start, quiet_end = excluded.quiet_end,"
+            " reminder_time = excluded.reminder_time,"
             " updated_at = excluded.updated_at",
             (
                 p.user,
@@ -101,6 +105,7 @@ def save(p: ProactivePrefs) -> None:
                 p.findings_language,
                 p.quiet_start,
                 p.quiet_end,
+                p.reminder_time,
                 clock.now_iso(),
             ),
         )

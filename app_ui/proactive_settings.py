@@ -515,6 +515,11 @@ def _reminders_section(username: str) -> None:
         placeholder=default,
     ).props("outlined dark dense").classes("w-full")
     ui.label(_("Empty = {default}.").format(default=default)).classes("text-xs text-gray-500")
+    default_time = f"{cfg.daily_run_time:%H:%M}"
+    rt = ui.input(_("Reminder time"), value=p.reminder_time or default_time).props(
+        "outlined dark dense type=time").classes("w-full")
+    ui.label(_("Deadline reminders go out at this time of day. A reminder you set on a finding "
+               "goes out at the day and time you pick.")).classes("text-xs text-gray-500")
 
     def _save() -> None:
         raw = (inp.value or "").strip()
@@ -525,7 +530,13 @@ def _reminders_section(username: str) -> None:
             return
         cur = pprefs.get(username)
         cur.deadline_offsets = offsets
-        pprefs.save(cur)
+        t = (rt.value or "").strip()[:5]
+        cur.reminder_time = "" if t == default_time else t
+        try:
+            pprefs.save(cur)
+        except ValueError:
+            ui.notify(_("Enter a time like 07:30."), type="warning")
+            return
         inp.set_value(", ".join(str(n) for n in offsets))
         ui.notify(_("Saved"), type="positive")
 
@@ -540,7 +551,8 @@ def _reminders_section(username: str) -> None:
             "outlined dark dense type=time").classes("flex-1 min-w-0")
     ui.label(
         _(
-            "Reminders and insights found in this time are sent when it ends. "
+            "Reminders and insights found in this time are sent when it ends — the night's "
+            "analysis as well. A reminder you set for a time of your own is sent then. "
             "The same time twice = no quiet hours."
         )
     ).classes("text-xs text-gray-500")
