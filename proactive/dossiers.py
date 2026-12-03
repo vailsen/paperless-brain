@@ -126,6 +126,11 @@ class Dossier:
     #: out, merged): the state is out of date. A rebuild clears it — by
     #: `from_result` not carrying it over; the night queues a rescan for it.
     stale: str = ""
+    #: Documents of the matter the last rescan was given but could not read in
+    #: (no longer readable, or older than its `RELOOK_MAX_DOCS` newest) —
+    #: code-owned. Not "pending": a rescan would read them no better, and they
+    #: kept the dossier under "Rescan pending" for good, rescan after rescan.
+    rescanned_docs: list[int] = field(default_factory=list)
     pbrain_id: str = ""
     rel: str = ""
     sha: str = ""
@@ -367,6 +372,7 @@ def parse(text: str, *, rel: str = "") -> Dossier | None:
         excluded_docs=[int(x) for x in m.get("excluded_docs") or [] if str(x).isdigit()],
         merged_into=str(m.get("merged_into") or ""),
         stale=_day(m.get("stale")),
+        rescanned_docs=[int(x) for x in m.get("rescanned_docs") or [] if str(x).isdigit()],
         pbrain_id=get_id(m),
         rel=rel,
         sha=sha_of(text),
@@ -506,7 +512,7 @@ def _meta(d: Dossier) -> dict:
 
 
 _LIFECYCLE = ("archived", "archived_from", "closed_findings", "new_since_archive", "deleted", "reset",
-              "aliases", "excluded_docs", "merged_into", "stale")
+              "aliases", "excluded_docs", "merged_into", "stale", "rescanned_docs")
 
 
 def _file_of(user: str, d: Dossier) -> Path:
@@ -592,6 +598,7 @@ def from_result(user: str, topic: str, result: dict, *, lang: str, version: int,
         dropped_questions=list(existing.dropped_questions) if existing else [],
         aliases=list(existing.aliases) if existing else [],
         excluded_docs=list(existing.excluded_docs) if existing else [],
+        rescanned_docs=list(existing.rescanned_docs) if existing else [],
         pbrain_id=existing.pbrain_id if existing else "",
     )
 
@@ -828,8 +835,10 @@ def needs_rescan(user: str) -> list[Dossier]:
     """Every dossier whose own page offers "Rescan": changed by hand, or with
     documents of the matter it was not built from yet. The navigator's
     "Rescan pending" lists exactly these — a dossier that asks for a rescan on
-    its page must never be missing from the global list. (The night only
-    takes the hand-changed ones, `stale_dossiers`.)"""
+    its page must never be missing from the global list — and the night
+    rescans exactly these (`tasks.topics.dossier_stale_check`). It used to take
+    only the hand-changed ones, so a dossier with unread documents waited in
+    the list night after night."""
     return [d for d in list_dossiers(user) if d.stale or pending_docs(user, d)]
 
 
@@ -849,8 +858,10 @@ def all_doc_ids(user: str, d: Dossier) -> list[int]:
 
 def pending_docs(user: str, d: Dossier) -> list[int]:
     """Documents of the matter the dossier was not built from yet — what a
-    relook would read for the first time."""
-    return [i for i in all_doc_ids(user, d) if i not in set(d.doc_ids)]
+    relook would read for the first time. Not those the last rescan was given
+    and could not read (`rescanned_docs`)."""
+    done = set(d.doc_ids) | set(d.rescanned_docs)
+    return [i for i in all_doc_ids(user, d) if i not in done]
 
 
 async def file_finding(user: str, finding_id: str, topic: str) -> bool:
