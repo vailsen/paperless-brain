@@ -811,6 +811,13 @@ page `app_ui/pages/experts.py`.
 - **Hand-added documents (`added_docs`) are code-owned** like insights: a
   rebuild reads them and never drops them. "Rescan" (job `dossier_relook`) is
   user-requested, so it may run outside the sweep windows and wake the host.
+- **"Find with AI" in "Add documents"** (`services/dossier_search.py`): the user describes the
+  matter; code collects the candidates as the user (scoped client: archive search for the
+  description and the name, the latest documents of senders already in the dossier — never what
+  it has or excluded, at most `MAX_CANDIDATES`), the model for reminders and insights
+  (`resolve_model`, cloud rules as for proactive work) picks among them in one call with a
+  reason each; an id it was not offered is dropped. The picks arrive ticked — only the user's
+  "Add" writes (`add_documents`, which marks the dossier for a rescan).
 - **Filing a finding into a dossier moves its topic**; membership stays the
   topic key, there is no second link. Renaming a dossier changes only `label`.
 - **A dossier that exists gets every new document of its topic** (triage, in
