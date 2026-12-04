@@ -156,8 +156,30 @@ def sampling_temperature(rm: dict) -> float | None:
     return overrides(rm).get("temperature") if rm.get("backend") != "anthropic" else None
 
 
-async def start(user: str, token: str, model_name: str, *, resume: str | None = None) -> str:
-    """Start (or continue) a run in the background; returns its id."""
+# `start(temperature=…)`: AS_SET keeps the model entry's value, None sends none
+# (the model's own), a number is sent for this run only — the entry is not changed.
+AS_SET = object()
+
+
+def with_temperature(rm: dict, temperature) -> dict:
+    """The model entry with this run's temperature (`AS_SET`: unchanged)."""
+    if temperature is AS_SET:
+        return rm
+    return {**rm, "temperature": temperature}
+
+
+def temperature_label(temperature) -> str:
+    from services.sampling import fmt
+
+    if temperature is AS_SET:
+        return ""
+    return "T –" if temperature is None else f"T {fmt(float(temperature))}"
+
+
+async def start(user: str, token: str, model_name: str, *, resume: str | None = None,
+                temperature=AS_SET) -> str:
+    """Start (or continue) a run in the background; returns its id. A
+    temperature other than `AS_SET` is this run's only (temperature variation)."""
     if store.running_run() or any(not t.done() for t in _TASKS.values()):
         raise Busy
     from services.model_registry import get_by_name
@@ -165,6 +187,7 @@ async def start(user: str, token: str, model_name: str, *, resume: str | None = 
     rm = get_by_name(model_name, user, token)
     if not rm:
         raise ValueError(model_name)
+    rm = with_temperature(rm, temperature)
     snap, current, _n = await check_snapshot(user, token)
     if resume:
         run = store.get_run(resume)
@@ -196,30 +219,46 @@ def queue_of(user: str) -> dict | None:
     return dict(q) if q else None
 
 
-async def start_many(user: str, token: str, model_names: list[str]) -> None:
+async def start_many(user: str, token: str, model_names: list[str],
+                     temperatures: list[float | None] | None = None) -> None:
     """Run the models one after the other, each a run of its own. The first starts
-    now, so Busy / NoCases reach the caller; a run that is stopped ends the queue."""
+    now, so Busy / NoCases reach the caller; a run that is stopped ends the queue.
+
+    With `temperatures` every model runs once per temperature (None: the model's
+    own), all of one model's runs together — "temperature variation"."""
     names = list(dict.fromkeys(n for n in model_names if n))
     if not names:
         raise ValueError("no model")
     if user in _QUEUES:
         raise Busy
-    first = await start(user, token, names[0])
-    q = {"names": names, "i": 0}
+    temps = list(dict.fromkeys(temperatures)) if temperatures else [AS_SET]
+    jobs = [(n, t) for n in names for t in temps]
+
+    def label(job) -> str:
+        t = temperature_label(job[1])
+        return f"{job[0]} ({t})" if t else job[0]
+
+    async def begin(job) -> str:
+        if job[1] is AS_SET:
+            return await start(user, token, job[0])
+        return await start(user, token, job[0], temperature=job[1])
+
+    first = await begin(jobs[0])
+    q = {"names": [label(j) for j in jobs], "i": 0}
     _QUEUES[user] = q
 
     async def go() -> None:
         rid = first
         try:
-            for i in range(len(names)):
+            for i in range(len(jobs)):
                 if i:
                     q["i"] = i
                     try:
-                        rid = await start(user, token, names[i])
+                        rid = await begin(jobs[i])
                     except (Busy, NoCases):
                         break
                     except Exception:  # noqa: BLE001 — a model gone from the registry: the next one
-                        log.exception("[benchmark] queue: %s could not start", names[i])
+                        log.exception("[benchmark] queue: %s could not start", q["names"][i])
                         continue
                 task = _TASKS.get(rid)
                 if task:

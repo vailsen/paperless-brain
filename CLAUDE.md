@@ -593,7 +593,13 @@ in `app_ui/pages/admin.py`.
   page load (`runner.rescore`, only where the test is unchanged).
 - **The chart has no text on the plot** — a legend below it names every mark; the ranking
   sorts by any column (score, passed, median, first word, tools and tokens per test; pref
-  `bench_sort`). Clicks inside `ui.html` go through the page's one delegated listener
+  `bench_sort`). Its axes start where the marks start (`nice_ticks`), never at 0: the models
+  sit close together near 100. **A model's colour is the model's, the shape its setting**
+  (`series_of` → (colour, shape)); its temperatures are joined by a dashed line, the ranking
+  groups them (pref `bench_group`), and "Settings by model" is a model × setting table.
+- **"Temperature variation"** (`runner.start_many(temperatures=…)`) runs every ticked model
+  once per temperature (None: the model's own), each a run of its own; the temperature is
+  that run's only (`runner.with_temperature`) — the model entry is never changed. Clicks inside `ui.html` go through the page's one delegated listener
   (`data-bm-*` attributes): its sanitizer strips inline `onclick`.
 - **The model is loaded before the clock starts** (`runner._warm_up`): one
   untimed request with the run's prompt and tools, so a model switch in Ollama
@@ -637,6 +643,10 @@ in `app_ui/pages/admin.py`.
   `expert_prompt`) and `proactive/paperless_ro` drop them. The sync (superuser)
   still ingests them. A new user-facing document path goes through
   `scoped_client`, never a bare `PaperlessClient(token)`.
+- **The shipped set is only what separates models** (2026-12-04): single-fact lookups every
+  model passed in every run were retired. A test's number is its id (`en-1-NN`) for good —
+  results and overrides are keyed by it — so a removed test goes into `RETIRED` (and
+  `write_cases` deletes it), never renumbered.
 - **The shipped set is English** (`benchmark/testset.py`): invented, distinctive
   names so a real archive does not answer by accident; uploaded without owner
   and with only the test tag (an inbox tag would keep the sync from reading
@@ -1616,7 +1626,8 @@ work that established them: `docs/ui-polish-tasks.md`.
   grouping. Finding topics get the colour the user picks (`app_ui/topic_colors.py`, tokens
   `--topic-1…8`, outline of the card only). The benchmark's models are a chart series
   (`benchmark.marker_svg`, `--bm-s1…8`): colour *and* shape, so identity never rests on colour
-  alone, assigned by when a model was first tested so a sort never repaints them. Everything else in the UI (icons, borders, buttons,
+  alone, assigned by when a model was first tested so a sort never repaints them; one model's
+  settings share its colour and differ in shape. Everything else in the UI (icons, borders, buttons,
   badges) is neutral unless it represents a state the user must react to.
 - **Tag row = Paperless data only.** Anything PaperSage generates (action flags, ingestion
   status, confidence) renders outside the tag row with its own treatment.
