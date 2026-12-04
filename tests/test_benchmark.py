@@ -222,6 +222,31 @@ def test_a_run_scores_every_case_and_keeps_the_archive_frozen(bstore, monkeypatc
     assert row["done"] == 2 and row["passed"] == 1
 
 
+def test_first_word_is_when_the_last_round_began_to_write(bstore, monkeypatch):
+    """The answer arrives as one piece at the end of its round, so its arrival
+    time equaled the total (2 ms apart on average over 11 runs)."""
+    from services import chat_service as cs
+    from services.benchmark import runner
+
+    class Rounds:
+        async def run_turn(self, messages, system, temperature, tools=None, max_iterations=16, answer_language=""):
+            await asyncio.sleep(0.3)  # round 1: a tool call
+            yield cs.ModelCallEvent(iteration=1, first_token_ms=50, total_ms=300)
+            await asyncio.sleep(0.3)  # round 2: writes the answer from 0.35 s on
+            yield cs.ModelCallEvent(iteration=2, first_token_ms=50, total_ms=300)
+            yield cs.TextTokenEvent(text="Done.")
+            yield cs.DoneEvent()
+
+    bstore.save_case({"case_id": "t1", "question": "Q?", "expect": {"facts": ["1"]}})
+    snap = bstore.new_snapshot("alice", set())
+    monkeypatch.setattr(runner, "_backend", lambda rm, u, t: Rounds())
+    rid = bstore.create_run("alice", snap["epoch"], model_name="M", model_id="m", backend="x", host="h",
+                            temperature=None, embedding="e", app_version="0", n_cases=1)
+    _run(runner._run(rid, "alice", "tok", {"model": "m"}, bstore.cases_for("alice", set()), frozenset()))
+    x = bstore.results(rid)[0]
+    assert 300 <= x["ttft_ms"] <= 500 and x["total_ms"] - x["ttft_ms"] >= 200
+
+
 # ── The shipped set says what its documents say ──────────────────────────────
 
 def _doc_text(key: str) -> str:
