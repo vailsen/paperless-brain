@@ -120,8 +120,11 @@ body .bm-ok, body .q-expansion-item .q-icon.bm-ok { color: var(--c-ok) !importan
 body .bm-bad, body .q-expansion-item .q-icon.bm-bad { color: var(--c-warn) !important; }
 .bm-svg text { fill: var(--c-text-muted); font-size: 11px; }
 .bm-svg .grid { stroke: var(--c-border); stroke-width: 1; }
-.bm-models { display: flex; flex-direction: column; max-height: 240px; overflow-y: auto; min-width: 0; }
-.bm-models-h { font-size: 11px; color: var(--c-text-muted); margin: 6px 0 0 2px; }
+.bm-models { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 2px 16px;
+             max-height: 320px; overflow-y: auto; min-width: 0; padding: 6px 8px; border-radius: 8px;
+             background: var(--c-surface-2); }
+.bm-models-h { grid-column: 1 / -1; font-size: 11px; color: var(--c-text-muted); margin: 8px 0 0 2px;
+               border-bottom: 1px solid var(--c-border); padding-bottom: 2px; }
 .bm-models-h:first-child { margin-top: 0; }
 .bm-models-c { min-width: 0; overflow-wrap: anywhere; }
 .bm-svg .hit { fill: transparent; cursor: pointer; }
@@ -608,25 +611,54 @@ async def benchmark_page(run: str = ""):
 
                 opts = grouped_options(models)
                 names = [k for k in opts if not is_header(k)]
-                saved = get_pref("bench_models", None) or [get_pref("bench_model", "") or names[0]]
-                chosen = [n for n in names if n in set(saved)] or names[:1]
-                ui.label(_("Models to test — several run one after the other")).classes("text-xs bm-muted")
+                saved = get_pref("bench_models", None)
+                if saved is None:  # never picked: the last single model, else the first
+                    saved = [get_pref("bench_model", "") or names[0]]
+                chosen = [n for n in names if n in set(saved)]  # "None" stays none
+                boxes: dict[str, ui.checkbox] = {}
+                groups: list[tuple[str, list[str]]] = []
+                for k, lab in opts.items():
+                    if is_header(k):
+                        groups.append((header_text(lab), []))
+                    else:
+                        if not groups:
+                            groups.append(("", []))
+                        groups[-1][1].append(k)
+
+                def _set(keys: list[str], on: bool) -> None:
+                    for k in keys:
+                        boxes[k].value = on  # each box's own handler updates `chosen`
+
+                def _links(keys: list[str]) -> None:
+                    ui.button(_("All"), on_click=lambda keys=keys: _set(keys, True), color=None).props(
+                        "flat dense no-caps size=sm padding='0 6px'").classes("bm-muted")
+                    ui.button(_("None"), on_click=lambda keys=keys: _set(keys, False), color=None).props(
+                        "flat dense no-caps size=sm padding='0 6px'").classes("bm-muted")
+
+                with ui.row().classes("w-full items-center gap-1 no-wrap"):
+                    ui.label(_("Models to test — several run one after the other")).classes(
+                        "text-xs bm-muted flex-1 min-w-0")
+                    count = ui.label("").classes("text-xs bm-muted flex-shrink-0")
+                    _links(names)
                 with ui.element("div").classes("bm-models w-full"):
-                    for k, lab in opts.items():
-                        if is_header(k):
-                            ui.label(header_text(lab)).classes("bm-models-h")
-                            continue
+                    for title, keys in groups:
+                        if title:
+                            with ui.row().classes("bm-models-h items-center gap-1 no-wrap"):
+                                ui.label(title).classes("flex-1 min-w-0")
+                                if len(keys) > 1:
+                                    _links(keys)
+                        for k in keys:
+                            def _tick(e, k=k) -> None:
+                                if e.value and k not in chosen:
+                                    chosen.append(k)
+                                elif not e.value and k in chosen:
+                                    chosen.remove(k)
+                                chosen.sort(key=names.index)
+                                set_pref("bench_models", list(chosen))
+                                _label_go()
 
-                        def _tick(e, k=k) -> None:
-                            if e.value and k not in chosen:
-                                chosen.append(k)
-                            elif not e.value and k in chosen:
-                                chosen.remove(k)
-                            chosen.sort(key=names.index)
-                            set_pref("bench_models", list(chosen))
-                            _label_go()
-
-                        ui.checkbox(lab, value=k in chosen, on_change=_tick).props("dense").classes("bm-models-c")
+                            boxes[k] = ui.checkbox(opts[k], value=k in chosen, on_change=_tick).props(
+                                "dense").classes("bm-models-c")
 
                 async def _go() -> None:
                     if not chosen:
@@ -653,6 +685,7 @@ async def benchmark_page(run: str = ""):
                         "outline no-caps")
 
                 def _label_go() -> None:
+                    count.set_text(_("{n} of {m} selected").format(n=len(chosen), m=len(names)))
                     go_btn.set_text(_("Run {n} tests").format(n=len(ready)) if len(chosen) <= 1 else
                                     _("Run {n} tests on {m} models").format(
                                         n=len(ready), m=len(chosen)))

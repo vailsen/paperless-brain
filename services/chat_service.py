@@ -3899,6 +3899,7 @@ class OpenAICompatibleChatBackend:
         self.context_window = 0
         self._ctx_authoritative = False
         self._no_ps = False  # the server answered /api/ps as no Ollama would
+        self._ollama = False  # the server answered the context probe as Ollama does
 
     async def _ensure_ctx(self) -> None:
         """Probe Ollama for the context window, keep retrying until authoritative.
@@ -3913,6 +3914,7 @@ class OpenAICompatibleChatBackend:
         cw, authoritative = await _fetch_ollama_ctx(self.base_url, self.model)
         if cw:
             self.context_window = cw
+            self._ollama = True
         self._ctx_authoritative = authoritative
 
     async def run_turn(
@@ -3971,6 +3973,12 @@ class OpenAICompatibleChatBackend:
                 payload["tool_choice"] = "required" if force_tools else self.tool_choice_mode
             if self.think is not None:
                 payload["think"] = self.think
+                # Ollama's /v1 ignores `think` (measured on 0.40.21: thinking
+                # stayed on), so "Thinking off" did nothing. It honours
+                # reasoning_effort "none"; never sent elsewhere, where "none"
+                # may be no valid effort.
+                if self.think is False and self._ollama:
+                    payload["reasoning_effort"] = "none"
 
             content_parts: list[str] = []
             reasoning_parts: list[str] = []
