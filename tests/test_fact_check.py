@@ -83,6 +83,16 @@ def test_three_zeros_are_a_thousands_mark_never_a_decimal():
     assert _found("1.240", "Zinssatz 1,24 %", "number")  # other digits keep both readings
 
 
+def test_less_and_greater_than_signs_are_no_html_tag():
+    """A blood test answer (2026-12-04): "(< 3.0 mmol/L) … 0.1 mmol/L above … (> 1.0
+    mmol/L)" — read as one tag from "<" to ">", every number between was hidden."""
+    text = ("LDL: 3.1 mmol/L (reference < 3.0 mmol/L), 0.1 mmol/L above.\n"
+            "- HbA1c: 5.4% (< 5.7%)\n- HDL: 1.6 mmol/L (> 1.0 mmol/L)")
+    got = [f.text for f in fc.facts(text, hard_only=False) if f.kind == "number"]
+    assert got == ["3.1", "3.0", "0.1", "5.4", "5.7", "1.6", "1.0"]
+    assert [f.text for f in fc.facts("a <b>1.240,00</b> € and <span class='x'>99,90</span>")] == ["1.240,00", "99,90"]
+
+
 def test_a_long_number_inside_an_id_counts():
     assert _found("4711", "Kd-Nr. 4711-0815", "number")
     assert not _found("4711", "Kd-Nr. 47110815", "number")

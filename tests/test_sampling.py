@@ -81,3 +81,18 @@ def test_a_resumed_run_keeps_its_settings():
     out = _with_settings(rm, {"sent": {"temperature": 0.3}, "think": False})
     assert out["temperature"] == 0.3 and out["think"] is False
     assert "top_p" not in _with_settings({"top_p": 0.5}, {"sent": {}})  # set later: not this run's
+
+
+def test_thinking_off_reaches_ollama_as_reasoning_effort_none(make_backend, monkeypatch):
+    """Ollama's /v1 ignores `think: false` (measured): thinking stayed on."""
+    b = make_backend(think=False)
+    b._ollama = True
+    sent = _run(b, monkeypatch, [_FakeResponse(_text_response("Hi.")), _FakeResponse(_text_response("Hi."))])
+    assert sent[0]["reasoning_effort"] == "none" and sent[0]["think"] is False
+    other = make_backend(think=False)  # not Ollama: no effort value it may not know
+    sent = _run(other, monkeypatch, [_FakeResponse(_text_response("Hi.")), _FakeResponse(_text_response("Hi."))])
+    assert "reasoning_effort" not in sent[0]
+    on = make_backend(think=True)
+    on._ollama = True
+    sent = _run(on, monkeypatch, [_FakeResponse(_text_response("Hi.")), _FakeResponse(_text_response("Hi."))])
+    assert "reasoning_effort" not in sent[0]

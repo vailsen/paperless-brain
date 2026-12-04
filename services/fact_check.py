@@ -58,7 +58,9 @@ _MASK_RE = re.compile(
     r"|\]\([^)]*\)"            # ](target)
     r"|https?://\S+"
     r"|`[^`]*`"
-    r"|<[^>]*>"
+    # A tag starts with a letter, "/" or "!": "(< 3.0 mmol/L) … (> 1.0 mmol/L)" are
+    # comparisons, and read as one tag they hid every number between them.
+    r"|<[a-z/!][^<>]*>"
     r"|(?<![\w&])#\d+"         # #241 — a document id
     r"|\b(?:p|S|Seite|page|pp)\.?\s*\d+(?:\s*[-–]\s*\d+)?\b",  # page numbers
     re.I,
