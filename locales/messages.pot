@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-04 12:57+0100\n"
+"POT-Creation-Date: 2026-12-04 13:21+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -834,7 +834,7 @@ msgstr ""
 #: app_ui/document_dialog.py:455 app_ui/document_dialog.py:535
 #: proactive/deadlines.py:110 proactive/deadlines.py:111
 #: proactive/deep_dive_app.py:120 proactive/findings.py:464
-#: proactive/findings.py:871 proactive/findings.py:872
+#: proactive/findings.py:873 proactive/findings.py:874
 msgid "Summary"
 msgstr ""
 
@@ -4461,7 +4461,7 @@ msgstr ""
 msgid "Calendar entry"
 msgstr ""
 
-#: app_ui/pages/chat.py:356 proactive/findings.py:474 proactive/findings.py:877
+#: app_ui/pages/chat.py:356 proactive/findings.py:474 proactive/findings.py:879
 #: werkbank/v2/ui/board.py:105
 msgid "Sources"
 msgstr ""
@@ -5400,8 +5400,8 @@ msgstr ""
 #, python-brace-format
 msgid ""
 "{model} runs partly on the CPU of its host ({pct} %), which makes it "
-"slow. Another model in memory or a large context window takes the GPU's "
-"room."
+"slow: {others} also take room in the GPU's memory. Unloading them makes "
+"it faster."
 msgstr ""
 
 #: app_ui/pages/chat.py:5827
@@ -8034,8 +8034,8 @@ msgstr ""
 msgid "Renewal"
 msgstr ""
 
-#: proactive/deadlines.py:108 proactive/findings.py:841
-#: proactive/findings.py:869
+#: proactive/deadlines.py:108 proactive/findings.py:843
+#: proactive/findings.py:871
 #, python-brace-format
 msgid "Seen in {n} documents: {docs}"
 msgstr ""
@@ -8085,7 +8085,7 @@ msgstr ""
 msgid "Open points"
 msgstr ""
 
-#: proactive/findings.py:482 proactive/findings.py:873
+#: proactive/findings.py:482 proactive/findings.py:875
 msgid "Recommendation"
 msgstr ""
 
@@ -8289,99 +8289,99 @@ msgstr ""
 msgid "no text could be read from it"
 msgstr ""
 
-#: services/chat_service.py:910
+#: services/chat_service.py:914
 msgid "🔍 Searching documents..."
 msgstr ""
 
-#: services/chat_service.py:911
+#: services/chat_service.py:915
 msgid "🔎 Analytical search..."
 msgstr ""
 
-#: services/chat_service.py:912
+#: services/chat_service.py:916
 msgid "🧲 Searching similar documents..."
 msgstr ""
 
-#: services/chat_service.py:913
+#: services/chat_service.py:917
 msgid "📋 Loading document details..."
 msgstr ""
 
-#: services/chat_service.py:914
+#: services/chat_service.py:918
 msgid "📊 Loading table..."
 msgstr ""
 
-#: services/chat_service.py:915
+#: services/chat_service.py:919
 msgid "📄 Reading page text..."
 msgstr ""
 
-#: services/chat_service.py:916
+#: services/chat_service.py:920
 msgid "👁 Visual analysis..."
 msgstr ""
 
-#: services/chat_service.py:917
+#: services/chat_service.py:921
 msgid "🖼 Showing image..."
 msgstr ""
 
-#: services/chat_service.py:918
+#: services/chat_service.py:922
 msgid "🌐 Web search..."
 msgstr ""
 
-#: services/chat_service.py:919
+#: services/chat_service.py:923
 msgid "🌐 Loading web page..."
 msgstr ""
 
-#: services/chat_service.py:920
+#: services/chat_service.py:924
 msgid "🧮 Calculating..."
 msgstr ""
 
-#: services/chat_service.py:921
+#: services/chat_service.py:925
 msgid "📅 Getting date..."
 msgstr ""
 
-#: services/chat_service.py:922
+#: services/chat_service.py:926
 msgid "📌 Loading deadlines..."
 msgstr ""
 
-#: services/chat_service.py:923
+#: services/chat_service.py:927
 msgid "📌 Creating deadline..."
 msgstr ""
 
-#: services/chat_service.py:924
+#: services/chat_service.py:928
 msgid "🗒 Saving note..."
 msgstr ""
 
-#: services/chat_service.py:925
+#: services/chat_service.py:929
 msgid "📧 Searching emails..."
 msgstr ""
 
-#: services/chat_service.py:926
+#: services/chat_service.py:930
 msgid "📅 Searching calendar..."
 msgstr ""
 
-#: services/chat_service.py:927
+#: services/chat_service.py:931
 msgid "🧠 Saving fact..."
 msgstr ""
 
-#: services/chat_service.py:928
+#: services/chat_service.py:932
 msgid "🧠 Searching memory..."
 msgstr ""
 
-#: services/chat_service.py:929
+#: services/chat_service.py:933
 msgid "🧠 Updating fact..."
 msgstr ""
 
-#: services/chat_service.py:930
+#: services/chat_service.py:934
 msgid "🧠 Deleting fact..."
 msgstr ""
 
-#: services/chat_service.py:931
+#: services/chat_service.py:935
 msgid "📓 Searching notes..."
 msgstr ""
 
-#: services/chat_service.py:932
+#: services/chat_service.py:936
 msgid "Loading skill..."
 msgstr ""
 
-#: services/chat_service.py:3850
+#: services/chat_service.py:3857
 msgid ""
 "*I could not finish an answer within the steps one question may take. Ask"
 " again, perhaps more narrowly.*"

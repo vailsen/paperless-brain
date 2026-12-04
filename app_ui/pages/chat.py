@@ -5766,9 +5766,9 @@ window.__openVaultNote = function(noteId) {{
                     try:
                         with messages_container:
                             ui.notify(
-                                _("{model} runs partly on the CPU of its host ({pct} %), which makes it slow. "
-                                  "Another model in memory or a large context window takes the GPU's room.").format(
-                                    model=event.model, pct=event.cpu_percent),
+                                _("{model} runs partly on the CPU of its host ({pct} %), which makes it slow: "
+                                  "{others} also take room in the GPU's memory. Unloading them makes it faster.").format(
+                                    model=event.model, pct=event.cpu_percent, others=", ".join(event.others)),
                                 type="warning", timeout=12000, multi_line=True)
                     except Exception:  # noqa: BLE001 — a hint must never cost the answer
                         _log.warning("offload notice could not be shown", exc_info=True)
