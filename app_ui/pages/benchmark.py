@@ -154,10 +154,8 @@ body.body--light { --bm-s1: #257de0; --bm-s2: #f47230; --bm-s3: #00b894; --bm-s4
 
 def _secs(ms: int | float | None) -> str:
     s = (ms or 0) / 1000
-    if s < 10:
-        return f"{s:.1f} s"
     if s < 90:
-        return f"{s:.0f} s"
+        return f"{s:.1f} s"
     return f"{s / 60:.1f} min"
 
 
@@ -513,7 +511,7 @@ def _sort_heads(_) -> list[tuple[str, str, str]]:
     return [("score", _("Score"), _("Score")),
             ("passed", _("Passed"), _("passed")),
             ("speed", _("Median"), _("median per answer")),
-            ("ttft", _("First word"), _("median to first word")),
+            ("ttft", _("First word"), _("median until the final answer starts (thinking included)")),
             ("tools", _("Tools"), _("tool calls per test")),
             ("tokens", _("Tokens"), _("tokens written per test"))]
 

@@ -410,7 +410,7 @@ async def _one(run_id: str, backend, system: str, tools: list[dict], temperature
             touch()  # the GPU is busy: the worker starts nothing meanwhile,
             chat_touch()  # nor do Werkbank runs and embedding syncs in this process
             if isinstance(ev, cs.TextTokenEvent):
-                if not ttft:
+                if not ttft:  # a backend without round timing
                     ttft = int((time.monotonic() - t0) * 1000)
                 text.append(ev.text)
             elif isinstance(ev, cs.ToolCallEvent):
@@ -421,6 +421,11 @@ async def _one(run_id: str, backend, system: str, tools: list[dict], temperature
                 trace[-1]["output"] = (ev.tool_output or "")[:1200]
                 trace[-1]["ms"] = ev.duration_ms
             elif isinstance(ev, cs.ModelCallEvent):
+                # "First word": when the last round began to write. The text
+                # itself comes as one piece at the end of its round (a backend
+                # cannot tell an answer from a tool call before the round ends),
+                # so the time of its arrival was the total, every time.
+                ttft = max(0, int((time.monotonic() - t0) * 1000) - ev.total_ms + ev.first_token_ms)
                 rounds += 1
                 in_tok += max(ev.input_tokens + ev.cache_read + ev.cache_write, ev.estimated_prompt)
                 out_tok += ev.output_tokens
