@@ -140,7 +140,10 @@ def _number_readings(s: str) -> set[Decimal]:
             cands = ["".join(parts)]
         else:
             whole, frac = parts
-            cands = [f"{whole}.{frac}"]         # a decimal mark
+            # A decimal mark — unless it is "x.000": nobody writes three zeros
+            # behind a decimal point, and reading "> 1.000 Mitarbeiter" as 1
+            # checked it against the "(1)" of "§ 16 (1)".
+            cands = [] if frac == "000" else [f"{whole}.{frac}"]
             if len(frac) == 3:                  # or a thousands mark
                 cands.append(whole + frac)
     out: set[Decimal] = set()
