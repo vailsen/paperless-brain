@@ -628,6 +628,9 @@ in `app_ui/pages/admin.py`.
   temperature, top_p and the presence/frequency penalties are overrides: Ollama's `/v1`
   ignores `top_k`, `min_p`, `repeat_penalty` per request (measured), so those are shown,
   never sent. The Anthropic backend sends none.
+  **"Thinking off" reaches Ollama as `reasoning_effort: "none"`**: its `/v1` ignores
+  `think` (measured: thinking stayed on), and its other efforts (low/medium/high) change
+  nothing measurable. Sent only to a server that answered the Ollama context probe.
 - **A run measures the model on the archive and nothing else**: tools
   `chat_service.BENCHMARK_TOOLS` only (`execute_tool` refuses any other inside a
   run) — visual analysis (`view_document_page`, group `visual` with its prompt rule)
