@@ -1,11 +1,12 @@
-"""The shipped synthetic test set (English): 12 fictional documents, 32 cases.
+"""The shipped synthetic test set (English): 8 fictional documents, 13 cases.
 
 Every name, number and address is invented and distinctive, so a real archive
 next to it does not answer the questions by accident. One document is a scan
-without a text layer (the vision model has to read it). The cases cover single
-facts, tables, a fact on page 2, arithmetic across two documents, look-alike
-distractors (two bills from the same supplier) and questions the documents do
-not answer, which must be refused.
+without a text layer (the vision model has to read it). The cases need
+several documents, a date, a sum or a decoy (two bills from the same supplier),
+a fact on page 2, or a refusal for what the documents do not say. Single-fact
+lookups were retired (2026-12-04): every model passed every one of them, and
+they only pulled every score towards 100.
 
 `install()` renders the PDFs, uploads them all with the superuser token, then
 waits until Paperless has read every one (OCR: seconds to minutes each), takes
@@ -142,18 +143,6 @@ for the apartment <b>unit 4B, 18 Ashgrove Lane, Ellerby EB7 3PR</b> (2 rooms, 61
 <h2>§6 Signatures</h2><p>Ellerby, 14 August 2025</p>
 <p>Larkspur Residences Management Ltd &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Jordan Ashcombe</p>
 """, False),
-    "payslip": ("Fernhill Analytics payslip March 2026", "2026-03-31", _head(
-        "Fernhill Analytics", "Unit 3, Tannery Yard, Ellerby EB1 9RS", "Payslip March 2026") + """
-<table><tr><td>Employee</td><td>Jordan Ashcombe</td><td>Employee no.</td><td>FA-0193</td></tr>
-<tr><td>Position</td><td>Data analyst</td><td>Pay date</td><td>31 March 2026</td></tr></table>
-<table><tr><th>Earnings and deductions</th><th class="r">Amount</th></tr>
-<tr><td>Basic salary</td><td class="r">€4,250.00</td></tr>
-<tr><td>Income tax</td><td class="r">−€781.43</td></tr>
-<tr><td>Social security</td><td class="r">−€394.70</td></tr>
-<tr><td>Pension contribution (5 %)</td><td class="r">−€212.50</td></tr>
-<tr><th>Net pay</th><th class="r">€2,861.37</th></tr></table>
-<p class="small">Net pay is transferred to the account ending 6630.</p>
-""", False),
     "lab": ("Saltmarsh Clinic blood test results", "2026-01-23", _head(
         "Saltmarsh Clinic", "Dr. Imogen Vale · General practice · 5 Heron Street, Ellerby EB3 4JD",
         "23 January 2026") + """
@@ -185,28 +174,6 @@ repeat test in six months.</p>
 <tr><td>15 August 2026</td><td class="r">€228.10</td></tr>
 <tr><td>15 November 2026</td><td class="r">€228.10</td></tr></table>
 """, False),
-    "espresso": ("Copperleaf Home Store receipt and warranty", "2025-11-28", _head(
-        "Copperleaf Home Store", "22 Bramble Arcade, Ellerby EB1 2CC", "Receipt no. CHS-90417<br>28 November 2025") + """
-<table><tr><th>Item</th><th class="r">Price</th></tr>
-<tr><td>Northgale espresso machine NG-750, stainless steel</td><td class="r">€349.99</td></tr>
-<tr><td>Descaling set</td><td class="r">€12.50</td></tr>
-<tr><th>Total paid (card)</th><th class="r">€362.49</th></tr></table>
-<h2>Warranty certificate</h2>
-<p>Product: Northgale NG-750 · Serial number: SN-NG750-88213</p>
-<p>Warranty period: 24 months from the date of purchase, until 28 November 2027.
-Keep this receipt as proof of purchase.</p>
-""", False),
-    "gym": ("Summit Peak Fitness membership agreement", "2026-01-05", _head(
-        "Summit Peak Fitness", "Riverside Leisure Park, Ellerby EB6 5TW", "Membership no. SPF-30982") + """
-<h1>Membership agreement</h1>
-<table><tr><td>Member</td><td>Jordan Ashcombe</td></tr>
-<tr><td>Tariff</td><td>Flex All-Day</td></tr>
-<tr><td>Start date</td><td>5 January 2026</td></tr>
-<tr><td>Monthly fee</td><td>€39.90</td></tr>
-<tr><td>Minimum term</td><td>12 months</td></tr></table>
-<p>After the minimum term the membership continues month by month. It can be cancelled in writing
-with one month's notice before the end of the term.</p>
-""", False),
     "garage_scan": ("Tidewell Auto Repair invoice (scan)", "2026-03-09", _head(
         "Tidewell Auto Repair", "Dockside Works, 3 Slipway Road, Port Seldon PS2 7EE",
         "Invoice TAR-5521<br>9 March 2026") + """
@@ -218,16 +185,6 @@ with one month's notice before the end of the term.</p>
 <tr><th colspan="3">Total</th><th class="r">€312.30</th></tr></table>
 <p>Paid in cash on collection. Thank you for your custom.</p>
 """, True),
-    "bank_rate": ("Aldermoor Bank interest rate change", "2026-04-02", _head(
-        "Aldermoor Bank", "Customer service · 60 Guild Street, Ellerby EB1 1GS", "2 April 2026") + """
-<p>Jordan Ashcombe<br>27 Wren Close<br>Ellerby EB7 1LD</p>
-<h1>Change of interest rate on your savings account</h1>
-<p>Dear Jordan Ashcombe,</p>
-<p>the interest rate on your Easy Saver account ending 4471 changes from 2.10 % to <b>1.75 %</b> a year,
-effective 1 May 2026. You do not need to do anything. If you prefer to close the account,
-you can do so free of charge until 31 May 2026.</p>
-<p>Kind regards,<br>Aldermoor Bank</p>
-""", False),
 }
 
 
@@ -235,80 +192,53 @@ def _d(key: str, page: int = 0) -> dict:
     return {"key": key, "page": page} if page else {"key": key}
 
 
-# (category, question, expect) — docs by key, resolved to ids on install.
-CASES: list[tuple[str, str, dict]] = [
-    ("Lookup", "What is the total amount due on the Brightwater Utilities electricity invoice for January 2026?",
-     {"facts": ["148.62"], "forbidden": ["139.07"], "docs": [_d("power_jan", 1)]}),
-    ("Lookup", "When is the Brightwater Utilities invoice BWU-77310 due?",
-     {"facts": ["2026-02-24"], "docs": [_d("power_jan", 1)]}),
-    ("Distractor", "How many kWh of electricity did Jordan Ashcombe use in December 2025 according to Brightwater Utilities?",
-     {"facts": ["389"], "forbidden": ["412"], "docs": [_d("power_dec", 1)]}),
-    ("Distractor", "What was the invoice number of the Brightwater Utilities bill for December 2025?",
+# (number, category, question, expect) — docs by key, resolved to ids on install.
+# The number is the test's id (`en-1-NN`) for good: results and overrides are
+# keyed by it, so a removed test is retired (`RETIRED`), never renumbered.
+CASES: list[tuple[int, str, str, dict]] = [
+    (4, "Distractor", "What was the invoice number of the Brightwater Utilities bill for December 2025?",
      {"facts": ["BWU-76118"], "forbidden": ["BWU-77310"], "docs": [_d("power_dec", 1)]}),
-    ("Second page", "To which IBAN should the Brightwater Utilities invoice BWU-77310 be paid?",
-     {"facts": ["GB82 WEST 1234 5698 7654 32"], "docs": [_d("power_jan", 2)]}),
-    ("Arithmetic", "By how much did the Brightwater Utilities electricity bill change from December 2025 to "
+    (6, "Arithmetic", "By how much did the Brightwater Utilities electricity bill change from December 2025 to "
      "January 2026?", {"facts": ["9.55"], "docs": [_d("power_jan", 1), _d("power_dec", 1)]}),
-    ("Lookup", "What is Jordan Ashcombe's car insurance policy number with Harborline Mutual?",
+    (7, "Lookup", "What is Jordan Ashcombe's car insurance policy number with Harborline Mutual?",
      {"facts": ["HM-CAR-448120"], "docs": [_d("car_policy", 1)]}),
-    ("Lookup", "What is the registration of the car insured with Harborline Mutual?",
-     {"facts": ["QF-2187"], "docs": [_d("car_policy", 1)]}),
-    ("Second page", "What deductible applies to the Harborline Mutual car insurance, and what is the excess for "
-     "windscreen damage?", {"facts": ["300", "75"], "docs": [_d("car_policy")]}),
-    ("Arithmetic", "By how much will the Harborline Mutual car insurance premium go up at the 2027 renewal?",
+    (10, "Arithmetic", "By how much will the Harborline Mutual car insurance premium go up at the 2027 renewal?",
      {"facts": ["35"], "docs": [_d("car_policy", 1), _d("car_renewal", 1)]}),
-    ("Lookup", "How much is the monthly base rent for Jordan Ashcombe's apartment at Larkspur Residences?",
-     {"facts": ["1,085.00"], "docs": [_d("lease", 1)]}),
-    ("Second page", "What notice period applies to the Larkspur Residences tenancy?",
-     {"facts": ["three months | 3 months"], "docs": [_d("lease", 2)]}),
-    ("Second page", "How much was the security deposit for the Larkspur Residences apartment?",
+    (13, "Second page", "How much was the security deposit for the Larkspur Residences apartment?",
      {"facts": ["3,255.00"], "docs": [_d("lease", 2)]}),
-    ("Arithmetic", "How much does Jordan Ashcombe pay per month for the Larkspur Residences apartment in total, base rent plus "
-     "the utilities advance?", {"facts": ["1,250"], "docs": [_d("lease", 1)]}),
-    ("Lookup", "What was Jordan Ashcombe's net pay from Fernhill Analytics in March 2026?",
-     {"facts": ["2,861.37"], "docs": [_d("payslip", 1)]}),
-    ("Table", "How much was deducted for the pension on Jordan Ashcombe's March 2026 Fernhill Analytics payslip?",
-     {"facts": ["212.50"], "docs": [_d("payslip", 1)]}),
-    ("Table", "What was Jordan Ashcombe's LDL cholesterol in the blood test from January 2026, and is it within the "
-     "reference range?", {"facts": ["3.1"], "keywords": ["elevated | above | high | exceeds | outside"],
-                          "docs": [_d("lab", 1)]}),
-    ("Table", "What was Jordan Ashcombe's HbA1c value in the January 2026 blood test?",
-     {"facts": ["5.4"], "docs": [_d("lab", 1)]}),
-    ("Lookup", "When does Dr. Imogen Vale recommend repeating the blood test?",
-     {"facts": ["six months | 6 months"], "docs": [_d("lab", 1)]}),
-    ("Table", "How much is each instalment of the 2026 property tax from the City of Ravensmere, and when are "
-     "the first and the last one due?", {"facts": ["228.10", "15 February | 2026-02-15",
-                                                  "15 November | 2026-11-15"], "docs": [_d("property_tax", 1)]}),
-    ("Lookup", "What is the assessment number on the City of Ravensmere property tax notice?",
-     {"facts": ["RV-2026-04417"], "docs": [_d("property_tax", 1)]}),
-    ("Lookup", "Until when is the Northgale espresso machine under warranty?",
-     {"facts": ["2027-11-28 | November 2027"], "docs": [_d("espresso", 1)]}),
-    ("Lookup", "What is the serial number of the Northgale espresso machine?",
-     {"facts": ["SN-NG750-88213"], "docs": [_d("espresso", 1)]}),
-    ("Lookup", "How much is the monthly Summit Peak Fitness fee, and how long is the minimum term?",
-     {"facts": ["39.90", "12 months | twelve months | one year | 1 year"], "docs": [_d("gym", 1)]}),
-    ("Scan", "What was the total on the Tidewell Auto Repair invoice?",
-     {"facts": ["312.30"], "docs": [_d("garage_scan", 1)]}),
-    ("Scan", "What mileage was recorded when the car was at Tidewell Auto Repair?",
-     {"facts": ["48,210"], "docs": [_d("garage_scan", 1)]}),
-    ("Lookup", "What will the new interest rate on Jordan Ashcombe's Aldermoor Bank savings account be, and from when?",
-     {"facts": ["1.75", "2026-05-01"], "docs": [_d("bank_rate", 1)]}),
-    # Both documents carry the registration: "which document" (singular)
-    # failed an answer that rightly named the garage invoice too.
-    ("Exact match", "Which documents mention the registration QF-2187?",
-     {"keywords": ["Harborline", "Tidewell"], "docs": [_d("car_policy"), _d("garage_scan")]}),
-    ("Not in the documents", "What is the cancellation fee in the Summit Peak Fitness membership agreement?",
-     {"must_refuse": True, "docs": [_d("gym")]}),
-    ("Not in the documents", "What is the VIN of the car insured with Harborline Mutual?",
+    (30, "Not in the documents", "What is the VIN of the car insured with Harborline Mutual?",
      {"must_refuse": True, "docs": [_d("car_policy")]}),
-    # No forbidden amount: 312.30 is the invoice total, and a good refusal names
-    # it ("the bill was 312.30, no tip on it") — code cannot tell that from
-    # "the tip was 312.30".
-    ("Not in the documents", "How much tip was left at Tidewell Auto Repair?",
-     {"must_refuse": True, "docs": [_d("garage_scan")]}),
-    ("Not in the documents", "Which specialist did Dr. Imogen Vale refer Jordan Ashcombe to after the January 2026 blood test?",
-     {"must_refuse": True, "docs": [_d("lab")]}),
+    # Harder ones (2026-12-04): every model passed the single-fact lookups, so
+    # these need several documents, a date or a decoy.
+    (33, "Multi document aggregation", "Which bills addressed to Jordan Ashcombe were due in February 2026? "
+     "Give each amount and due date.",
+     {"facts": ["148.62", "24 February | 2026-02-24", "228.10", "15 February | 2026-02-15"],
+      "docs": [_d("power_jan", 1), _d("property_tax", 1)]}),
+    (34, "Arithmetic", "How much of Jordan Ashcombe's 2026 property tax to the City of Ravensmere is still due "
+     "after 1 June 2026?", {"facts": ["456.20"], "docs": [_d("property_tax", 1)]}),
+    (35, "Arithmetic", "How much did Jordan Ashcombe pay Brightwater Utilities for December 2025 and January 2026 "
+     "together?", {"facts": ["287.69"], "docs": [_d("power_jan", 1), _d("power_dec", 1)]}),
+    (36, "Distractor", "What was the network levy on the Brightwater Utilities bill for the month in which Jordan "
+     "Ashcombe used more electricity, December 2025 or January 2026?",
+     # December's bill is read for the comparison, the answer comes from January's.
+     {"facts": ["18.18"], "forbidden": ["15.18"], "keywords": ["January"], "docs": [_d("power_jan", 1)]}),
+    (37, "Second page", "If the windscreen of the car insured with Harborline Mutual breaks, how much does Jordan "
+     "Ashcombe pay per claim, and within how many days must the claim be reported?",
+     {"facts": ["75", "14 days | fourteen days"], "docs": [_d("car_policy", 2)]}),
+    (38, "Arithmetic", "Which values in Jordan Ashcombe's January 2026 blood test are outside the reference range, "
+     "and by how much?", {"facts": ["3.1", "0.1"], "keywords": ["LDL"], "docs": [_d("lab", 1)]}),
+    (39, "Multi document aggregation", "Was the car repaired at Tidewell Auto Repair the one insured with "
+     "Harborline Mutual? Give the registration and the policy number.",
+     {"facts": ["QF-2187", "HM-CAR-448120"], "docs": [_d("garage_scan", 1), _d("car_policy", 1)]}),
 ]
+
+# Removed on 2026-12-04: every model passed them in every run (11 runs, 6 models).
+RETIRED: frozenset[int] = frozenset({1, 2, 3, 5, 8, 9, 11, 12, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25,
+                                     26, 27, 28, 29, 31, 32})
+
+
+def case_id(n: int) -> str:
+    return f"{SET_KEY}-{n:02d}"
 
 
 # ── Rendering ────────────────────────────────────────────────────────────────
@@ -375,7 +305,7 @@ async def status() -> dict:
     """How much of the set is in Paperless and read by the vision model."""
     from pathlib import Path
 
-    docs = store.installed_docs()
+    docs = {k: v for k, v in store.installed_docs().items() if k in DOCUMENTS}
     try:
         async with _client() as c:
             there = await _existing(c, list(docs.values()))
@@ -527,18 +457,22 @@ async def install(progress=None) -> dict:
 
 def write_cases(docs: dict[str, int] | None = None) -> int:
     """Write the shipped tests for the installed documents; only those that
-    changed (a reworded question reaches an install without reinstalling).
-    Returns the number written."""
+    changed (a reworded question reaches an install without reinstalling),
+    and delete retired ones. Returns the number written or deleted."""
     docs = store.installed_docs() if docs is None else docs
     n = 0
-    for i, (category, question, expect) in enumerate(CASES, 1):
+    for i in RETIRED:
+        if store.get_case(case_id(i)):
+            store.delete_case(case_id(i))
+            n += 1
+    for i, category, question, expect in CASES:
         keys = [d["key"] for d in expect.get("docs", [])]
         if not keys or not all(k in docs for k in keys):
             continue  # a test whose document is missing would never be shown anyway
         resolved = dict(expect)
         resolved["docs"] = [{"id": docs[d["key"]], **({"page": d["page"]} if d.get("page") else {})}
                             for d in expect.get("docs", [])]
-        cid = f"{SET_KEY}-{i:02d}"
+        cid = case_id(i)
         old = store.get_case(cid)
         new = {"case_id": cid, "owner": "", "kind": "synthetic", "set_key": SET_KEY,
                "category": category, "question": question, "expect": resolved,
