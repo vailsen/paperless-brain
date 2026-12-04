@@ -27,6 +27,16 @@ def test_two_numbers_side_by_side_stay_two():
     assert [f.text for f in fc.facts("am 14.03.2026 1.240,00 EUR")] == ["14.03.2026", "1.240,00"]
 
 
+@pytest.mark.parametrize("text,want", [
+    ("Sum: 1 691.90 EUR", ["1 691.90"]),
+    ("Summe 1\u202f691,90 €", ["1\u202f691,90"]),           # narrow no-break space
+    ("12\u00a0345\u00a0678 kWh", ["12\u00a0345\u00a0678"]),
+])
+def test_a_space_as_thousands_separator_joins_the_number(text, want):
+    """Qwen wrote "1 691.90 EUR": read as "1" and "691.90", the sum was missed."""
+    assert [f.text for f in fc.facts(text)] == want
+
+
 # ── Spaces, separators, case ─────────────────────────────────────────────────
 
 @pytest.mark.parametrize("answer,page", [
