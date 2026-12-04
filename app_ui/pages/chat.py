@@ -825,6 +825,9 @@ body.pb-editing .chat-quick-strip { display: none !important; }
     border-radius: .7em; font-size: .68em; line-height: 1.45; text-align: center;
     vertical-align: super; background: var(--c-accent-soft); color: var(--c-accent-text);
     box-shadow: inset 0 0 0 1px var(--c-accent-border);
+    /* Quasar's normalize lifts every <sup> another half line (position:
+       relative; top: -.5em): a document's number stood above a web page's. */
+    position: relative; top: 0;
     cursor: pointer; user-select: none; touch-action: manipulation;
 }
 .pb-cite:hover, .pb-cite-item:hover { color: var(--c-text); }

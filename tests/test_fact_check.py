@@ -76,6 +76,13 @@ def test_a_number_is_not_found_inside_another():
     assert not _found("1.240,50", "Betrag 1.240,00", "number")
 
 
+def test_three_zeros_are_a_thousands_mark_never_a_decimal():
+    """"> 1.000 Mitarbeiter" was checked against the "(1)" of "§ 16 (1) ArbEG"."""
+    assert not _found("1.000", "Unter Bezugnahme auf § 16 (1) ArbEG", "number")
+    assert _found("1.000", "rund 1000 Beschäftigte", "number")
+    assert _found("1.240", "Zinssatz 1,24 %", "number")  # other digits keep both readings
+
+
 def test_a_long_number_inside_an_id_counts():
     assert _found("4711", "Kd-Nr. 4711-0815", "number")
     assert not _found("4711", "Kd-Nr. 47110815", "number")
