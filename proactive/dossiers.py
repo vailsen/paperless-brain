@@ -386,8 +386,11 @@ def _day(v) -> str:
 def _load_path(user: str, p: Path) -> Dossier | None:
     from vault.paths import vault_path
 
+    from proactive import file_cache
+
+    rel = p.relative_to(vault_path(user)).as_posix()
     try:
-        return parse(p.read_text(encoding="utf-8"), rel=p.relative_to(vault_path(user)).as_posix())
+        return file_cache.parsed(p, lambda text: parse(text, rel=rel), "dossier")
     except OSError:
         return None
 

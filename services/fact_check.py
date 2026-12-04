@@ -93,6 +93,12 @@ def _runs(text: str) -> list[tuple[int, int]]:
                   and (_block(cur) and _block(nxt) or (cur.isalpha() and cur.isupper() and len(cur) <= 4
                                                         and j == i and len(nxt) >= 4))):
                 pass
+            elif len(gap) == 1 and gap in _SPACES and _THOUSANDS_RE.fullmatch(text[s:e]) and \
+                    len(nxt) == 3 and nxt.isdigit():
+                # A space as thousands separator: "1 691.90", "1\u202f691,90" —
+                # read as "1" and "691.90" before. Only a run of bare digit
+                # groups so far, so "4.00 133.28" stays two amounts.
+                pass
             else:
                 break
             j += 1
@@ -101,6 +107,9 @@ def _runs(text: str) -> list[tuple[int, int]]:
             out.append((s, e))
         i = j + 1
     return out
+
+
+_THOUSANDS_RE = re.compile(r"\d{1,3}(?:[\u0020\u00a0\u2009\u202f]\d{3})*")
 
 
 def _block(g: str) -> bool:
