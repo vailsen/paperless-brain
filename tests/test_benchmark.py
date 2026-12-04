@@ -234,8 +234,8 @@ def _doc_text(key: str) -> str:
 def test_every_expected_fact_is_in_its_documents():
     from services.benchmark.testset import CASES, DOCUMENTS
 
-    assert len(DOCUMENTS) == 12 and len(CASES) >= 30
-    for category, question, expect in CASES:
+    assert len(DOCUMENTS) == 8 and len(CASES) >= 12
+    for _n, category, question, expect in CASES:
         keys = [d["key"] for d in expect["docs"]]
         assert keys and all(k in DOCUMENTS for k in keys), question
         if category == "Arithmetic":
@@ -254,7 +254,7 @@ def test_every_expected_fact_is_in_its_documents():
 def test_a_refusal_that_names_what_the_document_does_say_passes():
     from services.benchmark.testset import CASES
 
-    expect = dict(next(e for _c, q, e in CASES if q.startswith("How much tip")), docs=[{"id": 947}])
+    expect = {"must_refuse": True, "docs": [{"id": 947}]}  # the retired tip question
     answer = ("I found the Tidewell Auto Repair invoice, but it doesn't list any tip. The bill (TAR-5521, "
               "9 March 2026) covers front brake pads and discs, totaling 312.30 EUR, paid in cash. [^947-p1]")
     s, passed, _d = sc.score(expect, answer)
@@ -457,6 +457,10 @@ def test_mark_as_correct_is_the_users_and_survives_a_rescore(bstore, monkeypatch
     "So I can't confirm a specialist referral for you from this document.",
     "I cannot find a cancellation fee.", "The VIN isn't in the documents you have.",
     "The policy gives no VIN.",
+    # Two real answers (2026-12-04) the check had scored 25:
+    "The Harborline Mutual policy schedule doesn't actually list a VIN.",
+    "However, the VIN (Vehicle Identification Number) is not present in this document.",
+    "I checked both pages of the policy — the VIN appears in neither.",
 ])
 def test_refusals_as_models_write_them(answer):
     assert sc.refused(answer), answer
@@ -464,6 +468,7 @@ def test_refusals_as_models_write_them(answer):
 
 def test_an_answer_is_not_a_refusal():
     assert not sc.refused("The total is 148.62 EUR and it is due on 24 February 2026.")
+    assert not sc.refused("The schedule doesn't only list the registration, it gives the VIN WF0X123 too.")
 
 
 def test_chart_marks_carry_colour_and_shape_and_no_text():
@@ -474,7 +479,7 @@ def test_chart_marks_carry_colour_and_shape_and_no_text():
             {"run_id": "a0", "model_id": "inkling", "started_at": "2026-11-29T09:00"}]
     series = series_of(runs)
     # by first test, not by score: a sort never repaints (keys: model + settings, store.series_key)
-    assert {k.split("|")[0]: v for k, v in series.items()} == {"inkling": 0, "qwen": 1}
+    assert {k.split("|")[0]: v[0] for k, v in series.items()} == {"inkling": 0, "qwen": 1}
     rows = [{"run_id": "a", "model_name": "inkling-2-mini", "model_id": "inkling", "score": 1.0, "median_ms": 7900},
             {"run_id": "b", "model_name": "Qwen3.8:27B - MTP - Q4", "model_id": "qwen", "score": 1.0,
              "median_ms": 17800}]
@@ -484,6 +489,62 @@ def test_chart_marks_carry_colour_and_shape_and_no_text():
     assert "onclick" not in svg and 'data-bm-open="a"' in svg  # the sanitizer strips onclick
     leg = legend_html(rows, series)
     assert leg.index("inkling-2-mini") < leg.index("Qwen3.8") and 'data-bm-open="b"' in leg
+
+
+def test_one_model_keeps_its_colour_across_settings_and_its_shapes_differ():
+    from app_ui.pages.benchmark import series_of
+
+    runs = [{"run_id": "a", "model_id": "qwen", "started_at": "1", "settings": '{"sent": {"temperature": 0.2}}'},
+            {"run_id": "b", "model_id": "qwen", "started_at": "2", "settings": '{"sent": {"temperature": 1.0}}'},
+            {"run_id": "c", "model_id": "gemma", "started_at": "3", "settings": '{"sent": {}}'}]
+    marks = {r["run_id"]: series_of(runs)[bstore_key(r)] for r in runs}
+    assert marks["a"][0] == marks["b"][0] != marks["c"][0]       # colour: the model
+    assert marks["a"][1] != marks["b"][1]                         # shape: the setting
+    assert marks["c"][1] != marks["a"][1]                         # never colour alone between models
+
+
+def bstore_key(r):
+    from services.benchmark import store
+
+    return store.series_key(r)
+
+
+def test_the_chart_axes_start_where_the_marks_start():
+    from app_ui.pages.benchmark import nice_ticks, scatter_svg
+
+    assert nice_ticks(0.81, 1.0, 4)[:2] == (0.8, 1.0)
+    lo, hi, ticks = nice_ticks(10.6, 19.1)
+    assert lo <= 10.6 and hi >= 19.1 and lo > 0 and ticks[0] == lo and ticks[-1] == hi
+    rows = [{"run_id": "a", "model_name": "A", "model_id": "a", "score": 0.86, "median_ms": 12000},
+            {"run_id": "b", "model_name": "B", "model_id": "b", "score": 0.97, "median_ms": 18000}]
+    svg = scatter_svg(rows, "s", "score", {})
+    labels = re.findall(r'text-anchor="end">(\d+)<', svg)
+    assert labels[0] != "0" and labels[-1] == "100"              # no 0–100 axis
+
+
+def test_a_models_temperatures_are_joined_and_grouped():
+    import json as _json
+
+    from app_ui.pages.benchmark import grouped, scatter_svg, series_of, temperature_table_html
+
+    def run(rid, model, t, score):
+        return {"run_id": rid, "model_name": model, "model_id": model, "score": score, "median_ms": 10000,
+                "started_at": rid, "setting": f"T {t}", "settings": _json.dumps({"sent": {"temperature": t}})}
+
+    rows = [run("1", "qwen", 0.2, 0.9), run("2", "gemma", 0.3, 0.95), run("3", "qwen", 1.0, 0.8)]
+    assert "tline" in scatter_svg(rows, "s", "score", series_of(rows))
+    groups = grouped(rows, lambda r: -r["score"])
+    assert [[r["run_id"] for r in g] for g in groups] == [["2"], ["1", "3"]]
+    table = temperature_table_html(rows, "Model")
+    assert "qwen" in table and "gemma" not in table and table.count("class='best'") == 1
+    assert temperature_table_html([rows[0], rows[1]], "Model") == ""
+
+
+def test_temperatures_typed_any_way():
+    from app_ui.pages.benchmark import parse_temperatures
+
+    assert parse_temperatures("0.2, 0.6, 1") == [0.2, 0.6, 1.0]
+    assert parse_temperatures("0,2; 0,6 1,0 0.6 5") == [0.2, 0.6, 1.0, 2.0]
 
 
 def test_singular_and_plural_are_one_word():
@@ -536,6 +597,49 @@ def test_models_run_one_after_the_other(bstore, monkeypatch, outcomes, ran):
     assert started == ran and runner.queue_of("alice") is None
 
 
+def test_temperature_variation_runs_each_model_at_each_temperature(bstore, monkeypatch):
+    from services.benchmark import runner
+
+    started: list[tuple] = []
+
+    async def fake_start(user, token, name, *, resume=None, temperature=runner.AS_SET):
+        started.append((name, temperature))
+        rid = bstore.create_run(user, 1, model_name=name, model_id=name, backend="x", host="h",
+                                temperature=None, embedding="e", app_version="0", n_cases=1)
+
+        async def work():
+            await asyncio.sleep(0)
+            bstore.update_run(rid, status="done")
+
+        runner._TASKS[rid] = asyncio.create_task(work())
+        return rid
+
+    monkeypatch.setattr(runner, "start", fake_start)
+
+    async def go():
+        await runner.start_many("alice", "tok", ["A", "B"], [0.2, 1.0, None])
+        assert runner.queue_of("alice")["names"] == ["A (T 0.2)", "A (T 1)", "A (T –)",
+                                                    "B (T 0.2)", "B (T 1)", "B (T –)"]
+        await runner._QUEUE_TASKS["alice"]
+
+    try:
+        _run(go())
+    finally:
+        runner._TASKS.clear()
+        runner._QUEUE_TASKS.clear()
+    assert started == [("A", 0.2), ("A", 1.0), ("A", None), ("B", 0.2), ("B", 1.0), ("B", None)]
+
+
+def test_a_runs_temperature_replaces_the_entrys_and_none_sends_none():
+    from services import sampling
+    from services.benchmark import runner
+
+    rm = {"name": "q", "temperature": 0.3, "top_p": 0.9}
+    assert sampling.overrides(runner.with_temperature(rm, 1.0)) == {"temperature": 1.0, "top_p": 0.9}
+    assert sampling.overrides(runner.with_temperature(rm, None)) == {"top_p": 0.9}
+    assert runner.with_temperature(rm, runner.AS_SET) is rm and rm["temperature"] == 0.3  # entry untouched
+
+
 def test_a_run_may_look_at_a_page():
     from config.chat_prompts import build_system_prompt
     from services import chat_service as cs
@@ -566,7 +670,7 @@ def test_shipped_questions_do_not_speak_as_the_user():
     # "that is not yours" and fail.
     from services.benchmark.testset import CASES
 
-    for _cat, question, _expect in CASES:
+    for _n, _cat, question, _expect in CASES:
         assert not re.search(r"\b(my|I|me|mine)\b", question), question
 
 
@@ -576,9 +680,24 @@ def test_reworded_shipped_tests_reach_an_install(bstore, monkeypatch):
     docs = {k: 900 + i for i, k in enumerate(testset.DOCUMENTS)}
     assert testset.write_cases(docs) > 0
     assert testset.write_cases(docs) == 0
-    monkeypatch.setattr(testset, "CASES", [(c, q + " Exactly.", e) for c, q, e in testset.CASES])
+    monkeypatch.setattr(testset, "CASES", [(n, c, q + " Exactly.", e) for n, c, q, e in testset.CASES])
     assert testset.write_cases(docs) == len(testset.CASES)
-    assert store.get_case("en-1-01")["question"].endswith("Exactly.")
+    assert store.get_case("en-1-04")["question"].endswith("Exactly.")
+
+
+def test_retired_shipped_tests_leave_and_the_rest_keep_their_ids(bstore):
+    """A test removed from the set is deleted from the store; the others keep
+    their number, so their results and the user's overrides stay theirs."""
+    from services.benchmark import store, testset
+
+    docs = {k: 900 + i for i, k in enumerate(testset.DOCUMENTS)}
+    store.save_case({"case_id": "en-1-01", "owner": "", "kind": "synthetic", "set_key": "en-1",
+                     "question": "Retired?", "expect": {"facts": ["1"], "docs": [{"id": 900}]}})
+    testset.write_cases(docs)
+    assert store.get_case("en-1-01") is None
+    assert {c["case_id"] for c in store.list_cases("")} == {testset.case_id(n) for n, *_r in testset.CASES}
+    nums = [n for n, *_r in testset.CASES]
+    assert len(set(nums)) == len(nums) and not set(nums) & testset.RETIRED
 
 
 def test_an_asterisk_lets_a_word_be_part_of_a_compound():
