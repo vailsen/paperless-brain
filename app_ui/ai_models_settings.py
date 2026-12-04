@@ -19,6 +19,7 @@ from nicegui import ui
 
 from i18n import get_translator
 from services import model_registry as reg
+from services import sampling
 
 
 def _field(label: str, placeholder: str = "", password: bool = False) -> ui.input:
@@ -200,11 +201,57 @@ def ai_models_setting(username: str, token: str) -> None:
             _name_placeholder()
             f_model.on_value_change(lambda _e: _name_placeholder())
 
-            f_temperature = ui.number(
-                label=_("Temperature (0.0 precise – 1.5 creative)"),
-                value=float(e.get("temperature", 0.3)),
-                min=0.0, max=2.0, step=0.05, format="%.2f",
-            ).props("outlined dark dense").classes("w-full mt-2")
+            anthropic = provider.get("backend") == "anthropic"
+            first_party = not (provider.get("base_url") or "").strip()
+
+            # Sampling: empty sends nothing, so the model's own value applies
+            # (services/sampling.py). The grey hint is that value, read from
+            # Ollama; a gateway has none to tell. Anthropic takes none of them.
+            f_sampling: dict = {}
+            with ui.column().classes("w-full gap-0 mt-2") as sampling_box:
+                ui.label(_("Sampling")).classes("text-sm text-gray-300")
+                ui.label(
+                    _("Empty = the model's own value (grey). Type a value only to override it — for a test, "
+                      "for example; the benchmark records what was sent.")
+                ).classes("text-xs text-gray-500")
+                labels = {"temperature": _("Temperature"), "top_p": _("Top P"),
+                          "presence_penalty": _("Presence penalty"), "frequency_penalty": _("Frequency penalty")}
+                with ui.grid(columns=2).classes("w-full gap-2 mt-1"):
+                    for key, (lo, hi) in sampling.OVERRIDES.items():
+                        v = e.get(key)
+                        f_sampling[key] = ui.number(
+                            label=labels[key], value=None if v is None or v == "" else float(v),
+                            min=lo, max=hi, step=0.05, format="%.2f",
+                        ).props('outlined dark dense clearable stack-label placeholder="—"').classes("w-full")
+                own_line = ui.label("").classes("text-xs text-gray-500 mt-1").style("overflow-wrap:anywhere")
+
+                def _reset_sampling() -> None:
+                    for f in f_sampling.values():
+                        f.set_value(None)
+
+                ui.button(_("Reset to model defaults"), icon="restart_alt", on_click=_reset_sampling).props(
+                    "flat dense no-caps dark").classes("self-start text-gray-300 mt-1")
+            sampling_box.set_visibility(not anthropic)
+
+            async def _load_defaults() -> None:
+                model_id = (f_model.value or "").strip()
+                own = await sampling.model_defaults(provider.get("base_url", ""), model_id) if model_id else None
+                for key, f in f_sampling.items():
+                    f.props(f'placeholder="{sampling.fmt(own[key]) if own and key in own else "—"}"')
+                if own is None:
+                    own_line.set_text(_("The model's own values are unknown here (no Ollama server, or it is "
+                                        "asleep): empty fields send nothing and the server decides."))
+                else:
+                    fixed = {k: own[k] for k in sampling.READ_ONLY if k in own}
+                    own_line.set_text(
+                        (_("Set by the model: {v}.").format(v=sampling.defaults_label(fixed)) + " " if fixed else "")
+                        + _("Top K, Min P and the repeat penalty are changed in Ollama (Modelfile): its "
+                            "OpenAI endpoint ignores them per request."))
+
+            if not anthropic:
+                ui.timer(0.05, _load_defaults, once=True)
+                f_model.on("blur", _load_defaults)
+
             f_max_output = ui.number(
                 label=_("Max. output tokens (thinking + answer, 0 = default 16384)"),
                 value=int(e.get("max_output_tokens", 0)),
@@ -229,8 +276,6 @@ def ai_models_setting(username: str, token: str) -> None:
             # decided by the service: first party takes `effort` and rejects a
             # budget, an Anthropic-*compatible* endpoint takes the budget and
             # knows nothing about effort. Only the one that can be sent is shown.
-            anthropic = provider.get("backend") == "anthropic"
-            first_party = not (provider.get("base_url") or "").strip()
             f_effort = ui.select(
                 {
                     "": _("Model default"),
@@ -250,9 +295,6 @@ def ai_models_setting(username: str, token: str) -> None:
                 min=0, step=1024, format="%.0f",
             ).props("outlined dark dense").classes("w-full mt-2")
             f_thinking_budget.set_visibility(anthropic and not first_party)
-            ui.label(
-                _("⚠ Qwen3 thinking-loop risk at temp. < 0.5 — recommended: ≥ 0.6")
-            ).classes("text-xs text-yellow-500 mt-1")
 
             # "OpenAI-compatible" says nothing about whether a model actually
             # calls tools. A model that answers a question about the user's own
@@ -298,7 +340,9 @@ def ai_models_setting(username: str, token: str) -> None:
                 fields = {
                     "name": name,
                     "model": model_id,
-                    "temperature": float(f_temperature.value or 0.3),
+                    # None = not sent (the model's own value); 0 is a value.
+                    **{k: (None if f.value is None or f.value == "" else float(f.value))
+                       for k, f in f_sampling.items()},
                     "max_output_tokens": int(f_max_output.value or 0),
                     "think": True if f_think.value == "true" else (False if f_think.value == "false" else None),
                     "thinking_budget": int(f_thinking_budget.value or 0),

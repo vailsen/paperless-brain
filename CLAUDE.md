@@ -610,7 +610,16 @@ in `app_ui/pages/admin.py`.
   (`store.cases_for`). `owner=''` = the admin's (synthetic or on a real
   document, which keeps its owner); a user's own tests are theirs alone.
 - **Results are keyed by the model id** (`model_id`, what the backend is asked
-  for), never the display name, which can be renamed.
+  for), never the display name, which can be renamed — and by the settings the run
+  sent (`store.series_key`): two temperatures of one model are two rows.
+- **Sampling: an empty field sends nothing** (`services/sampling.py`), so the model's
+  own values apply (Ollama's Modelfile: Qwen T 1 / top_k 20, Gemma top_k 64); a fixed
+  app default of 0.3 overrode exactly the value every model agreed on. Chat and
+  benchmark build their backend from the same entry; a run stores what it sent and
+  the model's own values (`bench_runs.settings`), a resumed run keeps them. Only
+  temperature, top_p and the presence/frequency penalties are overrides: Ollama's `/v1`
+  ignores `top_k`, `min_p`, `repeat_penalty` per request (measured), so those are shown,
+  never sent. The Anthropic backend sends none.
 - **A run measures the model on the archive and nothing else**: tools
   `chat_service.BENCHMARK_TOOLS` only (`execute_tool` refuses any other inside a
   run) — visual analysis (`view_document_page`, group `visual` with its prompt rule)

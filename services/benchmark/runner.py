@@ -106,6 +106,33 @@ def fresh_start(user: str) -> int:
     return store.invalidate(user)
 
 
+async def _settings(rm: dict) -> dict:
+    """What this run sends (the user's overrides, thinking, output limit) and,
+    from an Ollama server, the model's own values — so a run names the settings
+    it measured, and the ranking keeps two settings of one model apart."""
+    from services import sampling
+
+    defaults = None
+    if rm.get("backend") != "anthropic":
+        defaults = await sampling.model_defaults(rm.get("base_url", ""), rm.get("model", ""))
+    return {"sent": sampling.overrides(rm) if rm.get("backend") != "anthropic" else {},
+            "think": rm.get("think"),
+            "max_output_tokens": int(rm.get("max_output_tokens") or 0) or None,
+            "model_defaults": defaults}
+
+
+def _with_settings(rm: dict, st: dict) -> dict:
+    """The model entry as a run recorded it: a resumed run keeps the settings it
+    started with, whatever the model's entry says today."""
+    from services.sampling import OVERRIDES
+
+    out = {k: v for k, v in rm.items() if k not in OVERRIDES}
+    out.update(st.get("sent") or {})
+    if "think" in st:
+        out["think"] = st["think"]
+    return out
+
+
 def _model_fields(rm: dict) -> dict:
     host = urlparse(rm.get("base_url") or "").netloc
     if not host and rm.get("backend") == "anthropic":
@@ -119,8 +146,14 @@ def _model_fields(rm: dict) -> dict:
     from config.version import __version__
 
     return {"model_name": rm.get("name", ""), "model_id": rm.get("model", ""), "backend": rm.get("backend", ""),
-            "host": host, "temperature": float(rm.get("temperature") or 0.3), "embedding": emb,
+            "host": host, "temperature": sampling_temperature(rm), "embedding": emb,
             "app_version": __version__}
+
+
+def sampling_temperature(rm: dict) -> float | None:
+    from services.sampling import overrides
+
+    return overrides(rm).get("temperature") if rm.get("backend") != "anthropic" else None
 
 
 async def start(user: str, token: str, model_name: str, *, resume: str | None = None) -> str:
@@ -147,8 +180,10 @@ async def start(user: str, token: str, model_name: str, *, resume: str | None = 
         done = store.done_case_ids(run_id)
         cases = [c for c in cases if c["case_id"] not in done]
         store.update_run(run_id, status="running", error="", n_cases=len(done) + len(cases))
+        rm = _with_settings(rm, store.run_settings(run))
     else:
-        run_id = store.create_run(user, snap["epoch"], n_cases=len(cases), **_model_fields(rm))
+        run_id = store.create_run(user, snap["epoch"], n_cases=len(cases), settings=await _settings(rm),
+                                  **_model_fields(rm))
     _STOP.discard(run_id)
     task = asyncio.create_task(_run(run_id, user, token, rm, cases, frozenset(snap["ids"])))
     _TASKS[run_id] = task
@@ -230,7 +265,7 @@ async def _run(run_id: str, user: str, token: str, rm: dict, cases: list[dict], 
         # The chat's groups a run needs — "visual" brings view_document_page and its rule.
         system = build_system_prompt({"documents", "calculate", "visual"}, user, ANSWER_LANGUAGE)
         tools = [t for t in cs.TOOL_DEFINITIONS if t["name"] in cs.BENCHMARK_TOOLS]
-        temperature = float(rm.get("temperature") or 0.3)
+        temperature = None  # the model's own settings and the user's overrides (backend)
         if cases and run_id not in _STOP:
             _LIVE[run_id] = {"case": "", "index": -1, "started": time.monotonic(), "step": WARM_UP_STEP}
             await _warm_up(backend, system, tools, temperature)
@@ -267,7 +302,7 @@ async def _run(run_id: str, user: str, token: str, rm: dict, cases: list[dict], 
             log.exception("[benchmark] judging after run %s could not start", run_id)
 
 
-async def _warm_up(backend, system: str, tools: list[dict], temperature: float) -> None:
+async def _warm_up(backend, system: str, tools: list[dict], temperature: float | None) -> None:
     """Load the model before the first test is timed. Untimed, unscored, never
     fatal — a model that cannot answer fails the first test with its own error."""
     from services import chat_service as cs
@@ -317,7 +352,7 @@ def rescore(user: str, judge_id: str = "") -> int:
     return n
 
 
-async def _one(run_id: str, backend, system: str, tools: list[dict], temperature: float, case: dict) -> dict:
+async def _one(run_id: str, backend, system: str, tools: list[dict], temperature: float | None, case: dict) -> dict:
     from services import chat_service as cs
     from services.gpu_yield import chat_touch, touch
 
