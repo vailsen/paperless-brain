@@ -61,6 +61,10 @@ def _migrate(conn: sqlite3.Connection) -> None:
         out_tokens INTEGER, tool_calls INTEGER, rounds INTEGER, answer TEXT, details TEXT,
         error TEXT, created_at TEXT, PRIMARY KEY (run_id, case_id));
     """)
+    # What a run sent and what the model brought (`runner._settings`); older runs
+    # have only `temperature`.
+    if "settings" not in {r[1] for r in conn.execute("PRAGMA table_info(bench_runs)")}:
+        conn.execute("ALTER TABLE bench_runs ADD COLUMN settings TEXT")
     _ready.add(str(_DB_PATH))
 
 
@@ -231,14 +235,38 @@ def invalidate(user: str) -> int:
 # ── Runs and results ─────────────────────────────────────────────────────────
 
 def create_run(user: str, epoch: int, *, model_name: str, model_id: str, backend: str, host: str,
-               temperature: float | None, embedding: str, app_version: str, n_cases: int) -> str:
+               temperature: float | None, embedding: str, app_version: str, n_cases: int,
+               settings: dict | None = None) -> str:
     rid = uuid.uuid4().hex[:12]
     with _conn() as c:
         c.execute("INSERT INTO bench_runs (run_id, user, epoch, model_name, model_id, backend, host, temperature,"
-                  " embedding, app_version, status, n_cases, started_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                  " embedding, app_version, status, n_cases, started_at, settings)"
+                  " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                   (rid, user, epoch, model_name, model_id, backend, host, temperature, embedding,
-                   app_version, "running", n_cases, _now()))
+                   app_version, "running", n_cases, _now(), json.dumps(settings) if settings else None))
     return rid
+
+
+def run_settings(run: dict) -> dict:
+    """{"sent", "think", "max_output_tokens", "model_defaults"} of a run. A run
+    from before the snapshot sent the temperature it recorded (0.3 by default)."""
+    try:
+        st = json.loads(run.get("settings") or "null")
+    except (TypeError, ValueError):
+        st = None
+    if isinstance(st, dict):
+        return st
+    t = run.get("temperature")
+    return {"sent": {"temperature": t} if t is not None else {}, "legacy": True}
+
+
+def series_key(run: dict) -> str:
+    """One row of the ranking: the model *with* the settings it ran with, so two
+    temperatures of one model are two entries, never one blurred row."""
+    st = run_settings(run)
+    sent = st.get("sent") or {}
+    fp = json.dumps([sorted(sent.items()), st.get("think")], default=str)
+    return f"{run.get('model_id', '')}|{fp}"
 
 
 def update_run(run_id: str, **fields) -> None:
@@ -284,6 +312,7 @@ def runs(user: str) -> list[dict]:
         f = sorted(x[1] for x in times.get(d["run_id"], []) if x[1])
         d["median_ms"] = t[len(t) // 2] if t else 0
         d["median_ttft_ms"] = f[len(f) // 2] if f else 0
+        d["series"] = series_key(d)
         out.append(d)
     return out
 

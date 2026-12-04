@@ -473,7 +473,8 @@ def test_chart_marks_carry_colour_and_shape_and_no_text():
             {"run_id": "a", "model_id": "inkling", "started_at": "2026-11-30T09:00"},
             {"run_id": "a0", "model_id": "inkling", "started_at": "2026-11-29T09:00"}]
     series = series_of(runs)
-    assert series == {"inkling": 0, "qwen": 1}     # by first test, not by score: a sort never repaints
+    # by first test, not by score: a sort never repaints (keys: model + settings, store.series_key)
+    assert {k.split("|")[0]: v for k, v in series.items()} == {"inkling": 0, "qwen": 1}
     rows = [{"run_id": "a", "model_name": "inkling-2-mini", "model_id": "inkling", "score": 1.0, "median_ms": 7900},
             {"run_id": "b", "model_name": "Qwen3.8:27B - MTP - Q4", "model_id": "qwen", "score": 1.0,
              "median_ms": 17800}]
