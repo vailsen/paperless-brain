@@ -254,9 +254,13 @@ class DoneEvent:
 class OffloadEvent:
     """The local model runs partly on the CPU (Ollama `/api/ps`: less of it
     in VRAM than its size). That, not the network, is what makes a chat with
-    a normally fast model crawl — the page says so once per turn."""
+    a normally fast model crawl — the page says so once per turn, and only
+    when other models hold GPU memory (`others`): unloading them helps. A
+    model that does not fit the GPU on its own is not warned about — nothing
+    the user can do, and a MoE model (qwen4 35B-A3B) runs well that way."""
     model: str
     cpu_percent: int
+    others: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -3712,9 +3716,10 @@ def reported_or_estimate(reported: int, estimate: int) -> int:
     return estimate if reported < estimate * 0.6 else reported
 
 
-async def _ollama_cpu_share(base_url: str, model: str) -> int | None:
-    """`cpu_share` of `model` as `/api/ps` reports it; 0 when unknown, None
-    when the server is no Ollama (a cloud API or gateway): don't ask again."""
+async def _ollama_offload(base_url: str, model: str) -> tuple[int, list[str]] | None:
+    """(`cpu_share` of `model`, the other models holding GPU memory) as
+    `/api/ps` reports them; (0, []) when unknown, None when the server is no
+    Ollama (a cloud API or gateway): don't ask again."""
     server = re.sub(r"/v1/?$", "", base_url.rstrip("/"))
     try:
         async with httpx.AsyncClient(timeout=3.0) as client:
@@ -3724,14 +3729,16 @@ async def _ollama_cpu_share(base_url: str, model: str) -> int | None:
         models = resp.json().get("models")
         if not isinstance(models, list):
             return None
-        for entry in models:
-            if entry.get("name") == model or entry.get("model") == model:
-                from services.inference_activity import cpu_share
+        from services.inference_activity import cpu_share
 
-                return cpu_share(entry)
+        mine = [e for e in models if model in (e.get("name"), e.get("model"))]
+        others = [str(e.get("name") or e.get("model") or "") for e in models
+                  if e not in mine and int(e.get("size_vram") or 0) > 0]
+        if mine:
+            return cpu_share(mine[0]), others
     except Exception:  # noqa: BLE001 — not reachable: nothing to say this time
         pass
-    return 0
+    return 0, []
 
 
 def _is_thinking_model(model: str) -> bool:
@@ -4121,12 +4128,14 @@ class OpenAICompatibleChatBackend:
             prompt_tokens = reported_or_estimate(prompt_tokens, _est_prompt)
             if not offload_checked and not self._no_ps:
                 offload_checked = True
-                _cpu = await _ollama_cpu_share(self.base_url, self.model)
-                if _cpu is None:
+                _off = await _ollama_offload(self.base_url, self.model)
+                if _off is None:
                     self._no_ps = True
-                elif _cpu >= 5:
-                    _log.warning("[chat-timing] %s runs %d %% on the CPU", self.model, _cpu)
-                    yield OffloadEvent(model=self.model, cpu_percent=_cpu)
+                elif _off[0] >= 5:
+                    _log.warning("[chat-timing] %s runs %d %% on the CPU (others in GPU memory: %s)",
+                                 self.model, _off[0], ", ".join(_off[1]) or "none")
+                    if _off[1]:  # only then can the user do something about it
+                        yield OffloadEvent(model=self.model, cpu_percent=_off[0], others=_off[1])
 
             # Model is now loaded — re-probe /api/ps for the real runtime context
             # (the start-of-turn probe ran before load and may only have the
