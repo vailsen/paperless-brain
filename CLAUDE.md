@@ -597,6 +597,8 @@ in `app_ui/pages/admin.py`.
   sit close together near 100. **A model's colour is the model's, the shape its setting**
   (`series_of` → (colour, shape)); its temperatures are joined by a dashed line, the ranking
   groups them (pref `bench_group`), and "Settings by model" is a model × setting table.
+  Bars and heat-map cells take the model's colour; a model's other settings are dimmed
+  (`series_colour`, `bm-sub`, `td.dim`).
 - **"Temperature variation"** (`runner.start_many(temperatures=…)`) runs every ticked model
   once per temperature (None: the model's own), each a run of its own; the temperature is
   that run's only (`runner.with_temperature`) — the model entry is never changed. Clicks inside `ui.html` go through the page's one delegated listener
