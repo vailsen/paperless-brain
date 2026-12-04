@@ -35,7 +35,7 @@ from services import fact_check as fc
 from services.citations import CITE_RE
 
 PASS = 0.75
-SCORE_VERSION = 10
+SCORE_VERSION = 11
 WEIGHTS = {"facts": 0.6, "docs": 0.3, "keywords": 0.1}
 
 _UNITS = {"eur", "euro", "euros", "usd", "gbp", "chf", "€", "$", "£", "%", "percent", "per", "cent"}
@@ -44,8 +44,10 @@ _UNITS = {"eur", "euro", "euros", "usd", "gbp", "chf", "€", "$", "£", "%", "p
 # too, since a model sometimes falls back to the documents' language).
 _REFUSAL_RE = re.compile(
     r"\b(?:no (?:such |matching |relevant )?(?:information|document|record|mention|details?|data|evidence)"
-    r"|not (?:mentioned|stated|specified|included|listed|provided|found|available|contain|say|state)"
-    r"|(?:does|do|did)(?: not|n[’']t) (?:mention|contain|state|say|include|specify|list|show|provide)"
+    r"|not (?:mentioned|stated|specified|included|listed|provided|found|available|present|contain|say|state)"
+    # "doesn't actually list a VIN" (2026-12-04): one adverb may stand between.
+    r"|(?:does|do|did)(?: not|n[’']t)(?: (?!only\b)\w+ly)? (?:mention|contain|state|say|include|specify|list|show|provide)"
+    r"|appears? (?:in neither|nowhere)|\bnowhere (?:in|on)\b"
     # "can't" is ca-n't, not can-n't: the old (?:can)n't never matched it.
     r"|(?:could(?: not|n[’']t)|cannot|can not|can[’']t|was(?: not|n[’']t)) (?:find|locate|be found|determine|"
     r"confirm|see|tell|identify)"
