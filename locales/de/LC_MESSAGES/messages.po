@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-04 12:57+0100\n"
+"POT-Creation-Date: 2026-12-04 13:21+0100\n"
 "PO-Revision-Date: 2026-07-18 19:48+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -878,7 +878,7 @@ msgstr "Im PDF zeigen"
 #: app_ui/document_dialog.py:455 app_ui/document_dialog.py:535
 #: proactive/deadlines.py:110 proactive/deadlines.py:111
 #: proactive/deep_dive_app.py:120 proactive/findings.py:464
-#: proactive/findings.py:871 proactive/findings.py:872
+#: proactive/findings.py:873 proactive/findings.py:874
 msgid "Summary"
 msgstr "Zusammenfassung"
 
@@ -4782,7 +4782,7 @@ msgstr "Originaldatei herunterladen"
 msgid "Calendar entry"
 msgstr "Kalendereintrag"
 
-#: app_ui/pages/chat.py:356 proactive/findings.py:474 proactive/findings.py:877
+#: app_ui/pages/chat.py:356 proactive/findings.py:474 proactive/findings.py:879
 #: werkbank/v2/ui/board.py:105
 msgid "Sources"
 msgstr "Quellen"
@@ -5742,12 +5742,12 @@ msgstr "✍️ Schreibt die Antwort …"
 #, python-brace-format
 msgid ""
 "{model} runs partly on the CPU of its host ({pct} %), which makes it "
-"slow. Another model in memory or a large context window takes the GPU's "
-"room."
+"slow: {others} also take room in the GPU's memory. Unloading them makes "
+"it faster."
 msgstr ""
-"{model} läuft teilweise auf der CPU seines Rechners ({pct} %) und ist "
-"deshalb langsam. Ein weiteres Modell im Speicher oder ein großes "
-"Kontextfenster nimmt der GPU den Platz."
+"{model} läuft teilweise auf der CPU seines Hosts ({pct} %) und ist "
+"dadurch langsam: {others} belegen ebenfalls Platz im Speicher der GPU. "
+"Sie zu entladen macht es schneller."
 
 #: app_ui/pages/chat.py:5827
 msgid "The model ended without an answer. Please send your message again."
@@ -8664,8 +8664,8 @@ msgstr "Antragsfrist"
 msgid "Renewal"
 msgstr "Verlängerung"
 
-#: proactive/deadlines.py:108 proactive/findings.py:841
-#: proactive/findings.py:869
+#: proactive/deadlines.py:108 proactive/findings.py:843
+#: proactive/findings.py:871
 #, python-brace-format
 msgid "Seen in {n} documents: {docs}"
 msgstr "In {n} Dokumenten: {docs}"
@@ -8715,7 +8715,7 @@ msgstr "Belege"
 msgid "Open points"
 msgstr "Offene Punkte"
 
-#: proactive/findings.py:482 proactive/findings.py:873
+#: proactive/findings.py:482 proactive/findings.py:875
 msgid "Recommendation"
 msgstr "Empfehlung"
 
@@ -8926,99 +8926,99 @@ msgstr "das Vision-Modell konnte sie nicht lesen ({err})"
 msgid "no text could be read from it"
 msgstr "es ließ sich kein Text daraus lesen"
 
-#: services/chat_service.py:910
+#: services/chat_service.py:914
 msgid "🔍 Searching documents..."
 msgstr "🔍 Suche Dokumente..."
 
-#: services/chat_service.py:911
+#: services/chat_service.py:915
 msgid "🔎 Analytical search..."
 msgstr "🔎 Analytische Suche..."
 
-#: services/chat_service.py:912
+#: services/chat_service.py:916
 msgid "🧲 Searching similar documents..."
 msgstr "🧲 Suche ähnliche Dokumente..."
 
-#: services/chat_service.py:913
+#: services/chat_service.py:917
 msgid "📋 Loading document details..."
 msgstr "📋 Lade Dokumentdetails..."
 
-#: services/chat_service.py:914
+#: services/chat_service.py:918
 msgid "📊 Loading table..."
 msgstr "📊 Lade Tabelle..."
 
-#: services/chat_service.py:915
+#: services/chat_service.py:919
 msgid "📄 Reading page text..."
 msgstr "📄 Lese Seitentext..."
 
-#: services/chat_service.py:916
+#: services/chat_service.py:920
 msgid "👁 Visual analysis..."
 msgstr "👁 Visuelle Analyse..."
 
-#: services/chat_service.py:917
+#: services/chat_service.py:921
 msgid "🖼 Showing image..."
 msgstr "🖼 Zeige Bild..."
 
-#: services/chat_service.py:918
+#: services/chat_service.py:922
 msgid "🌐 Web search..."
 msgstr "🌐 Websuche..."
 
-#: services/chat_service.py:919
+#: services/chat_service.py:923
 msgid "🌐 Loading web page..."
 msgstr "🌐 Lade Webseite..."
 
-#: services/chat_service.py:920
+#: services/chat_service.py:924
 msgid "🧮 Calculating..."
 msgstr "🧮 Berechne..."
 
-#: services/chat_service.py:921
+#: services/chat_service.py:925
 msgid "📅 Getting date..."
 msgstr "📅 Datum abrufen..."
 
-#: services/chat_service.py:922
+#: services/chat_service.py:926
 msgid "📌 Loading deadlines..."
 msgstr "📌 Lade Fristen..."
 
-#: services/chat_service.py:923
+#: services/chat_service.py:927
 msgid "📌 Creating deadline..."
 msgstr "📌 Lege Frist an..."
 
-#: services/chat_service.py:924
+#: services/chat_service.py:928
 msgid "🗒 Saving note..."
 msgstr "🗒 Speichere Notiz..."
 
-#: services/chat_service.py:925
+#: services/chat_service.py:929
 msgid "📧 Searching emails..."
 msgstr "📧 Durchsuche E-Mails..."
 
-#: services/chat_service.py:926
+#: services/chat_service.py:930
 msgid "📅 Searching calendar..."
 msgstr "📅 Durchsuche Kalender..."
 
-#: services/chat_service.py:927
+#: services/chat_service.py:931
 msgid "🧠 Saving fact..."
 msgstr "🧠 Speichere Fakt..."
 
-#: services/chat_service.py:928
+#: services/chat_service.py:932
 msgid "🧠 Searching memory..."
 msgstr "🧠 Durchsuche Gedächtnis..."
 
-#: services/chat_service.py:929
+#: services/chat_service.py:933
 msgid "🧠 Updating fact..."
 msgstr "🧠 Aktualisiere Fakt..."
 
-#: services/chat_service.py:930
+#: services/chat_service.py:934
 msgid "🧠 Deleting fact..."
 msgstr "🧠 Lösche Fakt..."
 
-#: services/chat_service.py:931
+#: services/chat_service.py:935
 msgid "📓 Searching notes..."
 msgstr "📓 Durchsuche Notizen..."
 
-#: services/chat_service.py:932
+#: services/chat_service.py:936
 msgid "Loading skill..."
 msgstr "Lade Skill …"
 
-#: services/chat_service.py:3850
+#: services/chat_service.py:3857
 msgid ""
 "*I could not finish an answer within the steps one question may take. Ask"
 " again, perhaps more narrowly.*"
