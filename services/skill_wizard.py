@@ -150,11 +150,12 @@ def make_backend(rm: dict, fallback_key: str = ""):
             max_output_tokens=int(rm.get("max_output_tokens") or 0) or None,
         )
     from services.model_registry import tool_config
+    from services.sampling import overrides
 
     return OpenAICompatibleChatBackend(
         base_url=rm.get("base_url", ""), api_key=rm.get("api_key", ""), model=rm["model"],
         max_output_tokens=int(rm.get("max_output_tokens") or 0) or None,
-        think=bool(think) if think is not None else None, **tool_config(rm),
+        think=bool(think) if think is not None else None, sampling=overrides(rm), **tool_config(rm),
     )
 
 
@@ -178,7 +179,7 @@ async def try_once(rm: dict, user: str, token: str, expert, question: str, skill
     text = []
     try:
         async for ev in make_backend(rm).run_turn(
-            [{"role": "user", "content": question}], system, float(rm.get("temperature") or 0.3),
+            [{"role": "user", "content": question}], system, None,
             tools=tools, max_iterations=8, answer_language=lang,
         ):
             if isinstance(ev, TextTokenEvent):

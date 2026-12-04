@@ -3429,7 +3429,7 @@ class ClaudeChatBackend:
         self,
         messages: list[dict],
         system: str,
-        temperature: float = 0.7,
+        temperature: float | None = None,
         tools: list[dict] | None = None,
         max_iterations: int = MAX_ITERATIONS,
         answer_language: str = "",
@@ -3870,8 +3870,12 @@ class OpenAICompatibleChatBackend:
         supports_tools: bool = True,
         tool_choice_mode: str = "auto",
         force_tool_first_turn: bool = False,
+        sampling: dict | None = None,
     ):
         self.base_url = base_url.rstrip("/")
+        # The user's sampling overrides (`services.sampling.overrides`); a key
+        # not in it is not sent, so the model's own value applies.
+        self.sampling = dict(sampling or {})
         self.api_key = api_key
         self.model = model
         # max_output_tokens caps generation (thinking + response).
@@ -3908,7 +3912,7 @@ class OpenAICompatibleChatBackend:
         self,
         messages: list[dict],
         system: str,
-        temperature: float = 0.7,
+        temperature: float | None = None,
         tools: list[dict] | None = None,
         max_iterations: int = MAX_ITERATIONS,
         answer_language: str = "",
@@ -3946,8 +3950,11 @@ class OpenAICompatibleChatBackend:
                 "messages": working,
                 "stream": True,
                 "stream_options": {"include_usage": True},
-                "temperature": temperature,
                 "max_tokens": self.max_output_tokens,
+                # The model's overrides; a caller's own temperature (a title, a
+                # draft) wins over the model's. Nothing set: nothing sent.
+                **self.sampling,
+                **({"temperature": temperature} if temperature is not None else {}),
             }
             if active_tools and not last_round:
                 payload["tools"] = active_tools
