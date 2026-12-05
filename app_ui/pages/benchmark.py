@@ -36,6 +36,9 @@ _CSS = """<style>
 /* A wide screen: the tables take its width (the heat map's questions most of all). */
 @media (min-width: 1280px) { .bm-wrap { max-width: min(1800px, 100%); }
   .bm-heat { min-width: 100%; } .bm-heat.bm-temp { min-width: 0; } .bm-heat th.rowh { max-width: 38vw; } }
+/* Run controls stay at reading width on a wide screen; only the results take it. */
+.bm-narrow { max-width: 1080px; }
+.bm-narrow .bm-pick { max-width: 520px; }
 .bm-card { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: 10px; width: 100%;
            min-width: 0; }
 .bm-muted { color: var(--c-text-muted); }
@@ -228,7 +231,7 @@ def rank_row_html(i: int | str, r: dict, series_ix, key: str, labels: dict[str, 
     numbers as a strip under the score bar (phone, `.stats`). One HTML element:
     NiceGUI wraps every ui.html in a div, which would break the row's grid."""
     n = max(r["done"] or 0, 1)
-    cells = {"passed": f"{r['passed'] or 0}/{r['done']}",
+    cells = {"passed": f"{_count(r['passed'])}/{r['done']}",
              "speed": _secs(r["median_ms"]), "ttft": _secs(r["median_ttft_ms"]),
              "tools": f"{(r['tool_calls'] or 0) / n:.1f}",
              "tokens": f"{(r['out_tokens'] or 0) / n:,.0f}"}
@@ -255,15 +258,59 @@ def _series(r: dict) -> str:
     return r.get("series") or store.series_key(r)
 
 
+def _median(xs: list) -> int:
+    xs = sorted(xs)
+    return xs[len(xs) // 2] if xs else 0
+
+
+def batch_row(group: list[dict]) -> dict:
+    """The repeats of one model and setting as one ranking row: the mean of
+    their scores, passes, tool calls and tokens per run, the median of all
+    their answers' times. `run_id` is the newest run (a click opens it),
+    `run_ids` all of them, `runs` how many, `sd` the spread of their scores."""
+    if len(group) == 1:
+        return {**group[0], "run_ids": [group[0]["run_id"]], "runs": 1, "sd": 0.0}
+    k = len(group)
+    done = sum(r["done"] or 0 for r in group)
+    scores = [r["score"] or 0 for r in group]
+    mean = sum((r["score"] or 0) * (r["done"] or 0) for r in group) / done if done else 0
+    return {**group[0], "run_ids": [r["run_id"] for r in group], "runs": k,
+            "score": mean, "sd": (sum((x - sum(scores) / k) ** 2 for x in scores) / (k - 1)) ** 0.5,
+            "done": round(done / k), "passed": sum(r["passed"] or 0 for r in group) / k,
+            "tool_calls": sum(r["tool_calls"] or 0 for r in group) / k,
+            "out_tokens": sum(r["out_tokens"] or 0 for r in group) / k,
+            "median_ms": _median([t for r in group for t in r.get("times_ms") or [r["median_ms"] or 0]]),
+            "median_ttft_ms": _median([t for r in group for t in r.get("ttfts_ms") or []
+                                       ] or [r["median_ttft_ms"] for r in group if r["median_ttft_ms"]])}
+
+
 def latest_by_model(runs: list[dict]) -> list[dict]:
-    """The latest valid run with results for each model and its settings
-    (`store.series_key`), best score first."""
-    seen: dict[str, dict] = {}
+    """For each model and its settings (`store.series_key`), the latest batch
+    of valid runs with results — one run, or the mean of its repeats
+    (`batch_row`) — best score first."""
+    latest: dict[str, str] = {}
+    members: dict[str, list[dict]] = {}
     for r in runs:  # newest first
-        if r["invalid"] or not r["done"] or _series(r) in seen:
+        if r["invalid"] or not r["done"]:
             continue
-        seen[_series(r)] = r
-    return sorted(seen.values(), key=lambda r: (-(r["score"] or 0), r["median_ms"] or 0))
+        b = latest.setdefault(_series(r), store.batch_of(r))
+        if store.batch_of(r) == b:
+            members.setdefault(_series(r), []).append(r)
+    rows = [batch_row(g) for g in members.values()]
+    return sorted(rows, key=lambda r: (-(r["score"] or 0), r["median_ms"] or 0))
+
+
+def _count(x) -> str:
+    """A pass count; the mean of several runs keeps one decimal."""
+    x = x or 0
+    return f"{x:.0f}" if float(x).is_integer() else f"{x:.1f}"
+
+
+def repeat_text(r: dict, _) -> str:
+    """"mean of 3 runs ±4" for a batch row, "" for a single run."""
+    if (r.get("runs") or 1) < 2:
+        return ""
+    return _("mean of {k} runs ±{sd}").format(k=r["runs"], sd=f"{r['sd'] * 100:.0f}")
 
 
 def _nice_max(v: float) -> float:
@@ -582,7 +629,7 @@ async def benchmark_page(run: str = ""):
         @ui.refreshable
         def control() -> None:
             live_run = store.running_run()
-            with ui.column().classes("bm-card p-3 gap-2"):
+            with ui.column().classes("bm-card bm-narrow p-3 gap-2"):
                 if st["notice"]:
                     with ui.row().classes("w-full items-start gap-2 no-wrap px-2 py-1 rounded").style(
                             "background:var(--c-warn-bg)"):
@@ -665,10 +712,10 @@ async def benchmark_page(run: str = ""):
                         return
                     set_pref("bench_model", chosen[0])
                     try:
-                        if len(chosen) == 1:
+                        if len(chosen) == 1 and _repeats() == 1:
                             await runner.start(user, token, chosen[0])
                         else:
-                            await runner.start_many(user, token, list(chosen))
+                            await runner.start_many(user, token, list(chosen), repeats=_repeats())
                     except runner.Busy:
                         ui.notify(_("A benchmark is already running."), type="warning")
                     except runner.NoCases:
@@ -677,18 +724,32 @@ async def benchmark_page(run: str = ""):
                         ui.notify(_("Could not start: {e}").format(e=exc), type="negative")
                     _refresh_all()
 
+                def _repeats() -> int:
+                    try:
+                        return max(1, min(int(reps.value or 1), runner.MAX_REPEATS))
+                    except (TypeError, ValueError):
+                        return 1
+
+                def _set_repeats(_e=None) -> None:
+                    set_pref("bench_repeats", _repeats())
+                    _label_go()
+
                 with ui.row().classes("items-center gap-2"):
                     go_btn = ui.button("", icon="play_arrow", on_click=_go).props("unelevated no-caps").classes(
                         "bg-primary text-white")
                     vary_btn = ui.button(_("Temperature variation"), icon="thermostat",
-                                         on_click=lambda: _variation(list(chosen), len(ready)), color=None).props(
-                        "outline no-caps")
+                                         on_click=lambda: _variation(list(chosen), len(ready), _repeats()),
+                                         color=None).props("outline no-caps")
+                    reps = ui.number(_("Runs each"), value=int(get_pref("bench_repeats", 1) or 1), min=1,
+                                     max=runner.MAX_REPEATS, step=1, precision=0,
+                                     on_change=_set_repeats).props("outlined dense").style("width:96px").tooltip(
+                        _("Each model and setting runs this often; the ranking shows the mean of the runs."))
 
                 def _label_go() -> None:
                     count.set_text(_("{n} of {m} selected").format(n=len(chosen), m=len(names)))
-                    go_btn.set_text(_("Run {n} tests").format(n=len(ready)) if len(chosen) <= 1 else
-                                    _("Run {n} tests on {m} models").format(
-                                        n=len(ready), m=len(chosen)))
+                    go_btn.set_text((_("Run {n} tests").format(n=len(ready)) if len(chosen) <= 1 else
+                                     _("Run {n} tests on {m} models").format(n=len(ready), m=len(chosen)))
+                                    + (f" × {_repeats()}" if _repeats() > 1 else ""))
                     go_btn.set_enabled(bool(ready) and bool(chosen))
                     vary_btn.set_enabled(bool(ready) and bool(chosen))
 
@@ -710,7 +771,7 @@ async def benchmark_page(run: str = ""):
                            "calendar are off.")).classes("text-xs bm-muted")
                 _judge_row()
 
-        async def _variation(chosen: list[str], n_tests: int) -> None:
+        async def _variation(chosen: list[str], n_tests: int, repeats: int = 1) -> None:
             """The ticked models, each at several temperatures, one run per
             temperature — the model entries are not changed."""
             by_name = {m.get("name"): m for m in models}
@@ -739,8 +800,13 @@ async def benchmark_page(run: str = ""):
                 def _say() -> None:
                     temps = _plan()
                     names = ", ".join(sampling.fmt(t) if t is not None else _("model's own") for t in temps)
-                    summary.set_text(_("{m} models × {k} settings = {r} runs of {n} tests ({t})").format(
-                        m=len(local), k=len(temps), r=len(local) * len(temps), n=n_tests, t=names or "—"))
+                    if repeats > 1:
+                        summary.set_text(_("{m} models × {k} settings × {x} runs each = {r} runs of {n} tests ({t})")
+                                         .format(m=len(local), k=len(temps), x=repeats,
+                                                 r=len(local) * len(temps) * repeats, n=n_tests, t=names or "—"))
+                    else:
+                        summary.set_text(_("{m} models × {k} settings = {r} runs of {n} tests ({t})").format(
+                            m=len(local), k=len(temps), r=len(local) * len(temps), n=n_tests, t=names or "—"))
                     start_btn.set_enabled(bool(local) and bool(temps))
 
                 with ui.row().classes("w-full justify-end gap-2"):
@@ -755,7 +821,7 @@ async def benchmark_page(run: str = ""):
             set_pref("bench_temps", temps_in.value or "")
             set_pref("bench_temps_own", bool(own.value))
             try:
-                await runner.start_many(user, token, local, _plan())
+                await runner.start_many(user, token, local, _plan(), repeats=repeats)
             except runner.Busy:
                 ui.notify(_("A benchmark is already running."), type="warning")
             except runner.NoCases:
@@ -784,7 +850,7 @@ async def benchmark_page(run: str = ""):
 
             model_select(models, get_pref(judge.PREF, "") or "", label=_("Judge for words and refusals"),
                          on_change=_pick, allow_empty=True, empty_label=_("None — code only")).props(
-                "outlined dense").classes("w-full")
+                "outlined dense").classes("w-full bm-pick")
             ui.label(_("Amounts, dates, ids and references are always checked in code. A judge only confirms "
                        "words and refusals the code could not find, and must quote the answer.")).classes(
                 "text-xs bm-muted")
@@ -914,12 +980,16 @@ async def benchmark_page(run: str = ""):
                 for i, grp in enumerate(groups, 1):
                     for j, r in enumerate(grp):
                         ui.html(rank_row_html(i if j == 0 else "", r, series.get(_series(r), _NO_MARK), key,
-                                              {k: lab for k, (lab, _t) in heads.items()}, r["setting"])
+                                              {k: lab for k, (lab, _t) in heads.items()},
+                                              " · ".join(x for x in (r["setting"], repeat_text(r, _)) if x))
                                 ).classes("bm-row" + (" bm-sub" if j else "")).on(
                             "click", lambda _e, rid=r["run_id"]: _open(rid))
             ui.label(_("Score 0–100: facts 60 %, cited documents 30 %, wording 10 %. The dashed line is the pass "
                        "mark. Median: time per answer; first word: until the answer starts; tools and tokens: "
                        "per test. Tap a column to sort.")).classes("text-xs bm-muted")
+            if any((r.get("runs") or 1) > 1 for r in best):
+                ui.label(_("A model run several times shows the mean of its latest runs; ± is how far their "
+                           "scores spread (standard deviation, points).")).classes("text-xs bm-muted")
 
             with ui.column().classes("bm-card p-3 gap-2"):
                 ui.label(_("Quality against speed")).classes("text-sm font-semibold")
@@ -946,7 +1016,12 @@ async def benchmark_page(run: str = ""):
             dim = {r["run_id"] for g in groups for r in g[1:]}
             hue = {r["run_id"]: series_colour(series.get(_series(r), _NO_MARK)) for r in best}
             cases = _cases_cache()
-            res = {r["run_id"]: {x["case_id"]: x for x in store.results(r["run_id"])} for r in best}
+            res: dict[str, dict[str, list[dict]]] = {}
+            for r in best:  # a batch's repeats pooled per test
+                by = res.setdefault(r["run_id"], {})
+                for rid in r.get("run_ids") or [r["run_id"]]:
+                    for x in store.results(rid):
+                        by.setdefault(x["case_id"], []).append(x)
             with ui.column().classes("bm-card p-3 gap-2"):
                 with ui.row().classes("w-full items-center justify-between gap-2"):
                     ui.label(_("Where models differ")).classes("text-sm font-semibold")
@@ -983,7 +1058,7 @@ async def benchmark_page(run: str = ""):
                     label = k if st["heat"] == "category" else (cases.get(k) or {}).get("question", k)
                     cells = []
                     for r in best:
-                        got = [res[r["run_id"]][c] for c in rows[k] if c in res[r["run_id"]]]
+                        got = [x for c in rows[k] for x in res[r["run_id"]].get(c, [])]
                         if not got:
                             cells.append("<td class='none'></td>")
                             continue
@@ -1069,6 +1144,16 @@ async def benchmark_page(run: str = ""):
                         _lines.append(_("Max. output tokens: {n}").format(n=_st["max_output_tokens"]))
                     ui.label(" · ".join(_lines)).classes("bm-mono bm-muted w-full").style(
                         "overflow-wrap:anywhere")
+                    if r.get("batch"):  # the other repeats of this model and setting
+                        sibs = sorted((x for x in store.runs(user) if x.get("batch") == r["batch"]),
+                                      key=lambda x: x["started_at"] or "")
+                        if len(sibs) > 1:
+                            with ui.row().classes("items-center gap-1 w-full"):
+                                ui.label(_("Runs of this batch:")).classes("text-xs bm-muted")
+                                for i, x in enumerate(sibs, 1):
+                                    ui.button(f"{i} · {_pct(x['score'])}", on_click=lambda _e, rid=x["run_id"]: _open(rid),
+                                              color="primary" if x["run_id"] == run_id else None).props(
+                                        "dense no-caps size=sm " + ("unelevated" if x["run_id"] == run_id else "flat"))
                     if r["invalid"]:
                         ui.label(_("No longer comparable: a document of the frozen archive is gone.")).classes(
                             "text-xs bm-bad")
