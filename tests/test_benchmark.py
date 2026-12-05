@@ -916,3 +916,33 @@ def test_the_judge_pass_stores_verified_verdicts_and_waits_for_runs(bstore, monk
     asyncio.run(judge._work("ann", "tok", j, judge.pending("ann", "j1")))
     x = bstore.results(run)[0]
     assert x["passed"] and x["details"]["judge"]["model_id"] == "j1" and x["details"]["judge_id"] == "j1"
+
+
+def test_behind_the_mean_single_runs_spread_and_their_sort():
+    import json as _json
+
+    from app_ui.pages.benchmark import _SORT_KEYS, latest_by_model, rank_row_html, run_row_html, scatter_svg
+
+    def run(rid, score, batch, model="q", ms=1000):
+        return {"run_id": rid, "model_name": model, "model_id": model, "invalid": 0, "done": 19, "score": score,
+                "passed": 15, "tool_calls": 19, "out_tokens": 19, "median_ms": ms, "median_ttft_ms": 0,
+                "times_ms": [ms] * 19, "ttfts_ms": [], "batch": batch, "started_at": rid,
+                "settings": _json.dumps({"sent": {"temperature": 0.6}})}
+
+    rows = latest_by_model([run("3", 0.9, "b"), run("2", 0.7, "b", ms=3000), run("1", 0.8, "b"),
+                            run("9", 0.85, None, model="g")])
+    batch = next(r for r in rows if r["runs"] == 3)
+    single = next(r for r in rows if r["runs"] == 1)
+    assert [m["run_id"] for m in batch["members"]] == ["3", "2", "1"]
+    assert sorted(rows, key=_SORT_KEYS["sd"])[-1] is single            # a single run has no spread: last
+
+    mean_only = scatter_svg(rows, "s", "score", {})
+    with_runs = scatter_svg(rows, "s", "score", {}, show_runs=True)
+    assert 'class="eb"' in mean_only and 'class="one"' not in mean_only   # ±SD bar in both views
+    assert with_runs.count('class="one"') == 3 and with_runs.count('class="rl"') == 3
+    assert all(f'data-bm-open="{i}"' in with_runs for i in "123")       # each run opens on its own
+
+    row = rank_row_html(1, {**batch, "_open": True}, 0, "score", {k: k for k in _SORT_KEYS}, expand="3 runs")
+    assert "data-bm-expand='b'" in row and "bm-sd" in row and "±10" in row
+    assert "bm-sd" not in rank_row_html(2, single, 1, "score", {k: k for k in _SORT_KEYS})
+    assert "Run 2" in run_row_html(2, batch["members"][1], 0, "score", {k: k for k in _SORT_KEYS}, "Run {i}")
