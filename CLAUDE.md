@@ -1229,14 +1229,9 @@ Full plan and rationale: `docs/voice-memos-tasks.md`.
   (`/api/memo/transcribe`, `/api/memo/rewrite`). Not for the server's sake — so the status
   line can say which of the two waits the user is in. One request for both would leave it
   on "Transcribing …" through the longer half.
-- **Speaker labels come from the transcription service, never from the model.** Conversation
-  mode asks for `response_format=verbose_json` and reads the per-segment `speaker` field;
-  a service without a diarizer returns no such field and the transcript degrades to plain
-  text. Never ask an LLM to attribute turns it was not given — that is fabrication, and the
-  rewrite prompts forbid it.
-- **Conversation mode needs its own prompt.** `REWRITE_SYSTEM` restructures into bullets and
-  tables, which destroys who-said-what; `CONVERSATION_SYSTEM` preserves turn order and never
-  merges speakers. A single detected speaker drops the labels entirely.
+- **A memo is one voice.** The conversation mode (speaker turns via diarization, its own
+  prompt and caps) was removed 2026-12-05: nobody used it, and the transcription service
+  was set up for it (diarization on, beam 5). Dictation wants beam 1 and no diarization.
 
 ## Tools & UI
 

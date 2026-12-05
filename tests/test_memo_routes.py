@@ -44,12 +44,11 @@ def transcribes(monkeypatch, configured):
     """Return whatever the test puts in `box`, recording the call arguments."""
     box = {"text": "This is a real dictated memo with enough words.", "seen": {}}
 
-    async def fake(data, *, filename, content_type, diarize=False, language=None):
+    async def fake(data, *, filename, content_type, language=None):
         box["seen"] = {
             "data": data,
             "filename": filename,
             "content_type": content_type,
-            "diarize": diarize,
             "language": language,
         }
         return box["text"]
@@ -106,7 +105,7 @@ def test_raw_transcript_without_rewrite(transcribes):
 def test_rewrite_returns_topic_text_and_raw_transcript(monkeypatch, transcribes):
     monkeypatch.setattr(R, "_memo_model", lambda u, t: "some-model")
 
-    async def fake_rewrite(text, *, model, user_id, token, conversation=False, previous=""):
+    async def fake_rewrite(text, *, model, user_id, token, previous=""):
         return "Car insurance", "- cleaned up\n- as markdown", True
 
     monkeypatch.setattr(R.memo_service, "rewrite_dictation", fake_rewrite)
@@ -120,7 +119,7 @@ def test_rewrite_returns_topic_text_and_raw_transcript(monkeypatch, transcribes)
 
 
 def test_transcription_failure_becomes_actionable_message(monkeypatch, configured):
-    async def boom(data, *, filename, content_type, diarize=False, language=None):
+    async def boom(data, *, filename, content_type, language=None):
         raise transcription.TranscriptionError("Whisper endpoint refused the API key.")
 
     monkeypatch.setattr(transcription, "transcribe", boom)
@@ -156,7 +155,7 @@ def test_a_service_error_on_a_short_clip_reads_as_nothing_recognised(
     monkeypatch, configured
 ):
     """The 500 some services answer a near-empty clip with is not an outage."""
-    async def boom(data, *, filename, content_type, diarize=False, language=None):
+    async def boom(data, *, filename, content_type, language=None):
         raise transcription.TranscriptionError(
             "The transcription service returned an error (500)."
         )
@@ -215,7 +214,7 @@ def test_a_service_error_on_a_real_recording_keeps_the_real_error(
     monkeypatch, configured
 ):
     """An outage during a long memo is worth knowing about."""
-    async def boom(data, *, filename, content_type, diarize=False, language=None):
+    async def boom(data, *, filename, content_type, language=None):
         raise transcription.TranscriptionError("The transcription service timed out.")
 
     monkeypatch.setattr(transcription, "transcribe", boom)
@@ -225,47 +224,15 @@ def test_a_service_error_on_a_real_recording_keeps_the_real_error(
     assert "timed out" in exc.value.message
 
 
-# ── Conversation mode ─────────────────────────────────────────────────────────
+# ── Size cap ──────────────────────────────────────────────────────────────────
 
 
-def test_conversation_mode_asks_for_diarization(transcribes):
-    _call(conversation=True)
-    assert transcribes["seen"]["diarize"] is True
-
-
-def test_memo_mode_does_not_ask_for_diarization(transcribes):
-    _call()
-    assert transcribes["seen"]["diarize"] is False
-
-
-def test_conversation_mode_uses_the_larger_size_cap(monkeypatch, transcribes):
+def test_a_recording_over_the_memo_cap_is_refused(monkeypatch, transcribes):
     monkeypatch.setattr(settings, "memo_max_upload_mb", 1, raising=False)
-    monkeypatch.setattr(settings, "conversation_max_upload_mb", 50, raising=False)
-    big = b"x" * (2 * 1024 * 1024)
-
-    # A meeting recording that a memo would reject.
-    _call(data=big, conversation=True)
-
     with pytest.raises(R.MemoInputError) as exc:
-        _call(data=big, conversation=False)
+        _call(data=b"x" * (2 * 1024 * 1024))
     assert exc.value.status == 413
     assert "1 MB" in exc.value.message
-
-
-def test_conversation_mode_selects_the_dialog_prompt(monkeypatch, transcribes):
-    monkeypatch.setattr(R, "_memo_model", lambda u, t: "some-model")
-    seen = {}
-
-    async def fake_rewrite(text, *, model, user_id, token, conversation=False, previous=""):
-        seen["conversation"] = conversation
-        return "Kitchen quote", text, True
-
-    monkeypatch.setattr(R.memo_service, "rewrite_dictation", fake_rewrite)
-
-    _call(rewrite=True, conversation=True)
-    assert seen["conversation"] is True
-    _call(rewrite=True, conversation=False)
-    assert seen["conversation"] is False
 
 
 # ── Rewrite as its own phase ──────────────────────────────────────────────────
@@ -289,7 +256,7 @@ def test_rewrite_phase_rejects_empty_transcript():
 def test_rewrite_phase_returns_topic_text_and_transcript(monkeypatch):
     monkeypatch.setattr(R, "_memo_model", lambda u, t: "some-model")
 
-    async def fake_rewrite(text, *, model, user_id, token, conversation=False, previous=""):
+    async def fake_rewrite(text, *, model, user_id, token, previous=""):
         return "Car insurance", "- cleaned up", True
 
     monkeypatch.setattr(R.memo_service, "rewrite_dictation", fake_rewrite)
