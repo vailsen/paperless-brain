@@ -26,15 +26,16 @@ deadline or a note to yourself.
 bundled model, no extra dependency. Anything with an OpenAI-compatible
 `/v1/audio/transcriptions` endpoint works:
 
-| Option | Notes | Speaker labels |
-|---|---|---|
-| [hwdsl2/docker-whisper](https://github.com/hwdsl2/docker-whisper) | faster-whisper in one container, API key generated for you, CPU and CUDA images | yes — set `WHISPER_DIARIZATION=true` |
-| [Speaches](https://github.com/speaches-ai/speaches) | loads models on demand, also does TTS; no auth by default | no |
-| [whisper.cpp](https://github.com/ggml-org/whisper.cpp) | no container needed; run `whisper-server --inference-path /v1/audio/transcriptions --convert` | no |
-| Groq / OpenAI | hosted; your dictation leaves the house | no |
+| Option | Notes |
+|---|---|
+| [hwdsl2/docker-whisper](https://github.com/hwdsl2/docker-whisper) | faster-whisper in one container, API key generated for you, CPU and CUDA images |
+| [Speaches](https://github.com/speaches-ai/speaches) | loads models on demand, also does TTS; no auth by default |
+| [whisper.cpp](https://github.com/ggml-org/whisper.cpp) | no container needed; run `whisper-server --inference-path /v1/audio/transcriptions --convert` |
+| Groq / OpenAI | hosted; your dictation leaves the house |
 
-The last column is what conversation mode needs. Without it everything still
-works — you get an ordinary unlabelled transcript.
+Dictation is one voice: with hwdsl2/whisper-server, leave `WHISPER_DIARIZATION`
+off and set `WHISPER_BEAM=1` — about twice as fast, with no noticeable loss on
+dictation.
 
 ```bash
 WHISPER_URL=http://127.0.0.1:9000/v1      # empty = feature hidden everywhere
@@ -54,40 +55,6 @@ Then switch it on in **Settings > Voice memos** (on by default once the URL is
 set). When it's configured, the chat mic switches to the same service too —
 noticeably better than the browser's built-in speech recognition, at the cost of
 no live preview while you talk.
-
-### Conversation mode
-
-The dialog has a **Memo / Conversation** switch. In conversation mode the
-transcript comes back as speaker turns:
-
-```markdown
-**Speaker 1:** The quote lands at 14,200 including the worktop.
-
-**Speaker 2:** And the deadline?
-
-**Speaker 1:** End of March.
-```
-
-Three things worth knowing before you rely on it:
-
-- **Your transcription service has to do the diarization.** PaperlessBrain asks
-  for `response_format=verbose_json` and reads the per-segment `speaker` field;
-  a service without a diarizer returns no such field and you get an ordinary
-  unlabelled transcript, no error. For `hwdsl2/whisper-server` set
-  `WHISPER_DIARIZATION=true` (it bundles a sherpa-onnx diarizer, no GPU needed).
-- **Speakers are numbered, never named.** Diarization is unsupervised: it can
-  tell two voices apart but has no idea whose they are. You get `Speaker 1` /
-  `Speaker 2`, renumbered by who speaks first, and you rename them yourself in
-  the review step if you want real names.
-- **Attribution is segment-level.** A Whisper segment spanning a speaker change
-  is assigned wholesale to whoever talked most in it, so quick interjections and
-  cross-talk land on the wrong person. Good for "who said roughly what", not a
-  verbatim record.
-
-Conversation mode also runs a different rewrite prompt — one that preserves turn
-order and never merges speakers — and uses the larger `CONVERSATION_MAX_*` caps,
-since a meeting is not a memo. If only one voice is detected, the labels are
-dropped and you get ordinary prose.
 
 CPU is fine. On 8 cores with `large-v3-turbo`, 30 seconds of German speech
 transcribes in about 6 seconds. Don't put it on a GPU host that sleeps
