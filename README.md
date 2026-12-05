@@ -56,8 +56,7 @@ talk to.
   Obsidian on the same folder stays the richer way to work.
   → [docs/vault.md](docs/vault.md)
 - **Voice memos** — speak, and the transcript is tidied into structured Markdown
-  and filed into your vault after you approve it. Conversation mode turns a
-  recorded dialog into speaker turns. → [docs/voice-memos.md](docs/voice-memos.md)
+  and filed into your vault after you approve it. → [docs/voice-memos.md](docs/voice-memos.md)
 - **Experts** — chat personas for one slice of the archive (say, "Car" or
   "Health"): narrowed or excluded by correspondent, type and tag, with their own
   instructions, reusable skills and a briefing that maps their documents. The
@@ -187,7 +186,7 @@ Both LLM backends share one tool set and one streaming event protocol.
 |---|---|
 | [Configuration](docs/configuration.md) | every `.env` key, model registry, extraction rules, adding a language |
 | [Vault & notes](docs/vault.md) | how memory and your notes are stored, the built-in editor, Obsidian alongside it |
-| [Voice memos](docs/voice-memos.md) | transcription services, conversation mode, what to expect |
+| [Voice memos](docs/voice-memos.md) | transcription services, what to expect |
 | [Proactive reminders & insights](docs/proactive.md) | the background worker, push/email, what it does and never does |
 | [Operations](docs/operations.md) | OCR write-back, sleeping GPU host (proxy contract, migration), security notes, bare-metal install |
 

@@ -195,27 +195,6 @@ def build_memo_dialog():
 
     state: dict = {"transcript": ""}
 
-    # Mode switch: one filled segment for the active mode, the other only
-    # outlined. Colour marks the active selection and nothing else, so two
-    # saturated halves would say "both are on".
-    ui.add_head_html("""<style>
-.memo-mode-toggle {
-  border: 1px solid var(--c-border); border-radius: 6px; overflow: hidden;
-  /* Quasar paints the active segment with `.bg-primary { background:
-     var(--q-primary) !important }`. Rebinding the variable on the container
-     beats that without an !important arms race — and follows the theme. */
-  --q-primary: var(--c-accent);
-}
-.memo-mode-toggle .q-btn {
-  background: transparent !important; color: var(--c-text-muted) !important;
-  font-size: 0.72rem; min-height: 26px; padding: 0 10px;
-}
-.memo-mode-toggle .q-btn:hover { color: var(--c-text-2) !important; }
-/* Quasar leaves toggle-color at "primary", so the active segment is the one
-   carrying .bg-primary — it picks up the rebound variable above. */
-.memo-mode-toggle .q-btn.bg-primary { color: #fff !important; }
-</style>""")
-
     # `persistent`: a tap on the backdrop must not close this. The dialog holds
     # a transcript the user has already waited for and possibly edited by hand,
     # and a stray tap next to it discarded the lot with no undo. Leaving is
@@ -228,20 +207,6 @@ def build_memo_dialog():
         with ui.row().classes("w-full items-center justify-between gap-2"):
             ui.label(_("Voice memo")).classes("text-lg font-semibold").style(
                 "color:var(--c-text);"
-            )
-            # Drives three things at once: speaker labels from the transcription
-            # service, which rewrite prompt runs, and the length/size caps.
-            # No `color=` prop on purpose: on a QBtnToggle that paints the
-            # *unselected* segments (in Quasar's own Material purple, which is
-            # not the brand accent), so both halves end up filled with two
-            # clashing colours. Styling lives in CSS below, off theme tokens.
-            mode_toggle = (
-                ui.toggle(
-                    {"memo": _("Memo"), "conversation": _("Conversation")},
-                    value="memo",
-                )
-                .props("dense unelevated no-caps")
-                .classes("memo-mode-toggle")
             )
 
         # ── Recording control ────────────────────────────────────────────────
@@ -299,13 +264,10 @@ def build_memo_dialog():
                     label=_("Upload audio file"),
                     on_upload=lambda e: _on_upload(e),
                     auto_upload=True,
-                    # The larger of the two caps: the client cannot re-evaluate
-                    # this on mode change, and the server enforces the real
-                    # per-mode limit anyway.
-                    max_file_size=settings.conversation_max_upload_mb * 1024 * 1024,
+                    max_file_size=settings.memo_max_upload_mb * 1024 * 1024,
                     on_rejected=lambda: ui.notify(
                         _("The file exceeds {n} MB.").format(
-                            n=settings.conversation_max_upload_mb
+                            n=settings.memo_max_upload_mb
                         ),
                         type="warning",
                     ),
@@ -320,7 +282,7 @@ def build_memo_dialog():
         topic_input = ui.input(label=_("Topic")).props("dark dense outlined").classes("w-full")
 
         # The transcript is the only part allowed to consume leftover height.
-        # Without this wrapper an autogrow textarea holding a long conversation
+        # Without this wrapper an autogrow textarea holding a long memo
         # grows the card past the viewport and pushes Save/Discard off-screen.
         with ui.column().classes("w-full gap-0 memo-text-scroll"):
             text_area = (
@@ -351,17 +313,6 @@ def build_memo_dialog():
             "document.querySelectorAll('.memo-status').forEach(function(el) { el.textContent = "
             f"{json.dumps(_('Hold to record, swipe up to lock'))}; }});"
         )
-
-    def _publish_mode() -> None:
-        """Hand the mode to the recorder script.
-
-        It runs outside NiceGUI's component tree, so reading the toggle from the
-        DOM would mean scraping Quasar's markup. A global set from Python on
-        every change is the stable contract.
-        """
-        ui.run_javascript(f"window.__memoMode = {json.dumps(mode_toggle.value)};")
-
-    mode_toggle.on_value_change(lambda: _publish_mode())
 
     def _set_status(text: str) -> None:
         """Same reason as _reset_status: the label is owned by the DOM."""
@@ -405,7 +356,6 @@ def build_memo_dialog():
         upload.reset()  # otherwise the picker keeps the old file and won't re-fire
         username = ng_app.storage.user.get("paperless_user", "")
         token = get_session_token()
-        conversation = mode_toggle.value == "conversation"
         _set_status(_("Transcribing …"))
         try:
             # Same two phases as the recorder, for the same reason: the wait on
@@ -417,7 +367,6 @@ def build_memo_dialog():
                 rewrite=False,
                 username=username,
                 token=token,
-                conversation=conversation,
                 language=dictation_language(),
             )
             _set_status(_("AI is tidying it up …"))
@@ -426,7 +375,6 @@ def build_memo_dialog():
                 payload["text"],
                 username=username,
                 token=token,
-                conversation=conversation,
                 previous=previous,
             )
             payload["replaced"] = bool(previous)
@@ -556,8 +504,6 @@ def build_memo_dialog():
 (function initMemoRecorder() {{
     var LABELS = {json.dumps(labels)};
     var MEMO_MAX_MS = {settings.memo_max_seconds * 1000};
-    var CONV_MAX_MS = {settings.conversation_max_seconds * 1000};
-    function memoMode() {{ return window.__memoMode === 'conversation' ? 'conversation' : 'memo'; }}
     // Read straight from the DOM: the field's Python value only catches up
     // after a round trip, and the user may have edited it by hand since.
     function memoSoFar() {{
@@ -750,7 +696,7 @@ def build_memo_dialog():
                 if (mode === 'quick') {{
                     setStatus(btn, LABELS.sending);
                     try {{
-                        var qResp = await fetch(QUICK_ENDPOINT + '?mode=' + memoMode(), {{
+                        var qResp = await fetch(QUICK_ENDPOINT, {{
                             method: 'POST', body: fd, credentials: 'same-origin'
                         }});
                         var qData = await qResp.json().catch(function() {{ return {{}}; }});
@@ -776,7 +722,7 @@ def build_memo_dialog():
                     // tidies the transcript up. One request for both would leave
                     // the status line stuck on "Transcribing …" for the whole
                     // thing, which is the longer half of it.
-                    var resp = await fetch(ENDPOINT + '?rewrite=false&mode=' + memoMode(), {{
+                    var resp = await fetch(ENDPOINT + '?rewrite=false', {{
                         method: 'POST', body: fd, credentials: 'same-origin'
                     }});
                     var data = await resp.json().catch(function() {{ return {{}}; }});
@@ -794,7 +740,6 @@ def build_memo_dialog():
                         headers: {{'Content-Type': 'application/json'}},
                         body: JSON.stringify({{
                             text: data.text,
-                            mode: memoMode(),
                             // What the review field already holds, so the model
                             // merges into the memo instead of tidying this
                             // fragment alone. Empty on the first recording.
@@ -816,10 +761,8 @@ def build_memo_dialog():
             activeBtn.classList.add('memo-recording');
             showCancel(true);
             setStatus(btn, LABELS.recording);
-            // Hard stop so a stuck press cannot record forever. Read at start,
-            // not at module load: the mode can change between recordings.
-            var maxMs = memoMode() === 'conversation' ? CONV_MAX_MS : MEMO_MAX_MS;
-            timer = setTimeout(function() {{ setStatus(btn, LABELS.tooLong); stop(); }}, maxMs);
+            // Hard stop so a stuck press cannot record forever.
+            timer = setTimeout(function() {{ setStatus(btn, LABELS.tooLong); stop(); }}, MEMO_MAX_MS);
             // Released while the permission prompt was up, without locking.
             if (releasedEarly && !locked) stop();
             else if (locked) setStatus(btn, LABELS.locked);
