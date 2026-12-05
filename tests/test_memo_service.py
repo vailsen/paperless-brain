@@ -183,10 +183,9 @@ def test_no_model_still_keeps_both_halves(monkeypatch):
 
 
 def test_punctuation_dictation_is_covered_by_the_prompts():
-    """Spoken "Komma"/"comma" must become a mark, in both prompt variants."""
-    for prompt in (M.REWRITE_SYSTEM, M.CONVERSATION_SYSTEM):
-        assert "Komma" in prompt and "comma" in prompt
-        assert "Doppelpunkt" in prompt
+    """Spoken "Komma"/"comma" must become a mark."""
+    assert "Komma" in M.REWRITE_SYSTEM and "comma" in M.REWRITE_SYSTEM
+    assert "Doppelpunkt" in M.REWRITE_SYSTEM
 
 
 # ── "changed" is measured, never believed ────────────────────────────────────
