@@ -71,8 +71,6 @@ the env value is only the initial fallback).
 | `WHISPER_LANGUAGE` | | empty | Force a language (e.g. `de`); empty = auto-detect, less accurate on short clips |
 | `MEMO_MAX_UPLOAD_MB` | | `25` | Upload cap for a single recording |
 | `MEMO_MAX_SECONDS` | | `300` | Hard stop for a recording, so a stuck press cannot record forever |
-| `CONVERSATION_MAX_UPLOAD_MB` | | `200` | Upload cap in conversation mode; keep at or below the transcription service's own limit |
-| `CONVERSATION_MAX_SECONDS` | | `3600` | Hard stop for a conversation recording |
 | `STORAGE_SECRET` | ✅ | — | Secret encrypting server-side sessions — generate with `python -c "import secrets; print(secrets.token_hex(32))"` |
 | `HOST` / `PORT` | | `0.0.0.0` / `8080` | Bind address and port |
 
