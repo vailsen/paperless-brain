@@ -29,6 +29,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
+import uuid
 from urllib.parse import urlparse
 
 from config.settings import settings
@@ -177,9 +178,10 @@ def temperature_label(temperature) -> str:
 
 
 async def start(user: str, token: str, model_name: str, *, resume: str | None = None,
-                temperature=AS_SET) -> str:
+                temperature=AS_SET, batch: str = "") -> str:
     """Start (or continue) a run in the background; returns its id. A
-    temperature other than `AS_SET` is this run's only (temperature variation)."""
+    temperature other than `AS_SET` is this run's only (temperature variation);
+    `batch` joins it to the other repeats of the same model and setting."""
     if store.running_run() or any(not t.done() for t in _TASKS.values()):
         raise Busy
     from services.model_registry import get_by_name
@@ -206,7 +208,7 @@ async def start(user: str, token: str, model_name: str, *, resume: str | None = 
         rm = _with_settings(rm, store.run_settings(run))
     else:
         run_id = store.create_run(user, snap["epoch"], n_cases=len(cases), settings=await _settings(rm),
-                                  **_model_fields(rm))
+                                  batch=batch, **_model_fields(rm))
     _STOP.discard(run_id)
     task = asyncio.create_task(_run(run_id, user, token, rm, cases, frozenset(snap["ids"])))
     _TASKS[run_id] = task
@@ -219,29 +221,43 @@ def queue_of(user: str) -> dict | None:
     return dict(q) if q else None
 
 
+MAX_REPEATS = 10
+
+
 async def start_many(user: str, token: str, model_names: list[str],
-                     temperatures: list[float | None] | None = None) -> None:
+                     temperatures: list[float | None] | None = None, repeats: int = 1) -> None:
     """Run the models one after the other, each a run of its own. The first starts
     now, so Busy / NoCases reach the caller; a run that is stopped ends the queue.
 
     With `temperatures` every model runs once per temperature (None: the model's
-    own), all of one model's runs together — "temperature variation"."""
+    own), all of one model's runs together — "temperature variation".
+
+    With `repeats` each model and setting runs that often, one after the other;
+    the repeats share a batch, and the ranking shows their mean — one run of a
+    local model swings by tens of points on a hard test."""
     names = list(dict.fromkeys(n for n in model_names if n))
     if not names:
         raise ValueError("no model")
     if user in _QUEUES:
         raise Busy
     temps = list(dict.fromkeys(temperatures)) if temperatures else [AS_SET]
-    jobs = [(n, t) for n in names for t in temps]
+    k = max(1, min(int(repeats or 1), MAX_REPEATS))
+    jobs = []
+    for n in names:
+        for t in temps:
+            b = uuid.uuid4().hex[:12] if k > 1 else ""
+            jobs += [(n, t, b, i) for i in range(k)]
 
     def label(job) -> str:
         t = temperature_label(job[1])
-        return f"{job[0]} ({t})" if t else job[0]
+        out = f"{job[0]} ({t})" if t else job[0]
+        return f"{out} {job[3] + 1}/{k}" if k > 1 else out
 
     async def begin(job) -> str:
-        if job[1] is AS_SET:
-            return await start(user, token, job[0])
-        return await start(user, token, job[0], temperature=job[1])
+        kw = {"batch": job[2]} if job[2] else {}
+        if job[1] is not AS_SET:
+            kw["temperature"] = job[1]
+        return await start(user, token, job[0], **kw)
 
     first = await begin(jobs[0])
     q = {"names": [label(j) for j in jobs], "i": 0}

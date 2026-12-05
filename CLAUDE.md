@@ -603,6 +603,12 @@ in `app_ui/pages/admin.py`.
   once per temperature (None: the model's own), each a run of its own; the temperature is
   that run's only (`runner.with_temperature`) — the model entry is never changed. Clicks inside `ui.html` go through the page's one delegated listener
   (`data-bm-*` attributes): its sanitizer strips inline `onclick`.
+- **"Runs each" repeats every model and setting n times** (`start_many(repeats=…)`, pref
+  `bench_repeats`): the repeats share a `batch` (column of `bench_runs`), and the ranking, chart
+  and heat map show the **mean of the latest batch** per series (`benchmark.batch_row`, ± = the
+  runs' standard deviation); a run without a batch is a batch of its own. One run of a local
+  model swung 33 ↔ 100 on the same hard test, so a single run ranks noise.
+- **Run controls stay at reading width** (`.bm-narrow`, 1080 px); only the results use a wide screen.
 - **The model is loaded before the clock starts** (`runner._warm_up`): one
   untimed request with the run's prompt and tools, so a model switch in Ollama
   is not timed as the first test.

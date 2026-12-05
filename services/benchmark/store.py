@@ -65,6 +65,10 @@ def _migrate(conn: sqlite3.Connection) -> None:
     # have only `temperature`.
     if "settings" not in {r[1] for r in conn.execute("PRAGMA table_info(bench_runs)")}:
         conn.execute("ALTER TABLE bench_runs ADD COLUMN settings TEXT")
+    # Repeats of one model and setting share a batch; the ranking shows the mean
+    # of the latest batch (a run without one is a batch of its own).
+    if "batch" not in {r[1] for r in conn.execute("PRAGMA table_info(bench_runs)")}:
+        conn.execute("ALTER TABLE bench_runs ADD COLUMN batch TEXT")
     _ready.add(str(_DB_PATH))
 
 
@@ -236,15 +240,21 @@ def invalidate(user: str) -> int:
 
 def create_run(user: str, epoch: int, *, model_name: str, model_id: str, backend: str, host: str,
                temperature: float | None, embedding: str, app_version: str, n_cases: int,
-               settings: dict | None = None) -> str:
+               settings: dict | None = None, batch: str = "") -> str:
     rid = uuid.uuid4().hex[:12]
     with _conn() as c:
         c.execute("INSERT INTO bench_runs (run_id, user, epoch, model_name, model_id, backend, host, temperature,"
-                  " embedding, app_version, status, n_cases, started_at, settings)"
-                  " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                  " embedding, app_version, status, n_cases, started_at, settings, batch)"
+                  " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                   (rid, user, epoch, model_name, model_id, backend, host, temperature, embedding,
-                   app_version, "running", n_cases, _now(), json.dumps(settings) if settings else None))
+                   app_version, "running", n_cases, _now(), json.dumps(settings) if settings else None,
+                   batch or None))
     return rid
+
+
+def batch_of(run: dict) -> str:
+    """The repeats a run belongs to (`create_run(batch=…)`); itself when none."""
+    return run.get("batch") or run["run_id"]
 
 
 def run_settings(run: dict) -> dict:
@@ -312,6 +322,7 @@ def runs(user: str) -> list[dict]:
         f = sorted(x[1] for x in times.get(d["run_id"], []) if x[1])
         d["median_ms"] = t[len(t) // 2] if t else 0
         d["median_ttft_ms"] = f[len(f) // 2] if f else 0
+        d["times_ms"], d["ttfts_ms"] = t, f  # pooled over a batch's repeats
         d["series"] = series_key(d)
         out.append(d)
     return out

@@ -655,6 +655,68 @@ def test_temperature_variation_runs_each_model_at_each_temperature(bstore, monke
     assert started == [("A", 0.2), ("A", 1.0), ("A", None), ("B", 0.2), ("B", 1.0), ("B", None)]
 
 
+def test_repeats_run_each_setting_n_times_in_one_batch(bstore, monkeypatch):
+    from services.benchmark import runner
+
+    started: list[tuple] = []
+
+    async def fake_start(user, token, name, *, resume=None, temperature=runner.AS_SET, batch=""):
+        started.append((name, temperature, batch))
+        rid = bstore.create_run(user, 1, model_name=name, model_id=name, backend="x", host="h",
+                                temperature=None, embedding="e", app_version="0", n_cases=1, batch=batch)
+
+        async def work():
+            await asyncio.sleep(0)
+            bstore.update_run(rid, status="done")
+
+        runner._TASKS[rid] = asyncio.create_task(work())
+        return rid
+
+    monkeypatch.setattr(runner, "start", fake_start)
+
+    async def go():
+        await runner.start_many("alice", "tok", ["A", "B"], [0.2, 1.0], repeats=3)
+        assert runner.queue_of("alice")["names"][:4] == ["A (T 0.2) 1/3", "A (T 0.2) 2/3", "A (T 0.2) 3/3",
+                                                        "A (T 1) 1/3"]
+        await runner._QUEUE_TASKS["alice"]
+
+    try:
+        _run(go())
+    finally:
+        runner._TASKS.clear()
+        runner._QUEUE_TASKS.clear()
+    assert [(n, t) for n, t, _b in started] == [("A", 0.2)] * 3 + [("A", 1.0)] * 3 + [("B", 0.2)] * 3 + [("B", 1.0)] * 3
+    batches = [b for _n, _t, b in started]
+    assert all(batches) and len(set(batches)) == 4                   # one batch per model and setting
+    assert all(len(set(batches[i:i + 3])) == 1 for i in range(0, 12, 3))
+    assert {r["batch"] for r in bstore.runs("alice")} == set(batches)
+
+
+def test_the_ranking_shows_the_mean_of_the_latest_batch():
+    import json as _json
+
+    from app_ui.pages.benchmark import latest_by_model
+
+    def run(rid, score, batch, t=0.2, passed=10, ms=1000):
+        return {"run_id": rid, "model_name": "q", "model_id": "q", "invalid": 0, "done": 19, "score": score,
+                "passed": passed, "tool_calls": 19 * 4, "out_tokens": 19 * 100, "median_ms": ms,
+                "median_ttft_ms": 0, "times_ms": [ms] * 19, "ttfts_ms": [], "batch": batch,
+                "started_at": rid, "settings": _json.dumps({"sent": {"temperature": t}})}
+
+    runs = [run("6", 0.9, "new", passed=17, ms=3000), run("5", 0.7, "new", passed=15),   # newest first
+            run("4", 0.8, "new", passed=16, ms=2000),
+            run("3", 0.2, "old"), run("2", 0.2, "old"),                                   # an older batch: gone
+            run("1", 0.5, None, t=1.0)]                                                   # a single run
+    rows = {r["run_id"]: r for r in latest_by_model(runs)}
+    assert set(rows) == {"6", "1"}
+    b = rows["6"]
+    assert b["runs"] == 3 and b["run_ids"] == ["6", "5", "4"]
+    assert abs(b["score"] - 0.8) < 1e-9 and abs(b["sd"] - 0.1) < 1e-9
+    assert b["passed"] == 16 and b["done"] == 19 and b["median_ms"] == 2000
+    assert b["tool_calls"] / b["done"] == 4                          # per test, as for one run
+    assert rows["1"]["runs"] == 1 and rows["1"]["sd"] == 0
+
+
 def test_a_runs_temperature_replaces_the_entrys_and_none_sends_none():
     from services import sampling
     from services.benchmark import runner
