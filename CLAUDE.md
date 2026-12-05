@@ -608,6 +608,11 @@ in `app_ui/pages/admin.py`.
   and heat map show the **mean of the latest batch** per series (`benchmark.batch_row`, ± = the
   runs' standard deviation); a run without a batch is a batch of its own. One run of a local
   model swung 33 ↔ 100 on the same hard test, so a single run ranks noise.
+  **Nothing hides behind the mean**: the ranking has a sortable "Spread" column (SD, single
+  runs last) and a band of ± SD on the bar; a batch row unfolds into its runs (state keyed by
+  batch, so a finishing run does not fold it); the chart draws ± SD and, toggled (pref
+  `bench_scatter`), each run as a dim dot in the model's colour tied to its mean; a heat-map
+  tooltip lists each run's score. Chart and "Settings by model" share a row (`.bm-pair`).
 - **Run controls stay at reading width** (`.bm-narrow`, 1080 px); only the results use a wide screen.
 - **The model is loaded before the clock starts** (`runner._warm_up`): one
   untimed request with the run's prompt and tools, so a model switch in Ollama

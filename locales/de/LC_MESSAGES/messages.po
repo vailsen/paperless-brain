@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-05 09:51+0100\n"
+"POT-Creation-Date: 2026-12-05 11:35+0100\n"
 "PO-Revision-Date: 2026-07-18 19:48+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -105,7 +105,7 @@ msgstr "Dienst gespeichert."
 #: app_ui/memory_save.py:144 app_ui/pages/admin.py:380
 #: app_ui/pages/admin.py:404 app_ui/pages/admin.py:423
 #: app_ui/pages/admin.py:506 app_ui/pages/admin.py:564
-#: app_ui/pages/benchmark.py:810 app_ui/pages/benchmark.py:896
+#: app_ui/pages/benchmark.py:912 app_ui/pages/benchmark.py:998
 #: app_ui/pages/brain.py:381 app_ui/pages/brain.py:395
 #: app_ui/pages/brain.py:868 app_ui/pages/brain.py:1121
 #: app_ui/pages/brain.py:1173 app_ui/pages/brain.py:1299
@@ -355,7 +355,7 @@ msgstr "Dienst gelöscht."
 
 #: app_ui/ai_models_settings.py:423 app_ui/ai_models_settings.py:503
 #: app_ui/ai_models_settings.py:544 app_ui/benchmark_case_dialog.py:156
-#: app_ui/pages/admin.py:438 app_ui/pages/benchmark.py:1115
+#: app_ui/pages/admin.py:438 app_ui/pages/benchmark.py:1248
 #: app_ui/pages/brain.py:396 app_ui/pages/brain.py:1354
 #: app_ui/pages/brain.py:1749 app_ui/pages/chat.py:1994
 #: app_ui/pages/experts.py:820 app_ui/pages/experts.py:899
@@ -857,7 +857,7 @@ msgstr "Lädt …"
 msgid "{n} documents"
 msgstr "{n} Dokumente"
 
-#: app_ui/document_dialog.py:168 app_ui/pages/benchmark.py:1406
+#: app_ui/document_dialog.py:168 app_ui/pages/benchmark.py:1545
 #: app_ui/pages/findings.py:855
 #, python-brace-format
 msgid "#{id} not found"
@@ -1959,8 +1959,8 @@ msgstr "Proaktive Erinnerungen und Hinweise"
 msgid "Needs background access."
 msgstr "Benötigt Hintergrundzugriff."
 
-#: app_ui/pages/admin.py:100 app_ui/pages/benchmark.py:972
-#: app_ui/pages/benchmark.py:997 app_ui/pages/chat.py:4987
+#: app_ui/pages/admin.py:100 app_ui/pages/benchmark.py:1074
+#: app_ui/pages/benchmark.py:1102 app_ui/pages/chat.py:4987
 #: app_ui/pages/experts.py:630 app_ui/proactive_settings.py:131
 #: app_ui/proactive_settings.py:133 app_ui/skill_wizard_dialog.py:47
 #: app_ui/skill_wizard_dialog.py:61 werkbank/v2/ui/page.py:541
@@ -2191,7 +2191,7 @@ msgid "{n} documents still to go in this run."
 msgstr "Noch {n} Dokumente in diesem Durchlauf."
 
 #: app_ui/pages/admin.py:254 app_ui/pages/admin.py:295
-#: app_ui/pages/benchmark.py:886 app_ui/pages/experts.py:618
+#: app_ui/pages/benchmark.py:988 app_ui/pages/experts.py:618
 #: app_ui/proactive_settings.py:479 app_ui/title_rename_settings.py:263
 msgid "Stop"
 msgstr "Stop"
@@ -2955,7 +2955,7 @@ msgstr ""
 "Modellzeit ist nur das Modell: den Prompt lesen bis zum ersten Token, "
 "dann denken und die Tool-Aufrufe schreiben. Die Tools liefen danach."
 
-#: app_ui/pages/benchmark.py:1289 app_ui/pages/chat.py:4453
+#: app_ui/pages/benchmark.py:1422 app_ui/pages/chat.py:4453
 #: app_ui/pages/findings.py:2090 app_ui/tool_trace.py:634
 msgid "Answer"
 msgstr "Antwort"
@@ -3546,7 +3546,7 @@ msgstr "{e} ms + {v} ms"
 msgid "only here"
 msgstr "nur hier"
 
-#: app_ui/pages/admin.py:741 app_ui/pages/benchmark.py:621
+#: app_ui/pages/admin.py:741 app_ui/pages/benchmark.py:723
 msgid "Model benchmark"
 msgstr "Modell-Benchmark"
 
@@ -3635,7 +3635,7 @@ msgstr ""
 msgid "Tests for everyone ({n})"
 msgstr "Tests für alle ({n})"
 
-#: app_ui/pages/admin.py:816 app_ui/pages/benchmark.py:1308
+#: app_ui/pages/admin.py:816 app_ui/pages/benchmark.py:1441
 msgid "New test"
 msgstr "Neuer Test"
 
@@ -3647,70 +3647,82 @@ msgstr ""
 "Ein Test zu einem echten Dokument wird nur Nutzern gezeigt, die dieses "
 "Dokument öffnen können."
 
-#: app_ui/pages/admin.py:826 app_ui/pages/benchmark.py:1335
+#: app_ui/pages/admin.py:826 app_ui/pages/benchmark.py:1468
 msgid "not included"
 msgstr "nicht enthalten"
 
-#: app_ui/pages/admin.py:832 app_ui/pages/benchmark.py:1314
+#: app_ui/pages/admin.py:832 app_ui/pages/benchmark.py:1447
 msgid "Tests for everyone"
 msgstr "Tests für alle"
 
-#: app_ui/pages/benchmark.py:223
+#: app_ui/pages/benchmark.py:244
 msgid "model defaults"
 msgstr "Modellwerte"
 
-#: app_ui/pages/benchmark.py:310
+#: app_ui/pages/benchmark.py:373 app_ui/pages/benchmark.py:1121
 #, python-brace-format
-msgid "mean of {k} runs ±{sd}"
-msgstr "Mittel aus {k} Läufen ±{sd}"
+msgid "mean of {k} runs"
+msgstr "Mittel aus {k} Läufen"
 
-#: app_ui/pages/benchmark.py:558
+#: app_ui/pages/benchmark.py:657
 msgid "Score"
 msgstr "Punkte"
 
-#: app_ui/pages/benchmark.py:559
+#: app_ui/pages/benchmark.py:658
 msgid "Passed"
 msgstr "Bestanden"
 
-#: app_ui/pages/benchmark.py:559 app_ui/pages/benchmark.py:1065
-#: app_ui/pages/benchmark.py:1169 app_ui/pages/benchmark.py:1227
+#: app_ui/pages/benchmark.py:658 app_ui/pages/benchmark.py:1191
+#: app_ui/pages/benchmark.py:1302 app_ui/pages/benchmark.py:1360
 msgid "passed"
 msgstr "bestanden"
 
-#: app_ui/pages/benchmark.py:560
+#: app_ui/pages/benchmark.py:659
+msgid "Spread"
+msgstr "Streuung"
+
+#: app_ui/pages/benchmark.py:659
+msgid ""
+"standard deviation of the score over a model's runs, in points — lower is"
+" more consistent"
+msgstr ""
+"Standardabweichung der Bewertung über die Läufe eines Modells, in Punkten"
+" — weniger ist beständiger"
+
+#: app_ui/pages/benchmark.py:661
 msgid "Median"
 msgstr "Median"
 
-#: app_ui/pages/benchmark.py:560 app_ui/pages/benchmark.py:1170
+#: app_ui/pages/benchmark.py:661 app_ui/pages/benchmark.py:1303
 msgid "median per answer"
 msgstr "Median pro Antwort"
 
-#: app_ui/pages/benchmark.py:561
+#: app_ui/pages/benchmark.py:662
 msgid "First word"
 msgstr "Erstes Wort"
 
-#: app_ui/pages/benchmark.py:561
+#: app_ui/pages/benchmark.py:662
 msgid "median until the final answer starts (thinking included)"
 msgstr "Median bis die endgültige Antwort beginnt (Denken eingeschlossen)"
 
-#: app_ui/pages/benchmark.py:562 app_ui/pages/benchmark.py:1293
+#: app_ui/pages/benchmark.py:663 app_ui/pages/benchmark.py:1426
 #: app_ui/pages/chat.py:3028 app_ui/pages/experts.py:270
 msgid "Tools"
 msgstr "Tools"
 
-#: app_ui/pages/benchmark.py:562 app_ui/pages/benchmark.py:1172
+#: app_ui/pages/benchmark.py:663 app_ui/pages/benchmark.py:1305
 msgid "tool calls per test"
 msgstr "Tool-Aufrufe pro Test"
 
-#: app_ui/pages/benchmark.py:563
+#: app_ui/pages/benchmark.py:664
 msgid "Tokens"
 msgstr "Tokens"
 
-#: app_ui/pages/benchmark.py:563 app_ui/pages/benchmark.py:1173
+#: app_ui/pages/benchmark.py:664 app_ui/pages/benchmark.py:1306
 msgid "tokens written per test"
 msgstr "geschriebene Tokens pro Test"
 
-#: app_ui/pages/benchmark.py:596
+#: app_ui/pages/benchmark.py:698
 #, python-brace-format
 msgid ""
 "A document of your frozen archive is gone, so {n} earlier runs are no "
@@ -3720,62 +3732,62 @@ msgstr ""
 " Läufe nicht mehr vergleichbar. Der nächste Lauf friert dein Archiv neu "
 "ein."
 
-#: app_ui/pages/benchmark.py:622
+#: app_ui/pages/benchmark.py:724
 msgid "The same questions to every model, checked in code against your documents."
 msgstr "Dieselben Fragen an jedes Modell, im Code gegen deine Dokumente geprüft."
 
-#: app_ui/pages/benchmark.py:640
+#: app_ui/pages/benchmark.py:742
 #, python-brace-format
 msgid "Model {i} of {n}"
 msgstr "Modell {i} von {n}"
 
-#: app_ui/pages/benchmark.py:641
+#: app_ui/pages/benchmark.py:743
 #, python-brace-format
 msgid "next: {models}"
 msgstr "danach: {models}"
 
-#: app_ui/pages/benchmark.py:647
+#: app_ui/pages/benchmark.py:749
 msgid "Starting the next model …"
 msgstr "Das nächste Modell startet …"
 
-#: app_ui/pages/benchmark.py:650
+#: app_ui/pages/benchmark.py:752
 msgid "No model yet — add one in Settings > AI Models."
 msgstr "Noch kein Modell – füge eines unter Einstellungen > KI-Modelle hinzu."
 
-#: app_ui/pages/benchmark.py:677
+#: app_ui/pages/benchmark.py:779
 msgid "All"
 msgstr "Alle"
 
-#: app_ui/pages/benchmark.py:679
+#: app_ui/pages/benchmark.py:781
 msgid "None"
 msgstr "Keine"
 
-#: app_ui/pages/benchmark.py:683
+#: app_ui/pages/benchmark.py:785
 msgid "Models to test — several run one after the other"
 msgstr "Zu testende Modelle — mehrere laufen nacheinander"
 
-#: app_ui/pages/benchmark.py:717 app_ui/pages/benchmark.py:823
+#: app_ui/pages/benchmark.py:819 app_ui/pages/benchmark.py:925
 msgid "A benchmark is already running."
 msgstr "Es läuft bereits ein Benchmark."
 
-#: app_ui/pages/benchmark.py:719 app_ui/pages/benchmark.py:825
+#: app_ui/pages/benchmark.py:821 app_ui/pages/benchmark.py:927
 msgid "No test to run — add one under Tests."
 msgstr "Kein Test zum Ausführen – lege einen unter Tests an."
 
-#: app_ui/pages/benchmark.py:721 app_ui/pages/benchmark.py:827
+#: app_ui/pages/benchmark.py:823 app_ui/pages/benchmark.py:929
 #, python-brace-format
 msgid "Could not start: {e}"
 msgstr "Start nicht möglich: {e}"
 
-#: app_ui/pages/benchmark.py:737 app_ui/pages/benchmark.py:778
+#: app_ui/pages/benchmark.py:839 app_ui/pages/benchmark.py:880
 msgid "Temperature variation"
 msgstr "Temperatur-Variation"
 
-#: app_ui/pages/benchmark.py:740
+#: app_ui/pages/benchmark.py:842
 msgid "Runs each"
 msgstr "Läufe je"
 
-#: app_ui/pages/benchmark.py:743
+#: app_ui/pages/benchmark.py:845
 msgid ""
 "Each model and setting runs this often; the ranking shows the mean of the"
 " runs."
@@ -3783,22 +3795,22 @@ msgstr ""
 "So oft läuft jedes Modell mit jeder Einstellung; die Rangliste zeigt das "
 "Mittel der Läufe."
 
-#: app_ui/pages/benchmark.py:746
+#: app_ui/pages/benchmark.py:848
 #, python-brace-format
 msgid "{n} of {m} selected"
 msgstr "{n} von {m} ausgewählt"
 
-#: app_ui/pages/benchmark.py:747
+#: app_ui/pages/benchmark.py:849
 #, python-brace-format
 msgid "Run {n} tests"
 msgstr "{n} Tests ausführen"
 
-#: app_ui/pages/benchmark.py:748
+#: app_ui/pages/benchmark.py:850
 #, python-brace-format
 msgid "Run {n} tests on {m} models"
 msgstr "{n} Tests mit {m} Modellen ausführen"
 
-#: app_ui/pages/benchmark.py:755
+#: app_ui/pages/benchmark.py:857
 #, python-brace-format
 msgid ""
 "Frozen archive: {n} documents, since {d}. New documents do not change the"
@@ -3807,7 +3819,7 @@ msgstr ""
 "Eingefrorenes Archiv: {n} Dokumente, seit {d}. Neue Dokumente ändern die "
 "Ergebnisse nicht."
 
-#: app_ui/pages/benchmark.py:758
+#: app_ui/pages/benchmark.py:860
 msgid ""
 "The first run freezes your archive as it is: later uploads do not change "
 "the results."
@@ -3815,11 +3827,11 @@ msgstr ""
 "Der erste Lauf friert dein Archiv so ein, wie es ist: spätere Uploads "
 "ändern die Ergebnisse nicht."
 
-#: app_ui/pages/benchmark.py:762 app_ui/pages/benchmark.py:897
+#: app_ui/pages/benchmark.py:864 app_ui/pages/benchmark.py:999
 msgid "Start fresh"
 msgstr "Neu beginnen"
 
-#: app_ui/pages/benchmark.py:765
+#: app_ui/pages/benchmark.py:867
 #, python-brace-format
 msgid ""
 "{n} tests need documents added after the freeze — start fresh to include "
@@ -3828,7 +3840,7 @@ msgstr ""
 "{n} Tests brauchen Dokumente, die nach dem Einfrieren hinzukamen – "
 "beginne neu, um sie aufzunehmen."
 
-#: app_ui/pages/benchmark.py:767
+#: app_ui/pages/benchmark.py:869
 msgid ""
 "A run gives no way to a chat: answers are timed. Memory, notes, web, "
 "email and calendar are off."
@@ -3836,7 +3848,7 @@ msgstr ""
 "Ein Lauf weicht keinem Chat aus: Die Antworten werden gestoppt. "
 "Gedächtnis, Notizen, Web, E-Mail und Kalender sind aus."
 
-#: app_ui/pages/benchmark.py:779
+#: app_ui/pages/benchmark.py:881
 msgid ""
 "Every ticked model runs once per temperature, one after the other. Only "
 "the temperature changes; the model's other settings stay as set. The "
@@ -3847,56 +3859,56 @@ msgstr ""
 "Modells bleiben wie eingestellt. Die Rangliste fasst die Läufe eines "
 "Modells dann zusammen."
 
-#: app_ui/pages/benchmark.py:782
+#: app_ui/pages/benchmark.py:884
 msgid "Temperatures"
 msgstr "Temperaturen"
 
-#: app_ui/pages/benchmark.py:784
+#: app_ui/pages/benchmark.py:886
 msgid "Also once with the model's own settings"
 msgstr "Zusätzlich einmal mit den eigenen Werten des Modells"
 
-#: app_ui/pages/benchmark.py:788
+#: app_ui/pages/benchmark.py:890
 #, python-brace-format
 msgid "Not for {models}: Anthropic models get no sampling settings."
 msgstr ""
 "Nicht für {models}: Anthropic-Modelle bekommen keine Sampling-"
 "Einstellungen."
 
-#: app_ui/pages/benchmark.py:799
+#: app_ui/pages/benchmark.py:901
 msgid "model's own"
 msgstr "eigene Werte"
 
-#: app_ui/pages/benchmark.py:801
+#: app_ui/pages/benchmark.py:903
 #, python-brace-format
 msgid "{m} models × {k} settings × {x} runs each = {r} runs of {n} tests ({t})"
 msgstr ""
 "{m} Modelle × {k} Einstellungen × je {x} Läufe = {r} Läufe mit je {n} "
 "Tests ({t})"
 
-#: app_ui/pages/benchmark.py:805
+#: app_ui/pages/benchmark.py:907
 #, python-brace-format
 msgid "{m} models × {k} settings = {r} runs of {n} tests ({t})"
 msgstr "{m} Modelle × {k} Einstellungen = {r} Läufe mit je {n} Tests ({t})"
 
-#: app_ui/pages/benchmark.py:811 app_ui/pages/dashboard.py:1058
+#: app_ui/pages/benchmark.py:913 app_ui/pages/dashboard.py:1058
 #: werkbank/v2/ui/brief_dialog.py:159
 msgid "Start"
 msgstr "Starten"
 
-#: app_ui/pages/benchmark.py:838
+#: app_ui/pages/benchmark.py:940
 #, python-brace-format
 msgid "{model} is checking {n} answers …"
 msgstr "{model} prüft {n} Antworten …"
 
-#: app_ui/pages/benchmark.py:848
+#: app_ui/pages/benchmark.py:950
 msgid "Judge for words and refusals"
 msgstr "Prüfmodell für Wörter und Absagen"
 
-#: app_ui/pages/benchmark.py:849
+#: app_ui/pages/benchmark.py:951
 msgid "None — code only"
 msgstr "Keines – nur Code"
 
-#: app_ui/pages/benchmark.py:851
+#: app_ui/pages/benchmark.py:953
 msgid ""
 "Amounts, dates, ids and references are always checked in code. A judge "
 "only confirms words and refusals the code could not find, and must quote "
@@ -3906,33 +3918,33 @@ msgstr ""
 " bestätigt nur Wörter und Absagen, die der Code nicht gefunden hat, und "
 "muss die Antwort zitieren."
 
-#: app_ui/pages/benchmark.py:863
+#: app_ui/pages/benchmark.py:965
 #, python-brace-format
 msgid "Running {model}"
 msgstr "{model} läuft"
 
-#: app_ui/pages/benchmark.py:864
+#: app_ui/pages/benchmark.py:966
 msgid "Another user's benchmark is running."
 msgstr "Der Benchmark eines anderen Nutzers läuft."
 
-#: app_ui/pages/benchmark.py:868
+#: app_ui/pages/benchmark.py:970
 #, python-brace-format
 msgid "Test {i} of {n}"
 msgstr "Test {i} von {n}"
 
-#: app_ui/pages/benchmark.py:872
+#: app_ui/pages/benchmark.py:974
 msgid "Loading the model (not timed)"
 msgstr "Modell wird geladen (ohne Zeitmessung)"
 
-#: app_ui/pages/benchmark.py:884
+#: app_ui/pages/benchmark.py:986
 msgid "Stops after the current test."
 msgstr "Hält nach dem aktuellen Test an."
 
-#: app_ui/pages/benchmark.py:892
+#: app_ui/pages/benchmark.py:994
 msgid "Start fresh?"
 msgstr "Neu beginnen?"
 
-#: app_ui/pages/benchmark.py:893
+#: app_ui/pages/benchmark.py:995
 msgid ""
 "Every earlier run is marked as no longer comparable, and the next run "
 "freezes your archive as it is now."
@@ -3940,19 +3952,19 @@ msgstr ""
 "Jeder frühere Lauf wird als nicht mehr vergleichbar markiert, und der "
 "nächste Lauf friert dein Archiv so ein, wie es jetzt ist."
 
-#: app_ui/pages/benchmark.py:908 app_ui/pages/chat.py:1615
+#: app_ui/pages/benchmark.py:1010 app_ui/pages/chat.py:1615
 msgid "Results"
 msgstr "Ergebnisse"
 
-#: app_ui/pages/benchmark.py:908
+#: app_ui/pages/benchmark.py:1010
 msgid "Tests"
 msgstr "Tests"
 
-#: app_ui/pages/benchmark.py:927
+#: app_ui/pages/benchmark.py:1029
 msgid "No model tested yet."
 msgstr "Noch kein Modell getestet."
 
-#: app_ui/pages/benchmark.py:928
+#: app_ui/pages/benchmark.py:1030
 msgid ""
 "Pick a model above and run the tests. Each test is one chat question; the"
 " answer is checked in code for the right facts and sources."
@@ -3961,15 +3973,25 @@ msgstr ""
 "Frage; die Antwort wird im Code auf die richtigen Fakten und Quellen "
 "geprüft."
 
-#: app_ui/pages/benchmark.py:947
+#: app_ui/pages/benchmark.py:1049
 msgid "Tested models"
 msgstr "Getestete Modelle"
 
-#: app_ui/pages/benchmark.py:954
+#: app_ui/pages/benchmark.py:1056
 msgid "Group by model"
 msgstr "Nach Modell gruppieren"
 
-#: app_ui/pages/benchmark.py:984
+#: app_ui/pages/benchmark.py:1086
+#, python-brace-format
+msgid "{k} runs"
+msgstr "{k} Läufe"
+
+#: app_ui/pages/benchmark.py:1091
+#, python-brace-format
+msgid "Run {i}"
+msgstr "Lauf {i}"
+
+#: app_ui/pages/benchmark.py:1093
 msgid ""
 "Score 0–100: facts 60 %, cited documents 30 %, wording 10 %. The dashed "
 "line is the pass mark. Median: time per answer; first word: until the "
@@ -3980,37 +4002,57 @@ msgstr ""
 "erstes Wort: bis die Antwort beginnt; Tools und Tokens: pro Test. Tippe "
 "auf eine Spalte, um zu sortieren."
 
-#: app_ui/pages/benchmark.py:988
+#: app_ui/pages/benchmark.py:1098
 msgid ""
-"A model run several times shows the mean of its latest runs; ± is how far"
-" their scores spread (standard deviation, points)."
+"A model run several times shows the mean of its latest runs. Spread (±) "
+"is the standard deviation of their scores in points — lower is more "
+"consistent; the band on the bar spans it. Unfold a model to see each run."
 msgstr ""
-"Ein mehrfach getestetes Modell zeigt das Mittel seiner letzten Läufe; ± "
-"ist die Streuung ihrer Ergebnisse (Standardabweichung, Punkte)."
+"Ein mehrfach getestetes Modell zeigt das Mittel seiner letzten Läufe. "
+"Streuung (±) ist die Standardabweichung ihrer Bewertungen in Punkten — "
+"weniger ist beständiger; das Band auf dem Balken zeigt sie. Klappe ein "
+"Modell auf, um jeden Lauf zu sehen."
 
-#: app_ui/pages/benchmark.py:992
+#: app_ui/pages/benchmark.py:1106
 msgid "Quality against speed"
 msgstr "Qualität gegen Tempo"
 
-#: app_ui/pages/benchmark.py:993
+#: app_ui/pages/benchmark.py:1113
+msgid "Mean"
+msgstr "Mittel"
+
+#: app_ui/pages/benchmark.py:1113
+msgid "Mean + single runs"
+msgstr "Mittel + einzelne Läufe"
+
+#: app_ui/pages/benchmark.py:1116
 msgid "Up is better, left is faster. Click a model for its answers."
 msgstr ""
 "Oben ist besser, links ist schneller. Klicke ein Modell für seine "
 "Antworten."
 
-#: app_ui/pages/benchmark.py:994
+#: app_ui/pages/benchmark.py:1117
+msgid "The vertical bar is ± one standard deviation."
+msgstr "Der senkrechte Strich ist ± eine Standardabweichung."
+
+#: app_ui/pages/benchmark.py:1119
 msgid "seconds per answer (median)"
 msgstr "Sekunden pro Antwort (Median)"
 
-#: app_ui/pages/benchmark.py:994 app_ui/pages/benchmark.py:1168
+#: app_ui/pages/benchmark.py:1119 app_ui/pages/benchmark.py:1301
 msgid "score"
 msgstr "Punkte"
 
-#: app_ui/pages/benchmark.py:1000
+#: app_ui/pages/benchmark.py:1121
+#, python-brace-format
+msgid "run {i}"
+msgstr "Lauf {i}"
+
+#: app_ui/pages/benchmark.py:1126
 msgid "Settings by model"
 msgstr "Einstellungen je Modell"
 
-#: app_ui/pages/benchmark.py:1001
+#: app_ui/pages/benchmark.py:1127
 msgid ""
 "Each model at the settings it was tested with: score and median time per "
 "answer. Its best is outlined. Click a cell for the answers."
@@ -4019,97 +4061,102 @@ msgstr ""
 "Punktzahl und Median-Zeit pro Antwort. Sein bester Lauf ist umrandet. "
 "Klick auf eine Zelle zeigt die Antworten."
 
-#: app_ui/pages/benchmark.py:1024
+#: app_ui/pages/benchmark.py:1150
 msgid "Where models differ"
 msgstr "Wo sich die Modelle unterscheiden"
 
-#: app_ui/pages/benchmark.py:1031
+#: app_ui/pages/benchmark.py:1157
 msgid "By category"
 msgstr "Nach Kategorie"
 
-#: app_ui/pages/benchmark.py:1031
+#: app_ui/pages/benchmark.py:1157
 msgid "By test"
 msgstr "Nach Test"
 
-#: app_ui/pages/benchmark.py:1037 app_ui/pages/benchmark.py:1179
+#: app_ui/pages/benchmark.py:1163 app_ui/pages/benchmark.py:1312
 #: app_ui/pages/chat.py:3064
 msgid "Other"
 msgstr "Sonstige"
 
-#: app_ui/pages/benchmark.py:1075
+#: app_ui/pages/benchmark.py:1198
+#, python-brace-format
+msgid "runs: {scores}"
+msgstr "Läufe: {scores}"
+
+#: app_ui/pages/benchmark.py:1208
 msgid "Click a cell for the answers."
 msgstr "Klicke eine Zelle für die Antworten."
 
-#: app_ui/pages/benchmark.py:1082
+#: app_ui/pages/benchmark.py:1215
 #, python-brace-format
 msgid "All runs ({n})"
 msgstr "Alle Läufe ({n})"
 
-#: app_ui/pages/benchmark.py:1087 werkbank/v2/ui/style.py:100
+#: app_ui/pages/benchmark.py:1220 werkbank/v2/ui/style.py:100
 msgid "done"
 msgstr "fertig"
 
-#: app_ui/pages/benchmark.py:1087 werkbank/v2/ui/style.py:99
+#: app_ui/pages/benchmark.py:1220 werkbank/v2/ui/style.py:99
 msgid "running"
 msgstr "läuft"
 
-#: app_ui/pages/benchmark.py:1087
+#: app_ui/pages/benchmark.py:1220
 msgid "stopped"
 msgstr "angehalten"
 
-#: app_ui/pages/benchmark.py:1088 app_ui/pages/benchmark.py:1227
+#: app_ui/pages/benchmark.py:1221 app_ui/pages/benchmark.py:1360
 msgid "failed"
 msgstr "fehlgeschlagen"
 
-#: app_ui/pages/benchmark.py:1090
+#: app_ui/pages/benchmark.py:1223
 msgid "no longer comparable"
 msgstr "nicht mehr vergleichbar"
 
-#: app_ui/pages/benchmark.py:1104
+#: app_ui/pages/benchmark.py:1237
 #, python-brace-format
 msgid "Could not continue: {e}"
 msgstr "Fortsetzen nicht möglich: {e}"
 
-#: app_ui/pages/benchmark.py:1108 werkbank/v2/ui/page.py:560
+#: app_ui/pages/benchmark.py:1241 werkbank/v2/ui/page.py:560
 msgid "Continue"
 msgstr "Weiter"
 
-#: app_ui/pages/benchmark.py:1126
+#: app_ui/pages/benchmark.py:1259
 msgid "All models"
 msgstr "Alle Modelle"
 
-#: app_ui/pages/benchmark.py:1131
+#: app_ui/pages/benchmark.py:1264
 msgid "embedding"
 msgstr "Embedding"
 
-#: app_ui/pages/benchmark.py:1136
+#: app_ui/pages/benchmark.py:1269
 #, python-brace-format
 msgid "Sent: {v}"
 msgstr "Gesendet: {v}"
 
-#: app_ui/pages/benchmark.py:1137
+#: app_ui/pages/benchmark.py:1270
 msgid "Sent: nothing — the model's own settings"
 msgstr "Gesendet: nichts – die eigenen Werte des Modells"
 
-#: app_ui/pages/benchmark.py:1139
+#: app_ui/pages/benchmark.py:1272
 #, python-brace-format
 msgid "Model's own: {v}"
 msgstr "Eigene Werte des Modells: {v}"
 
-#: app_ui/pages/benchmark.py:1141
+#: app_ui/pages/benchmark.py:1274
 #, python-brace-format
 msgid "Max. output tokens: {n}"
 msgstr "Max. Ausgabe-Tokens: {n}"
 
-#: app_ui/pages/benchmark.py:1149
+#: app_ui/pages/benchmark.py:1282
 msgid "Runs of this batch:"
 msgstr "Läufe dieser Serie:"
 
-#: app_ui/pages/benchmark.py:1155
+#: app_ui/pages/benchmark.py:1288
 msgid "No longer comparable: a document of the frozen archive is gone."
 msgstr "Nicht mehr vergleichbar: Ein Dokument des eingefrorenen Archivs ist weg."
 
-#: app_ui/pages/benchmark.py:1161
+#: app_ui/pages/benchmark.py:1294
 #, python-brace-format
 msgid ""
 "Checked by the judge {model} — the tested model itself, which tends to "
@@ -4118,110 +4165,110 @@ msgstr ""
 "Geprüft vom Prüfmodell {model} – dem getesteten Modell selbst, das seinen"
 " eigenen Formulierungen eher zustimmt."
 
-#: app_ui/pages/benchmark.py:1171
+#: app_ui/pages/benchmark.py:1304
 msgid "median to first word"
 msgstr "Median bis zum ersten Wort"
 
-#: app_ui/pages/benchmark.py:1205
+#: app_ui/pages/benchmark.py:1338
 #, python-brace-format
 msgid "Marked as correct by you (code check: {s})"
 msgstr "Von dir als richtig markiert (Prüfung im Code: {s})"
 
-#: app_ui/pages/benchmark.py:1207 app_ui/pages/brain.py:1767
+#: app_ui/pages/benchmark.py:1340 app_ui/pages/brain.py:1767
 #: app_ui/pages/chat.py:2433
 msgid "Undo"
 msgstr "Rückgängig"
 
-#: app_ui/pages/benchmark.py:1212
+#: app_ui/pages/benchmark.py:1345
 msgid "You decide: was this answer right after all?"
 msgstr "Du entscheidest: War diese Antwort doch richtig?"
 
-#: app_ui/pages/benchmark.py:1214
+#: app_ui/pages/benchmark.py:1347
 msgid "Mark as correct"
 msgstr "Als richtig markieren"
 
-#: app_ui/pages/benchmark.py:1220
+#: app_ui/pages/benchmark.py:1353
 msgid "(test deleted)"
 msgstr "(Test gelöscht)"
 
-#: app_ui/pages/benchmark.py:1231
+#: app_ui/pages/benchmark.py:1364
 msgid "tools"
 msgstr "Tools"
 
-#: app_ui/pages/benchmark.py:1233
+#: app_ui/pages/benchmark.py:1366
 msgid "test changed since"
 msgstr "Test seitdem geändert"
 
-#: app_ui/pages/benchmark.py:1235
+#: app_ui/pages/benchmark.py:1368
 msgid "marked as correct by you"
 msgstr "von dir als richtig markiert"
 
-#: app_ui/pages/benchmark.py:1253
+#: app_ui/pages/benchmark.py:1386
 #, python-brace-format
 msgid "{model}: “{quote}”"
 msgstr "{model}: „{quote}“"
 
-#: app_ui/pages/benchmark.py:1257
+#: app_ui/pages/benchmark.py:1390
 msgid "Says the documents do not answer this"
 msgstr "Sagt, dass die Dokumente das nicht beantworten"
 
-#: app_ui/pages/benchmark.py:1260
+#: app_ui/pages/benchmark.py:1393
 #, python-brace-format
 msgid "States {fact}"
 msgstr "Nennt {fact}"
 
-#: app_ui/pages/benchmark.py:1266
+#: app_ui/pages/benchmark.py:1399
 #, python-brace-format
 msgid "Also names {fact}, beside the right answer — not counted"
 msgstr "Nennt auch {fact}, neben der richtigen Antwort — zählt nicht"
 
-#: app_ui/pages/benchmark.py:1269
+#: app_ui/pages/benchmark.py:1402
 #, python-brace-format
 msgid "Does not state {fact}"
 msgstr "Nennt nicht {fact}"
 
-#: app_ui/pages/benchmark.py:1280
+#: app_ui/pages/benchmark.py:1413
 #, python-brace-format
 msgid "Cites {doc}"
 msgstr "Zitiert {doc}"
 
-#: app_ui/pages/benchmark.py:1282
+#: app_ui/pages/benchmark.py:1415
 #, python-brace-format
 msgid "Cites {doc} — its references point to {got} only (half credit)"
 msgstr "Zitiert {doc} — die Verweise zeigen nur auf {got} (halbe Punkte)"
 
-#: app_ui/pages/benchmark.py:1285
+#: app_ui/pages/benchmark.py:1418
 #, python-brace-format
 msgid "Cites {doc} — no reference to it in the answer"
 msgstr "Zitiert {doc} — kein Verweis darauf in der Antwort"
 
-#: app_ui/pages/benchmark.py:1288
+#: app_ui/pages/benchmark.py:1421
 #, python-brace-format
 msgid "Uses the word {w}"
 msgstr "Verwendet das Wort {w}"
 
-#: app_ui/pages/benchmark.py:1298
+#: app_ui/pages/benchmark.py:1431
 msgid "first word"
 msgstr "erstes Wort"
 
-#: app_ui/pages/benchmark.py:1298
+#: app_ui/pages/benchmark.py:1431
 msgid "model calls"
 msgstr "Modellaufrufe"
 
-#: app_ui/pages/benchmark.py:1299
+#: app_ui/pages/benchmark.py:1432
 msgid "tokens read"
 msgstr "Tokens gelesen"
 
-#: app_ui/pages/benchmark.py:1299
+#: app_ui/pages/benchmark.py:1432
 msgid "written"
 msgstr "geschrieben"
 
-#: app_ui/pages/benchmark.py:1307
+#: app_ui/pages/benchmark.py:1440
 #, python-brace-format
 msgid "{n} tests in your next run"
 msgstr "{n} Tests in deinem nächsten Lauf"
 
-#: app_ui/pages/benchmark.py:1311
+#: app_ui/pages/benchmark.py:1444
 msgid ""
 "Tests from the admin are shown when you can open their documents. Your "
 "own tests are yours alone; \"Use as benchmark test\" in a chat answer's "
@@ -4231,15 +4278,15 @@ msgstr ""
 "Deine eigenen Tests gehören nur dir; „Als Benchmark-Test verwenden“ im "
 "Menü einer Chat-Antwort legt einen aus dieser Antwort an."
 
-#: app_ui/pages/benchmark.py:1314
+#: app_ui/pages/benchmark.py:1447
 msgid "Your tests"
 msgstr "Deine Tests"
 
-#: app_ui/pages/benchmark.py:1337
+#: app_ui/pages/benchmark.py:1470
 msgid "needs a fresh start"
 msgstr "braucht einen Neubeginn"
 
-#: app_ui/pages/benchmark.py:1339
+#: app_ui/pages/benchmark.py:1472
 msgid "document not visible to you"
 msgstr "Dokument für dich nicht sichtbar"
 
@@ -10057,4 +10104,15 @@ msgstr "nicht erfüllt"
 
 #~ msgid "⚠ Qwen3 thinking-loop risk at temp. < 0.5 — recommended: ≥ 0.6"
 #~ msgstr "⚠ Qwen3 Thinking-Loop-Risiko bei Temp. < 0.5 — empfohlen: ≥ 0.6"
+
+#~ msgid ""
+#~ "A model run several times shows "
+#~ "the mean of its latest runs; ± "
+#~ "is how far their scores spread "
+#~ "(standard deviation, points)."
+#~ msgstr ""
+#~ "Ein mehrfach getestetes Modell zeigt das"
+#~ " Mittel seiner letzten Läufe; ± ist"
+#~ " die Streuung ihrer Ergebnisse "
+#~ "(Standardabweichung, Punkte)."
 
