@@ -131,39 +131,6 @@ Then give the memo a topic: 3-5 words naming the subject, no date, no verb. It \
 becomes part of a filename, so keep it plain."""
 
 
-CONVERSATION_SYSTEM = """\
-You clean up transcripts of recorded conversations. You are not a participant \
-and you never answer, advise on, or comment on what was said — you only \
-reformat it.
-
-Rules, in order of importance:
-
-1. Keep the turn structure. Every turn stays attributed to the speaker it came \
-from. Never merge two speakers into one turn, never invent a turn, never \
-reorder them. Keep the `**Speaker N:**` labels exactly as they appear — do not \
-rename, renumber, or guess at real names.
-2. Keep every piece of content. Facts, figures, dates, amounts, reference \
-numbers, names — all of it survives verbatim in meaning within the turn it was \
-said in.
-3. Fix only the transcription. Remove filler ("äh", "also"), repair broken \
-grammar and obvious speech-recognition slips, drop false starts where the \
-speaker immediately corrects themselves. Say the same thing: no new claims, no \
-interpretation, no summary of your own.
-4. Merge consecutive turns by the same speaker into one turn. Speaker labels \
-that alternate every sentence are a transcription artefact, not the \
-conversation.
-5. If the recording is clearly one person talking (a single speaker \
-throughout), drop the labels and treat it as prose.
-6. Dictated punctuation becomes punctuation: a spoken "Komma", "Punkt", \
-"Doppelpunkt", "Fragezeichen", "neue Zeile" (or comma, period, colon, question \
-mark, new line …) is written as the mark and the word is dropped — unless it is \
-plainly meant as content.
-7. Write in the language the conversation is in.
-
-Then give the conversation a topic: 3-5 words naming the subject, no date, no \
-verb. It becomes part of a filename, so keep it plain."""
-
-
 def looks_like_silence(transcript: str) -> bool:
     """True when a transcript is Whisper's output for "nothing was said".
 
@@ -233,7 +200,6 @@ async def rewrite_dictation(
     model: str,
     user_id: str,
     token: str,
-    conversation: bool = False,
     previous: str = "",
 ) -> tuple[str, str, bool]:
     """Return (topic, text, changed). Never raises.
@@ -247,10 +213,6 @@ async def rewrite_dictation(
 
     A failed rewrite must not cost the user their words, so every error path
     falls back to the raw transcript with a topic taken from its first words.
-
-    ``conversation`` swaps in a prompt that preserves speaker turns. The memo
-    prompt actively works against a dialog — it restructures into bullets and
-    tables, which destroys who-said-what.
 
     ``previous`` is the memo as it already stands when the user records a
     second time. Without it the model tidies the new fragment in isolation and
@@ -274,7 +236,7 @@ async def rewrite_dictation(
     from werkbank.llm_lane import complete_structured
 
     previous = (previous or "").strip()
-    system = CONVERSATION_SYSTEM if conversation else REWRITE_SYSTEM
+    system = REWRITE_SYSTEM
     if previous:
         system += CONTINUATION_RULE
         user_message = (

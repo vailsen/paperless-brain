@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-05 11:35+0100\n"
+"POT-Creation-Date: 2026-12-05 13:59+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -118,7 +118,7 @@ msgstr ""
 #: app_ui/pages/findings.py:2026 app_ui/pages/findings.py:2209
 #: app_ui/pages/findings.py:2338 app_ui/pages/findings.py:2381
 #: app_ui/pages/findings.py:2597 app_ui/pages/findings.py:2675
-#: app_ui/pages/settings.py:1260 app_ui/save_chooser.py:68
+#: app_ui/pages/settings.py:1257 app_ui/save_chooser.py:68
 #: app_ui/title_rename_settings.py:79 app_ui/title_rename_settings.py:186
 #: app_ui/title_rename_settings.py:245 werkbank/v2/ui/brief_dialog.py:158
 #: werkbank/v2/ui/page.py:546
@@ -127,17 +127,17 @@ msgstr ""
 
 #: app_ui/ai_models_settings.py:174 app_ui/ai_models_settings.py:370
 #: app_ui/benchmark_case_dialog.py:162 app_ui/dossier_save.py:108
-#: app_ui/memo_dialog.py:340 app_ui/memory_save.py:145
+#: app_ui/memo_dialog.py:302 app_ui/memory_save.py:145
 #: app_ui/pages/admin.py:507 app_ui/pages/admin.py:565
 #: app_ui/pages/admin.py:589 app_ui/pages/admin.py:753
 #: app_ui/pages/chat.py:2203 app_ui/pages/chat.py:2288
 #: app_ui/pages/experts.py:376 app_ui/pages/experts.py:517
 #: app_ui/pages/experts.py:579 app_ui/pages/experts.py:822
-#: app_ui/pages/findings.py:1642 app_ui/pages/settings.py:272
-#: app_ui/pages/settings.py:711 app_ui/pages/settings.py:764
-#: app_ui/pages/settings.py:841 app_ui/pages/settings.py:946
-#: app_ui/pages/settings.py:997 app_ui/pages/settings.py:1042
-#: app_ui/pages/settings.py:1148 app_ui/proactive_settings.py:543
+#: app_ui/pages/findings.py:1642 app_ui/pages/settings.py:269
+#: app_ui/pages/settings.py:708 app_ui/pages/settings.py:761
+#: app_ui/pages/settings.py:838 app_ui/pages/settings.py:943
+#: app_ui/pages/settings.py:994 app_ui/pages/settings.py:1039
+#: app_ui/pages/settings.py:1145 app_ui/proactive_settings.py:543
 #: app_ui/proactive_settings.py:570 app_ui/save_chooser.py:43
 #: werkbank/ui/archetype_dialog.py:183
 msgid "Save"
@@ -584,12 +584,12 @@ msgid "Street"
 msgstr ""
 
 #: app_ui/compose_dialogs.py:267 app_ui/compose_dialogs.py:276
-#: app_ui/pages/settings.py:968
+#: app_ui/pages/settings.py:965
 msgid "Postcode"
 msgstr ""
 
 #: app_ui/compose_dialogs.py:268 app_ui/compose_dialogs.py:277
-#: app_ui/pages/settings.py:970
+#: app_ui/pages/settings.py:967
 msgid "City"
 msgstr ""
 
@@ -639,7 +639,7 @@ msgstr ""
 #: app_ui/compose_dialogs.py:309 app_ui/pages/chat.py:1119
 #: app_ui/pages/chat.py:1238 app_ui/pages/chat.py:4916
 #: app_ui/pages/chat.py:5025 app_ui/pages/dashboard.py:1248
-#: app_ui/pages/settings.py:320 app_ui/similar_dialog.py:123
+#: app_ui/pages/settings.py:317 app_ui/similar_dialog.py:123
 #, python-brace-format
 msgid "Error: {err}"
 msgstr ""
@@ -776,7 +776,7 @@ msgstr ""
 #: app_ui/doc_library.py:99 app_ui/pages/browser.py:308
 #: app_ui/pages/browser.py:365 app_ui/pages/browser.py:578
 #: app_ui/pages/browser.py:600 app_ui/pages/browser.py:681
-#: app_ui/pages/settings.py:1024
+#: app_ui/pages/settings.py:1021
 msgid "Correspondent"
 msgstr ""
 
@@ -1326,7 +1326,7 @@ msgstr ""
 
 #: app_ui/help_dialog.py:25 app_ui/inference_status.py:12 app_ui/modules.py:35
 #: app_ui/pages/chat.py:2813 app_ui/pages/experts.py:262
-#: app_ui/pages/findings.py:979 app_ui/pages/settings.py:509
+#: app_ui/pages/findings.py:979 app_ui/pages/settings.py:506
 #: app_ui/pwa_manifest.py:34
 msgid "Chat"
 msgstr ""
@@ -1417,7 +1417,7 @@ msgstr ""
 msgid "Ingest"
 msgstr ""
 
-#: app_ui/inference_status.py:15 app_ui/pages/settings.py:470
+#: app_ui/inference_status.py:15 app_ui/pages/settings.py:467
 msgid "Proactive"
 msgstr ""
 
@@ -1489,7 +1489,7 @@ msgstr ""
 msgid "Help"
 msgstr ""
 
-#: app_ui/layout.py:523 app_ui/pages/settings.py:400
+#: app_ui/layout.py:523 app_ui/pages/settings.py:397
 #: app_ui/quick_switcher.py:135 app_ui/quick_switcher.py:144
 msgid "Settings"
 msgstr ""
@@ -1510,136 +1510,130 @@ msgstr ""
 msgid "Show it again"
 msgstr ""
 
-#: app_ui/memo_dialog.py:138 app_ui/memo_dialog.py:229
+#: app_ui/memo_dialog.py:138 app_ui/memo_dialog.py:208
 msgid "Voice memo"
 msgstr ""
 
-#: app_ui/memo_dialog.py:178 app_ui/memo_dialog.py:494
+#: app_ui/memo_dialog.py:178 app_ui/memo_dialog.py:442
 #, python-brace-format
 msgid "Memo saved as {name}"
 msgstr ""
 
-#: app_ui/memo_dialog.py:240 app_ui/memo_dialog.py:327
-#: app_ui/pwa_manifest.py:36
-msgid "Memo"
-msgstr ""
-
-#: app_ui/memo_dialog.py:240 app_ui/pages/chat.py:2257
-#: app_ui/pages/chat.py:2908
-msgid "Conversation"
-msgstr ""
-
-#: app_ui/memo_dialog.py:266
+#: app_ui/memo_dialog.py:231
 msgid "With review"
 msgstr ""
 
-#: app_ui/memo_dialog.py:275
+#: app_ui/memo_dialog.py:240
 msgid "Quick memo"
 msgstr ""
 
-#: app_ui/memo_dialog.py:285 app_ui/note_voice_dialog.py:156
+#: app_ui/memo_dialog.py:250 app_ui/note_voice_dialog.py:156
 msgid "Discard recording"
 msgstr ""
 
-#: app_ui/memo_dialog.py:288 app_ui/memo_dialog.py:352
-#: app_ui/memo_dialog.py:539
+#: app_ui/memo_dialog.py:253 app_ui/memo_dialog.py:314
+#: app_ui/memo_dialog.py:487
 msgid "Hold to record, swipe up to lock"
 msgstr ""
 
-#: app_ui/memo_dialog.py:292
+#: app_ui/memo_dialog.py:257
 msgid ""
 "With review: check the text before saving. Quick memo: filed "
 "automatically."
 msgstr ""
 
-#: app_ui/memo_dialog.py:299
+#: app_ui/memo_dialog.py:264
 msgid "Upload audio file"
 msgstr ""
 
-#: app_ui/memo_dialog.py:307 app_ui/pages/chat.py:3241
+#: app_ui/memo_dialog.py:269 app_ui/pages/chat.py:3241
 #, python-brace-format
 msgid "The file exceeds {n} MB."
 msgstr ""
 
-#: app_ui/memo_dialog.py:320
+#: app_ui/memo_dialog.py:282
 msgid "Topic"
 msgstr ""
 
-#: app_ui/memo_dialog.py:337 app_ui/note_voice_dialog.py:191
+#: app_ui/memo_dialog.py:289 app_ui/pwa_manifest.py:36
+msgid "Memo"
+msgstr ""
+
+#: app_ui/memo_dialog.py:299 app_ui/note_voice_dialog.py:191
 msgid "Discard"
 msgstr ""
 
-#: app_ui/memo_dialog.py:388
+#: app_ui/memo_dialog.py:339
 msgid ""
 "The memo is unchanged — nothing was added and no instruction was carried "
 "out. Try saying it more plainly."
 msgstr ""
 
-#: app_ui/memo_dialog.py:409 app_ui/memo_dialog.py:542
+#: app_ui/memo_dialog.py:359 app_ui/memo_dialog.py:490
 #: app_ui/note_voice_dialog.py:298 app_ui/pages/chat.py:3372
 msgid "Transcribing …"
 msgstr ""
 
-#: app_ui/memo_dialog.py:423 app_ui/memo_dialog.py:543
+#: app_ui/memo_dialog.py:372 app_ui/memo_dialog.py:491
 msgid "AI is tidying it up …"
 msgstr ""
 
-#: app_ui/memo_dialog.py:438 app_ui/memo_dialog.py:549
+#: app_ui/memo_dialog.py:386 app_ui/memo_dialog.py:497
 #: app_ui/pages/chat.py:3373
 msgid "Transcription failed."
 msgstr ""
 
-#: app_ui/memo_dialog.py:439
+#: app_ui/memo_dialog.py:387
 #, python-brace-format
 msgid "Transcription failed: {err}"
 msgstr ""
 
-#: app_ui/memo_dialog.py:476
+#: app_ui/memo_dialog.py:424
 msgid "The memo is empty."
 msgstr ""
 
-#: app_ui/memo_dialog.py:480 app_ui/pages/settings.py:1340
+#: app_ui/memo_dialog.py:428 app_ui/pages/settings.py:1337
 #: app_ui/proactive_settings.py:61
 msgid "Not signed in."
 msgstr ""
 
-#: app_ui/memo_dialog.py:490
+#: app_ui/memo_dialog.py:438
 #, python-brace-format
 msgid "The memo could not be saved: {err}"
 msgstr ""
 
-#: app_ui/memo_dialog.py:529
+#: app_ui/memo_dialog.py:477
 msgid "Memo is being filed in the background …"
 msgstr ""
 
-#: app_ui/memo_dialog.py:540 app_ui/note_voice_dialog.py:296
+#: app_ui/memo_dialog.py:488 app_ui/note_voice_dialog.py:296
 msgid "Recording — release to stop, swipe up to lock"
 msgstr ""
 
-#: app_ui/memo_dialog.py:541 app_ui/note_voice_dialog.py:297
+#: app_ui/memo_dialog.py:489 app_ui/note_voice_dialog.py:297
 msgid "Recording locked — tap to stop"
 msgstr ""
 
-#: app_ui/memo_dialog.py:544 app_ui/note_voice_dialog.py:300
+#: app_ui/memo_dialog.py:492 app_ui/note_voice_dialog.py:300
 #: app_ui/pages/chat.py:3374
 msgid "Microphone access was denied."
 msgstr ""
 
-#: app_ui/memo_dialog.py:546
+#: app_ui/memo_dialog.py:494
 msgid ""
 "Recording needs a secure connection (HTTPS). Type the memo instead, or "
 "reach the app over HTTPS or localhost."
 msgstr ""
 
-#: app_ui/memo_dialog.py:550 app_ui/note_voice_dialog.py:306
+#: app_ui/memo_dialog.py:498 app_ui/note_voice_dialog.py:306
 msgid "The recording is too long."
 msgstr ""
 
-#: app_ui/memo_dialog.py:551
+#: app_ui/memo_dialog.py:499
 msgid "Filing in the background …"
 msgstr ""
 
-#: app_ui/memo_dialog.py:552 app_ui/note_voice_dialog.py:307
+#: app_ui/memo_dialog.py:500 app_ui/note_voice_dialog.py:307
 msgid "Recording discarded."
 msgstr ""
 
@@ -2162,7 +2156,7 @@ msgstr ""
 msgid "New voice memo"
 msgstr ""
 
-#: app_ui/pages/settings.py:526 app_ui/quick_switcher.py:107
+#: app_ui/pages/settings.py:523 app_ui/quick_switcher.py:107
 #: app_ui/quick_switcher.py:143
 msgid "Modules"
 msgstr ""
@@ -2170,7 +2164,7 @@ msgstr ""
 #: app_ui/pages/chat.py:1141 app_ui/pages/chat.py:4610
 #: app_ui/pages/dashboard.py:415 app_ui/pages/experts.py:128
 #: app_ui/pages/findings.py:1076 app_ui/pages/findings.py:1820
-#: app_ui/pages/settings.py:453 app_ui/quick_switcher.py:109
+#: app_ui/pages/settings.py:450 app_ui/quick_switcher.py:109
 #: app_ui/quick_switcher.py:115 app_ui/quick_switcher.py:132
 #: app_ui/quick_switcher.py:143
 msgid "Documents"
@@ -2196,27 +2190,27 @@ msgstr ""
 msgid "Untitled"
 msgstr ""
 
-#: app_ui/pages/settings.py:451 app_ui/quick_switcher.py:132
+#: app_ui/pages/settings.py:448 app_ui/quick_switcher.py:132
 msgid "General"
 msgstr ""
 
-#: app_ui/pages/settings.py:452 app_ui/quick_switcher.py:132
+#: app_ui/pages/settings.py:449 app_ui/quick_switcher.py:132
 msgid "AI"
 msgstr ""
 
-#: app_ui/pages/settings.py:457 app_ui/quick_switcher.py:133
+#: app_ui/pages/settings.py:454 app_ui/quick_switcher.py:133
 msgid "Search & memory"
 msgstr ""
 
-#: app_ui/pages/settings.py:460 app_ui/quick_switcher.py:133
+#: app_ui/pages/settings.py:457 app_ui/quick_switcher.py:133
 msgid "Voice"
 msgstr ""
 
-#: app_ui/pages/settings.py:461 app_ui/quick_switcher.py:134
+#: app_ui/pages/settings.py:458 app_ui/quick_switcher.py:134
 msgid "Connections"
 msgstr ""
 
-#: app_ui/pages/settings.py:462 app_ui/quick_switcher.py:134
+#: app_ui/pages/settings.py:459 app_ui/quick_switcher.py:134
 msgid "Backup"
 msgstr ""
 
@@ -2521,7 +2515,7 @@ msgstr ""
 msgid "(empty — the template produces no text)"
 msgstr ""
 
-#: app_ui/pages/settings.py:1127 app_ui/title_rename_settings.py:135
+#: app_ui/pages/settings.py:1124 app_ui/title_rename_settings.py:135
 msgid "Reset to default"
 msgstr ""
 
@@ -2697,7 +2691,7 @@ msgstr ""
 msgid "Copied"
 msgstr ""
 
-#: app_ui/pages/settings.py:1216 app_ui/tool_trace.py:587
+#: app_ui/pages/settings.py:1213 app_ui/tool_trace.py:587
 msgid "Copy"
 msgstr ""
 
@@ -3219,7 +3213,7 @@ msgstr ""
 #: app_ui/pages/admin.py:585 app_ui/pages/admin.py:751
 #: app_ui/pages/experts.py:372 app_ui/pages/experts.py:514
 #: app_ui/pages/experts.py:576 app_ui/pages/experts.py:809
-#: app_ui/pages/settings.py:270 app_ui/pages/settings.py:756
+#: app_ui/pages/settings.py:267 app_ui/pages/settings.py:753
 msgid "Saved."
 msgstr ""
 
@@ -4074,7 +4068,7 @@ msgstr ""
 msgid "{key} is managed by PaperlessBrain and stays unchanged."
 msgstr ""
 
-#: app_ui/pages/brain.py:869 app_ui/pages/settings.py:1263
+#: app_ui/pages/brain.py:869 app_ui/pages/settings.py:1260
 msgid "Apply"
 msgstr ""
 
@@ -4165,7 +4159,7 @@ msgid "Open Findings"
 msgstr ""
 
 #: app_ui/pages/brain.py:1111 app_ui/pages/brain.py:1112
-#: app_ui/pages/settings.py:1068
+#: app_ui/pages/settings.py:1065
 msgid "Open Experts"
 msgstr ""
 
@@ -4457,7 +4451,7 @@ msgstr ""
 
 #: app_ui/pages/browser.py:308 app_ui/pages/browser.py:365
 #: app_ui/pages/browser.py:578 app_ui/pages/browser.py:689
-#: app_ui/pages/settings.py:1026
+#: app_ui/pages/settings.py:1023
 msgid "Document type"
 msgstr ""
 
@@ -4629,7 +4623,7 @@ msgid "The model stopped answering — no response for several minutes."
 msgstr ""
 
 #: app_ui/pages/chat.py:1143 app_ui/pages/dashboard.py:568
-#: app_ui/pages/experts.py:128 app_ui/pages/settings.py:849
+#: app_ui/pages/experts.py:128 app_ui/pages/settings.py:846
 msgid "Calendar"
 msgstr ""
 
@@ -4903,6 +4897,10 @@ msgstr ""
 #: app_ui/pages/chat.py:2254 app_ui/pages/chat.py:2439
 #: app_ui/pages/chat.py:2531
 msgid "Wait until the answer is written."
+msgstr ""
+
+#: app_ui/pages/chat.py:2257 app_ui/pages/chat.py:2908
+msgid "Conversation"
 msgstr ""
 
 #: app_ui/pages/chat.py:2262
@@ -5661,7 +5659,7 @@ msgstr ""
 msgid "Optional services"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:559 app_ui/pages/settings.py:772
+#: app_ui/pages/dashboard.py:559 app_ui/pages/settings.py:769
 msgid "Email (IMAP)"
 msgstr ""
 
@@ -5961,7 +5959,7 @@ msgid "Narrowed access"
 msgstr ""
 
 #: app_ui/pages/experts.py:202 app_ui/pages/experts.py:268
-#: app_ui/pages/settings.py:1089
+#: app_ui/pages/settings.py:1086
 msgid "Briefing"
 msgstr ""
 
@@ -7406,11 +7404,11 @@ msgid ""
 "PAPERLESS_SUPERUSER_TOKEN in your .env, then restart the container."
 msgstr ""
 
-#: app_ui/pages/login.py:87 app_ui/pages/settings.py:883
+#: app_ui/pages/login.py:87 app_ui/pages/settings.py:880
 msgid "Username"
 msgstr ""
 
-#: app_ui/pages/login.py:90 app_ui/pages/settings.py:886
+#: app_ui/pages/login.py:90 app_ui/pages/settings.py:883
 msgid "Password"
 msgstr ""
 
@@ -7454,7 +7452,7 @@ msgstr ""
 msgid "Light"
 msgstr ""
 
-#: app_ui/pages/settings.py:49 app_ui/pages/settings.py:500
+#: app_ui/pages/settings.py:49 app_ui/pages/settings.py:497
 msgid "Appearance"
 msgstr ""
 
@@ -7470,7 +7468,7 @@ msgstr ""
 msgid "The module used last"
 msgstr ""
 
-#: app_ui/pages/settings.py:81 app_ui/pages/settings.py:518
+#: app_ui/pages/settings.py:81 app_ui/pages/settings.py:515
 msgid "Start page"
 msgstr ""
 
@@ -7511,21 +7509,18 @@ msgid ""
 "a tap. The recording is transcribed and tidied up by your selected AI "
 "model, and you review the text before anything is saved. Memos are stored"
 " as Markdown files in the <code>{folder}</code> folder of your vault and "
-"are searchable in chat. Switch the dialog to <b>Conversation</b> to "
-"transcribe a recorded dialog as speaker turns — that needs a "
-"transcription service with speaker diarization. Reload the page after "
-"changing this."
+"are searchable in chat. Reload the page after changing this."
 msgstr ""
 
-#: app_ui/pages/settings.py:194
+#: app_ui/pages/settings.py:191
 msgid "Server default"
 msgstr ""
 
-#: app_ui/pages/settings.py:196
+#: app_ui/pages/settings.py:193
 msgid "Dictation language"
 msgstr ""
 
-#: app_ui/pages/settings.py:201
+#: app_ui/pages/settings.py:198
 #, python-brace-format
 msgid ""
 "The language you <b>speak</b> — independent of the interface language, "
@@ -7537,19 +7532,19 @@ msgid ""
 "(currently: <code>{lang}</code>). Reload the page after changing this."
 msgstr ""
 
-#: app_ui/pages/settings.py:214
+#: app_ui/pages/settings.py:211
 msgid "Transcription service"
 msgstr ""
 
-#: app_ui/pages/settings.py:214
+#: app_ui/pages/settings.py:211
 msgid "Browser dictation"
 msgstr ""
 
-#: app_ui/pages/settings.py:216
+#: app_ui/pages/settings.py:213
 msgid "Microphone in chat"
 msgstr ""
 
-#: app_ui/pages/settings.py:221
+#: app_ui/pages/settings.py:218
 msgid ""
 "Which engine the microphone button in the chat input uses. The "
 "<b>transcription service</b> recognises far better, especially for names "
@@ -7564,11 +7559,11 @@ msgid ""
 "page after changing this."
 msgstr ""
 
-#: app_ui/pages/settings.py:251
+#: app_ui/pages/settings.py:248
 msgid "Model for memo cleanup"
 msgstr ""
 
-#: app_ui/pages/settings.py:258
+#: app_ui/pages/settings.py:255
 msgid ""
 "Rewrites the raw dictation into readable Markdown and names it. This is a"
 " short, strictly formatted job, so a small local model is usually enough "
@@ -7577,75 +7572,75 @@ msgid ""
 "topic is taken from its first words.</b>"
 msgstr ""
 
-#: app_ui/pages/settings.py:317
+#: app_ui/pages/settings.py:314
 msgid "Connection successful"
 msgstr ""
 
-#: app_ui/pages/settings.py:451
+#: app_ui/pages/settings.py:448
 msgid "Language and appearance"
 msgstr ""
 
-#: app_ui/pages/settings.py:452
+#: app_ui/pages/settings.py:449
 msgid "Models, providers and deep research"
 msgstr ""
 
-#: app_ui/pages/settings.py:453
+#: app_ui/pages/settings.py:450
 msgid "Processing, write-back and tags"
 msgstr ""
 
-#: app_ui/pages/settings.py:458
+#: app_ui/pages/settings.py:455
 msgid "Thresholds, memory maintenance and vault"
 msgstr ""
 
-#: app_ui/pages/settings.py:460
+#: app_ui/pages/settings.py:457
 msgid "Voice memos and dictation"
 msgstr ""
 
-#: app_ui/pages/settings.py:461
+#: app_ui/pages/settings.py:458
 msgid "Email, calendar and sender profile"
 msgstr ""
 
-#: app_ui/pages/settings.py:462
+#: app_ui/pages/settings.py:459
 msgid "Import and export your settings"
 msgstr ""
 
-#: app_ui/pages/settings.py:471
+#: app_ui/pages/settings.py:468
 msgid "Reminders, insights and notification channels"
 msgstr ""
 
-#: app_ui/pages/settings.py:482
+#: app_ui/pages/settings.py:479
 msgid "Proactive system"
 msgstr ""
 
-#: app_ui/pages/settings.py:483
+#: app_ui/pages/settings.py:480
 msgid "Deadline reminders and insights while you are away"
 msgstr ""
 
-#: app_ui/pages/settings.py:491
+#: app_ui/pages/settings.py:488
 msgid "Language"
 msgstr ""
 
-#: app_ui/pages/settings.py:492
+#: app_ui/pages/settings.py:489
 msgid "Display language of the interface"
 msgstr ""
 
-#: app_ui/pages/settings.py:501
+#: app_ui/pages/settings.py:498
 msgid "Light or dark theme"
 msgstr ""
 
-#: app_ui/pages/settings.py:510
+#: app_ui/pages/settings.py:507
 msgid "What the chat shows when you open the app or switch to it"
 msgstr ""
 
-#: app_ui/pages/settings.py:519
+#: app_ui/pages/settings.py:516
 msgid "Where the installed app and a new sign-in open"
 msgstr ""
 
-#: app_ui/pages/settings.py:527
+#: app_ui/pages/settings.py:524
 msgid "Hide what you do not use — chat and dashboard always stay"
 msgstr ""
 
-#: app_ui/pages/settings.py:531
+#: app_ui/pages/settings.py:528
 msgid ""
 "A hidden module leaves the menu and the help. Its links still open — from"
 " a push message, a citation, a bookmark — with a way to show it again, "
@@ -7654,15 +7649,15 @@ msgid ""
 "your experts stay saved."
 msgstr ""
 
-#: app_ui/pages/settings.py:541
+#: app_ui/pages/settings.py:538
 msgid "Paperless-ngx write-back"
 msgstr ""
 
-#: app_ui/pages/settings.py:542
+#: app_ui/pages/settings.py:539
 msgid "What PaperlessBrain may write into your archive"
 msgstr ""
 
-#: app_ui/pages/settings.py:547
+#: app_ui/pages/settings.py:544
 msgid ""
 "After each sync, documents whose AI-extracted text differs from the text "
 "in Paperless-ngx are updated there. This improves the Paperless full-text"
@@ -7671,54 +7666,54 @@ msgid ""
 "Paperless-ngx replaces the text with its own OCR again."
 msgstr ""
 
-#: app_ui/pages/settings.py:575
+#: app_ui/pages/settings.py:572
 msgid "Processing new documents"
 msgstr ""
 
-#: app_ui/pages/settings.py:576
+#: app_ui/pages/settings.py:573
 msgid "Vision model for OCR / page extraction (ChromaDB embeddings)"
 msgstr ""
 
-#: app_ui/pages/settings.py:601 app_ui/pages/settings.py:604
+#: app_ui/pages/settings.py:598 app_ui/pages/settings.py:601
 msgid "Vision model"
 msgstr ""
 
-#: app_ui/pages/settings.py:604
+#: app_ui/pages/settings.py:601
 msgid "— No models configured yet —"
 msgstr ""
 
-#: app_ui/pages/settings.py:609 app_ui/pages/settings.py:622
+#: app_ui/pages/settings.py:606 app_ui/pages/settings.py:619
 #, python-brace-format
 msgid "Server: {server}"
 msgstr ""
 
-#: app_ui/pages/settings.py:612 app_ui/pages/settings.py:623
+#: app_ui/pages/settings.py:609 app_ui/pages/settings.py:620
 #, python-brace-format
 msgid "Model ID: {model}"
 msgstr ""
 
-#: app_ui/pages/settings.py:629
+#: app_ui/pages/settings.py:626
 msgid ""
 "Any model <b>with image processing</b> from <i>AI models</i> — a local "
 "one via Ollama (qwen2.5-vl, qwen3.6, llava …) or a cloud one (Claude, "
 "GPT, MiniMax …). A model without vision will fail on the first page."
 msgstr ""
 
-#: app_ui/pages/settings.py:637
+#: app_ui/pages/settings.py:634
 msgid "No-ingest tag"
 msgstr ""
 
-#: app_ui/pages/settings.py:641
+#: app_ui/pages/settings.py:638
 msgid ""
 "Documents with this Paperless tag are <b>not</b> embedded into ChromaDB "
 "during sync."
 msgstr ""
 
-#: app_ui/pages/settings.py:656
+#: app_ui/pages/settings.py:653
 msgid "Extraction profile"
 msgstr ""
 
-#: app_ui/pages/settings.py:661
+#: app_ui/pages/settings.py:658
 msgid ""
 "Which set of per-document-type extraction prompts to use. This follows "
 "the <b>names of your document types in Paperless</b>, not the language of"
@@ -7728,11 +7723,11 @@ msgid ""
 "international ones."
 msgstr ""
 
-#: app_ui/pages/settings.py:671
+#: app_ui/pages/settings.py:668
 msgid "Language of generated summaries"
 msgstr ""
 
-#: app_ui/pages/settings.py:676
+#: app_ui/pages/settings.py:673
 msgid ""
 "Summaries and image descriptions are written in this language, whatever "
 "the document's own language is — that keeps every summary searchable with"
@@ -7740,31 +7735,31 @@ msgid ""
 " in the original language."
 msgstr ""
 
-#: app_ui/pages/settings.py:689
+#: app_ui/pages/settings.py:686
 msgid "No model selected."
 msgstr ""
 
-#: app_ui/pages/settings.py:703
+#: app_ui/pages/settings.py:700
 msgid "Processing settings saved."
 msgstr ""
 
-#: app_ui/pages/settings.py:707
+#: app_ui/pages/settings.py:704
 msgid "Applies to newly ingested documents; existing ones keep their extraction."
 msgstr ""
 
-#: app_ui/pages/settings.py:722
+#: app_ui/pages/settings.py:719
 msgid "Memory maintenance (dreaming)"
 msgstr ""
 
-#: app_ui/pages/settings.py:723
+#: app_ui/pages/settings.py:720
 msgid "Model for memory cleanup and for reviewing extracted deadlines"
 msgstr ""
 
-#: app_ui/pages/settings.py:736
+#: app_ui/pages/settings.py:733
 msgid "Model for memory cleanup"
 msgstr ""
 
-#: app_ui/pages/settings.py:745
+#: app_ui/pages/settings.py:742
 msgid ""
 "Used for two things: tidying up memory entries, and reviewing the "
 "deadlines found during sync — junk and duplicates are dropped before they"
@@ -7772,31 +7767,31 @@ msgid ""
 " here, deadline review is skipped.</b>"
 msgstr ""
 
-#: app_ui/pages/settings.py:760
+#: app_ui/pages/settings.py:757
 msgid "Applies to newly found deadlines; existing verdicts are kept."
 msgstr ""
 
-#: app_ui/pages/settings.py:773
+#: app_ui/pages/settings.py:770
 msgid "Read-only — no emails are sent or modified"
 msgstr ""
 
-#: app_ui/pages/settings.py:776
+#: app_ui/pages/settings.py:773
 msgid "IMAP server"
 msgstr ""
 
-#: app_ui/pages/settings.py:782
+#: app_ui/pages/settings.py:779
 msgid "Port"
 msgstr ""
 
-#: app_ui/pages/settings.py:795
+#: app_ui/pages/settings.py:792
 msgid "Username / email address"
 msgstr ""
 
-#: app_ui/pages/settings.py:798
+#: app_ui/pages/settings.py:795
 msgid "Password / app password"
 msgstr ""
 
-#: app_ui/pages/settings.py:803
+#: app_ui/pages/settings.py:800
 msgid ""
 "<b style='color:var(--c-accent-text)'>Gmail:</b> IMAP must be enabled "
 "(Gmail → Settings → Forwarding and POP/IMAP). Password = Google <b>app "
@@ -7804,43 +7799,43 @@ msgid ""
 "passwords."
 msgstr ""
 
-#: app_ui/pages/settings.py:825 app_ui/pages/settings.py:928
+#: app_ui/pages/settings.py:822 app_ui/pages/settings.py:925
 msgid "Test connection"
 msgstr ""
 
-#: app_ui/pages/settings.py:839
+#: app_ui/pages/settings.py:836
 msgid "IMAP settings saved"
 msgstr ""
 
-#: app_ui/pages/settings.py:850
+#: app_ui/pages/settings.py:847
 msgid "Read-only — no events are created or modified"
 msgstr ""
 
-#: app_ui/pages/settings.py:855
+#: app_ui/pages/settings.py:852
 msgid "Google Calendar (iCal URL)"
 msgstr ""
 
-#: app_ui/pages/settings.py:855
+#: app_ui/pages/settings.py:852
 msgid "CalDAV (Nextcloud, iCloud, …)"
 msgstr ""
 
-#: app_ui/pages/settings.py:857
+#: app_ui/pages/settings.py:854
 msgid "Connection type"
 msgstr ""
 
-#: app_ui/pages/settings.py:862
+#: app_ui/pages/settings.py:859
 msgid "Calendar 1 – iCal URL"
 msgstr ""
 
-#: app_ui/pages/settings.py:864
+#: app_ui/pages/settings.py:861
 msgid "Calendar 2 – iCal URL (optional)"
 msgstr ""
 
-#: app_ui/pages/settings.py:866
+#: app_ui/pages/settings.py:863
 msgid "Calendar 3 – iCal URL (optional)"
 msgstr ""
 
-#: app_ui/pages/settings.py:871
+#: app_ui/pages/settings.py:868
 msgid ""
 "<b style='color:var(--c-accent-text)'>Google Calendar:</b> Calendar "
 "settings &rarr; [select calendar] &rarr; <i>Secret address in iCal "
@@ -7848,11 +7843,11 @@ msgid ""
 " without a password.<br>Up to 3 calendars are searched in parallel."
 msgstr ""
 
-#: app_ui/pages/settings.py:878
+#: app_ui/pages/settings.py:875
 msgid "CalDAV URL"
 msgstr ""
 
-#: app_ui/pages/settings.py:891
+#: app_ui/pages/settings.py:888
 msgid ""
 "<b style='color:var(--c-accent-text)'>iCloud:</b> "
 "<code>https://caldav.icloud.com/</code>, app-specific password.<br><b "
@@ -7860,174 +7855,174 @@ msgid ""
 "from the calendar app."
 msgstr ""
 
-#: app_ui/pages/settings.py:914
+#: app_ui/pages/settings.py:911
 msgid "No URL entered"
 msgstr ""
 
-#: app_ui/pages/settings.py:918
+#: app_ui/pages/settings.py:915
 #, python-brace-format
 msgid "{n} calendars reachable"
 msgstr ""
 
-#: app_ui/pages/settings.py:944
+#: app_ui/pages/settings.py:941
 msgid "Calendar settings saved"
 msgstr ""
 
-#: app_ui/pages/settings.py:954
+#: app_ui/pages/settings.py:951
 msgid "Sender profile"
 msgstr ""
 
-#: app_ui/pages/settings.py:955
+#: app_ui/pages/settings.py:952
 msgid "Used for letter generation (DOCX)"
 msgstr ""
 
-#: app_ui/pages/settings.py:958
+#: app_ui/pages/settings.py:955
 msgid "Full name"
 msgstr ""
 
-#: app_ui/pages/settings.py:961
+#: app_ui/pages/settings.py:958
 msgid "Company / organization (optional)"
 msgstr ""
 
-#: app_ui/pages/settings.py:964
+#: app_ui/pages/settings.py:961
 msgid "Street and number"
 msgstr ""
 
-#: app_ui/pages/settings.py:973
+#: app_ui/pages/settings.py:970
 msgid "Phone (optional)"
 msgstr ""
 
-#: app_ui/pages/settings.py:976
+#: app_ui/pages/settings.py:973
 msgid "Email (optional)"
 msgstr ""
 
-#: app_ui/pages/settings.py:979
+#: app_ui/pages/settings.py:976
 msgid "Default closing"
 msgstr ""
 
-#: app_ui/pages/settings.py:995
+#: app_ui/pages/settings.py:992
 msgid "Sender profile saved"
 msgstr ""
 
-#: app_ui/pages/settings.py:1013
+#: app_ui/pages/settings.py:1010
 msgid "PDF → Paperless: default tags"
 msgstr ""
 
-#: app_ui/pages/settings.py:1014
+#: app_ui/pages/settings.py:1011
 msgid "Tags, correspondent and document type for AI-generated documents"
 msgstr ""
 
-#: app_ui/pages/settings.py:1018
+#: app_ui/pages/settings.py:1015
 msgid "Tag: Inbox"
 msgstr ""
 
-#: app_ui/pages/settings.py:1020
+#: app_ui/pages/settings.py:1017
 msgid "Tag: AI-generated"
 msgstr ""
 
-#: app_ui/pages/settings.py:1031
+#: app_ui/pages/settings.py:1028
 msgid ""
 "Tags must exist in Paperless. Correspondent and document type are created"
 " automatically if missing."
 msgstr ""
 
-#: app_ui/pages/settings.py:1040
+#: app_ui/pages/settings.py:1037
 msgid "Tags saved."
 msgstr ""
 
-#: app_ui/pages/settings.py:1052
+#: app_ui/pages/settings.py:1049
 msgid "Chat instructions"
 msgstr ""
 
-#: app_ui/pages/settings.py:1053
+#: app_ui/pages/settings.py:1050
 msgid "Personality and standing instructions now live in Experts"
 msgstr ""
 
-#: app_ui/pages/settings.py:1057
+#: app_ui/pages/settings.py:1054
 msgid ""
 "Your standing instructions are the personality of the Universal expert "
 "now. Edit them there — and create experts for single topics, with their "
 "own instructions, skills and document access."
 msgstr ""
 
-#: app_ui/pages/settings.py:1063
+#: app_ui/pages/settings.py:1060
 msgid ""
 "To work without experts, hide the Experts module (General > Modules): "
 "every chat is then the Universal expert, and your experts stay saved."
 msgstr ""
 
-#: app_ui/pages/settings.py:1076 werkbank/v2/ui/page.py:569
+#: app_ui/pages/settings.py:1073 werkbank/v2/ui/page.py:569
 msgid "AI deep research"
 msgstr ""
 
-#: app_ui/pages/settings.py:1077
+#: app_ui/pages/settings.py:1074
 msgid "System prompts and token limits for the pipeline roles"
 msgstr ""
 
-#: app_ui/pages/settings.py:1083
+#: app_ui/pages/settings.py:1080
 msgid ""
 "These prompts change what a role is asked. They cannot change what is "
 "verified — the evidence checks run in code after the model has answered."
 msgstr ""
 
-#: app_ui/pages/settings.py:1090
+#: app_ui/pages/settings.py:1087
 msgid "Planner"
 msgstr ""
 
-#: app_ui/pages/settings.py:1091
+#: app_ui/pages/settings.py:1088
 msgid "Plan critic"
 msgstr ""
 
-#: app_ui/pages/settings.py:1092
+#: app_ui/pages/settings.py:1089
 msgid "Fact critic"
 msgstr ""
 
-#: app_ui/pages/settings.py:1093
+#: app_ui/pages/settings.py:1090
 msgid "Contradiction checker"
 msgstr ""
 
-#: app_ui/pages/settings.py:1094
+#: app_ui/pages/settings.py:1091
 msgid "Writer"
 msgstr ""
 
-#: app_ui/pages/settings.py:1097
+#: app_ui/pages/settings.py:1094
 msgid "Token limits per role"
 msgstr ""
 
-#: app_ui/pages/settings.py:1114
+#: app_ui/pages/settings.py:1111
 #, python-brace-format
 msgid "System prompt: {role}"
 msgstr ""
 
-#: app_ui/pages/settings.py:1125
+#: app_ui/pages/settings.py:1122
 msgid "Prompt reset."
 msgstr ""
 
-#: app_ui/pages/settings.py:1136
+#: app_ui/pages/settings.py:1133
 msgid "Deep research settings saved."
 msgstr ""
 
-#: app_ui/pages/settings.py:1143
+#: app_ui/pages/settings.py:1140
 msgid "All prompts reset."
 msgstr ""
 
-#: app_ui/pages/settings.py:1145
+#: app_ui/pages/settings.py:1142
 msgid "Reset all"
 msgstr ""
 
-#: app_ui/pages/settings.py:1158
+#: app_ui/pages/settings.py:1155
 msgid "Import / export settings"
 msgstr ""
 
-#: app_ui/pages/settings.py:1159
+#: app_ui/pages/settings.py:1156
 msgid "Move your personal settings to another installation"
 msgstr ""
 
-#: app_ui/pages/settings.py:1169
+#: app_ui/pages/settings.py:1166
 msgid "Include passwords and API keys"
 msgstr ""
 
-#: app_ui/pages/settings.py:1173
+#: app_ui/pages/settings.py:1170
 msgid ""
 "Without this option the export contains no secrets; on import the "
 "existing passwords and keys are kept. <b style='color:#f87171'>With it, "
@@ -8035,77 +8030,77 @@ msgid ""
 " plain text</b> — treat it like a password."
 msgstr ""
 
-#: app_ui/pages/settings.py:1181
+#: app_ui/pages/settings.py:1178
 msgid "Export string"
 msgstr ""
 
-#: app_ui/pages/settings.py:1210
+#: app_ui/pages/settings.py:1207
 msgid "Copied to clipboard."
 msgstr ""
 
-#: app_ui/pages/settings.py:1213
+#: app_ui/pages/settings.py:1210
 msgid "Create export"
 msgstr ""
 
-#: app_ui/pages/settings.py:1222
+#: app_ui/pages/settings.py:1219
 msgid ""
 "The copy button needs HTTPS or localhost. Otherwise select the text in "
 "the field and copy it manually."
 msgstr ""
 
-#: app_ui/pages/settings.py:1230
+#: app_ui/pages/settings.py:1227
 msgid "Paste export string here"
 msgstr ""
 
-#: app_ui/pages/settings.py:1240 app_ui/pages/settings.py:1275
+#: app_ui/pages/settings.py:1237 app_ui/pages/settings.py:1272
 #, python-brace-format
 msgid "Import failed: {err}"
 msgstr ""
 
-#: app_ui/pages/settings.py:1245
+#: app_ui/pages/settings.py:1242
 msgid "The string contains no importable settings."
 msgstr ""
 
-#: app_ui/pages/settings.py:1249
+#: app_ui/pages/settings.py:1246
 msgid "Apply these settings?"
 msgstr ""
 
-#: app_ui/pages/settings.py:1257
+#: app_ui/pages/settings.py:1254
 msgid "The export contains no secrets — existing passwords and API keys are kept."
 msgstr ""
 
-#: app_ui/pages/settings.py:1285
+#: app_ui/pages/settings.py:1282
 msgid "Settings imported."
 msgstr ""
 
-#: app_ui/pages/settings.py:1293
+#: app_ui/pages/settings.py:1290
 msgid "Import"
 msgstr ""
 
-#: app_ui/pages/settings.py:1299
+#: app_ui/pages/settings.py:1296
 msgid ""
 "Import overwrites the sections contained in the string. Global settings "
 "(processing, tags, search, deep research) are <b>not</b> part of the "
 "export — they apply to all users."
 msgstr ""
 
-#: app_ui/pages/settings.py:1311
+#: app_ui/pages/settings.py:1308
 msgid "Vault / Obsidian synchronization"
 msgstr ""
 
-#: app_ui/pages/settings.py:1312
+#: app_ui/pages/settings.py:1309
 msgid "Where PaperlessBrain expects memory files and your notes"
 msgstr ""
 
-#: app_ui/pages/settings.py:1321
+#: app_ui/pages/settings.py:1318
 msgid "Vault directory (Obsidian vault root)"
 msgstr ""
 
-#: app_ui/pages/settings.py:1324
+#: app_ui/pages/settings.py:1321
 msgid "Memory subfolder (Brain)"
 msgstr ""
 
-#: app_ui/pages/settings.py:1329
+#: app_ui/pages/settings.py:1326
 msgid ""
 "<b>Obsidian / Remotely Save:</b> point synchronization at the vault "
 "directory above.<br>Exclude <code>.git/</code> client-side in Remotely "
@@ -8113,41 +8108,41 @@ msgid ""
 "server-side Git repo is not propagated to devices."
 msgstr ""
 
-#: app_ui/pages/settings.py:1345
+#: app_ui/pages/settings.py:1342
 msgid "Reindexing vault …"
 msgstr ""
 
-#: app_ui/pages/settings.py:1349
+#: app_ui/pages/settings.py:1346
 #, python-brace-format
 msgid "Reindexing vault … {done} of {total} files"
 msgstr ""
 
-#: app_ui/pages/settings.py:1359
+#: app_ui/pages/settings.py:1356
 #, python-brace-format
 msgid "Reindexing failed: {err}"
 msgstr ""
 
-#: app_ui/pages/settings.py:1366
+#: app_ui/pages/settings.py:1363
 #, python-brace-format
 msgid "{n} files reindexed."
 msgstr ""
 
-#: app_ui/pages/settings.py:1368
+#: app_ui/pages/settings.py:1365
 msgid "Vault reindexed."
 msgstr ""
 
-#: app_ui/pages/settings.py:1372
+#: app_ui/pages/settings.py:1369
 msgid "Reindex vault"
 msgstr ""
 
-#: app_ui/pages/settings.py:1376
+#: app_ui/pages/settings.py:1373
 msgid ""
 "Deletes this user's entries in both collections and embeds every Markdown"
 " file again. Runs automatically after an update that changes the "
 "embedding format; use it manually when search results look wrong."
 msgstr ""
 
-#: app_ui/pages/settings.py:1385
+#: app_ui/pages/settings.py:1382
 msgid ""
 "Credentials are stored encrypted and are accessible only to your "
 "Paperless user account. The key is your current Paperless token — if you "

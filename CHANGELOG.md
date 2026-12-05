@@ -9,6 +9,13 @@ Versioning is [semantic](https://semver.org/) from `v0.2.0` onward.
 
 ### Removed
 
+- **The voice memo's conversation mode** (Memo / Conversation switch, speaker
+  turns from a diarizing transcription service). Memos are one voice. Its
+  settings `CONVERSATION_MAX_UPLOAD_MB` / `CONVERSATION_MAX_SECONDS` are
+  ignored; an uploaded audio file now has the memo cap (`MEMO_MAX_UPLOAD_MB`).
+  With hwdsl2/whisper-server, set `WHISPER_DIARIZATION=false` and
+  `WHISPER_BEAM=1` — dictation transcribes about twice as fast.
+
 - **Breaking: the built-in Wake-on-LAN, idle shutdown and the dashboard's
   power buttons are gone.** paperless-brain no longer wakes or shuts down a
   GPU host. A host that sleeps gets a wake-on-request proxy in front of it,

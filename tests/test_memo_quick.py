@@ -24,7 +24,6 @@ def _process(**kw):
         "content_type": "audio/webm",
         "username": "alice",
         "token": "tok",
-        "conversation": False,
         "language": "de",
     }
     params.update(kw)
@@ -170,7 +169,7 @@ def test_quick_memos_run_one_at_a_time(monkeypatch, writer):
         await asyncio.gather(*[
             R._process_quick_memo(
                 b"a", filename="m.webm", content_type="audio/webm",
-                username="alice", token="t", conversation=False, language="de",
+                username="alice", token="t", language="de",
             )
             for _ in range(3)
         ])

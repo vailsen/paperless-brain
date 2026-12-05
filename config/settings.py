@@ -88,11 +88,6 @@ class Settings(BaseSettings):
     # post a huge blob, and transcription is CPU work worth bounding.
     memo_max_upload_mb: int = 25
     memo_max_seconds: int = 300
-    # Conversation mode records a meeting, not a thought — the memo caps would
-    # cut it off mid-sentence. The transcription service has its own upload
-    # limit; keep this at or below it (hwdsl2/whisper-server: WHISPER_MAX_UPLOAD_MB).
-    conversation_max_upload_mb: int = 200
-    conversation_max_seconds: int = 3600
 
     # NiceGui
     storage_secret: str
