@@ -413,6 +413,34 @@ rendering), `services/doc_image_service.py` (access gate + cache), `app_ui/doc_i
   Add a step there only if nothing else in the prompt changed — otherwise documents silently keep
   an outdated extraction. `outdated_ids()` orders documents with pictures first, then newest.
 
+### Glossary
+
+`services/glossary.py`, dialog `app_ui/glossary_dialog.py`, entry at the top of the dashboard.
+
+- **One file per user is the glossary**: `<memory folder>/Glossary.md`, one term per line
+  (`- **DWP**: Druckwechselprüfung (#956)`); code reads only lines in that pattern and changes
+  one line at a time (`set_term` / `remove_term`, through `save_note`). **Never indexed**
+  (`is_glossary_path` in `vault/sync._embed_file`): two hundred terms in one memory embedding
+  match nothing — it is looked up by exact match (abbreviations as written, other terms in any case).
+- **Its use is the model meeting a term in a document**, not the user typing one: the chat
+  loop appends `Glossary (…not the document's words…)` lines to document tools' results
+  (`chat_service._with_glossary`, `_GLOSSARY_TOOLS`) — in the loop only, never in
+  `execute_tool`, whose text the Werkbank keeps as raw output for quote grounding; not in a
+  benchmark run. Ingestion gives a born-digital page the terms its text layer holds as reading
+  help (`GLOSSARY_HINT`, page_text stays verbatim; not part of `PROMPT_VERSION`) and writes the
+  summary knowing the document's terms — the summary is in every chunk header, so
+  "Druckwechselprüfung" finds a report that only says "DWP".
+- **Suggestions are code, never a model** (`scan`, run by the dashboard after it loads, over the
+  sidecars of every document the user can open; skipped while no sidecar changed): terms a
+  document defines ("Maximum-Likelihood (MLH)", Schwartz–Hearst `definitions`) and capital
+  abbreviations (letters only) recurring in `UNKNOWN_MIN_DOCS` documents without one — for the
+  user to fill in. A word that also occurs in ordinary case is a heading, not an abbreviation.
+  Stored in `data/glossary/<user>.json`, never in the file: only the user's "Add" writes a
+  line, "Reject" is kept for good.
+- **Sharing is off by default** (`common: true` in the file's frontmatter). Shared terms join
+  other users' lookups at use time, never copied, without their sources; a user's own term
+  wins. Ingestion uses the document owner's glossary plus the shared ones.
+
 ### Reading hints on re-ingest
 
 `services/ingest_hints.py`, field in the re-ingest dialog (`app_ui/document_dialog.py`).

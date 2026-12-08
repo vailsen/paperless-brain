@@ -29,6 +29,7 @@ import httpx
 from config.extraction_rules import (
     CONDENSED_SUMMARY_PROMPT,
     EXTRACTION_JSON_SCHEMA,
+    GLOSSARY_HINT,
     TABLE_CONTINUATION_CONTEXT,
     TITLE_DESCRIPTION_PROMPT,
     USER_READING_HINT,
@@ -85,6 +86,7 @@ class VisionClient(ABC):
         prev_table: dict | None = None,
         hint: str = "",
         text_layer: str = "",
+        glossary: str = "",
     ) -> ExtractedContent:
         """One page. ``text_layer`` is the page's own text when the PDF is
         born-digital (`services.text_layer.page_texts`): a spelling reference in
@@ -108,6 +110,8 @@ class VisionClient(ABC):
         if hint.strip():
             prompt += USER_READING_HINT.format(hint=hint.strip())
         prompt += tl.prompt_block(text_layer)
+        if glossary.strip():
+            prompt += GLOSSARY_HINT.format(lines=glossary.strip())
         result = await self._extract_once(page, prompt, ai_doc_type)
 
         # Guard against repetition loops. The sampling settings below keep
@@ -216,9 +220,11 @@ class VisionClient(ABC):
         _yield_touch()
         return (await self._vision_text(prompt, base64.b64encode(jpeg).decode("utf-8"))).strip()
 
-    async def summarize_document(self, full_summary: str) -> str:
+    async def summarize_document(self, full_summary: str, glossary: str = "") -> str:
         prompt = (
             CONDENSED_SUMMARY_PROMPT.format(language=_archive_language_name())
+            + (f"\n\nAbbreviations in this archive (use the meaning where it helps a reader):\n{glossary.strip()}"
+               if glossary.strip() else "")
             + "\n\nPage summaries:\n" + full_summary
         )
         # Local models occasionally slip into another script mid-sentence
