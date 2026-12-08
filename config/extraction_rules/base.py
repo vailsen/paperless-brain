@@ -7,7 +7,7 @@ instructions prepended to every per-type prompt, and the condensed-summary
 prompt. The per-document-type rules live in the profile modules (de.py, en.py).
 """
 
-PROMPT_VERSION = "0.7"
+PROMPT_VERSION = "0.8"
 # 0.3: pictures in a structured "images" field, not inline
 # 0.4: formulas as LaTeX — re-ingests only pages that show one
 #      (sidecar_service._SCOPED_CHANGES); change nothing else in the same step
@@ -21,6 +21,10 @@ PROMPT_VERSION = "0.7"
 #      a scribble's description was noise in every letter's index. Re-ingests
 #      nothing (sidecar_service._SCOPED_CHANGES) — what an older sidecar holds
 #      is left out of the index in code (page_images.is_signature)
+# 0.8: each picture names its kind (photo, chart, diagram, drawing, stamp,
+#      other) — charts, diagrams and drawings get a second, close look after
+#      all pages (services/picture_context.refine_details). Re-ingests nothing:
+#      an older picture without a kind just gets no second look
 
 CONDENSED_SUMMARY_PROMPT = """\
 You receive the page summaries of a scanned document — one summary per page.
@@ -105,6 +109,10 @@ Tasks:
      top-left corner, 1000,1000 the bottom-right. The box encloses the
      picture itself, not its caption. Example: a photo filling the upper
      right quarter of the page is [500, 0, 1000, 500].
+   - "kind": one of "photo", "chart" (plots, graphs, bar and pie charts),
+     "diagram" (schematics, flowcharts, block and circuit diagrams),
+     "drawing" (technical drawings, plans, sketches with dimensions),
+     "stamp" (stamps and seals), "other".
    - Two pictures side by side are two entries; one picture is one entry,
      even if it is large.
    What to put into a description:
@@ -176,7 +184,7 @@ Respond exclusively with valid JSON in the following schema:
   "actions": [{"description": "str", "deadline": "YYYY-MM-DD", "deadline_certain": true/false}],
   "page_summary": "str (one sentence)",
   "cross_references": [{"type": "str", "value": "str"}],
-  "images": [{"description": "str", "belongs_to": "str", "box": [x1, y1, x2, y2]}],
+  "images": [{"description": "str", "belongs_to": "str", "kind": "str", "box": [x1, y1, x2, y2]}],
   "document_type": "str (only on page 1, else null)"
 }
 """
@@ -233,6 +241,10 @@ EXTRACTION_JSON_SCHEMA = {
                 "properties": {
                     "description": {"type": "string"},
                     "belongs_to": {"type": "string"},
+                    "kind": {
+                        "type": "string",
+                        "enum": ["photo", "chart", "diagram", "drawing", "stamp", "other"],
+                    },
                     "box": {
                         "type": "array",
                         "items": {"type": "integer"},

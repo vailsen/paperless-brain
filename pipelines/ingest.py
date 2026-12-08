@@ -210,11 +210,15 @@ async def ingest_document(
     # it to the rest of the document (services/picture_context.py, numbers
     # checked in code). Never fatal.
     if any(p["images"] for p in all_pages):
+        from services import picture_context
+        from services.vision import _archive_language_name
+
+        # Charts, diagrams and drawings first get a close look at high resolution.
+        if any(i.get("kind") in picture_context.DETAIL_KINDS for p in all_pages for i in p["images"]):
+            _log("    a closer look at charts and drawings…")
+            await picture_context.refine_details(vision, doc_bytes, all_pages, _archive_language_name())
         _log("    linking pictures to the document…")
         try:
-            from services import picture_context
-            from services.vision import _archive_language_name
-
             await picture_context.add_context(
                 vision, all_pages, full_summary_summarized or full_summary, _archive_language_name()
             )

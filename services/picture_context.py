@@ -20,6 +20,14 @@ call leaves the pictures as they were.
 
 Signatures get no context (`page_images.is_signature`), and a document without
 other pictures costs no call.
+
+**Charts, diagrams and drawings get a close look first** (`refine_details`):
+the page pass saw them at page resolution, where a curve's bend or a drawing's
+dimension is a few pixels. The picture is cut out of the PDF at high resolution
+and described again, with its own page's text but *not* the rest of the
+document — so a value in the description was read from the picture, not
+copied from page 1. Photos and stamps keep their first description; the tie-in
+for all of them is the context pass after it.
 """
 
 from __future__ import annotations
@@ -27,9 +35,16 @@ from __future__ import annotations
 import logging
 import re
 
-from services.page_images import is_signature
+from services.page_images import is_signature, render_page_jpeg
 
 log = logging.getLogger(__name__)
+
+#: Kinds that get the close look, and its crop's long side in pixels.
+DETAIL_KINDS = ("chart", "diagram", "drawing")
+DETAIL_LONG_SIDE = 2000
+#: A close look shorter than this is no improvement on the first; one longer is
+#: a runaway answer.
+DETAIL_MIN_CHARS, DETAIL_MAX_CHARS = 80, 4000
 
 #: Document text sent along, at most. Pages with pictures and their neighbours
 #: come first, so the long document's relevant part is not cut off.
@@ -160,3 +175,41 @@ async def add_context(vision, pages: list[dict], summary: str, language: str) ->
             img["context"] = context
             added += 1
     return added
+
+
+def _render(pdf_bytes: bytes, page: int, bbox: list[float]) -> bytes | None:
+    # pdfium is not thread-safe: the same lock as every other render.
+    from services.doc_image_service import pdfium_lock
+
+    with pdfium_lock:
+        return render_page_jpeg(pdf_bytes, page, bbox, long_side=DETAIL_LONG_SIDE)
+
+
+async def refine_details(vision, pdf_bytes: bytes, pages: list[dict], language: str) -> int:
+    """Describe the charts, diagrams and drawings of `pages` again from a
+    high-resolution crop (in place). Returns how many got a new description;
+    the first one is kept as ``page_description``. Never raises."""
+    import asyncio
+
+    done = 0
+    for p in pages:
+        for img in p.get("images") or []:
+            if not isinstance(img, dict) or img.get("kind") not in DETAIL_KINDS or not img.get("bbox"):
+                continue
+            try:
+                jpeg = await asyncio.to_thread(_render, pdf_bytes, p.get("page_number"), img["bbox"])
+                if not jpeg:
+                    continue
+                text = await vision.describe_detail(
+                    jpeg, img["kind"], img.get("description", ""), p.get("page_text") or "", language
+                )
+            except Exception:  # noqa: BLE001 — the first description stays
+                log.warning("[picture-detail] close look failed", exc_info=True)
+                continue
+            text = (text or "").strip()
+            if not DETAIL_MIN_CHARS <= len(text) <= DETAIL_MAX_CHARS or _FOREIGN_SCRIPT_RE.search(text):
+                continue
+            img["page_description"] = img.get("description", "")
+            img["description"] = text
+            done += 1
+    return done
