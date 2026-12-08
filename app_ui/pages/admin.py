@@ -591,6 +591,9 @@ async def admin_page():
         # ── Model benchmark (every user) ─────────────────────────────────────
         _benchmark_section(_)
 
+        # ── Debug mode ───────────────────────────────────────────────────────
+        _debug_section(_)
+
         # ── Comparison ───────────────────────────────────────────────────────
 
         ui.separator().classes("mt-2")
@@ -722,6 +725,26 @@ async def admin_page():
                                             note = _("only here") if only else (
                                                 "" if move == 0 else (f"↑{move}" if move > 0 else f"↓{-move}"))
                                             ui.label(f"{d['distance']:.3f} {note}".strip()).classes("d")
+
+
+def _debug_section(_) -> None:
+    """The switch that adds "Download debug data" to the document dialog (admins only)."""
+    from services import doc_debug
+
+    ui.separator().classes("mt-2")
+    with ui.row().classes("items-center gap-3 no-wrap"):
+        ui.icon("bug_report", size="sm").classes("text-gray-400")
+        with ui.column().classes("gap-0 min-w-0"):
+            ui.label(_("Debug mode")).classes("text-base font-semibold text-gray-100")
+            ui.label(_("Adds \"Download debug data\" to the document dialog, for admins only: the "
+                       "extraction, the indexed chunks, the thumbnail and every record kept about the "
+                       "document, as a zip. Never the PDF.")).classes("text-xs text-gray-500")
+
+    def _toggle(e) -> None:
+        doc_debug.set_enabled(bool(e.value))
+        ui.notify(_("Debug mode on.") if e.value else _("Debug mode off."), type="positive")
+
+    ui.switch(_("Debug mode"), value=doc_debug.enabled(), on_change=_toggle).props("dark dense")
 
 
 def _benchmark_section(_) -> None:

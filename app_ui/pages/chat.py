@@ -68,6 +68,7 @@ from services.chat_service import (
 from services.clients import get_session_paperless
 from services import dossier_merge as _dossier_merge
 from services import skills as _skills_mod
+from services import source_tag as _source_tag
 from services.markdown_text import escape_intraword_underscores
 from services import chat_attachments as attachments
 from services.chat_attachments import strip_for_title
@@ -1171,6 +1172,7 @@ async def chat(finding: str = "", expert: str = "", dossier: str = "", embed: in
         open_similar_fn=lambda doc_id: open_similar(doc_id),
         pin_fn=lambda r: _on_pin(r),
         get_pin_state_fn=lambda doc_id: doc_id in _pinned_ids(),
+        client_fn=lambda: _scoped_pl(),
     )
 
     # ── Vault note dialog ─────────────────────────────────────────────────────
@@ -1409,7 +1411,7 @@ async def chat(finding: str = "", expert: str = "", dossier: str = "", embed: in
         # the second would change the system prompt and void the model's cache.
         from services.expert_prompt import warm_map
 
-        warm_map(_username, _token)
+        warm_map(_username, _token, pooled=not _embed)
     _llm = _creds.get("llm", {})
     # Fallback only for registry entries without a key of their own — keys are
     # configured per model in Settings > AI Models.
@@ -1465,7 +1467,15 @@ async def chat(finding: str = "", expert: str = "", dossier: str = "", embed: in
         if not tok:
             return get_session_paperless()
         ex = _expert()
-        return scoped_client(_cfg.paperless_url, tok, None if ex.builtin else ex.scope)
+        return scoped_client(_cfg.paperless_url, tok, _pooled(None if ex.builtin else ex.scope))
+
+    def _pooled(scope):
+        """``scope`` with the user's source tag (services/source_tag) — not in
+        the findings dock (embedded), which keeps the whole archive."""
+        return scope if _embed else _source_tag.apply(scope, _username)
+
+    def _pool_tag() -> dict | None:
+        return None if _embed else _source_tag.current(_username)
 
     def _expert():
         """The active expert, re-read from its file: an edit in /experts (or in
@@ -1597,6 +1607,14 @@ async def chat(finding: str = "", expert: str = "", dossier: str = "", embed: in
 
     def _library_subtitle() -> str:
         ex = _expert()
+        _pool = _pool_tag()
+        if _pool:
+            if ex.builtin or ex.scope.unrestricted:
+                return _("Expert {name}: documents tagged {tag}").format(name=ex.name, tag=_pool["name"])
+            return _("Expert {name}: {scope}, tagged {tag}").format(
+                name=ex.name, tag=_pool["name"], scope=" · ".join(
+                    ("−" if k.startswith("exclude_") else "") + ", ".join(v)
+                    for k, v in ex.scope_names().items()))
         if ex.builtin or ex.scope.unrestricted:
             return _("Expert {name}: all documents").format(name=ex.name)
         return _("Expert {name}: {scope}").format(
@@ -2762,6 +2780,7 @@ async def chat(finding: str = "", expert: str = "", dossier: str = "", embed: in
         pin_fn=lambda r: _on_pin(r),
         get_pinned_ids_fn=lambda: _pinned_ids(),
         render_card_fn=_render_card,
+        client_fn=lambda: _scoped_pl(),
     )
 
     # ── Similar-documents dialog ──────────────────────────────────────────────
@@ -2770,6 +2789,7 @@ async def chat(finding: str = "", expert: str = "", dossier: str = "", embed: in
         pin_fn=lambda r: _on_pin(r),
         get_pinned_ids_fn=lambda: _pinned_ids(),
         render_card_fn=_render_card,
+        client_fn=lambda: _scoped_pl(),
     )
 
     # ── Page layout ───────────────────────────────────────────────────────────
@@ -2867,6 +2887,21 @@ async def chat(finding: str = "", expert: str = "", dossier: str = "", embed: in
                             lambda e: _ex_icon.props(f"name={_ex_icon_of.get(e.value, 'psychology')}"))
                         # A lambda: the handler is defined below the layout.
                         _expert_sel.on_value_change(lambda e: _on_expert_pick(e))
+                        # The source tag (Settings > Documents) narrows every
+                        # answer: say so where the expert is picked.
+                        _pt = _pool_tag()
+                        if _pt:
+                            with ui.link(target="/settings?s=docs").classes(
+                                "pb-pool-chip self-center no-underline"
+                            ).style(
+                                "flex-shrink:0; display:inline-flex; align-items:center; gap:3px;"
+                                "font-size:.72rem; color:var(--c-text-2); max-width:9rem;"
+                                "border:1px solid var(--c-border); border-radius:10px; padding:1px 7px;"
+                            ):
+                                ui.icon("filter_alt", size="14px")
+                                ui.label(_pt["name"]).classes("truncate")
+                                ui.tooltip(_("Only documents tagged {tag} are sources (Settings > Documents)")
+                                           .format(tag=_pt["name"]))
                         if _reg_models:
                             _chat_model_sel = (
                                 model_select(_reg_models, _initial_model_name)
@@ -5574,13 +5609,14 @@ window.__openVaultNote = function(noteId) {{
             _te = await _expert_prompt.for_turn(
                 _username, get_session_token() or "", _exp,
                 ctx_window=int(_s.get("context_window") or _get_model_ctx_win() or 0),
-                loaded_skills=_loaded_skills, _=_,
+                loaded_skills=_loaded_skills, _=_, pooled=not _embed,
             )
         except Exception:  # skills/briefing are extras; the turn still runs
             _log.warning("expert prompt blocks failed", exc_info=True)
             _te = _expert_prompt.TurnExpert(personality=_exp.personality or "")
-        # The scope narrows every document tool of this turn (expert_scope).
-        _current_scope.set(None if _exp.builtin else _exp.scope)
+        # The scope narrows every document tool of this turn (expert_scope),
+        # and the user's source tag narrows it further (services/source_tag).
+        _current_scope.set(_pooled(None if _exp.builtin else _exp.scope))
         _current_skills.set(_te.skills)
         _system = build_system_prompt(
             _active_groups(),

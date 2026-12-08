@@ -23,7 +23,8 @@ from services import briefings, skills
 #: Universal expert: the code-made archive map of the whole archive, cached —
 #: listing every document on every turn would cost more than the map is worth.
 _MAP_TTL_S = 600
-_map_cache: dict[str, tuple[float, dict]] = {}
+#: Keyed by (user, source tag id or None): the map of a pool is its own map.
+_map_cache: dict[tuple[str, int | None], tuple[float, dict]] = {}
 
 
 @dataclass
@@ -54,65 +55,91 @@ def scope_block(expert) -> str:
     )
 
 
-_filling: set[str] = set()
+def pool_block(tag: dict | None) -> str:
+    """The user's source tag (`services/source_tag.py`), told to the model so
+    a missing document is not taken for one that does not exist."""
+    if not tag:
+        return ""
+    return (
+        f"Only documents tagged \"{tag['name']}\" are sources in this session; every other "
+        "document is invisible to your tools. That is not evidence that it does not exist — "
+        "if a question needs one, say that it is outside the documents available here."
+    )
 
 
-def _universal_map(user: str, token: str) -> dict:
+_filling: set[tuple[str, int | None]] = set()
+
+
+def _universal_map(user: str, token: str, tag_id: int | None = None) -> dict:
     """The cached map, or {} while it is being built in the background — the
-    first turn must not wait for a listing of the whole archive."""
-    hit = _map_cache.get(user)
+    first turn must not wait for a listing of the whole archive. ``tag_id``:
+    the user's source tag, if it applies (a map of that pool only)."""
+    key = (user, tag_id)
+    hit = _map_cache.get(key)
     if hit and time.monotonic() - hit[0] < _MAP_TTL_S:
         return hit[1]
-    if user not in _filling:
-        _filling.add(user)
+    if key not in _filling:
+        _filling.add(key)
         import asyncio
 
         async def _fill() -> None:
             try:
-                await _build_map(user, token)
+                await _build_map(user, token, key[1])
             except Exception:
                 pass
             finally:
-                _filling.discard(user)
+                _filling.discard(key)
 
         asyncio.ensure_future(_fill())
     return hit[1] if hit else {}
 
 
-def warm_map(user: str, token: str) -> None:
+def warm_map(user: str, token: str, pooled: bool = True) -> None:
     """Start building the map when the chat opens, not at the first turn."""
+    from services import source_tag
+
     try:
-        _universal_map(user, token)
+        _universal_map(user, token, source_tag.tag_id(user) if pooled else None)
     except Exception:
         pass  # a convenience; the page must not fail on it
 
 
-async def _build_map(user: str, token: str) -> dict:
+async def _build_map(user: str, token: str, tag_id: int | None = None) -> dict:
     from config.settings import settings
     from pipelines.search import _drop_no_ingest
-    from services.expert_scope import scoped_client
+    from services.expert_scope import Scope, scoped_client
 
-    docs = _drop_no_ingest(await scoped_client(settings.paperless_url, token, None).list_documents())
+    scope = Scope().requiring(tag_id) if tag_id is not None else None
+    docs = _drop_no_ingest(await scoped_client(settings.paperless_url, token, scope).list_documents())
     m = briefings.archive_map(docs)
-    _map_cache[user] = (time.monotonic(), m)
+    _map_cache[(user, tag_id)] = (time.monotonic(), m)
     return m
 
 
 async def for_turn(user: str, token: str, expert, *, ctx_window: int = 0,
-                   loaded_skills: set[str] | frozenset[str] = frozenset(), _=lambda s: s) -> TurnExpert:
+                   loaded_skills: set[str] | frozenset[str] = frozenset(), _=lambda s: s,
+                   pooled: bool = True) -> TurnExpert:
+    """``pooled``: whether the user's source tag applies to this turn (not in
+    the findings dock, which keeps the whole archive)."""
     out = TurnExpert(personality=expert.personality or "")
     def _add(block: str, kind: str) -> None:
         if block and block.strip():
             out.blocks.append(block)
             out.kinds.append(kind)
 
+    from services import source_tag
+
+    pool = source_tag.current(user) if pooled else None
     _add(scope_block(expert), "scope")
-    b = briefings.load(user, expert.expert_id)
+    _add(pool_block(pool), "scope")
+    # A briefing was studied on the expert's whole scope: with a source tag
+    # it would name documents outside the pool, so it stays out.
+    b = None if pool else briefings.load(user, expert.expert_id)
     if b is not None:
         _add(briefings.prompt_block(b, ctx_window=ctx_window), "briefing")
     elif expert.builtin and token:
         try:
-            _add(briefings.map_only_block(_universal_map(user, token), _), "map")
+            _add(briefings.map_only_block(_universal_map(user, token, pool["id"] if pool else None), _), "map")
         except Exception:
             pass  # the map is a convenience; the turn must not fail on it
     out.skills = skills.resolve_all(user, expert.skills)

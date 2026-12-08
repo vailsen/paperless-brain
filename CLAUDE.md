@@ -789,6 +789,32 @@ page `app_ui/pages/experts.py`.
   citations. Built from sidecar summaries, in the app, yields to chat; a
   restart loses a running study, nothing restarts on its own.
 
+## Source tag and debug mode
+
+`services/source_tag.py`, `app_ui/source_tag_settings.py` (Settings > Documents);
+`services/doc_debug.py`, `app_ui/doc_debug_routes.py` (admin area).
+
+- **The source tag is a per-user pool, enforced in the Paperless client.** It becomes
+  `Scope.required_tags` (all-of — never folded into the expert's any-of `tags`), laid over
+  the expert scope: chat turn (`chat._pooled`), the chat page's own lookups (`_scoped_pl`),
+  Werkbank tool calls (`ToolBelt._call`), skill trials, the document browser, its dialogs,
+  the quick switcher and the dashboard's deadlines (`source_tag.session_client`). Out of the
+  pool = "no such document".
+- **Stored as tag id + name**; a deleted tag leaves an empty pool, never the whole archive.
+- **Beyond the client:** memories whose `source_doc_id` is outside the pool are dropped
+  (`chat_service._source_ok`, `brain.search_hints(source_ok=)`; memories without a source
+  stay); an expert's briefing stays out (it was studied on the whole scope); the Universal
+  map is built per pool (`expert_prompt._map_cache` keyed by user + tag).
+- **Not pooled, by decision:** findings and dossiers, the findings dock (embedded chat,
+  `pooled=not _embed`), a proactive deep dive (`source_tag.suspended`), the rest of the
+  dashboard, the benchmark. Manual deadlines follow the memory rule (sourced ones only
+  from the pool). The user's notes (`vault_search`) are not documents and are not filtered.
+- **The document dialog's lookups go through the page's client** (`client_fn`, default the
+  session's) — never the superuser's, which named documents the user cannot open.
+- **Debug mode is global, the button admin-only** (`werkbank_settings` key `debug_mode`).
+  The bundle is everything kept about one document except the PDF and the render cache,
+  behind the admin's own access check; a new per-document record belongs in it.
+
 ## Findings workspace
 
 `docs/findings-workspace.md`. Code: `app_ui/pages/findings.py`,

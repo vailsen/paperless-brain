@@ -13,6 +13,7 @@ def create_cluster_dialog(
     pin_fn: Callable,
     get_pinned_ids_fn: Callable[[], set],
     render_card_fn: Callable,
+    client_fn: Callable | None = None,
 ) -> Callable:
     """
     Factory: build one persistent cluster-dialog per page instance and return
@@ -229,7 +230,7 @@ def create_cluster_dialog(
         selected = refs[ref_idx]
         cluster_ids = sorted({doc_id} | set(selected["matching_ids"]))
         try:
-            docs = await get_session_paperless().list_documents(ids=cluster_ids)
+            docs = await (client_fn or get_session_paperless)().list_documents(ids=cluster_ids)
         except Exception:
             ui.notify(_("Error loading"), type="negative")
             return

@@ -166,13 +166,14 @@ async def try_once(rm: dict, user: str, token: str, expert, question: str, skill
     from config.chat_prompts import build_system_prompt
     from services import chat_service as cs
     from services.chat_service import DoneEvent, TextTokenEvent
-    from services.expert_prompt import scope_block
+    from services import source_tag
+    from services.expert_prompt import pool_block, scope_block
 
     cs._current_owner.set(user)
     cs._current_token.set(token)
-    cs._current_scope.set(None if expert.builtin else expert.scope)
+    cs._current_scope.set(source_tag.apply(None if expert.builtin else expert.scope, user))
     cs._current_skills.set([])
-    blocks = [b for b in (scope_block(expert), skill_block) if b]
+    blocks = [b for b in (scope_block(expert), pool_block(source_tag.current(user)), skill_block) if b]
     system = build_system_prompt({"documents", "calculate", "memory", "vault"}, user, lang,
                                  custom_instructions=expert.personality, expert_blocks=blocks)
     tools = [t for t in cs.TOOL_DEFINITIONS if t["name"] in TRY_TOOLS]
