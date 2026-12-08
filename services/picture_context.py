@@ -192,6 +192,36 @@ def masked_summary(summary: str) -> str:
     return " ".join(_NUM_RE.sub("…", summary or "").split())
 
 
+#: A sentence of a close-look description made mostly of its page's printed
+#: words copies the page, not the picture (VS 2026/226 chart 2 listed the
+#: footer: share 0.73, its other sentences at most 0.4).
+_SENTENCE_RE = re.compile(r"(?<=[.!?])\s+(?=[^\W\d_a-zäöüß])")
+ECHO_MIN_TOKENS = 8
+ECHO_MIN_SHARE = 0.6
+
+
+def drop_page_echo(description: str, page_text: str) -> str:
+    """`description` without the sentences that repeat its page's text — that
+    text is in page_text and the chunks already, and a picture's description
+    holds what only the picture shows."""
+    from services.text_layer import _tokens
+
+    have = set(_tokens(page_text))
+    if not have:
+        return description
+    lines = []
+    for line in (description or "").split("\n"):
+        kept = []
+        for sent in _SENTENCE_RE.split(line):
+            toks = _tokens(sent)
+            if len(toks) >= ECHO_MIN_TOKENS and sum(t in have for t in toks) / len(toks) >= ECHO_MIN_SHARE:
+                continue
+            kept.append(sent)
+        if kept or not line.strip():
+            lines.append(" ".join(kept))
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
+
+
 async def refine_details(
     vision, pdf_bytes: bytes, pages: list[dict], language: str, summary: str = ""
 ) -> int:
@@ -217,7 +247,7 @@ async def refine_details(
             except Exception:  # noqa: BLE001 — the first description stays
                 log.warning("[picture-detail] close look failed", exc_info=True)
                 continue
-            text = (text or "").strip()
+            text = drop_page_echo((text or "").strip(), p.get("page_text") or "")
             if not DETAIL_MIN_CHARS <= len(text) <= DETAIL_MAX_CHARS or _FOREIGN_SCRIPT_RE.search(text):
                 continue
             img["page_description"] = img.get("description", "")
