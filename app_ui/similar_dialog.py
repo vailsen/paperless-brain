@@ -20,6 +20,7 @@ def create_similar_dialog(
     get_pinned_ids_fn: Callable[[], set],
     render_card_fn: Callable,
     max_results: int | None = None,
+    client_fn: Callable | None = None,
 ) -> Callable:
     """Factory: build one persistent dialog per page and return
     ``open_similar(doc_id)``.
@@ -117,7 +118,7 @@ def create_similar_dialog(
             results = await find_similar_documents(
                 doc_id,
                 n_results=n,
-                paperless_client=get_session_paperless(),
+                paperless_client=(client_fn or get_session_paperless)(),
             )
         except Exception as exc:
             _state["empty_reason"] = _("Error: {err}").format(err=exc)

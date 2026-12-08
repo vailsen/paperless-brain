@@ -1172,6 +1172,21 @@ def _build_where_document(query: str) -> dict | None:
     return {"$or": [{"$regex": p} for p in pats]}
 
 
+async def _source_ok():
+    """With the user's source tag set (`services/source_tag.py`): a test
+    ``doc_id -> bool`` for the pool, so a memory taken from a document outside
+    it is not shown. None without a source tag. Fails closed."""
+    from services.source_tag import is_pooled
+
+    if not is_pooled(_current_scope.get()):
+        return None
+    try:
+        pool = await _user_paperless().visible_ids()
+    except Exception:  # noqa: BLE001 — no pool known: no sourced memory either
+        pool = set()
+    return lambda doc_id: int(doc_id) in pool
+
+
 async def _tool_search(inputs: dict) -> tuple[str, list[DocumentResult]]:
     created: dict | None = None
     if inputs.get("created_after") or inputs.get("created_before"):
@@ -1211,7 +1226,8 @@ async def _tool_search(inputs: dict) -> tuple[str, list[DocumentResult]]:
             from services.clients import brain
             from services.embedding_registry import memory_hint_limits
 
-            hits = await brain.search_hints(effective_semantic, username, max_results=5)
+            hits = await brain.search_hints(effective_semantic, username, max_results=5,
+                                            source_ok=await _source_ok())
             if not hits:
                 return []
             best_dist = hits[0][2]
@@ -2872,6 +2888,12 @@ async def _tool_search_memory(inputs: dict) -> tuple[str, list, list]:
     except Exception:
         pass
 
+    source_ok = await _source_ok()
+    if source_ok is not None:
+        raw_hits = [h for h in raw_hits
+                    if not (h.get("metadata") or {}).get("source_doc_id")
+                    or source_ok(int((h.get("metadata") or {})["source_doc_id"]))]
+
     if not raw_hits:
         return "No relevant facts found in memory.", [], []
 
@@ -3213,7 +3235,7 @@ async def _tool_vault_search(inputs: dict) -> tuple[str, list]:
         from services.embedding_registry import memory_hint_limits
 
         max_dist, window = memory_hint_limits()
-        bhits = await brain.search_hints(query, user, max_results=3)
+        bhits = await brain.search_hints(query, user, max_results=3, source_ok=await _source_ok())
         if bhits:
             best = bhits[0][2]
             brain_lines = []

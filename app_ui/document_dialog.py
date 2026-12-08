@@ -142,7 +142,8 @@ def _scroll_to_first_mark() -> None:
 
 
 def create_document_dialog(
-    open_cluster_fn=None, pin_fn=None, get_pin_state_fn=None, open_similar_fn=None
+    open_cluster_fn=None, pin_fn=None, get_pin_state_fn=None, open_similar_fn=None,
+    client_fn=None,
 ):
     """Create the document detail dialog in the current NiceGUI page context.
 
@@ -152,6 +153,12 @@ def create_document_dialog(
       calling page to restore any dynamically-rendered content after the dialog closes.
     """
     _ = get_translator()
+    # Lookups the user starts from inside the dialog (a cross-reference, the
+    # related documents' titles) go through the user's own client — the page's
+    # (`client_fn`: the browser's and the chat's apply the source tag), else the
+    # session's. Never the superuser's: it named documents the user cannot open.
+    if client_fn is None:
+        from services.clients import get_session_paperless as client_fn
     _active: list = [None]  # (DocumentResult, file_url, related_refs, related_docs)
     # Where closing the dialog leads back to: the cluster or similar dialog the
     # document was opened from steps aside and returns, timeline tab and all.
@@ -162,7 +169,7 @@ def create_document_dialog(
 
     async def _fetch_and_navigate(doc_id: int) -> None:
         try:
-            doc = await paperless.get_document(doc_id)
+            doc = await client_fn().get_document(doc_id)
             await open_document(DocumentResult(document=doc))
         except Exception:
             ui.notify(_("#{id} not found").format(id=doc_id), type="warning")
@@ -281,7 +288,7 @@ def create_document_dialog(
         related_docs: dict = {}
         if all_related_ids:
             try:
-                fetched = await paperless.list_documents(ids=list(all_related_ids))
+                fetched = await client_fn().list_documents(ids=list(all_related_ids))
                 related_docs = {d.id: d for d in fetched}
             except Exception:
                 pass
@@ -1027,6 +1034,19 @@ def _render_content(
                             _("Error during re-ingest: {err}").format(err=exc),
                             type="negative",
                         )
+
+                # Debug mode (admin area), admins only: everything kept about
+                # this document as a zip (`services/doc_debug.py`).
+                from services import doc_debug
+                from services.admin import current_is_admin
+
+                if current_is_admin() and doc_debug.enabled():
+                    ui.button(
+                        icon="bug_report",
+                        on_click=lambda _id=doc.id: ui.download.from_url(f"/api/admin/doc-debug/{_id}"),
+                    ).props("flat dark dense").classes("card-action-btn").tooltip(
+                        _("Download debug data (zip)")
+                    )
 
                 ui.button(
                     icon="refresh",

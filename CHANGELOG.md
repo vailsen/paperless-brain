@@ -60,6 +60,9 @@ Versioning is [semantic](https://semver.org/) from `v0.2.0` onward.
 
 ### Fixed
 
+- The document dialog looked up cross-referenced documents (titles, and the
+  document a reference opens) with the superuser token, so it could name
+  documents the user cannot open. It now asks as the user.
 - A fact's green check stood between the number and its unit ("4.693✓ mm");
   it goes behind the unit now. On a phone, a tap on it shows "Fact verified
   against source" for a moment. More checked facts are marked on the page
@@ -118,6 +121,20 @@ Versioning is [semantic](https://semver.org/) from `v0.2.0` onward.
 
 ### Added
 
+- **Source tag (Settings > Documents).** Pick one Paperless tag and only
+  documents carrying it are sources for the chat, the Werkbank and the
+  document browser (quick switcher included) — for showing PaperlessBrain to
+  others while personal documents stay in the archive. Enforced in the
+  Paperless client like an expert's scope, on top of the user's own
+  permissions; memories taken from other documents are not shown, an expert's
+  briefing stays out, and the archive map counts the pool only. Findings,
+  dossiers, the findings dock, deep dives and the dashboard keep the whole
+  archive. A chip in the chat header and the browser says it is on.
+- **Debug mode (admin area).** Adds "Download debug data" to the document
+  dialog, for admins only: a zip with the sidecar, the indexed chunks as
+  embedded, the thumbnail, the reading hint, title-rename and deadline-review
+  records, cross-references and a manifest (versions, outdated or not). Never
+  the PDF.
 - **Model benchmark** (page Benchmark, shown under Settings > General >
   Modules): the same questions to every model, one chat turn each, scored in
   code — the facts the answer must state (numbers, dates and ids however they
