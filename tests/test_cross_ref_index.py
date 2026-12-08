@@ -235,3 +235,62 @@ def test_a_value_naming_two_identifiers_links_by_each(tmp_sidecar_dir):
     rel = {r["value"]: r["matching_ids"] for r in idx.get_related(1)}
     assert rel == {"D 042.2205": [3], "31932300": [2]}
     assert [r["value"] for r in idx.get_related(4)] == ["Seite 3 (Anhang)"]
+
+
+# ── Identifiers the form prints as "label: value" ─────────────────────────────
+
+from services.cross_ref_index import complete, label_refs  # noqa: E402
+
+_REPORT_PAGE = (
+    "1 Projektdaten\nKopfteil: D 042.0221\nGehäuse: D 044.0101\nProjekt-Nr.: 200025792\n"
+    "Datum: 02.12.2026\nRohteilhersteller: Roots Cast\nBearbeiter: s.kugler\n"
+    "Lastwechsel stat./zeitf./dauerf.: 10 000 / 200 000 / 3 000 000\nFreigabedruck: 63,0 bar\n"
+    "Neigung k: 16,17\nStreubreite T_N: 1 : 1,96\nKosten: 17 h\n"
+    "Freigabe erfüllt: p_D 1 / 90 = 104,6 bar ≥ Freigabedruck 63,0 bar\n"
+    "Lastwechsel: 2 037 000\n"
+    "Messpunkte: lfd. Nr.: 1 | Druck [bar]: 100 | Lastwechsel: 2 037 000\n"
+)
+
+
+def test_label_refs_takes_identifiers_only():
+    assert label_refs(_REPORT_PAGE) == [
+        {"type": "Kopfteil", "value": "D 042.0221"},
+        {"type": "Gehäuse", "value": "D 044.0101"},
+        {"type": "Projekt-Nr.", "value": "200025792"},
+    ]
+
+
+def test_label_refs_leaves_sender_data_out():
+    letter = (
+        "Telefon: 0821 1234567\nFax: 0821 1234568\nIBAN: DE89 3704 0044 0532 0130 00\n"
+        "USt-IdNr.: DE123456789\nPLZ: 86150\nAmtsgericht Augsburg HRB: 12345678\n"
+        "Kundennummer: 4711-0815\nRechnungsnummer: RE-2026-0042\nAktenzeichen: 3 O 123/24\n"
+    )
+    assert [r["value"] for r in label_refs(letter)] == ["4711-0815", "RE-2026-0042", "3 O 123/24"]
+
+
+def test_complete_adds_what_the_model_left_out_once():
+    model = [
+        {"type": "Teile-Nummer", "value": "D 042.0221"},
+        {"type": "Rohteil", "value": "D 042.2205 (31932300)"},
+    ]
+    refs = complete(model, [{"page_text": _REPORT_PAGE}, {"page_text": "Gehäuse: D044.0101"}])
+    assert [r["value"] for r in refs] == ["D 042.0221", "D 042.2205", "31932300", "D 044.0101", "200025792"]
+
+
+def test_build_completes_an_older_sidecar(tmp_path):
+    for doc_id, refs, text in (
+        (1, [], "Gehäuse: D 044.0101"),
+        (2, [{"type": "Zeichnung", "value": "D 044.0101"}], ""),
+    ):
+        (tmp_path / f"{doc_id}.json").write_text(
+            json.dumps({"paperless_id": doc_id, "cross_refs": refs, "pages": [{"page_text": text}]})
+        )
+    idx = CrossRefIndex()
+    idx.build(str(tmp_path))
+    assert idx.get_related(1) == [{"type": "Gehäuse", "value": "D 044.0101", "matching_ids": [2]}]
+
+
+def test_a_decimal_is_no_identifier():
+    assert not links_by_value("16,17")
+    assert not links_by_value("1.234,5")
