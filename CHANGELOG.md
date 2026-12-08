@@ -123,13 +123,13 @@ Versioning is [semantic](https://semver.org/) from `v0.2.0` onward.
 
 - **Source tag (Settings > Documents).** Pick one Paperless tag and only
   documents carrying it are sources for the chat, the Werkbank and the
-  document browser (quick switcher included) — for showing PaperlessBrain to
+  document browser (quick switcher included) and the dashboard's deadlines —
+  for showing PaperlessBrain to
   others while personal documents stay in the archive. Enforced in the
   Paperless client like an expert's scope, on top of the user's own
   permissions; memories taken from other documents are not shown, an expert's
   briefing stays out, and the archive map counts the pool only. Findings,
-  dossiers, the findings dock, deep dives and the dashboard keep the whole
-  archive. A chip in the chat header and the browser says it is on.
+  dossiers, the findings dock and deep dives keep the whole archive. A chip in the chat header and the browser says it is on.
 - **Debug mode (admin area).** Adds "Download debug data" to the document
   dialog, for admins only: a zip with the sidecar, the indexed chunks as
   embedded, the thumbnail, the reading hint, title-rename and deadline-review
