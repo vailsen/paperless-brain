@@ -96,7 +96,7 @@ All settings via `.env` file (loaded by `config/settings.py` via pydantic-settin
 1. **Sync** (`pipelines/paperless_db_sync.py`): compares Paperless-ngx doc list against ChromaDB; calls `ingest_document` for new docs, `delete_document` for removed ones.
 2. **Ingest** (`pipelines/ingest.py`): downloads PDF → extracts pages as images via pypdfium2 → sends each page to Ollama vision model → stores extracted JSON sidecar + ChromaDB embeddings.
 3. **Sidecar** (`services/sidecar_service.py`): per-document JSON files at `{EXTRACTION_SIDECAR_PATH}/{doc_id}.json` — contain full summary, page texts, actions/deadlines, cross-references, tables.
-4. **Cross-ref index** (`services/cross_ref_index.py`): built from all sidecars at startup; maps invoice numbers / file references to document IDs for the `get_related_documents` tool.
+4. **Cross-ref index** (`services/cross_ref_index.py`): built from all sidecars at startup; maps invoice numbers / file references to document IDs for the `get_related_documents` tool. **An identifier links on its value alone** (`links_by_value`: a digit in it, ≥ 5 characters mixed, ≥ 6 digits only; no date, statute or amount — five digits alone is a postcode) — the label is whatever the form printed ("Typ" here, "SAP-Nr." there). Names, words and short numbers still need the same normalised label. The chat's Library drawer groups by reference too (`doc_library.reference_nodes`, only the listed documents' references).
 5. **Chat** (`services/chat_service.py`): agentic loop with `MAX_ITERATIONS=16`. **The last
    round has no tools** (`_LAST_ROUND_MSG`; Anthropic `tool_choice: none`, OpenAI-compatible
    without `tools`): a model that kept checking used up its rounds and answered nothing; one that
@@ -126,12 +126,16 @@ All settings via `.env` file (loaded by `config/settings.py` via pydantic-settin
   HNSW, which in 1.5.9 returned a different tail for the same query in two processes. Above
   `chroma.EXACT_MAX` vectors it falls back to HNSW. A write that bypasses `ChromaClient`
   leaves the matrix stale until the count changes.
-- **Chunk header v2** (`chunking.HEADER_VERSION`): `Dokument: <title> | <type, correspondent,
+- **Chunk header v2, text v3** (`chunking.HEADER_VERSION` 3): `Dokument: <title> | <type, correspondent,
   date> — Inhalt: <first sentence of the summary> — <text>`, and no chunk longer than the
   model's window (`embeddings.token_budget`, capped at 512): the old word budget left 41 % cut
   off. Chunks are built from the sidecar in one place (`pipelines/rechunk.py`), for ingest,
   the admin's "Rebuild document chunks" (metadata `header` below the version) and after a
-  title rename. **Everything shown or cited goes through `strip_context_prefix`** — the
+  title rename. **The app rebuilds outdated chunks on its own** 90 s after a start
+  (`embedding_index.auto_rechunk`, the same job, no vision model) — a chunking change needs
+  only a `HEADER_VERSION` step. Below a page's text come a `[Table: caption — columns — n rows]`
+  paragraph per table and an `[Image n: …]` paragraph per picture (`rechunk.page_texts`), each
+  its own paragraph so the chunker keeps it whole; signatures are left out. **Everything shown or cited goes through `strip_context_prefix`** — the
   header's title and summary are not the document's words.
 - Measured with `eval/harness` (`docs/hybrid-search-eval-results.md`): lexical fusion in
   `search` was a NO-GO; rerun the harness after any retrieval change.
@@ -359,18 +363,45 @@ rendering), `services/doc_image_service.py` (access gate + cache), `app_ui/doc_i
 - **Coordinates are stored resolution-free** — `bbox` = `[x, y, w, h]` in page fractions,
   top-left origin. The model answers on a 0–1000 grid (calibrated with Qwen3.8; a coordinate above
   1000 means pixels and is converted with the render size, never guessed without it).
-- **Stamps, seals and signatures are pictures** (since `PROMPT_VERSION` 0.5, an unscoped step —
-  the old text cannot tell which page has one). Logos, letterheads, QR codes and margin
-  initials are not — every letter has a logo, every contract page initials. The letterhead's
+- **Stamps and seals are pictures; signatures are not** (0.5 made all three pictures; 0.7 took
+  signatures out again — a scribble's description was noise in every letter's index). 0.7
+  re-ingests nothing (`_SCOPED_CHANGES` step `_never`); an older sidecar's signature pictures
+  stay in the sidecar and are kept out of the embedding by `page_images.is_signature`. Logos,
+  letterheads, QR codes and initials are not pictures — every letter has a logo, every
+  contract page initials. The letterhead's
   *text* (address, phone, IBAN, opening hours) stays in `page_text`: Qwen3.8 read "skip
-  letterheads" as dropping it, until 0.6 said otherwise. A
-  signature's owner comes from a printed name next to it, never from reading the scribble.
+  letterheads" as dropping it, until 0.6 said otherwise.
 - **Picture descriptions live in `pages[i]["images"]`, never inline in `page_text`.** The old
   `[Image description: …]` marker was translated by the model and is unparseable. Descriptions
   reach the embedding as `[Image n: …]` lines appended in ingest only — `page_text` / `full_text`
   are pushed back into Paperless by the text write-back.
+- **A picture is tied to its document after all pages are read** (`services/picture_context.py`):
+  one text-only call per document with pictures gives each a `context` ("test piece 5 at
+  120 bar, failed after 624 800 cycles"), embedded and shown after the description, which stays
+  as read. **Every number in a context must be in the document's text or the description**
+  (`numbers_supported`), else it is dropped — a picture's text is citation evidence. New ingests
+  only; never fatal.
+- **Charts, diagrams and drawings get a close look before that** (`picture_context.refine_details`,
+  `PROMPT_VERSION` 0.8: the page pass names each picture's `kind`): the stored box is cut out of
+  the PDF at high resolution and described again — with its own page's text and the document's
+  summary **with every number masked** (`masked_summary`; a page that is only a chart says nothing
+  on its own), never the rest of the document's text, so a value in the description was read off
+  the picture and is not an echo of page 1. The first description stays as `page_description`. Photos and stamps keep theirs.
+  0.8 re-ingests nothing; a picture without a kind gets no second look.
+- **A born-digital page's own text is the vision model's spelling reference**
+  (`services/text_layer.py`): in the prompt (order and superscripts still from the image — the
+  layer's are wrong), and after the answer a code correction (`text_layer.correct`): a word the
+  layer lacks becomes the one layer word ≤ 2 edits away with the same ending and first letter;
+  a word mixing Latin and Cyrillic is repaired from the layer, else transliterated. Scans are
+  left out — Paperless' archive PDF of a scan carries Tesseract's layer, no better than the
+  model. Like the reading hint, not part of `PROMPT_VERSION`.
 - **Every image request checks the user's own Paperless access** — sidecars and the render cache
   have no access control. No access and no such document both answer 404.
+- **`analyze_picture` looks at one listed picture, nothing else** (always on, unlike
+  `view_document_page`): document, page and the picture's `[i]` from the sidecar — code crops the
+  stored box through `doc_image_service.get_image` (expert scope checked first) and sends the
+  crop, its description and context, and the question to the ingestion vision model. No box, no
+  analysis. Forbidden for Werkbank agents.
 - **`show_document_image` is display-only.** The model never receives the pixels from it; that is
   what `view_document_page` (visual analysis) is for. It is in the always-on `documents` group and
   in `forbidden_tools` for Werkbank agents.
@@ -381,6 +412,34 @@ rendering), `services/doc_image_service.py` (access gate + cache), `app_ui/doc_i
   some documents to a test (0.2 → 0.3: pictures), and a sidecar the test does not match is current.
   Add a step there only if nothing else in the prompt changed — otherwise documents silently keep
   an outdated extraction. `outdated_ids()` orders documents with pictures first, then newest.
+
+### Glossary
+
+`services/glossary.py`, dialog `app_ui/glossary_dialog.py`, entry at the top of the dashboard.
+
+- **One file per user is the glossary**: `<memory folder>/Glossary.md`, one term per line
+  (`- **DWP**: Druckwechselprüfung (#956)`); code reads only lines in that pattern and changes
+  one line at a time (`set_term` / `remove_term`, through `save_note`). **Never indexed**
+  (`is_glossary_path` in `vault/sync._embed_file`): two hundred terms in one memory embedding
+  match nothing — it is looked up by exact match (abbreviations as written, other terms in any case).
+- **Its use is the model meeting a term in a document**, not the user typing one: the chat
+  loop appends `Glossary (…not the document's words…)` lines to document tools' results
+  (`chat_service._with_glossary`, `_GLOSSARY_TOOLS`) — in the loop only, never in
+  `execute_tool`, whose text the Werkbank keeps as raw output for quote grounding; not in a
+  benchmark run. Ingestion gives a born-digital page the terms its text layer holds as reading
+  help (`GLOSSARY_HINT`, page_text stays verbatim; not part of `PROMPT_VERSION`) and writes the
+  summary knowing the document's terms — the summary is in every chunk header, so
+  "Druckwechselprüfung" finds a report that only says "DWP".
+- **Suggestions are code, never a model** (`scan`, run by the dashboard after it loads, over the
+  sidecars of every document the user can open; skipped while no sidecar changed): terms a
+  document defines ("Maximum-Likelihood (MLH)", Schwartz–Hearst `definitions`) and capital
+  abbreviations (letters only) recurring in `UNKNOWN_MIN_DOCS` documents without one — for the
+  user to fill in. A word that also occurs in ordinary case is a heading, not an abbreviation.
+  Stored in `data/glossary/<user>.json`, never in the file: only the user's "Add" writes a
+  line, "Reject" is kept for good.
+- **Sharing is off by default** (`common: true` in the file's frontmatter). Shared terms join
+  other users' lookups at use time, never copied, without their sources; a user's own term
+  wins. Ingestion uses the document owner's glossary plus the shared ones.
 
 ### Reading hints on re-ingest
 

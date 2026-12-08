@@ -1257,6 +1257,9 @@ msgstr "Tag"
 msgid "Type"
 msgstr "Typ"
 
+msgid "References"
+msgstr "Odniesienia"
+
 #: app_ui/doc_library.py:104
 msgid "Reload"
 msgstr "Odśwież"
@@ -7051,6 +7054,9 @@ msgstr "📄 Czytanie tekstu strony..."
 msgid "👁 Visual analysis..."
 msgstr "👁 Analiza wizualna..."
 
+msgid "🔍 Looking at the picture..."
+msgstr "🔍 Oglądam obraz..."
+
 #: services/chat_service.py:892
 msgid "🖼 Showing image..."
 msgstr "🖼 Pokazywanie obrazu..."
@@ -7493,3 +7499,51 @@ msgstr "częściowo spełnione"
 #: werkbank/v2/ui/style.py:130
 msgid "not met"
 msgstr "niespełnione"
+
+msgid "Enter the term and what it stands for."
+msgstr "Wpisz termin i jego znaczenie."
+
+msgid "Could not save the glossary: {err}"
+msgstr "Nie udało się zapisać słownika: {err}"
+
+msgid "In {n} documents:"
+msgstr "W dokumentach ({n}):"
+
+msgid "Suggestions ({n})"
+msgstr "Propozycje ({n})"
+
+msgid "My glossary ({n})"
+msgstr "Mój słownik ({n})"
+
+msgid "No suggestions. New ones appear when documents define or repeat an abbreviation."
+msgstr "Brak propozycji. Nowe pojawią się, gdy dokumenty wyjaśnią lub powtórzą skrót."
+
+msgid "Found in your documents. Abbreviations without a meaning are waiting for you to fill it in."
+msgstr "Znalezione w Twoich dokumentach. Skróty bez znaczenia czekają, aż je uzupełnisz."
+
+msgid "Term"
+msgstr "Termin"
+
+msgid "Meaning"
+msgstr "Znaczenie"
+
+msgid "What does it stand for?"
+msgstr "Co to oznacza?"
+
+msgid "Add to my glossary"
+msgstr "Dodaj do mojego słownika"
+
+msgid "Not a term — never suggest again"
+msgstr "To nie termin – nie proponuj ponownie"
+
+msgid "Share my glossary with other users"
+msgstr "Udostępnij mój słownik innym użytkownikom"
+
+msgid "Terms from {file} are explained to the model wherever a document uses them. Shared terms reach other users' lookups, without their source documents."
+msgstr "Terminy z {file} są wyjaśniane modelowi wszędzie tam, gdzie używa ich dokument. Udostępnione terminy trafiają do innych użytkowników – bez dokumentów źródłowych."
+
+msgid "{n} terms from your documents for your glossary"
+msgstr "Terminy z Twoich dokumentów do słownika: {n}"
+
+msgid "Show {n} more"
+msgstr "Pokaż kolejne ({n})"

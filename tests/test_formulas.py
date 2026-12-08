@@ -63,10 +63,17 @@ def test_steps_are_walked_from_the_sidecars_version():
 
 def test_signatures_step_reingests_every_document():
     # 0.5 (stamps, seals, signatures) is not scoped: the old text cannot tell.
-    assert PROMPT_VERSION == "0.6"
     assert is_outdated(_sidecar("0.4", "Rechnung"), "0.5")
     assert is_outdated(_sidecar("0.5", "Rechnung"), "0.6")
     assert is_outdated(_sidecar("0.2", "Rechnung"), "0.5")
+
+
+def test_signatures_out_step_reingests_nothing():
+    # 0.7 only takes signatures out of the pictures; old ones are filtered in code.
+    assert not is_outdated(_sidecar("0.6", "Rechnung", images=[{"description": "Unterschrift"}]), "0.7")
+    # 0.8 (picture kinds) neither.
+    assert not is_outdated(_sidecar("0.6", "Rechnung", images=[{"description": "Diagramm"}]), PROMPT_VERSION)
+    assert is_outdated(_sidecar("0.5", "Rechnung"), "0.7")  # 0.5 → 0.6 still applies
 
 
 def test_unknown_versions_reingest_everything():

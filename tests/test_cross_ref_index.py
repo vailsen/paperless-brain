@@ -16,6 +16,7 @@ from services.cross_ref_index import (
     _is_trivial,
     _normalise,
     _normalise_type,
+    links_by_value,
 )
 
 
@@ -185,3 +186,40 @@ def test_find_by_value_ignores_spacing_and_case(tmp_sidecar_dir):
     assert idx.find_by_value("DE89370400440532013000") == {1}
     assert idx.find_by_value("de89 3704-0044 0532 0130 00") == {1}
     assert idx.find_by_value("VR 1000631423") == {2}
+
+
+# ── Identifiers link on their value, whatever the label ──────────────────────
+
+
+@pytest.mark.parametrize("value", ["31937800", "200025792", "123456", "D 042.0221", "VS 2026/226", "KE 052/26", "KE 52/6"])
+def test_identifiers_link_by_value(value):
+    assert links_by_value(value)
+
+
+@pytest.mark.parametrize(
+    "value",
+    ["12345", "76131", "A 123", "Max Mustermann", "DRUCKFILT DWP", "02.12.2026", "2026-12-02", "§ 15 BGB",
+     "Art. 12 GG", "1.234,56 €", "1234.56 EUR"],
+)
+def test_other_values_need_the_type(value):
+    assert not links_by_value(value)
+
+
+def test_an_identifier_links_under_different_labels(tmp_sidecar_dir):
+    """A part number labelled "Typ" on one form and "SAP-Nr." on the next is one part."""
+    _sidecar(tmp_sidecar_dir, 1, [{"type": "Typ", "value": "31937800"}])
+    _sidecar(tmp_sidecar_dir, 2, [{"type": "SAP-Nr. Kopfteil", "value": "31937800"}])
+    _sidecar(tmp_sidecar_dir, 3, [{"type": "Teilenummer", "value": "D 042.0221"}])
+    _sidecar(tmp_sidecar_dir, 4, [{"type": "Kopfteil", "value": "D042.0221"}])
+    idx = CrossRefIndex()
+    idx.build(str(tmp_sidecar_dir))
+    assert idx.get_related(1)[0]["matching_ids"] == [2]
+    assert idx.get_related(3)[0]["matching_ids"] == [4]
+
+
+def test_a_name_still_needs_the_same_label(tmp_sidecar_dir):
+    _sidecar(tmp_sidecar_dir, 1, [{"type": "Hausverwaltung", "value": "Max Mustermann"}])
+    _sidecar(tmp_sidecar_dir, 2, [{"type": "Patientenname", "value": "Max Mustermann"}])
+    idx = CrossRefIndex()
+    idx.build(str(tmp_sidecar_dir))
+    assert idx.get_related(1)[0]["matching_ids"] == []

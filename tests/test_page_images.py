@@ -191,7 +191,26 @@ def test_embedding_lines_use_a_fixed_english_marker():
         {"description": "Lasagne im Ofen", "belongs_to": "Rezept: Lasagne"},
         {"description": "Tomaten", "belongs_to": ""},
     ])
-    assert lines == "[Image 0: Lasagne im Ofen — Rezept: Lasagne]\n[Image 1: Tomaten]"
+    # A blank line between: each description is a paragraph the chunker keeps whole.
+    assert lines == "[Image 0: Lasagne im Ofen — Rezept: Lasagne]\n\n[Image 1: Tomaten]"
+
+
+def test_embedding_lines_leave_signatures_out_but_keep_stamps():
+    lines = P.embedding_lines([
+        {"description": "Handschriftliche Unterschrift neben 'Abteilungsleiter'.", "belongs_to": "Unterschrift Abteilungsleiter"},
+        {"description": "Eingangsstempel 'Eingegangen 12.03.2026' mit Unterschrift", "belongs_to": ""},
+        {"description": "Foto des Kopfteils", "belongs_to": "Versuchsergebnis", "context": "Prüfling 5 bei 120 bar"},
+    ])
+    assert "Abteilungsleiter" not in lines
+    assert "Eingangsstempel" in lines
+    # The index stays the picture's index in the sidecar (show_document_image takes it).
+    assert "[Image 2: Foto des Kopfteils — Versuchsergebnis — Prüfling 5 bei 120 bar]" in lines
+
+
+def test_table_lines_name_caption_columns_and_size():
+    line = P.table_lines([{"caption": "Messpunkte", "rows": [{"Druck [bar]": "100", "Status": "Durchläufer"}] * 3}])
+    assert line == "[Table: Messpunkte — Druck [bar], Status — 3 rows]"
+    assert P.table_lines([{"caption": "", "rows": []}]) == ""
 
 
 def test_tool_listing_carries_the_index():
@@ -271,3 +290,11 @@ def test_any_other_version_step_reingests_everything(tmp_sidecar_dir):
     assert svc.outdated_ids("0.3") == [5, 30, 10]
     _write_sidecar(tmp_sidecar_dir, 40, "0.2")
     assert 40 in svc.outdated_ids("0.5")
+
+
+def test_a_pictures_kind_is_kept_only_when_known():
+    out = P.build_page_images([
+        {"description": "Diagramm", "kind": "Chart", "box": [100, 100, 500, 400]},
+        {"description": "Ding", "kind": "infographic", "box": [100, 500, 500, 900]},
+    ], [])
+    assert [i.get("kind") for i in out] == ["chart", None]
