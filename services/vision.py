@@ -187,18 +187,23 @@ class VisionClient(ABC):
         return (await self._vision_text(prompt, base64.b64encode(jpeg).decode("utf-8"))).strip()
 
     async def describe_detail(
-        self, jpeg: bytes, kind: str, first_description: str, page_text: str, language: str
+        self, jpeg: bytes, kind: str, first_description: str, page_text: str, language: str,
+        about: str = "",
     ) -> str:
         """A chart, diagram or drawing cut out at high resolution, described again
         in detail (`picture_context.refine_details`). It sees its own page's text
-        (axis labels, captions) but not the rest of the document: what it writes
-        is what the picture shows, never an echo of a number from page 1."""
+        (axis labels, captions) and what the document is about — the summary with
+        its numbers masked (`about`) — but no value from elsewhere in the document:
+        a number it writes is read off the picture, never an echo of page 1."""
+        page_text = (page_text or "").strip()
         prompt = (
             f"You look at ONE {kind or 'picture'} cut out of a document page at high resolution.\n"
-            f"A first look at the whole page described it as:\n{first_description}\n\n"
-            "The text printed on that page (labels and captions belong to the picture only "
-            "where the picture shows them):\n<<<\n" + (page_text or "")[:4000] + "\n>>>\n\n"
-            "Describe the picture in detail — it is the only place it exists as text:\n"
+            + (f"The document is about (numbers left out on purpose): {about}\n" if about else "")
+            + f"A first look at the whole page described it as:\n{first_description}\n\n"
+            + ("The text printed on that page (labels and captions belong to the picture only "
+               "where the picture shows them):\n<<<\n" + page_text[:4000] + "\n>>>\n\n"
+               if page_text else "The page has no text besides its pictures.\n\n")
+            + "Describe the picture in detail — it is the only place it exists as text:\n"
             "- a chart: its type; each axis with label, unit, scale (linear/logarithmic) and range; "
             "every series and legend entry; every printed value verbatim; where each curve starts, "
             "bends, crosses another or a marked line, and ends — values read off the axes marked \"≈\";\n"

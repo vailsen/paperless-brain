@@ -87,8 +87,9 @@ class _DetailVision:
         self.answer = answer
         self.calls = []
 
-    async def describe_detail(self, jpeg, kind, first, page_text, language):
+    async def describe_detail(self, jpeg, kind, first, page_text, language, about=""):
         self.calls.append((kind, first, page_text))
+        self.about = about
         assert jpeg[:2] == b"\xff\xd8"  # a real JPEG crop
         return self.answer
 
@@ -118,3 +119,12 @@ def test_a_useless_close_look_keeps_the_first_description():
         pages = _chart_pages()
         assert asyncio.run(pc.refine_details(_DetailVision(answer), _pdf_bytes(), pages, "German")) == 0
         assert pages[0]["images"][0]["description"] == "Wöhler-Diagramm"
+
+
+def test_the_close_look_learns_what_the_document_is_about_but_no_value():
+    pages = _chart_pages()
+    v = _DetailVision("Liniendiagramm: x-Achse Lastwechselzahl logarithmisch, y-Achse Druck [bar], zwei rote Kennlinien.")
+    summary = "Wöhler-Prüfung des Kopfteils D 042.0221; Dauerfestigkeit 104,6 bar über dem Freigabedruck von 63 bar."
+    asyncio.run(pc.refine_details(v, _pdf_bytes(), pages, "German", summary=summary))
+    assert "Wöhler-Prüfung" in v.about and "Freigabedruck" in v.about
+    assert not any(c.isdigit() for c in v.about)
