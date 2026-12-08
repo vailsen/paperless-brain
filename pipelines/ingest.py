@@ -216,7 +216,10 @@ async def ingest_document(
         # Charts, diagrams and drawings first get a close look at high resolution.
         if any(i.get("kind") in picture_context.DETAIL_KINDS for p in all_pages for i in p["images"]):
             _log("    a closer look at charts and drawings…")
-            await picture_context.refine_details(vision, doc_bytes, all_pages, _archive_language_name())
+            await picture_context.refine_details(
+                vision, doc_bytes, all_pages, _archive_language_name(),
+                summary=full_summary_summarized or full_summary,
+            )
         _log("    linking pictures to the document…")
         try:
             await picture_context.add_context(

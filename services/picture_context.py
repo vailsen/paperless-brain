@@ -24,9 +24,10 @@ other pictures costs no call.
 **Charts, diagrams and drawings get a close look first** (`refine_details`):
 the page pass saw them at page resolution, where a curve's bend or a drawing's
 dimension is a few pixels. The picture is cut out of the PDF at high resolution
-and described again, with its own page's text but *not* the rest of the
-document — so a value in the description was read from the picture, not
-copied from page 1. Photos and stamps keep their first description; the tie-in
+and described again, with its own page's text and the document's summary with every
+number masked (`masked_summary`) — so the model knows what the document is
+about (a page that is only a chart says nothing on its own), yet a value in the
+description was read from the picture, not copied from page 1. Photos and stamps keep their first description; the tie-in
 for all of them is the context pass after it.
 """
 
@@ -185,12 +186,21 @@ def _render(pdf_bytes: bytes, page: int, bbox: list[float]) -> bytes | None:
         return render_page_jpeg(pdf_bytes, page, bbox, long_side=DETAIL_LONG_SIDE)
 
 
-async def refine_details(vision, pdf_bytes: bytes, pages: list[dict], language: str) -> int:
+def masked_summary(summary: str) -> str:
+    """The summary with every number replaced by "…": what the document is
+    about, without a value the close look could repeat as if it had read it."""
+    return " ".join(_NUM_RE.sub("…", summary or "").split())
+
+
+async def refine_details(
+    vision, pdf_bytes: bytes, pages: list[dict], language: str, summary: str = ""
+) -> int:
     """Describe the charts, diagrams and drawings of `pages` again from a
     high-resolution crop (in place). Returns how many got a new description;
     the first one is kept as ``page_description``. Never raises."""
     import asyncio
 
+    about = masked_summary(summary)
     done = 0
     for p in pages:
         for img in p.get("images") or []:
@@ -201,7 +211,8 @@ async def refine_details(vision, pdf_bytes: bytes, pages: list[dict], language: 
                 if not jpeg:
                     continue
                 text = await vision.describe_detail(
-                    jpeg, img["kind"], img.get("description", ""), p.get("page_text") or "", language
+                    jpeg, img["kind"], img.get("description", ""), p.get("page_text") or "", language,
+                    about=about,
                 )
             except Exception:  # noqa: BLE001 — the first description stays
                 log.warning("[picture-detail] close look failed", exc_info=True)
