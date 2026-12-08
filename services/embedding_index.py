@@ -324,6 +324,33 @@ async def _run_rechunk(job: Job) -> None:
             _job = None
 
 
+#: Seconds after the start before the automatic rebuild looks: the active
+#: model is still loading, and the first pages are being opened.
+AUTO_RECHUNK_DELAY_S = 90
+
+
+async def auto_rechunk(delay: float = AUTO_RECHUNK_DELAY_S) -> None:
+    """After a start: rebuild the documents whose chunks a new
+    `chunking.HEADER_VERSION` made outdated — the same job as the admin's
+    "Rebuild document chunks", started without a click.
+
+    No vision model, only the active embedding model; it waits while someone
+    chats. A stop or restart leaves the rest outdated, and the next start picks
+    it up. Nothing happens while another index job runs.
+    """
+    await asyncio.sleep(delay)
+    try:
+        if current_job():
+            return
+        n = await outdated_chunks()
+        if not n:
+            return
+        log.info("[embedding-index] %d document(s) with outdated chunks — rebuilding", n)
+        start_rechunk()
+    except Exception:  # noqa: BLE001 — the admin button stays the fallback
+        log.warning("[embedding-index] automatic chunk rebuild did not start", exc_info=True)
+
+
 async def outdated_chunks() -> int:
     """Documents of the active index whose chunks a rebuild would renew."""
     from pipelines.rechunk import outdated_ids

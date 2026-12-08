@@ -30,22 +30,30 @@ from services.chunking import (
     chunk_document,
     context_from_v1,
 )
-from services.page_images import embedding_lines
+from services.page_images import embedding_lines, table_lines
 
 log = logging.getLogger(__name__)
 
 
-def page_texts(pages: list[dict]) -> list[str]:
-    """What is embedded per page: its text, plus `[Image n: …]` lines.
+def page_texts(pages: list[dict], tables: list[dict] | None = None) -> list[str]:
+    """What is embedded per page: its text, then a `[Table: …]` paragraph per
+    table that starts on it, then an `[Image n: …]` paragraph per picture.
 
-    Picture descriptions go into the embedding only — `page_text` is pushed
+    Table and picture lines go into the embedding only — `page_text` is pushed
     back into Paperless by the text write-back and stays the document's text.
     """
+    by_page: dict[int, list[dict]] = {}
+    for t in tables or []:
+        if isinstance(t, dict):
+            by_page.setdefault(t.get("page_number"), []).append(t)
     out = []
     for pg in pages:
-        text = pg.get("page_text") or ""
-        lines = embedding_lines(pg.get("images") or [])
-        out.append(f"{text}\n\n{lines}".strip() if lines else text)
+        parts = [
+            pg.get("page_text") or "",
+            table_lines(by_page.get(pg.get("page_number"), [])),
+            embedding_lines(pg.get("images") or []),
+        ]
+        out.append("\n\n".join(p for p in parts if p.strip()).strip())
     return out
 
 
@@ -112,7 +120,7 @@ async def rechunk_document(doc_id: int, paperless, chroma, sidecar_service, titl
         title = (await paperless.get_document(doc_id)).title
     summary = sidecar.get("full_summary_summarized") or sidecar.get("full_summary") or ""
     chunks = await asyncio.to_thread(
-        build_chunks, page_texts(sidecar.get("pages") or []), context, title, summary
+        build_chunks, page_texts(sidecar.get("pages") or [], sidecar.get("tables")), context, title, summary
     )
     if not chunks:
         return None

@@ -29,10 +29,10 @@ def _is_specific_value(val: str) -> bool:
 from config.extraction_rules import PROMPT_VERSION
 from models.extraction import ExtractedContent, JsonSidecar
 from services.chroma import ChromaClient
-from services import ingest_hints
-from pipelines.rechunk import build_chunks, write_chunks
+from services import ingest_hints, text_layer
+from pipelines.rechunk import build_chunks, page_texts, write_chunks
 from services.chunking import context_line
-from services.page_images import build_page_images, embedding_lines, pdf_boxes_per_page
+from services.page_images import build_page_images, pdf_boxes_per_page
 from services.paperless import PaperlessClient
 from services.pdf_extractor import PDFExtractor
 from services.sidecar_service import SidecarService
@@ -84,6 +84,9 @@ async def ingest_document(
     images = pdf_extractor.extract_pages(doc_bytes)
     # Exact picture boxes of born-digital pages; empty lists for scans.
     pdf_boxes = pdf_boxes_per_page(doc_bytes)
+    # A born-digital page's own text: the vision model's spelling reference
+    # (services/text_layer.py). "" for scans.
+    text_layers = text_layer.page_texts(doc_bytes)
     page_pictures: dict[int, list[dict]] = {}
 
     extracted_pages: list[ExtractedContent] = []
@@ -100,6 +103,7 @@ async def ingest_document(
                 ai_doc_type=ai_doc_type,
                 prev_table=prev_table,
                 hint=hint,
+                text_layer=text_layers[idx] if idx < len(text_layers) else "",
             )
         except Exception as exc:
             print(
@@ -202,19 +206,31 @@ async def ingest_document(
     _log("    summarizing…")
     full_summary_summarized = await vision.summarize_document(full_summary)
 
+    # Each picture was described from its page alone; one text-only call ties
+    # it to the rest of the document (services/picture_context.py, numbers
+    # checked in code). Never fatal.
+    if any(p["images"] for p in all_pages):
+        _log("    linking pictures to the document…")
+        try:
+            from services import picture_context
+            from services.vision import _archive_language_name
+
+            await picture_context.add_context(
+                vision, all_pages, full_summary_summarized or full_summary, _archive_language_name()
+            )
+        except Exception as exc:  # noqa: BLE001
+            print(f"[WARN] doc {doc_id}: picture context skipped ({type(exc).__name__}: {exc})")
+
     # chunking and embedding — the same builder a rebuild uses
     # (`pipelines.rechunk`): header v2 (title, context, summary sentence),
     # chunks fitted to the embedding model's window.
     context = context_line(ai_doc_type, document.correspondent, document.created)
-    # Picture descriptions are embedded with their page so a search for "the
-    # lasagna photo" lands on it — but only here: page_text / full_text go back
-    # into Paperless via the text write-back and must stay the document's text.
-    page_texts = []
-    for page in extracted_pages:
-        lines = embedding_lines(page_pictures.get(page.page, []))
-        page_texts.append(f"{page.page_text}\n\n{lines}".strip() if lines else page.page_text)
+    # Picture descriptions and table captions are embedded with their page so a
+    # search for "the lasagna photo" lands on it — but only there: page_text /
+    # full_text go back into Paperless via the text write-back and must stay the
+    # document's text. The same function a rebuild uses (`rechunk.page_texts`).
     chunks = await asyncio.to_thread(
-        build_chunks, page_texts, context, document.title, full_summary_summarized
+        build_chunks, page_texts(all_pages, all_tables), context, document.title, full_summary_summarized
     )
 
     sidecar = JsonSidecar(

@@ -61,7 +61,7 @@ def test_ingest_reads_the_stored_hint(tmp_path, tmp_sidecar_dir, monkeypatch):
     seen = []
 
     class _HintVision(_Vision):
-        async def analyze_document(self, page, document_type, ai_doc_type, prev_table=None, hint=""):
+        async def analyze_document(self, page, document_type, ai_doc_type, prev_table=None, hint="", text_layer=""):
             seen.append(hint)
             return await super().analyze_document(page, document_type, ai_doc_type, prev_table)
 

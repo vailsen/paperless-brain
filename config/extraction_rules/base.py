@@ -7,7 +7,7 @@ instructions prepended to every per-type prompt, and the condensed-summary
 prompt. The per-document-type rules live in the profile modules (de.py, en.py).
 """
 
-PROMPT_VERSION = "0.6"
+PROMPT_VERSION = "0.7"
 # 0.3: pictures in a structured "images" field, not inline
 # 0.4: formulas as LaTeX — re-ingests only pages that show one
 #      (sidecar_service._SCOPED_CHANGES); change nothing else in the same step
@@ -17,6 +17,10 @@ PROMPT_VERSION = "0.6"
 # 0.6: letterhead and footer TEXT stays in page_text (Qwen3.8 dropped IBAN,
 #      phone and opening hours as "letterhead"); picture descriptions in the
 #      document's language
+# 0.7: handwritten signatures are no longer pictures (stamps and seals stay):
+#      a scribble's description was noise in every letter's index. Re-ingests
+#      nothing (sidecar_service._SCOPED_CHANGES) — what an older sidecar holds
+#      is left out of the index in code (page_images.is_signature)
 
 CONDENSED_SUMMARY_PROMPT = """\
 You receive the page summaries of a scanned document — one summary per page.
@@ -84,9 +88,9 @@ Tasks:
 
 1b. List EVERY picture on the page in "images" — one entry per picture:
    photos, illustrations, diagrams, charts, maps, X-rays and other medical
-   images, technical drawings, product images, stamps, seals and handwritten
-   signatures. NOT pictures: logos, letterheads and the coats of arms or
-   emblems in them, icons, barcodes, QR codes, initials in the page margin,
+   images, technical drawings, product images, stamps and seals. NOT
+   pictures: handwritten signatures and initials, logos, letterheads and the
+   coats of arms or emblems in them, icons, barcodes, QR codes,
    decorative lines and frames, the page background. A page without
    pictures has "images": [].
    - "description": in the language of the document. Describe the picture
@@ -115,8 +119,8 @@ Tasks:
      of recognizable findings (e.g. vertebral slippage, fractures, wear,
      position of the hardware) — phrased as an image impression ("shows",
      "consistent with"), not as a confirmed diagnosis. Mark uncertainty.
-   - Stamps, seals, signatures: the legible imprint text; whose signature
-     only if a printed name next to it says so.
+   - Stamps and seals: the legible imprint text (e.g. "Eingegangen
+     12.03.2026", "Bezahlt", the issuing authority).
    - Technical drawings/plans: depicted part/object, views
      (top view, section), dimensions and tolerances verbatim, parts lists,
      material specifications, scale.
