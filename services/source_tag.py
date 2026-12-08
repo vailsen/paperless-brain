@@ -14,8 +14,8 @@ Stored as ``{"id": …, "name": …}``: the id is what filters (a rename in
 Paperless changes nothing), the name is only for showing it. A tag deleted in
 Paperless leaves an empty pool — never the whole archive again.
 
-Not affected, by decision: findings and dossiers (the proactive system), the
-dashboard, and a proactive deep dive (`suspended`).
+The dashboard's deadlines follow it too. Not affected, by decision: findings
+and dossiers (the proactive system) and a proactive deep dive (`suspended`).
 """
 
 from __future__ import annotations

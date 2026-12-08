@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-08 08:32+0000\n"
+"POT-Creation-Date: 2026-12-08 08:58+0000\n"
 "PO-Revision-Date: 2026-07-18 19:48+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -120,7 +120,7 @@ msgstr "Dienst gespeichert."
 #: app_ui/pages/findings.py:1988 app_ui/pages/findings.py:2026
 #: app_ui/pages/findings.py:2209 app_ui/pages/findings.py:2338
 #: app_ui/pages/findings.py:2381 app_ui/pages/findings.py:2597
-#: app_ui/pages/findings.py:2675 app_ui/pages/settings.py:1278
+#: app_ui/pages/findings.py:2675 app_ui/pages/settings.py:1279
 #: app_ui/save_chooser.py:68 app_ui/title_rename_settings.py:79
 #: app_ui/title_rename_settings.py:186 app_ui/title_rename_settings.py:245
 #: werkbank/v2/ui/brief_dialog.py:158 werkbank/v2/ui/page.py:546
@@ -136,10 +136,10 @@ msgstr "Abbrechen"
 #: app_ui/pages/experts.py:376 app_ui/pages/experts.py:517
 #: app_ui/pages/experts.py:579 app_ui/pages/experts.py:822
 #: app_ui/pages/findings.py:1642 app_ui/pages/settings.py:272
-#: app_ui/pages/settings.py:729 app_ui/pages/settings.py:782
-#: app_ui/pages/settings.py:859 app_ui/pages/settings.py:964
-#: app_ui/pages/settings.py:1015 app_ui/pages/settings.py:1060
-#: app_ui/pages/settings.py:1166 app_ui/proactive_settings.py:543
+#: app_ui/pages/settings.py:730 app_ui/pages/settings.py:783
+#: app_ui/pages/settings.py:860 app_ui/pages/settings.py:965
+#: app_ui/pages/settings.py:1016 app_ui/pages/settings.py:1061
+#: app_ui/pages/settings.py:1167 app_ui/proactive_settings.py:543
 #: app_ui/proactive_settings.py:570 app_ui/save_chooser.py:43
 #: werkbank/ui/archetype_dialog.py:183
 msgid "Save"
@@ -577,12 +577,12 @@ msgid "Street"
 msgstr "Straße"
 
 #: app_ui/compose_dialogs.py:267 app_ui/compose_dialogs.py:276
-#: app_ui/pages/settings.py:986
+#: app_ui/pages/settings.py:987
 msgid "Postcode"
 msgstr "PLZ"
 
 #: app_ui/compose_dialogs.py:268 app_ui/compose_dialogs.py:277
-#: app_ui/pages/settings.py:988
+#: app_ui/pages/settings.py:989
 msgid "City"
 msgstr "Ort"
 
@@ -773,7 +773,7 @@ msgstr "Keine Duplikate – dieses Paar ausblenden"
 #: app_ui/doc_library.py:99 app_ui/pages/browser.py:310
 #: app_ui/pages/browser.py:367 app_ui/pages/browser.py:594
 #: app_ui/pages/browser.py:616 app_ui/pages/browser.py:697
-#: app_ui/pages/settings.py:1042
+#: app_ui/pages/settings.py:1043
 msgid "Correspondent"
 msgstr "Korrespondent"
 
@@ -888,7 +888,7 @@ msgstr "Kein extrahierter Text verfügbar."
 msgid "Actions"
 msgstr "Aktionen"
 
-#: app_ui/document_dialog.py:631 app_ui/pages/dashboard.py:1691
+#: app_ui/document_dialog.py:631 app_ui/pages/dashboard.py:1707
 msgid "Description"
 msgstr "Beschreibung"
 
@@ -897,7 +897,7 @@ msgstr "Beschreibung"
 msgid "Deadline"
 msgstr "Frist"
 
-#: app_ui/document_dialog.py:645 app_ui/pages/dashboard.py:1647
+#: app_ui/document_dialog.py:645 app_ui/pages/dashboard.py:1663
 msgid "Certain"
 msgstr "Sicher"
 
@@ -1658,7 +1658,7 @@ msgstr "Transkription fehlgeschlagen: {err}"
 msgid "The memo is empty."
 msgstr "Das Memo ist leer."
 
-#: app_ui/memo_dialog.py:480 app_ui/pages/settings.py:1358
+#: app_ui/memo_dialog.py:480 app_ui/pages/settings.py:1359
 #: app_ui/proactive_settings.py:61
 msgid "Not signed in."
 msgstr "Nicht angemeldet."
@@ -2670,7 +2670,7 @@ msgstr "Computerteile"
 msgid "(empty — the template produces no text)"
 msgstr "(leer — die Vorlage ergibt keinen Text)"
 
-#: app_ui/pages/settings.py:1145 app_ui/title_rename_settings.py:135
+#: app_ui/pages/settings.py:1146 app_ui/title_rename_settings.py:135
 msgid "Reset to default"
 msgstr "Auf Standard zurücksetzen"
 
@@ -2866,7 +2866,7 @@ msgstr "Vor der Antwort. Die Zeit dafür steckt in der Modellzeit der Antwort."
 msgid "Copied"
 msgstr "Kopiert"
 
-#: app_ui/pages/settings.py:1234 app_ui/tool_trace.py:587
+#: app_ui/pages/settings.py:1235 app_ui/tool_trace.py:587
 msgid "Copy"
 msgstr "Kopieren"
 
@@ -3445,7 +3445,7 @@ msgstr "Max. Suchergebnisse"
 #: app_ui/pages/admin.py:585 app_ui/pages/admin.py:774
 #: app_ui/pages/experts.py:372 app_ui/pages/experts.py:514
 #: app_ui/pages/experts.py:576 app_ui/pages/experts.py:809
-#: app_ui/pages/settings.py:270 app_ui/pages/settings.py:774
+#: app_ui/pages/settings.py:270 app_ui/pages/settings.py:775
 msgid "Saved."
 msgstr "Gespeichert."
 
@@ -4211,7 +4211,7 @@ msgstr "Eigenschaften als YAML bearbeiten"
 msgid "{key} is managed by PaperlessBrain and stays unchanged."
 msgstr "{key} wird von PaperlessBrain verwaltet und bleibt unverändert."
 
-#: app_ui/pages/brain.py:869 app_ui/pages/settings.py:1281
+#: app_ui/pages/brain.py:869 app_ui/pages/settings.py:1282
 msgid "Apply"
 msgstr "Übernehmen"
 
@@ -4312,7 +4312,7 @@ msgid "Open Findings"
 msgstr "Hinweise öffnen"
 
 #: app_ui/pages/brain.py:1111 app_ui/pages/brain.py:1112
-#: app_ui/pages/settings.py:1086
+#: app_ui/pages/settings.py:1087
 msgid "Open Experts"
 msgstr "Experten öffnen"
 
@@ -4612,7 +4612,7 @@ msgstr "Tags"
 
 #: app_ui/pages/browser.py:310 app_ui/pages/browser.py:367
 #: app_ui/pages/browser.py:594 app_ui/pages/browser.py:705
-#: app_ui/pages/settings.py:1044
+#: app_ui/pages/settings.py:1045
 msgid "Document type"
 msgstr "Dokumententyp"
 
@@ -4789,7 +4789,7 @@ msgid "The model stopped answering — no response for several minutes."
 msgstr "Das Modell antwortet nicht mehr — seit mehreren Minuten keine Antwort."
 
 #: app_ui/pages/chat.py:1141 app_ui/pages/dashboard.py:568
-#: app_ui/pages/experts.py:128 app_ui/pages/settings.py:867
+#: app_ui/pages/experts.py:128 app_ui/pages/settings.py:868
 msgid "Calendar"
 msgstr "Kalender"
 
@@ -5403,7 +5403,7 @@ msgstr "Die Quelle konnte nicht geladen werden: {e}"
 msgid "Cc"
 msgstr "Cc"
 
-#: app_ui/pages/chat.py:3862 app_ui/pages/dashboard.py:1689
+#: app_ui/pages/chat.py:3862 app_ui/pages/dashboard.py:1705
 #: proactive/deadlines.py:51
 msgid "Date"
 msgstr "Datum"
@@ -5862,7 +5862,7 @@ msgstr "Proaktiver Worker"
 msgid "Optional services"
 msgstr "Optionale Dienste"
 
-#: app_ui/pages/dashboard.py:559 app_ui/pages/settings.py:790
+#: app_ui/pages/dashboard.py:559 app_ui/pages/settings.py:791
 msgid "Email (IMAP)"
 msgstr "E-Mail (IMAP)"
 
@@ -6090,57 +6090,57 @@ msgstr "Nicht konfiguriert"
 msgid "iCal ({n} calendars)"
 msgstr "iCal ({n} Kalender)"
 
-#: app_ui/pages/dashboard.py:1482
+#: app_ui/pages/dashboard.py:1498
 msgid "upcoming"
 msgstr "bevorstehend"
 
-#: app_ui/pages/dashboard.py:1484
+#: app_ui/pages/dashboard.py:1500
 #, python-brace-format
 msgid "{n} overdue"
 msgstr "{n} überfällig"
 
-#: app_ui/pages/dashboard.py:1486
+#: app_ui/pages/dashboard.py:1502
 msgid "Show overdue deadlines only"
 msgstr "Nur überfällige Fristen anzeigen"
 
-#: app_ui/pages/dashboard.py:1585
+#: app_ui/pages/dashboard.py:1601
 msgid "No deadlines found."
 msgstr "Keine Fristen gefunden."
 
-#: app_ui/pages/dashboard.py:1596
+#: app_ui/pages/dashboard.py:1612
 msgid "Overdue only"
 msgstr "Nur überfällige"
 
-#: app_ui/pages/dashboard.py:1599 app_ui/pages/findings.py:2168
+#: app_ui/pages/dashboard.py:1615 app_ui/pages/findings.py:2168
 msgid "Show all"
 msgstr "Alle anzeigen"
 
-#: app_ui/pages/dashboard.py:1611
+#: app_ui/pages/dashboard.py:1627
 #, python-brace-format
 msgid "{n} hidden"
 msgstr "{n} ausgeblendet"
 
-#: app_ui/pages/dashboard.py:1614
+#: app_ui/pages/dashboard.py:1630
 msgid "Show"
 msgstr "Einblenden"
 
-#: app_ui/pages/dashboard.py:1614 app_ui/pages/dashboard.py:1664
+#: app_ui/pages/dashboard.py:1630 app_ui/pages/dashboard.py:1680
 msgid "Hide"
 msgstr "Ausblenden"
 
-#: app_ui/pages/dashboard.py:1647
+#: app_ui/pages/dashboard.py:1663
 msgid "Uncertain"
 msgstr "Unsicher"
 
-#: app_ui/pages/dashboard.py:1664
+#: app_ui/pages/dashboard.py:1680
 msgid "Show again"
 msgstr "Wieder anzeigen"
 
-#: app_ui/pages/dashboard.py:1692
+#: app_ui/pages/dashboard.py:1708
 msgid "Doc"
 msgstr "Dok"
 
-#: app_ui/pages/dashboard.py:1721
+#: app_ui/pages/dashboard.py:1737
 #, python-brace-format
 msgid "Page {page} / {total}  ·  {count} entries"
 msgstr "Seite {page} / {total}  ·  {count} Einträge"
@@ -6173,7 +6173,7 @@ msgid "Narrowed access"
 msgstr "Eingeschränkter Zugriff"
 
 #: app_ui/pages/experts.py:202 app_ui/pages/experts.py:268
-#: app_ui/pages/settings.py:1107
+#: app_ui/pages/settings.py:1108
 msgid "Briefing"
 msgstr "Auftragsklärung"
 
@@ -7764,11 +7764,11 @@ msgstr ""
 "PAPERLESS_SUPERUSER_TOKEN in deiner .env ein und starte den Container "
 "neu."
 
-#: app_ui/pages/login.py:87 app_ui/pages/settings.py:901
+#: app_ui/pages/login.py:87 app_ui/pages/settings.py:902
 msgid "Username"
 msgstr "Benutzername"
 
-#: app_ui/pages/login.py:90 app_ui/pages/settings.py:904
+#: app_ui/pages/login.py:90 app_ui/pages/settings.py:905
 msgid "Password"
 msgstr "Passwort"
 
@@ -8073,35 +8073,38 @@ msgid "Source documents"
 msgstr "Quelldokumente"
 
 #: app_ui/pages/settings.py:542
-msgid "Limit the chat, the Werkbank and the document browser to one tag"
-msgstr "Chat, Werkbank und Dokumentenbrowser auf ein Tag beschränken"
+msgid ""
+"Limit the chat, the Werkbank, the document browser and deadlines to one "
+"tag"
+msgstr "Chat, Werkbank, Dokumentenbrowser und Fristen auf ein Tag beschränken"
 
 #: app_ui/pages/settings.py:548
 msgid ""
 "With a tag chosen, only documents carrying it are found, read and cited —"
 " for example to show PaperlessBrain to others while your personal "
 "documents stay in the archive. Your own Paperless permissions still apply"
-" on top. Memories taken from other documents are not shown. Findings, "
-"dossiers and the dashboard keep the whole archive. Empty: every document "
-"you can open is a source."
+" on top. Memories taken from other documents are not shown, and the "
+"dashboard lists only the deadlines of tagged documents. Findings and "
+"dossiers keep the whole archive. Empty: every document you can open is a "
+"source."
 msgstr ""
 "Ist ein Tag gewählt, werden nur Dokumente mit diesem Tag gefunden, "
 "gelesen und zitiert — etwa um PaperlessBrain anderen zu zeigen, während "
 "deine persönlichen Dokumente im Archiv bleiben. Deine eigenen Paperless-"
 "Berechtigungen gelten zusätzlich. Erinnerungen aus anderen Dokumenten "
-"werden nicht angezeigt. Hinweise, Dossiers und das Dashboard behalten "
-"das ganze Archiv. Leer: Jedes Dokument, das du öffnen darfst, ist eine "
-"Quelle."
+"werden nicht angezeigt, und das Dashboard listet nur die Fristen "
+"getaggter Dokumente. Hinweise und Dossiers behalten das ganze Archiv. "
+"Leer: Jedes Dokument, das du öffnen darfst, ist eine Quelle."
 
-#: app_ui/pages/settings.py:559
+#: app_ui/pages/settings.py:560
 msgid "Paperless-ngx write-back"
 msgstr "Rückschreiben nach Paperless-ngx"
 
-#: app_ui/pages/settings.py:560
+#: app_ui/pages/settings.py:561
 msgid "What PaperlessBrain may write into your archive"
 msgstr "Was PaperlessBrain in dein Archiv schreiben darf"
 
-#: app_ui/pages/settings.py:565
+#: app_ui/pages/settings.py:566
 msgid ""
 "After each sync, documents whose AI-extracted text differs from the text "
 "in Paperless-ngx are updated there. This improves the Paperless full-text"
@@ -8116,33 +8119,33 @@ msgstr ""
 "wiederhergestellt werden.</b> Wird ein Dokument in Paperless-ngx neu "
 "verarbeitet, ersetzt dessen eigene OCR den Text wieder."
 
-#: app_ui/pages/settings.py:593
+#: app_ui/pages/settings.py:594
 msgid "Processing new documents"
 msgstr "Verarbeitung neuer Dokumente"
 
-#: app_ui/pages/settings.py:594
+#: app_ui/pages/settings.py:595
 msgid "Vision model for OCR / page extraction (ChromaDB embeddings)"
 msgstr "Vision-Modell für OCR / Seitenextraktion (ChromaDB-Embeddings)"
 
-#: app_ui/pages/settings.py:619 app_ui/pages/settings.py:622
+#: app_ui/pages/settings.py:620 app_ui/pages/settings.py:623
 msgid "Vision model"
 msgstr "Vision-Modell"
 
-#: app_ui/pages/settings.py:622
+#: app_ui/pages/settings.py:623
 msgid "— No models configured yet —"
 msgstr "— Noch keine Modelle konfiguriert —"
 
-#: app_ui/pages/settings.py:627 app_ui/pages/settings.py:640
+#: app_ui/pages/settings.py:628 app_ui/pages/settings.py:641
 #, python-brace-format
 msgid "Server: {server}"
 msgstr "Server: {server}"
 
-#: app_ui/pages/settings.py:630 app_ui/pages/settings.py:641
+#: app_ui/pages/settings.py:631 app_ui/pages/settings.py:642
 #, python-brace-format
 msgid "Model ID: {model}"
 msgstr "Modell-ID: {model}"
 
-#: app_ui/pages/settings.py:647
+#: app_ui/pages/settings.py:648
 msgid ""
 "Any model <b>with image processing</b> from <i>AI models</i> — a local "
 "one via Ollama (qwen2.5-vl, qwen3.6, llava …) or a cloud one (Claude, "
@@ -8153,11 +8156,11 @@ msgstr ""
 "(Claude, GPT, MiniMax …). Ein Modell ohne Vision scheitert an der ersten "
 "Seite."
 
-#: app_ui/pages/settings.py:655
+#: app_ui/pages/settings.py:656
 msgid "No-ingest tag"
 msgstr "Kein-Ingest-Tag"
 
-#: app_ui/pages/settings.py:659
+#: app_ui/pages/settings.py:660
 msgid ""
 "Documents with this Paperless tag are <b>not</b> embedded into ChromaDB "
 "during sync."
@@ -8165,11 +8168,11 @@ msgstr ""
 "Dokumente mit diesem Paperless-Tag werden beim Sync <b>nicht</b> in "
 "ChromaDB eingebettet."
 
-#: app_ui/pages/settings.py:674
+#: app_ui/pages/settings.py:675
 msgid "Extraction profile"
 msgstr "Extraktions-Profil"
 
-#: app_ui/pages/settings.py:679
+#: app_ui/pages/settings.py:680
 msgid ""
 "Which set of per-document-type extraction prompts to use. This follows "
 "the <b>names of your document types in Paperless</b>, not the language of"
@@ -8185,11 +8188,11 @@ msgstr ""
 "<code>de</code>-Regeln. <code>de</code> deckt ~46 deutsche "
 "Rechts-/Verwaltungstypen ab, <code>en</code> ~13 gängige internationale."
 
-#: app_ui/pages/settings.py:689
+#: app_ui/pages/settings.py:690
 msgid "Language of generated summaries"
 msgstr "Sprache generierter Zusammenfassungen"
 
-#: app_ui/pages/settings.py:694
+#: app_ui/pages/settings.py:695
 msgid ""
 "Summaries and image descriptions are written in this language, whatever "
 "the document's own language is — that keeps every summary searchable with"
@@ -8201,31 +8204,31 @@ msgstr ""
 "Zusammenfassung mit derselben Suchsprache auffindbar. Der extrahierte "
 "Seitentext bleibt immer wortgetreu in der Originalsprache."
 
-#: app_ui/pages/settings.py:707
+#: app_ui/pages/settings.py:708
 msgid "No model selected."
 msgstr "Kein Modell ausgewählt."
 
-#: app_ui/pages/settings.py:721
+#: app_ui/pages/settings.py:722
 msgid "Processing settings saved."
 msgstr "Verarbeitungs-Einstellungen gespeichert."
 
-#: app_ui/pages/settings.py:725
+#: app_ui/pages/settings.py:726
 msgid "Applies to newly ingested documents; existing ones keep their extraction."
 msgstr "Gilt für neu eingelesene Dokumente; bestehende behalten ihre Extraktion."
 
-#: app_ui/pages/settings.py:740
+#: app_ui/pages/settings.py:741
 msgid "Memory maintenance (dreaming)"
 msgstr "Gedächtnis-Pflege (Träumen)"
 
-#: app_ui/pages/settings.py:741
+#: app_ui/pages/settings.py:742
 msgid "Model for memory cleanup and for reviewing extracted deadlines"
 msgstr "Modell für Gedächtnis-Bereinigung und die Prüfung extrahierter Fristen"
 
-#: app_ui/pages/settings.py:754
+#: app_ui/pages/settings.py:755
 msgid "Model for memory cleanup"
 msgstr "Modell für Gedächtnis-Bereinigung"
 
-#: app_ui/pages/settings.py:763
+#: app_ui/pages/settings.py:764
 msgid ""
 "Used for two things: tidying up memory entries, and reviewing the "
 "deadlines found during sync — junk and duplicates are dropped before they"
@@ -8237,31 +8240,31 @@ msgstr ""
 "verworfen, bevor sie im Dashboard landen. Lokales oder Cloud-Modell "
 "möglich. <b>Ohne Modell hier entfällt die Fristen-Prüfung.</b>"
 
-#: app_ui/pages/settings.py:778
+#: app_ui/pages/settings.py:779
 msgid "Applies to newly found deadlines; existing verdicts are kept."
 msgstr "Gilt für neu gefundene Fristen; bestehende Bewertungen bleiben erhalten."
 
-#: app_ui/pages/settings.py:791
+#: app_ui/pages/settings.py:792
 msgid "Read-only — no emails are sent or modified"
 msgstr "Nur lesen — keine E-Mails werden versendet oder verändert"
 
-#: app_ui/pages/settings.py:794
+#: app_ui/pages/settings.py:795
 msgid "IMAP server"
 msgstr "IMAP-Server"
 
-#: app_ui/pages/settings.py:800
+#: app_ui/pages/settings.py:801
 msgid "Port"
 msgstr "Port"
 
-#: app_ui/pages/settings.py:813
+#: app_ui/pages/settings.py:814
 msgid "Username / email address"
 msgstr "Benutzername / E-Mail-Adresse"
 
-#: app_ui/pages/settings.py:816
+#: app_ui/pages/settings.py:817
 msgid "Password / app password"
 msgstr "Passwort / App-Passwort"
 
-#: app_ui/pages/settings.py:821
+#: app_ui/pages/settings.py:822
 msgid ""
 "<b style='color:var(--c-accent-text)'>Gmail:</b> IMAP must be enabled "
 "(Gmail → Settings → Forwarding and POP/IMAP). Password = Google <b>app "
@@ -8273,43 +8276,43 @@ msgstr ""
 "<b>App-Passwort</b> (2FA muss aktiv sein): Google-Konto → Sicherheit → "
 "App-Passwörter."
 
-#: app_ui/pages/settings.py:843 app_ui/pages/settings.py:946
+#: app_ui/pages/settings.py:844 app_ui/pages/settings.py:947
 msgid "Test connection"
 msgstr "Verbindung testen"
 
-#: app_ui/pages/settings.py:857
+#: app_ui/pages/settings.py:858
 msgid "IMAP settings saved"
 msgstr "IMAP-Einstellungen gespeichert"
 
-#: app_ui/pages/settings.py:868
+#: app_ui/pages/settings.py:869
 msgid "Read-only — no events are created or modified"
 msgstr "Nur lesen — keine Termine werden erstellt oder verändert"
 
-#: app_ui/pages/settings.py:873
+#: app_ui/pages/settings.py:874
 msgid "Google Calendar (iCal URL)"
 msgstr "Google Kalender (iCal-URL)"
 
-#: app_ui/pages/settings.py:873
+#: app_ui/pages/settings.py:874
 msgid "CalDAV (Nextcloud, iCloud, …)"
 msgstr "CalDAV (Nextcloud, iCloud, …)"
 
-#: app_ui/pages/settings.py:875
+#: app_ui/pages/settings.py:876
 msgid "Connection type"
 msgstr "Verbindungstyp"
 
-#: app_ui/pages/settings.py:880
+#: app_ui/pages/settings.py:881
 msgid "Calendar 1 – iCal URL"
 msgstr "Kalender 1 – iCal-URL"
 
-#: app_ui/pages/settings.py:882
+#: app_ui/pages/settings.py:883
 msgid "Calendar 2 – iCal URL (optional)"
 msgstr "Kalender 2 – iCal-URL (optional)"
 
-#: app_ui/pages/settings.py:884
+#: app_ui/pages/settings.py:885
 msgid "Calendar 3 – iCal URL (optional)"
 msgstr "Kalender 3 – iCal-URL (optional)"
 
-#: app_ui/pages/settings.py:889
+#: app_ui/pages/settings.py:890
 msgid ""
 "<b style='color:var(--c-accent-text)'>Google Calendar:</b> Calendar "
 "settings &rarr; [select calendar] &rarr; <i>Secret address in iCal "
@@ -8322,11 +8325,11 @@ msgstr ""
 "Token — sie funktioniert ohne Passwort.<br>Bis zu 3 Kalender werden "
 "parallel durchsucht."
 
-#: app_ui/pages/settings.py:896
+#: app_ui/pages/settings.py:897
 msgid "CalDAV URL"
 msgstr "CalDAV-URL"
 
-#: app_ui/pages/settings.py:909
+#: app_ui/pages/settings.py:910
 msgid ""
 "<b style='color:var(--c-accent-text)'>iCloud:</b> "
 "<code>https://caldav.icloud.com/</code>, app-specific password.<br><b "
@@ -8338,72 +8341,72 @@ msgstr ""
 " style='color:var(--c-accent-text)'>Nextcloud:</b> Remote-URL aus "
 "Kalender-App kopieren."
 
-#: app_ui/pages/settings.py:932
+#: app_ui/pages/settings.py:933
 msgid "No URL entered"
 msgstr "Keine URL eingegeben"
 
-#: app_ui/pages/settings.py:936
+#: app_ui/pages/settings.py:937
 #, python-brace-format
 msgid "{n} calendars reachable"
 msgstr "{n} Kalender erreichbar"
 
-#: app_ui/pages/settings.py:962
+#: app_ui/pages/settings.py:963
 msgid "Calendar settings saved"
 msgstr "Kalender-Einstellungen gespeichert"
 
-#: app_ui/pages/settings.py:972
+#: app_ui/pages/settings.py:973
 msgid "Sender profile"
 msgstr "Absender-Profil"
 
-#: app_ui/pages/settings.py:973
+#: app_ui/pages/settings.py:974
 msgid "Used for letter generation (DOCX)"
 msgstr "Wird für die Briefgenerierung (DOCX) verwendet"
 
-#: app_ui/pages/settings.py:976
+#: app_ui/pages/settings.py:977
 msgid "Full name"
 msgstr "Vollständiger Name"
 
-#: app_ui/pages/settings.py:979
+#: app_ui/pages/settings.py:980
 msgid "Company / organization (optional)"
 msgstr "Firma / Organisation (optional)"
 
-#: app_ui/pages/settings.py:982
+#: app_ui/pages/settings.py:983
 msgid "Street and number"
 msgstr "Straße und Hausnummer"
 
-#: app_ui/pages/settings.py:991
+#: app_ui/pages/settings.py:992
 msgid "Phone (optional)"
 msgstr "Telefon (optional)"
 
-#: app_ui/pages/settings.py:994
+#: app_ui/pages/settings.py:995
 msgid "Email (optional)"
 msgstr "E-Mail (optional)"
 
-#: app_ui/pages/settings.py:997
+#: app_ui/pages/settings.py:998
 msgid "Default closing"
 msgstr "Standard-Grußformel"
 
-#: app_ui/pages/settings.py:1013
+#: app_ui/pages/settings.py:1014
 msgid "Sender profile saved"
 msgstr "Absender-Profil gespeichert"
 
-#: app_ui/pages/settings.py:1031
+#: app_ui/pages/settings.py:1032
 msgid "PDF → Paperless: default tags"
 msgstr "PDF → Paperless: Standard-Tags"
 
-#: app_ui/pages/settings.py:1032
+#: app_ui/pages/settings.py:1033
 msgid "Tags, correspondent and document type for AI-generated documents"
 msgstr "Tags, Korrespondent und Dokumententyp für KI-generierte Dokumente"
 
-#: app_ui/pages/settings.py:1036
+#: app_ui/pages/settings.py:1037
 msgid "Tag: Inbox"
 msgstr "Tag: Posteingang"
 
-#: app_ui/pages/settings.py:1038
+#: app_ui/pages/settings.py:1039
 msgid "Tag: AI-generated"
 msgstr "Tag: KI-generiert"
 
-#: app_ui/pages/settings.py:1049
+#: app_ui/pages/settings.py:1050
 msgid ""
 "Tags must exist in Paperless. Correspondent and document type are created"
 " automatically if missing."
@@ -8411,19 +8414,19 @@ msgstr ""
 "Tags müssen in Paperless existieren. Korrespondent und Dokumententyp "
 "werden automatisch angelegt, falls nicht vorhanden."
 
-#: app_ui/pages/settings.py:1058
+#: app_ui/pages/settings.py:1059
 msgid "Tags saved."
 msgstr "Tags gespeichert."
 
-#: app_ui/pages/settings.py:1070
+#: app_ui/pages/settings.py:1071
 msgid "Chat instructions"
 msgstr "Chat-Anweisungen"
 
-#: app_ui/pages/settings.py:1071
+#: app_ui/pages/settings.py:1072
 msgid "Personality and standing instructions now live in Experts"
 msgstr "Persönlichkeit und dauerhafte Anweisungen stehen jetzt bei den Experten"
 
-#: app_ui/pages/settings.py:1075
+#: app_ui/pages/settings.py:1076
 msgid ""
 "Your standing instructions are the personality of the Universal expert "
 "now. Edit them there — and create experts for single topics, with their "
@@ -8433,7 +8436,7 @@ msgstr ""
 "Universal-Experten. Bearbeite sie dort — und lege Experten für einzelne "
 "Themen an, mit eigenen Anweisungen, Skills und eigenem Dokumentzugriff."
 
-#: app_ui/pages/settings.py:1081
+#: app_ui/pages/settings.py:1082
 msgid ""
 "To work without experts, hide the Experts module (General > Modules): "
 "every chat is then the Universal expert, and your experts stay saved."
@@ -8442,15 +8445,15 @@ msgstr ""
 "Module): Jeder Chat ist dann der Universal-Experte, und deine Experten "
 "bleiben gespeichert."
 
-#: app_ui/pages/settings.py:1094 werkbank/v2/ui/page.py:569
+#: app_ui/pages/settings.py:1095 werkbank/v2/ui/page.py:569
 msgid "AI deep research"
 msgstr "KI-Tiefenrecherche"
 
-#: app_ui/pages/settings.py:1095
+#: app_ui/pages/settings.py:1096
 msgid "System prompts and token limits for the pipeline roles"
 msgstr "System-Prompts und Token-Limits der Pipeline-Rollen"
 
-#: app_ui/pages/settings.py:1101
+#: app_ui/pages/settings.py:1102
 msgid ""
 "These prompts change what a role is asked. They cannot change what is "
 "verified — the evidence checks run in code after the model has answered."
@@ -8459,64 +8462,64 @@ msgstr ""
 "geprüft wird — die Belegprüfungen laufen im Code, nachdem das Modell "
 "geantwortet hat."
 
-#: app_ui/pages/settings.py:1108
+#: app_ui/pages/settings.py:1109
 msgid "Planner"
 msgstr "Planner"
 
-#: app_ui/pages/settings.py:1109
+#: app_ui/pages/settings.py:1110
 msgid "Plan critic"
 msgstr "Plan-Kritiker"
 
-#: app_ui/pages/settings.py:1110
+#: app_ui/pages/settings.py:1111
 msgid "Fact critic"
 msgstr "Fakten-Kritiker"
 
-#: app_ui/pages/settings.py:1111
+#: app_ui/pages/settings.py:1112
 msgid "Contradiction checker"
 msgstr "Widerspruchsprüfer"
 
-#: app_ui/pages/settings.py:1112
+#: app_ui/pages/settings.py:1113
 msgid "Writer"
 msgstr "Verfasser"
 
-#: app_ui/pages/settings.py:1115
+#: app_ui/pages/settings.py:1116
 msgid "Token limits per role"
 msgstr "Token-Limits pro Rolle"
 
-#: app_ui/pages/settings.py:1132
+#: app_ui/pages/settings.py:1133
 #, python-brace-format
 msgid "System prompt: {role}"
 msgstr "System-Prompt: {role}"
 
-#: app_ui/pages/settings.py:1143
+#: app_ui/pages/settings.py:1144
 msgid "Prompt reset."
 msgstr "Prompt zurückgesetzt."
 
-#: app_ui/pages/settings.py:1154
+#: app_ui/pages/settings.py:1155
 msgid "Deep research settings saved."
 msgstr "Tiefenrecherche-Einstellungen gespeichert."
 
-#: app_ui/pages/settings.py:1161
+#: app_ui/pages/settings.py:1162
 msgid "All prompts reset."
 msgstr "Alle Prompts zurückgesetzt."
 
-#: app_ui/pages/settings.py:1163
+#: app_ui/pages/settings.py:1164
 msgid "Reset all"
 msgstr "Alle zurücksetzen"
 
-#: app_ui/pages/settings.py:1176
+#: app_ui/pages/settings.py:1177
 msgid "Import / export settings"
 msgstr "Einstellungen importieren / exportieren"
 
-#: app_ui/pages/settings.py:1177
+#: app_ui/pages/settings.py:1178
 msgid "Move your personal settings to another installation"
 msgstr "Persönliche Einstellungen auf eine andere Installation übertragen"
 
-#: app_ui/pages/settings.py:1187
+#: app_ui/pages/settings.py:1188
 msgid "Include passwords and API keys"
 msgstr "Passwörter und API-Schlüssel einschließen"
 
-#: app_ui/pages/settings.py:1191
+#: app_ui/pages/settings.py:1192
 msgid ""
 "Without this option the export contains no secrets; on import the "
 "existing passwords and keys are kept. <b style='color:#f87171'>With it, "
@@ -8529,19 +8532,19 @@ msgstr ""
 "Schlüssel, IMAP-/CalDAV-Passwörter und iCal-URLs im Klartext</b> — "
 "behandle sie wie ein Passwort."
 
-#: app_ui/pages/settings.py:1199
+#: app_ui/pages/settings.py:1200
 msgid "Export string"
 msgstr "Export-Zeichenkette"
 
-#: app_ui/pages/settings.py:1228
+#: app_ui/pages/settings.py:1229
 msgid "Copied to clipboard."
 msgstr "In die Zwischenablage kopiert."
 
-#: app_ui/pages/settings.py:1231
+#: app_ui/pages/settings.py:1232
 msgid "Create export"
 msgstr "Export erzeugen"
 
-#: app_ui/pages/settings.py:1240
+#: app_ui/pages/settings.py:1241
 msgid ""
 "The copy button needs HTTPS or localhost. Otherwise select the text in "
 "the field and copy it manually."
@@ -8549,38 +8552,38 @@ msgstr ""
 "Der Kopieren-Knopf braucht HTTPS oder localhost. Sonst den Text im Feld "
 "markieren und von Hand kopieren."
 
-#: app_ui/pages/settings.py:1248
+#: app_ui/pages/settings.py:1249
 msgid "Paste export string here"
 msgstr "Export-Zeichenkette hier einfügen"
 
-#: app_ui/pages/settings.py:1258 app_ui/pages/settings.py:1293
+#: app_ui/pages/settings.py:1259 app_ui/pages/settings.py:1294
 #, python-brace-format
 msgid "Import failed: {err}"
 msgstr "Import fehlgeschlagen: {err}"
 
-#: app_ui/pages/settings.py:1263
+#: app_ui/pages/settings.py:1264
 msgid "The string contains no importable settings."
 msgstr "Die Zeichenkette enthält keine importierbaren Einstellungen."
 
-#: app_ui/pages/settings.py:1267
+#: app_ui/pages/settings.py:1268
 msgid "Apply these settings?"
 msgstr "Diese Einstellungen übernehmen?"
 
-#: app_ui/pages/settings.py:1275
+#: app_ui/pages/settings.py:1276
 msgid "The export contains no secrets — existing passwords and API keys are kept."
 msgstr ""
 "Der Export enthält keine Geheimnisse — vorhandene Passwörter und API-"
 "Schlüssel bleiben erhalten."
 
-#: app_ui/pages/settings.py:1303
+#: app_ui/pages/settings.py:1304
 msgid "Settings imported."
 msgstr "Einstellungen importiert."
 
-#: app_ui/pages/settings.py:1311
+#: app_ui/pages/settings.py:1312
 msgid "Import"
 msgstr "Importieren"
 
-#: app_ui/pages/settings.py:1317
+#: app_ui/pages/settings.py:1318
 msgid ""
 "Import overwrites the sections contained in the string. Global settings "
 "(processing, tags, search, deep research) are <b>not</b> part of the "
@@ -8590,23 +8593,23 @@ msgstr ""
 "Globale Einstellungen (Verarbeitung, Tags, Suche, Tiefenrecherche) sind "
 "<b>nicht</b> Teil des Exports — sie gelten für alle Nutzer."
 
-#: app_ui/pages/settings.py:1329
+#: app_ui/pages/settings.py:1330
 msgid "Vault / Obsidian synchronization"
 msgstr "Vault / Obsidian-Synchronisation"
 
-#: app_ui/pages/settings.py:1330
+#: app_ui/pages/settings.py:1331
 msgid "Where PaperlessBrain expects memory files and your notes"
 msgstr "Wo PaperlessBrain Gedächtnis-Dateien und deine Notizen erwartet"
 
-#: app_ui/pages/settings.py:1339
+#: app_ui/pages/settings.py:1340
 msgid "Vault directory (Obsidian vault root)"
 msgstr "Vault-Verzeichnis (Obsidian-Vault-Root)"
 
-#: app_ui/pages/settings.py:1342
+#: app_ui/pages/settings.py:1343
 msgid "Memory subfolder (Brain)"
 msgstr "Gedächtnis-Unterordner (Brain)"
 
-#: app_ui/pages/settings.py:1347
+#: app_ui/pages/settings.py:1348
 msgid ""
 "<b>Obsidian / Remotely Save:</b> point synchronization at the vault "
 "directory above.<br>Exclude <code>.git/</code> client-side in Remotely "
@@ -8619,34 +8622,34 @@ msgstr ""
 " <code>.git</code>), damit das Server-seitige Git-Repo nicht auf Geräte "
 "propagiert wird."
 
-#: app_ui/pages/settings.py:1363
+#: app_ui/pages/settings.py:1364
 msgid "Reindexing vault …"
 msgstr "Vault wird neu indiziert …"
 
-#: app_ui/pages/settings.py:1367
+#: app_ui/pages/settings.py:1368
 #, python-brace-format
 msgid "Reindexing vault … {done} of {total} files"
 msgstr "Vault wird neu indiziert … {done} von {total} Dateien"
 
-#: app_ui/pages/settings.py:1377
+#: app_ui/pages/settings.py:1378
 #, python-brace-format
 msgid "Reindexing failed: {err}"
 msgstr "Neuindizierung fehlgeschlagen: {err}"
 
-#: app_ui/pages/settings.py:1384
+#: app_ui/pages/settings.py:1385
 #, python-brace-format
 msgid "{n} files reindexed."
 msgstr "{n} Dateien neu indiziert."
 
-#: app_ui/pages/settings.py:1386
+#: app_ui/pages/settings.py:1387
 msgid "Vault reindexed."
 msgstr "Vault neu indiziert."
 
-#: app_ui/pages/settings.py:1390
+#: app_ui/pages/settings.py:1391
 msgid "Reindex vault"
 msgstr "Vault neu indizieren"
 
-#: app_ui/pages/settings.py:1394
+#: app_ui/pages/settings.py:1395
 msgid ""
 "Deletes this user's entries in both collections and embeds every Markdown"
 " file again. Runs automatically after an update that changes the "
@@ -8656,7 +8659,7 @@ msgstr ""
 "Markdown-Datei neu ein. Läuft nach einem Update, das das Embedding-Format"
 " ändert, automatisch; manuell nutzen, wenn Suchergebnisse falsch wirken."
 
-#: app_ui/pages/settings.py:1403
+#: app_ui/pages/settings.py:1404
 msgid ""
 "Credentials are stored encrypted and are accessible only to your "
 "Paperless user account. The key is your current Paperless token — if you "

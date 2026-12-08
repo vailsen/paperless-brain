@@ -1445,19 +1445,35 @@ window.__toggleHideAction = function(key) {{
     from proactive.deadlines import dashboard_actions
 
     actions = dashboard_actions(actions, _username)
+    # The user's source tag (Settings > Documents) narrows the deadlines too:
+    # the check goes through the pooled client, so a document outside the tag
+    # counts as not readable.
+    from services import source_tag as _source_tag
+
+    _deadline_pl = _source_tag.session_client()
     if actions:
         if _token:
             from services.sidecar_service import filter_visible_actions
 
-            actions = await filter_visible_actions(actions, get_session_paperless())
+            actions = await filter_visible_actions(actions, _deadline_pl)
         else:
             actions = []
 
-    # Merge the user's manual due-dates (kind=deadline brain notes)
+    # Merge the user's manual due-dates (kind=deadline brain notes) — with a
+    # source tag, not those taken from a document outside it (as in the chat).
     if _username:
         try:
             from services.clients import brain
+
+            _pool_ids = None
+            if _source_tag.current(_username) is not None:
+                try:
+                    _pool_ids = await _deadline_pl.visible_ids()
+                except Exception:  # noqa: BLE001 — fail closed: no sourced deadline
+                    _pool_ids = set()
             for _dl in await brain.get_deadlines(_username):
+                if _pool_ids is not None and _dl.source_doc_id and int(_dl.source_doc_id) not in _pool_ids:
+                    continue
                 actions.append({
                     "paperless_id": None,
                     "deadline": _dl.due,
