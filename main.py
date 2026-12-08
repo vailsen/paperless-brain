@@ -139,6 +139,9 @@ async def _start_watchdog() -> None:
     invalidate_embedding_registry()  # read after init_db created the table
     _emb_index.startup()
     asyncio.get_running_loop().run_in_executor(None, _emb_index._warm_active)
+    # Chunks below the current HEADER_VERSION are rebuilt from the sidecars
+    # (no vision model) — a chunking change reaches every document on its own.
+    asyncio.create_task(_emb_index.auto_rechunk())
     from config.deprecations import warn_removed_settings_once
 
     warn_removed_settings_once()

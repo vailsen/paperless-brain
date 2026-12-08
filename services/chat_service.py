@@ -1856,6 +1856,7 @@ async def _tool_get_document_details(inputs: dict) -> tuple[str, list[DocumentRe
                     listing = "; ".join(
                         f"[{n}] {_clip(img['description'], 110)}"
                         + (f" ({_clip(img['belongs_to'], 60)})" if img.get("belongs_to") else "")
+                        + (f" — {_clip(img['context'], 160)}" if img.get("context") else "")
                         for n, img in enumerate(pictures)
                     )
                     lines.append(f"    Images on page {page_n}: {listing}")

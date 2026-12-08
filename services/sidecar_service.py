@@ -37,6 +37,10 @@ def _mentions_math(sidecar: dict) -> bool:
     )
 
 
+def _never(sidecar: dict) -> bool:
+    return False
+
+
 # Prompt versions in order, and the steps between them whose change concerns
 # only some documents: step → test whether a sidecar of the older version has
 # anything that step is about. A sidecar is outdated as soon as one step on its
@@ -44,10 +48,14 @@ def _mentions_math(sidecar: dict) -> bool:
 # every document). Without this, each such step would re-run the vision model
 # over the whole archive: 0.2 → 0.3 touched 9 of 523 documents on the live one.
 # Add a test only when nothing else in the prompt changed in that step.
-_VERSIONS: list[str] = ["0.2", "0.3", "0.4", "0.5", "0.6"]
+_VERSIONS: list[str] = ["0.2", "0.3", "0.4", "0.5", "0.6", "0.7"]
 _SCOPED_CHANGES: dict[tuple[str, str], object] = {
     ("0.2", "0.3"): _mentions_pictures,  # pictures in "images", not inline
     ("0.3", "0.4"): _mentions_math,  # formulas as LaTeX
+    # Signatures are no longer pictures. A step that only takes something out:
+    # an older sidecar's signature pictures are kept out of the index in code
+    # (page_images.is_signature), so no document is read again for it.
+    ("0.6", "0.7"): _never,
 }
 
 

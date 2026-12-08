@@ -9,12 +9,19 @@ Trivial-value filter: bare years (1900-2099), numbers ≤ 4 digits, strings
 shorter than 4 characters — these appear in almost every document and carry
 no discriminating power.
 
-Related-document matching requires the (normalised) ref *type* to match too:
-a shared value alone connects unrelated documents when the value is e.g. a
-person's name ("Hausverwaltung: Max Mustermann" must not link to
-"Patientenname: Max Mustermann"). Type labels come from the same
-extraction prompt and are fairly consistent; normalisation collapses spelling
-variants like "Rechnungs-Nr." / "Rechnungsnummer".
+Related-document matching depends on the value (`links_by_value`):
+
+- **An identifier links on its value alone.** "31937800" is the same part
+  whether one document labels it "Typ" and the next "SAP-Nr. Kopfteil" — the
+  labels are whatever the form printed, and they differ from form to form.
+  An identifier is a value with a digit, long enough not to recur by chance:
+  letters and digits mixed from `ID_MIN_MIXED` characters ("D 042.0221",
+  "VS 2026/226"), digits only from `ID_MIN_DIGITS` (a five-digit customer
+  number equal to an invoice number is a coincidence).
+- **Everything else needs the (normalised) type too**: a name, a word, a short
+  number, a date, a statute ("§ 15 BGB"). "Hausverwaltung: Max Mustermann" must
+  not link to "Patientenname: Max Mustermann". Normalisation collapses spelling
+  variants like "Rechnungs-Nr." / "Rechnungsnummer".
 """
 
 import json
@@ -46,6 +53,27 @@ _TYPE_ALIASES = {
     "mandatsreferenznummer": "mandatsreferenz",
     "gläubigerid": "gläubigeridentifikationsnummer",
 }
+
+
+#: An identifier of letters and digits needs this many characters (normalised).
+ID_MIN_MIXED = 6
+#: A digits-only identifier needs this many digits.
+ID_MIN_DIGITS = 7
+
+_DATE_RE = re.compile(r"^\s*(\d{1,2}[./-]\d{1,2}[./-]\d{2,4}|\d{4}-\d{2}-\d{2})\s*$")
+
+
+def links_by_value(value: str) -> bool:
+    """Whether `value` is an identifier that links documents whatever its label."""
+    v = (value or "").strip()
+    if "§" in v or v.lower().startswith(("art.", "art ")) or _DATE_RE.match(v):
+        return False
+    n = _normalise(v)
+    if not any(c.isdigit() for c in n):
+        return False
+    if n.isdigit():
+        return len(n) >= ID_MIN_DIGITS
+    return len(n) >= ID_MIN_MIXED
 
 
 def _normalise_type(type_label: str) -> str:
@@ -106,8 +134,9 @@ class CrossRefIndex:
         """Return enriched cross-ref list for *doc_id*.
 
         Each item: ``{"type": str, "value": str, "matching_ids": list[int]}``
-        where ``matching_ids`` are other docs sharing the same reference value
-        AND the same (normalised) reference type.
+        where ``matching_ids`` are other docs sharing the same reference value —
+        for an identifier (`links_by_value`) under any label, for anything else
+        under the same (normalised) reference type.
         Items whose value is trivial or has no matches are included but have an
         empty ``matching_ids`` list (so the dialog can still display raw refs).
         """
@@ -121,11 +150,12 @@ class CrossRefIndex:
                 matching: list[int] = []
             else:
                 ref_type = _normalise_type(ref.get("type", ""))
+                any_type = links_by_value(val)
                 matching = sorted(
                     {
                         d
                         for d, t in self._index.get(_normalise(val), set())
-                        if d != doc_id and t == ref_type
+                        if d != doc_id and (any_type or t == ref_type)
                     }
                 )
             result.append(
@@ -148,6 +178,10 @@ class CrossRefIndex:
         if not value or not value.strip():
             return set()
         return {d for d, _t in self._index.get(_normalise(value), set())}
+
+    def refs_of(self, doc_id: int) -> list[dict]:
+        """The raw cross-references of one document (a copy)."""
+        return list(self._doc_refs.get(doc_id, []))
 
     def has_related(self, doc_id: int) -> bool:
         """Quick check: does *doc_id* have any non-trivial cross-refs with matches?"""

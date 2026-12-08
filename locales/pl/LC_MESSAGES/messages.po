@@ -1257,6 +1257,9 @@ msgstr "Tag"
 msgid "Type"
 msgstr "Typ"
 
+msgid "References"
+msgstr "Odniesienia"
+
 #: app_ui/doc_library.py:104
 msgid "Reload"
 msgstr "Odśwież"

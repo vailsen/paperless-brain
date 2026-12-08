@@ -220,20 +220,65 @@ def page_images(page: dict) -> list[dict]:
     return [i for i in (images or []) if isinstance(i, dict) and i.get("description")]
 
 
+# Words that name a handwritten signature in the languages of the extraction
+# profiles. A stamp or seal that carries one is still a stamp: its imprint text
+# is what it says.
+_SIGNATURE_WORDS = ("signature", "unterschrift", "signatur", "podpis", "paraphe", "paraph")
+_STAMP_WORDS = ("stamp", "stempel", "seal", "siegel", "pieczęć", "pieczątk")
+
+
+def is_signature(img: dict) -> bool:
+    """A picture that is only a handwritten signature (sidecars before 0.7 hold
+    them). Its description is a scribble's — nothing a search should land on."""
+    text = f"{img.get('description') or ''} {img.get('belongs_to') or ''}".casefold()
+    return any(w in text for w in _SIGNATURE_WORDS) and not any(w in text for w in _STAMP_WORDS)
+
+
 def embedding_lines(images: list[dict]) -> str:
-    """One line per picture, appended to a page's text for embedding only.
+    """One paragraph per picture, appended to a page's text for embedding only.
 
     The marker is fixed English on purpose: the model translated the old inline
     marker, which is what made it unparseable. These lines never reach
     ``page_text`` / ``full_text`` — that text is written back into Paperless.
+
+    Each picture is a paragraph of its own (blank line between), so the
+    chunker keeps a description whole instead of cutting a block of several
+    mid-sentence. The picture's ``context`` (its tie to the rest of the
+    document, `services.picture_context`) follows its description. Signatures
+    are left out (`is_signature`).
     """
     lines = []
     for n, img in enumerate(images):
+        if is_signature(img):
+            continue
         line = f"[Image {n}: {img['description']}"
         if img.get("belongs_to"):
             line += f" — {img['belongs_to']}"
+        if img.get("context"):
+            line += f" — {img['context']}"
         lines.append(line + "]")
-    return "\n".join(lines)
+    return "\n\n".join(lines)
+
+
+def table_lines(tables: list[dict]) -> str:
+    """One paragraph per table of a page: caption and column names.
+
+    The rows are in ``page_text`` already ("label: value" lines, which keep
+    each row readable on its own when a chunk ends mid-table); this line says
+    what the table *is*, for a question that names no value.
+    """
+    lines = []
+    for t in tables:
+        caption = str(t.get("caption") or t.get("title") or "").strip()
+        rows = [r for r in (t.get("rows") or []) if isinstance(r, dict)]
+        columns = [c for c in (rows[0].keys() if rows else []) if str(c).strip()]
+        if not caption and not columns:
+            continue
+        line = f"[Table: {caption or '—'}"
+        if columns:
+            line += " — " + ", ".join(str(c) for c in columns)
+        lines.append(line + f" — {len(rows)} rows]")
+    return "\n\n".join(lines)
 
 
 def describe_for_model(images: list[dict], page_number: int) -> str:
@@ -245,6 +290,8 @@ def describe_for_model(images: list[dict], page_number: int) -> str:
         text = f"[{n}] {img['description']}"
         if img.get("belongs_to"):
             text += f" ({img['belongs_to']})"
+        if img.get("context"):
+            text += f" — in this document: {img['context']}"
         parts.append(text)
     return f"Images on page {page_number}: " + "; ".join(parts)
 

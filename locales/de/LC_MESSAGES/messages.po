@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-08 08:59+0000\n"
+"POT-Creation-Date: 2026-12-08 13:22+0000\n"
 "PO-Revision-Date: 2026-07-18 19:48+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -817,39 +817,43 @@ msgstr ""
 msgid "Not duplicates — hide this pair"
 msgstr "Keine Duplikate – dieses Paar ausblenden"
 
-#: app_ui/doc_library.py:99 app_ui/pages/browser.py:310
+#: app_ui/doc_library.py:169 app_ui/pages/browser.py:310
 #: app_ui/pages/browser.py:367 app_ui/pages/browser.py:594
 #: app_ui/pages/browser.py:616 app_ui/pages/browser.py:697
 #: app_ui/pages/settings.py:1040
 msgid "Correspondent"
 msgstr "Korrespondent"
 
-#: app_ui/doc_library.py:99 app_ui/pages/browser.py:616
+#: app_ui/doc_library.py:169 app_ui/pages/browser.py:616
 msgid "Tag"
 msgstr "Tag"
 
-#: app_ui/doc_library.py:99 app_ui/pages/browser.py:616
+#: app_ui/doc_library.py:169 app_ui/pages/browser.py:616
 msgid "Type"
 msgstr "Typ"
 
-#: app_ui/doc_library.py:104
+#: app_ui/doc_library.py:170
+msgid "References"
+msgstr "Querverweise"
+
+#: app_ui/doc_library.py:178
 msgid "Reload"
 msgstr "Neu laden"
 
-#: app_ui/doc_library.py:105
+#: app_ui/doc_library.py:179
 msgid "Filter titles …"
 msgstr "Titel filtern …"
 
-#: app_ui/doc_library.py:136 app_ui/pages/browser.py:287
+#: app_ui/doc_library.py:210 app_ui/pages/browser.py:287
 #: app_ui/pages/browser.py:406
 msgid "(none)"
 msgstr "(keine)"
 
-#: app_ui/doc_library.py:140
+#: app_ui/doc_library.py:214
 msgid "Loading …"
 msgstr "Lädt …"
 
-#: app_ui/doc_library.py:140 app_ui/pages/browser.py:318
+#: app_ui/doc_library.py:214 app_ui/pages/browser.py:318
 #: app_ui/pages/browser.py:449 app_ui/pages/experts.py:191
 #: app_ui/pages/findings.py:1794 app_ui/pages/findings.py:2264
 #: app_ui/pages/findings.py:2448
@@ -9264,7 +9268,7 @@ msgstr "📓 Durchsuche Notizen..."
 msgid "Loading skill..."
 msgstr "Lade Skill …"
 
-#: services/chat_service.py:3879
+#: services/chat_service.py:3880
 msgid ""
 "*I could not finish an answer within the steps one question may take. Ask"
 " again, perhaps more narrowly.*"

@@ -84,7 +84,14 @@ class VisionClient(ABC):
         ai_doc_type: str,
         prev_table: dict | None = None,
         hint: str = "",
+        text_layer: str = "",
     ) -> ExtractedContent:
+        """One page. ``text_layer`` is the page's own text when the PDF is
+        born-digital (`services.text_layer.page_texts`): a spelling reference in
+        the prompt, and the source of the corrections made after the answer.
+        Like the reading hint it is not part of PROMPT_VERSION."""
+        from services import text_layer as tl
+
         # Resolved per call: the profile is settable in Settings > Processing,
         # so binding the rules once at import would serve stale ones until restart.
         _rules_map = get_extraction_rules()
@@ -100,6 +107,7 @@ class VisionClient(ABC):
             )
         if hint.strip():
             prompt += USER_READING_HINT.format(hint=hint.strip())
+        prompt += tl.prompt_block(text_layer)
         result = await self._extract_once(page, prompt, ai_doc_type)
 
         # Guard against repetition loops. The sampling settings below keep
@@ -123,6 +131,17 @@ class VisionClient(ABC):
                     flush=True,
                 )
                 result.page_text = salvage_page_text(result.page_text)
+        # Misread words the PDF's own text spells right, and words drifting
+        # into another script (always) — in the page text and the tables.
+        ref = tl.Reference(text_layer) if text_layer.strip() else None
+        result.page_text, changes = tl.correct(result.page_text, ref)
+        changes += tl.correct_tables(result.tables, ref)
+        if changes:
+            print(
+                f"[vision] page {page.page_number}: corrected "
+                + ", ".join(f"{a!r} → {b!r}" for a, b in dict(changes).items()),
+                flush=True,
+            )
         return result
 
     async def _extract_once(
@@ -161,6 +180,12 @@ class VisionClient(ABC):
             if not _FOREIGN_SCRIPT_RE.search(result):
                 return result
         return ""
+
+    async def text_answer(self, prompt: str) -> str:
+        """One text-only request to the ingestion model (no image), e.g. the
+        picture context pass (`services.picture_context`)."""
+        _yield_touch()
+        return (await self._text(prompt)).strip()
 
     async def describe_for_title(self, summary: str) -> tuple[str, str]:
         """(document type, subject) for a document title, from its summary.
