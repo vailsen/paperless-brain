@@ -617,7 +617,8 @@ def render_document_body(
                         with ui.column().classes("p-4 gap-3"):
                             actions = sidecar.get("actions") if sidecar else None
                             cross_refs = (
-                                sidecar.get("cross_refs") if sidecar else None
+                                cross_ref_index.refs_of(doc.id) or sidecar.get("cross_refs")
+                                if sidecar else None
                             )
                             if actions:
                                 ui.label(_("Actions")).classes(

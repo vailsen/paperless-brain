@@ -1850,7 +1850,9 @@ async def _tool_get_document_details(inputs: dict) -> tuple[str, list[DocumentRe
                 )
             lines.append("")
 
-        cross_refs = sc.get("cross_refs") or []
+        from services.cross_ref_index import complete as _complete_refs
+
+        cross_refs = _complete_refs(sc.get("cross_refs") or [], sc.get("pages"))
         if cross_refs:
             lines.append(f"Cross-references ({len(cross_refs)}):")
             for r in cross_refs:
