@@ -56,6 +56,7 @@ forbidden_tools:
   - delete_brain_fact
   - show_document_image         # display-only: puts a picture in front of a user who is not there
   - view_document_page          # vision per page; page text says the same thing
+  - analyze_picture             # vision per picture; its description is in the text tools
   - use_skill                   # experts' skills; experts never run in the Werkbank
 
 agents:

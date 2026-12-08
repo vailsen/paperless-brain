@@ -16,10 +16,11 @@ Related-document matching depends on the value (`links_by_value`):
   labels are whatever the form printed, and they differ from form to form.
   An identifier is a value with a digit, long enough not to recur by chance:
   letters and digits mixed from `ID_MIN_MIXED` characters ("D 042.0221",
-  "VS 2026/226"), digits only from `ID_MIN_DIGITS` (a five-digit customer
-  number equal to an invoice number is a coincidence).
+  "VS 2026/226", "KE 52/6"), digits only from `ID_MIN_DIGITS` ("200257").
+  Five digits alone stay label-bound: a German postcode is five digits, and so
+  is many a small company's customer number.
 - **Everything else needs the (normalised) type too**: a name, a word, a short
-  number, a date, a statute ("§ 15 BGB"). "Hausverwaltung: Max Mustermann" must
+  number, a date, a statute ("§ 15 BGB"), an amount ("1.234,56 €"). "Hausverwaltung: Max Mustermann" must
   not link to "Patientenname: Max Mustermann". Normalisation collapses spelling
   variants like "Rechnungs-Nr." / "Rechnungsnummer".
 """
@@ -56,17 +57,18 @@ _TYPE_ALIASES = {
 
 
 #: An identifier of letters and digits needs this many characters (normalised).
-ID_MIN_MIXED = 6
+ID_MIN_MIXED = 5
 #: A digits-only identifier needs this many digits.
-ID_MIN_DIGITS = 7
+ID_MIN_DIGITS = 6
 
+_AMOUNT_RE = re.compile(r"[€$£¥]|\b(?:EUR|USD|CHF|GBP|PLN)\b", re.IGNORECASE)
 _DATE_RE = re.compile(r"^\s*(\d{1,2}[./-]\d{1,2}[./-]\d{2,4}|\d{4}-\d{2}-\d{2})\s*$")
 
 
 def links_by_value(value: str) -> bool:
     """Whether `value` is an identifier that links documents whatever its label."""
     v = (value or "").strip()
-    if "§" in v or v.lower().startswith(("art.", "art ")) or _DATE_RE.match(v):
+    if "§" in v or v.lower().startswith(("art.", "art ")) or _DATE_RE.match(v) or _AMOUNT_RE.search(v):
         return False
     n = _normalise(v)
     if not any(c.isdigit() for c in n):

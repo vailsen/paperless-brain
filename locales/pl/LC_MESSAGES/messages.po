@@ -7054,6 +7054,9 @@ msgstr "📄 Czytanie tekstu strony..."
 msgid "👁 Visual analysis..."
 msgstr "👁 Analiza wizualna..."
 
+msgid "🔍 Looking at the picture..."
+msgstr "🔍 Oglądam obraz..."
+
 #: services/chat_service.py:892
 msgid "🖼 Showing image..."
 msgstr "🖼 Pokazywanie obrazu..."

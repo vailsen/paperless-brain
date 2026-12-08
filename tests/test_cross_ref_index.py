@@ -191,14 +191,15 @@ def test_find_by_value_ignores_spacing_and_case(tmp_sidecar_dir):
 # ── Identifiers link on their value, whatever the label ──────────────────────
 
 
-@pytest.mark.parametrize("value", ["31937800", "200025792", "D 042.0221", "VS 2026/226", "KE 052/26"])
+@pytest.mark.parametrize("value", ["31937800", "200025792", "123456", "D 042.0221", "VS 2026/226", "KE 052/26", "KE 52/6"])
 def test_identifiers_link_by_value(value):
     assert links_by_value(value)
 
 
 @pytest.mark.parametrize(
     "value",
-    ["12345", "123456", "Max Mustermann", "DRUCKFILT DWP", "02.12.2026", "2026-12-02", "§ 15 BGB", "Art. 12 GG"],
+    ["12345", "76131", "A 123", "Max Mustermann", "DRUCKFILT DWP", "02.12.2026", "2026-12-02", "§ 15 BGB",
+     "Art. 12 GG", "1.234,56 €", "1234.56 EUR"],
 )
 def test_other_values_need_the_type(value):
     assert not links_by_value(value)

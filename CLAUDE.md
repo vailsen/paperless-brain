@@ -96,7 +96,7 @@ All settings via `.env` file (loaded by `config/settings.py` via pydantic-settin
 1. **Sync** (`pipelines/paperless_db_sync.py`): compares Paperless-ngx doc list against ChromaDB; calls `ingest_document` for new docs, `delete_document` for removed ones.
 2. **Ingest** (`pipelines/ingest.py`): downloads PDF → extracts pages as images via pypdfium2 → sends each page to Ollama vision model → stores extracted JSON sidecar + ChromaDB embeddings.
 3. **Sidecar** (`services/sidecar_service.py`): per-document JSON files at `{EXTRACTION_SIDECAR_PATH}/{doc_id}.json` — contain full summary, page texts, actions/deadlines, cross-references, tables.
-4. **Cross-ref index** (`services/cross_ref_index.py`): built from all sidecars at startup; maps invoice numbers / file references to document IDs for the `get_related_documents` tool. **An identifier links on its value alone** (`links_by_value`: a digit in it, ≥ 6 characters mixed, ≥ 7 digits only; no date, no statute) — the label is whatever the form printed ("Typ" here, "SAP-Nr." there). Names, words and short numbers still need the same normalised label. The chat's Library drawer groups by reference too (`doc_library.reference_nodes`, only the listed documents' references).
+4. **Cross-ref index** (`services/cross_ref_index.py`): built from all sidecars at startup; maps invoice numbers / file references to document IDs for the `get_related_documents` tool. **An identifier links on its value alone** (`links_by_value`: a digit in it, ≥ 5 characters mixed, ≥ 6 digits only; no date, statute or amount — five digits alone is a postcode) — the label is whatever the form printed ("Typ" here, "SAP-Nr." there). Names, words and short numbers still need the same normalised label. The chat's Library drawer groups by reference too (`doc_library.reference_nodes`, only the listed documents' references).
 5. **Chat** (`services/chat_service.py`): agentic loop with `MAX_ITERATIONS=16`. **The last
    round has no tools** (`_LAST_ROUND_MSG`; Anthropic `tool_choice: none`, OpenAI-compatible
    without `tools`): a model that kept checking used up its rounds and answered nothing; one that
@@ -390,6 +390,11 @@ rendering), `services/doc_image_service.py` (access gate + cache), `app_ui/doc_i
   model. Like the reading hint, not part of `PROMPT_VERSION`.
 - **Every image request checks the user's own Paperless access** — sidecars and the render cache
   have no access control. No access and no such document both answer 404.
+- **`analyze_picture` looks at one listed picture, nothing else** (always on, unlike
+  `view_document_page`): document, page and the picture's `[i]` from the sidecar — code crops the
+  stored box through `doc_image_service.get_image` (expert scope checked first) and sends the
+  crop, its description and context, and the question to the ingestion vision model. No box, no
+  analysis. Forbidden for Werkbank agents.
 - **`show_document_image` is display-only.** The model never receives the pixels from it; that is
   what `view_document_page` (visual analysis) is for. It is in the always-on `documents` group and
   in `forbidden_tools` for Werkbank agents.
