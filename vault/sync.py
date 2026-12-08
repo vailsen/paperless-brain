@@ -359,6 +359,13 @@ async def _embed_file(
     if rel_path.suffix != ".md":
         return True
 
+    from services.glossary import is_glossary_path
+
+    if is_glossary_path(rel_path):
+        # The glossary is looked up by exact match (services/glossary.py); as one
+        # memory fact, two hundred terms in one embedding would match nothing.
+        return True
+
     if is_config_path(rel_path, settings.experts_subfolder, settings.skills_subfolder):
         # Experts and skills are configuration (services/experts.py,
         # services/skills.py), read from disk where they are used. Embedding

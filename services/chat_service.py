@@ -961,6 +961,25 @@ def _tool_label(name: str) -> str:
 # ── Tool executor ─────────────────────────────────────────────────────────────
 
 
+#: Tools whose result is document text: a glossary term in it is explained
+#: below it. Only the chat loop does this — never `execute_tool` itself, whose
+#: text the Werkbank stores as a tool's raw output for quote grounding.
+_GLOSSARY_TOOLS = frozenset({
+    "search", "search_exact", "find_similar_documents", "get_document_details",
+    "get_document_table", "get_document_page_text", "view_document_page", "analyze_picture",
+})
+
+
+def _with_glossary(name: str, text: str) -> str:
+    """`text` with the user's glossary terms it contains explained (services/glossary.py).
+    Not inside a benchmark run, which measures the model on the archive alone."""
+    if name not in _GLOSSARY_TOOLS or not text or _benchmark_run():
+        return text
+    from services import glossary
+
+    return glossary.annotate(text, _current_owner.get() or None)
+
+
 async def execute_tool(
     name: str, inputs: dict
 ) -> tuple[str, list[DocumentResult], list]:
@@ -3665,6 +3684,7 @@ class ClaudeChatBackend:
                     result_text, docs, extras = await execute_tool(
                         block.name, block.input
                     )
+                    result_text = _with_glossary(block.name, result_text)
                     yield ToolResultEvent(
                         tool_output=result_text, duration_ms=int((time.monotonic() - _tt) * 1000)
                     )
@@ -4351,6 +4371,7 @@ class OpenAICompatibleChatBackend:
                 )
                 _tt = time.monotonic()
                 result_text, docs, extras = await execute_tool(tool_name, tool_args)
+                result_text = _with_glossary(tool_name, result_text)
                 yield ToolResultEvent(
                     tool_output=result_text, duration_ms=int((time.monotonic() - _tt) * 1000)
                 )

@@ -287,6 +287,18 @@ not. It tells you how to read the page; it is not content of the page. Never cop
 it into page_text, and never write a value the page does not show.
 """
 
+# Appended to a page prompt when the page's own text holds terms of the
+# document owner's glossary (services/glossary.py). Only then, so it is not part
+# of PROMPT_VERSION either.
+GLOSSARY_HINT = """
+
+Abbreviations used in this archive (from the owner's glossary) — they help you
+understand the page:
+{lines}
+page_text stays verbatim: never expand an abbreviation there. Summaries and
+picture descriptions may use the meaning.
+"""
+
 # ---------------------------------------------------------------------------
 # Per-document-type additional instructions — default "DE profile".
 # Keys must match the document_type names of your Paperless instance; the rule

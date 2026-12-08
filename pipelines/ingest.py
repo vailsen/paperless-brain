@@ -87,6 +87,22 @@ async def ingest_document(
     # A born-digital page's own text: the vision model's spelling reference
     # (services/text_layer.py). "" for scans.
     text_layers = text_layer.page_texts(doc_bytes)
+    # The owner's glossary and the shared ones (services/glossary.py): reading
+    # help where a page's own text holds a term. Never fatal.
+    try:
+        from services import glossary
+
+        glossary_terms = glossary.terms_for(document.owner_name or None)
+    except Exception:  # noqa: BLE001
+        glossary_terms = []
+
+    def page_glossary(idx: int) -> dict:
+        """The glossary terms on a born-digital page, as the reading-help
+        argument — none for a scan, whose text is not known before reading."""
+        if not glossary_terms or idx >= len(text_layers):
+            return {}
+        lines = glossary.lines_for(text_layers[idx], glossary_terms)
+        return {"glossary": lines} if lines else {}
     page_pictures: dict[int, list[dict]] = {}
 
     extracted_pages: list[ExtractedContent] = []
@@ -104,6 +120,7 @@ async def ingest_document(
                 prev_table=prev_table,
                 hint=hint,
                 text_layer=text_layers[idx] if idx < len(text_layers) else "",
+                **page_glossary(idx),
             )
         except Exception as exc:
             print(
@@ -204,7 +221,13 @@ async def ingest_document(
 
     # condense page-by-page summaries into one document-level summary
     _log("    summarizing…")
-    full_summary_summarized = await vision.summarize_document(full_summary)
+    # The summary is written knowing the glossary terms the document uses — it
+    # is embedded in every chunk's header, so "Druckwechselprüfung" finds a
+    # report that only says "DWP".
+    summary_terms = glossary.lines_for(doc_full_text, glossary_terms) if glossary_terms else ""
+    full_summary_summarized = await vision.summarize_document(
+        full_summary, **({"glossary": summary_terms} if summary_terms else {})
+    )
 
     # Each picture was described from its page alone; one text-only call ties
     # it to the rest of the document (services/picture_context.py, numbers
