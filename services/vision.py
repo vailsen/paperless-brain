@@ -29,6 +29,7 @@ import httpx
 from config.extraction_rules import (
     CONDENSED_SUMMARY_PROMPT,
     EXTRACTION_JSON_SCHEMA,
+    GLOSSARY_HINT,
     TABLE_CONTINUATION_CONTEXT,
     TITLE_DESCRIPTION_PROMPT,
     USER_READING_HINT,
@@ -84,7 +85,15 @@ class VisionClient(ABC):
         ai_doc_type: str,
         prev_table: dict | None = None,
         hint: str = "",
+        text_layer: str = "",
+        glossary: str = "",
     ) -> ExtractedContent:
+        """One page. ``text_layer`` is the page's own text when the PDF is
+        born-digital (`services.text_layer.page_texts`): a spelling reference in
+        the prompt, and the source of the corrections made after the answer.
+        Like the reading hint it is not part of PROMPT_VERSION."""
+        from services import text_layer as tl
+
         # Resolved per call: the profile is settable in Settings > Processing,
         # so binding the rules once at import would serve stale ones until restart.
         _rules_map = get_extraction_rules()
@@ -100,6 +109,9 @@ class VisionClient(ABC):
             )
         if hint.strip():
             prompt += USER_READING_HINT.format(hint=hint.strip())
+        prompt += tl.prompt_block(text_layer)
+        if glossary.strip():
+            prompt += GLOSSARY_HINT.format(lines=glossary.strip())
         result = await self._extract_once(page, prompt, ai_doc_type)
 
         # Guard against repetition loops. The sampling settings below keep
@@ -123,6 +135,17 @@ class VisionClient(ABC):
                     flush=True,
                 )
                 result.page_text = salvage_page_text(result.page_text)
+        # Misread words the PDF's own text spells right, and words drifting
+        # into another script (always) — in the page text and the tables.
+        ref = tl.Reference(text_layer) if text_layer.strip() else None
+        result.page_text, changes = tl.correct(result.page_text, ref)
+        changes += tl.correct_tables(result.tables, ref)
+        if changes:
+            print(
+                f"[vision] page {page.page_number}: corrected "
+                + ", ".join(f"{a!r} → {b!r}" for a, b in dict(changes).items()),
+                flush=True,
+            )
         return result
 
     async def _extract_once(
@@ -147,9 +170,61 @@ class VisionClient(ABC):
         _yield_touch()
         return (await self._vision_text(prompt, image_b64)).strip()
 
-    async def summarize_document(self, full_summary: str) -> str:
+    async def describe_picture(
+        self, jpeg: bytes, question: str, description: str = "", context: str = ""
+    ) -> str:
+        """One picture cut from a page, a question about it (chat tool
+        `analyze_picture`). What the archive already says about the picture
+        comes along, so the answer adds to it instead of repeating it."""
+        known = description.strip()
+        if context.strip():
+            known += f"\nIn its document: {context.strip()}"
+        prompt = (
+            "You look at ONE picture cut out of a document page (a chart, diagram, drawing or photo).\n"
+            + (f"What is already known about it:\n{known}\n\n" if known else "")
+            + f"Question: {question}\n\n"
+            "Answer from what the picture shows. Copy labels and printed values exactly; a value "
+            "you read off an axis or estimate from a curve is approximate — say so. If something "
+            "cannot be made out, say that instead of guessing."
+        )
+        _yield_touch()
+        return (await self._vision_text(prompt, base64.b64encode(jpeg).decode("utf-8"))).strip()
+
+    async def describe_detail(
+        self, jpeg: bytes, kind: str, first_description: str, page_text: str, language: str,
+        about: str = "",
+    ) -> str:
+        """A chart, diagram or drawing cut out at high resolution, described again
+        in detail (`picture_context.refine_details`). It sees its own page's text
+        (axis labels, captions) and what the document is about — the summary with
+        its numbers masked (`about`) — but no value from elsewhere in the document:
+        a number it writes is read off the picture, never an echo of page 1."""
+        page_text = (page_text or "").strip()
+        prompt = (
+            f"You look at ONE {kind or 'picture'} cut out of a document page at high resolution.\n"
+            + (f"The document is about (numbers left out on purpose): {about}\n" if about else "")
+            + f"A first look at the whole page described it as:\n{first_description}\n\n"
+            + ("The text printed on that page (labels and captions belong to the picture only "
+               "where the picture shows them):\n<<<\n" + page_text[:4000] + "\n>>>\n\n"
+               if page_text else "The page has no text besides its pictures.\n\n")
+            + "Describe the picture in detail — it is the only place it exists as text:\n"
+            "- a chart: its type; each axis with label, unit, scale (linear/logarithmic) and range; "
+            "every series and legend entry; every printed value verbatim; where each curve starts, "
+            "bends, crosses another or a marked line, and ends — values read off the axes marked \"≈\";\n"
+            "- a diagram: its elements, their labels verbatim and how they connect;\n"
+            "- a drawing: the part shown, the views, every dimension and tolerance verbatim, "
+            "parts list, material, scale.\n"
+            "Only what the picture shows; where something cannot be read, say so. "
+            f"Write in {language}. Answer with the description only."
+        )
+        _yield_touch()
+        return (await self._vision_text(prompt, base64.b64encode(jpeg).decode("utf-8"))).strip()
+
+    async def summarize_document(self, full_summary: str, glossary: str = "") -> str:
         prompt = (
             CONDENSED_SUMMARY_PROMPT.format(language=_archive_language_name())
+            + (f"\n\nAbbreviations in this archive (use the meaning where it helps a reader):\n{glossary.strip()}"
+               if glossary.strip() else "")
             + "\n\nPage summaries:\n" + full_summary
         )
         # Local models occasionally slip into another script mid-sentence
@@ -161,6 +236,12 @@ class VisionClient(ABC):
             if not _FOREIGN_SCRIPT_RE.search(result):
                 return result
         return ""
+
+    async def text_answer(self, prompt: str) -> str:
+        """One text-only request to the ingestion model (no image), e.g. the
+        picture context pass (`services.picture_context`)."""
+        _yield_touch()
+        return (await self._text(prompt)).strip()
 
     async def describe_for_title(self, summary: str) -> tuple[str, str]:
         """(document type, subject) for a document title, from its summary.

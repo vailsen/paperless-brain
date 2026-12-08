@@ -29,10 +29,10 @@ def _is_specific_value(val: str) -> bool:
 from config.extraction_rules import PROMPT_VERSION
 from models.extraction import ExtractedContent, JsonSidecar
 from services.chroma import ChromaClient
-from services import ingest_hints
-from pipelines.rechunk import build_chunks, write_chunks
+from services import ingest_hints, text_layer
+from pipelines.rechunk import build_chunks, page_texts, write_chunks
 from services.chunking import context_line
-from services.page_images import build_page_images, embedding_lines, pdf_boxes_per_page
+from services.page_images import build_page_images, pdf_boxes_per_page
 from services.paperless import PaperlessClient
 from services.pdf_extractor import PDFExtractor
 from services.sidecar_service import SidecarService
@@ -84,6 +84,25 @@ async def ingest_document(
     images = pdf_extractor.extract_pages(doc_bytes)
     # Exact picture boxes of born-digital pages; empty lists for scans.
     pdf_boxes = pdf_boxes_per_page(doc_bytes)
+    # A born-digital page's own text: the vision model's spelling reference
+    # (services/text_layer.py). "" for scans.
+    text_layers = text_layer.page_texts(doc_bytes)
+    # The owner's glossary and the shared ones (services/glossary.py): reading
+    # help where a page's own text holds a term. Never fatal.
+    try:
+        from services import glossary
+
+        glossary_terms = glossary.terms_for(document.owner_name or None)
+    except Exception:  # noqa: BLE001
+        glossary_terms = []
+
+    def page_glossary(idx: int) -> dict:
+        """The glossary terms on a born-digital page, as the reading-help
+        argument — none for a scan, whose text is not known before reading."""
+        if not glossary_terms or idx >= len(text_layers):
+            return {}
+        lines = glossary.lines_for(text_layers[idx], glossary_terms)
+        return {"glossary": lines} if lines else {}
     page_pictures: dict[int, list[dict]] = {}
 
     extracted_pages: list[ExtractedContent] = []
@@ -100,6 +119,8 @@ async def ingest_document(
                 ai_doc_type=ai_doc_type,
                 prev_table=prev_table,
                 hint=hint,
+                text_layer=text_layers[idx] if idx < len(text_layers) else "",
+                **page_glossary(idx),
             )
         except Exception as exc:
             print(
@@ -200,21 +221,46 @@ async def ingest_document(
 
     # condense page-by-page summaries into one document-level summary
     _log("    summarizing…")
-    full_summary_summarized = await vision.summarize_document(full_summary)
+    # The summary is written knowing the glossary terms the document uses — it
+    # is embedded in every chunk's header, so "Druckwechselprüfung" finds a
+    # report that only says "DWP".
+    summary_terms = glossary.lines_for(doc_full_text, glossary_terms) if glossary_terms else ""
+    full_summary_summarized = await vision.summarize_document(
+        full_summary, **({"glossary": summary_terms} if summary_terms else {})
+    )
+
+    # Each picture was described from its page alone; one text-only call ties
+    # it to the rest of the document (services/picture_context.py, numbers
+    # checked in code). Never fatal.
+    if any(p["images"] for p in all_pages):
+        from services import picture_context
+        from services.vision import _archive_language_name
+
+        # Charts, diagrams and drawings first get a close look at high resolution.
+        if any(i.get("kind") in picture_context.DETAIL_KINDS for p in all_pages for i in p["images"]):
+            _log("    a closer look at charts and drawings…")
+            await picture_context.refine_details(
+                vision, doc_bytes, all_pages, _archive_language_name(),
+                summary=full_summary_summarized or full_summary,
+            )
+        _log("    linking pictures to the document…")
+        try:
+            await picture_context.add_context(
+                vision, all_pages, full_summary_summarized or full_summary, _archive_language_name()
+            )
+        except Exception as exc:  # noqa: BLE001
+            print(f"[WARN] doc {doc_id}: picture context skipped ({type(exc).__name__}: {exc})")
 
     # chunking and embedding — the same builder a rebuild uses
     # (`pipelines.rechunk`): header v2 (title, context, summary sentence),
     # chunks fitted to the embedding model's window.
     context = context_line(ai_doc_type, document.correspondent, document.created)
-    # Picture descriptions are embedded with their page so a search for "the
-    # lasagna photo" lands on it — but only here: page_text / full_text go back
-    # into Paperless via the text write-back and must stay the document's text.
-    page_texts = []
-    for page in extracted_pages:
-        lines = embedding_lines(page_pictures.get(page.page, []))
-        page_texts.append(f"{page.page_text}\n\n{lines}".strip() if lines else page.page_text)
+    # Picture descriptions and table captions are embedded with their page so a
+    # search for "the lasagna photo" lands on it — but only there: page_text /
+    # full_text go back into Paperless via the text write-back and must stay the
+    # document's text. The same function a rebuild uses (`rechunk.page_texts`).
     chunks = await asyncio.to_thread(
-        build_chunks, page_texts, context, document.title, full_summary_summarized
+        build_chunks, page_texts(all_pages, all_tables), context, document.title, full_summary_summarized
     )
 
     sidecar = JsonSidecar(

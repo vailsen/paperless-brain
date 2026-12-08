@@ -235,7 +235,7 @@ class DocsRetrievedEvent:
 # the results panel like a search hit.
 _DOC_READ_TOOLS = frozenset(
     {"get_document_details", "get_document_table", "get_document_page_text",
-     "view_document_page", "show_document_image"}
+     "view_document_page", "show_document_image", "analyze_picture"}
 )
 
 
@@ -452,6 +452,25 @@ TOOL_DEFINITIONS: list[dict] = [
                 },
             },
             "required": ["document_id", "page_number"],
+        },
+    },
+    {
+        "name": "analyze_picture",
+        "description": (
+            "Has the vision model look closely at ONE picture listed under \"Images on page N: [i] …\" "
+            "(get_document_details, get_document_page_text) and answers YOU in text. For what its listed "
+            "description does not say: values read off a chart, trends and take-aways of a diagram, details "
+            "of a drawing or photo. Slow — only when the description does not answer the question."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "document_id": {"type": "integer"},
+                "page_number": {"type": "integer", "description": "Page number (1-based)"},
+                "image_index": {"type": "integer", "description": "The picture's [i] on that page."},
+                "question": {"type": "string", "description": "What to find out from the picture."},
+            },
+            "required": ["document_id", "page_number", "image_index", "question"],
         },
     },
     {
@@ -918,6 +937,7 @@ def _tool_label(name: str) -> str:
         "get_document_table": _("📊 Loading table..."),
         "get_document_page_text": _("📄 Reading page text..."),
         "view_document_page": _("👁 Visual analysis..."),
+        "analyze_picture": _("🔍 Looking at the picture..."),
         "show_document_image": _("🖼 Showing image..."),
         "web_search": _("🌐 Web search..."),
         "web_fetch_page": _("🌐 Loading web page..."),
@@ -939,6 +959,25 @@ def _tool_label(name: str) -> str:
 
 
 # ── Tool executor ─────────────────────────────────────────────────────────────
+
+
+#: Tools whose result is document text: a glossary term in it is explained
+#: below it. Only the chat loop does this — never `execute_tool` itself, whose
+#: text the Werkbank stores as a tool's raw output for quote grounding.
+_GLOSSARY_TOOLS = frozenset({
+    "search", "search_exact", "find_similar_documents", "get_document_details",
+    "get_document_table", "get_document_page_text", "view_document_page", "analyze_picture",
+})
+
+
+def _with_glossary(name: str, text: str) -> str:
+    """`text` with the user's glossary terms it contains explained (services/glossary.py).
+    Not inside a benchmark run, which measures the model on the archive alone."""
+    if name not in _GLOSSARY_TOOLS or not text or _benchmark_run():
+        return text
+    from services import glossary
+
+    return glossary.annotate(text, _current_owner.get() or None)
 
 
 async def execute_tool(
@@ -1011,6 +1050,8 @@ async def _execute_tool_inner(
         return await _tool_get_document_page_text(inputs)
     if name == "view_document_page":
         return await _tool_view_document_page(inputs)
+    if name == "analyze_picture":
+        return await _tool_analyze_picture(inputs)
     if name == "web_fetch_page":
         return await _tool_web_fetch_page(inputs)
     if name == "calculate":
@@ -1856,6 +1897,7 @@ async def _tool_get_document_details(inputs: dict) -> tuple[str, list[DocumentRe
                     listing = "; ".join(
                         f"[{n}] {_clip(img['description'], 110)}"
                         + (f" ({_clip(img['belongs_to'], 60)})" if img.get("belongs_to") else "")
+                        + (f" — {_clip(img['context'], 160)}" if img.get("context") else "")
                         for n, img in enumerate(pictures)
                     )
                     lines.append(f"    Images on page {page_n}: {listing}")
@@ -1999,6 +2041,64 @@ async def _tool_view_document_page(inputs: dict) -> tuple[str, list[DocumentResu
         )
     except Exception as e:
         return f"Vision analysis failed: {e}", []
+
+
+async def _tool_analyze_picture(inputs: dict) -> tuple[str, list[DocumentResult]]:
+    """One picture of the sidecar, cropped, in front of the vision model.
+
+    Only a picture the extraction listed can be asked about — never a page or
+    a region the model names: the crop comes from the stored box, rendered
+    through the same access gate as the picture the user is shown
+    (`doc_image_service.get_image`). Scope first (the expert's client), then
+    the render with the user's own token.
+    """
+    from services import doc_image_service
+    from services.page_images import page_images
+
+    try:
+        doc_id = int(inputs.get("document_id", 0))
+        page_number = int(inputs.get("page_number", 1))
+        index = int(inputs.get("image_index"))
+    except (TypeError, ValueError):
+        return "document_id, page_number and image_index must be numbers.", []
+    question = " ".join(str(inputs.get("question") or "").split()) or "What does the picture show?"
+
+    found = await _user_paperless().list_documents(ids=[doc_id])
+    if not found:
+        return f"Document #{doc_id} not found or no access.", []
+    sc = sidecar_service.load_sidecar(doc_id) or {}
+    images = next(
+        (page_images(p) for p in sc.get("pages") or [] if p.get("page_number") == page_number), []
+    )
+    if not images:
+        return (f"Page {page_number} of document #{doc_id} has no listed pictures — "
+                "only a listed picture can be analysed."), []
+    if not 0 <= index < len(images):
+        listing = "; ".join(f"[{n}] {img['description'][:80]}" for n, img in enumerate(images))
+        return f"Page {page_number} of document #{doc_id} has no picture [{index}]. Available: {listing}.", []
+    picture = images[index]
+    if not picture.get("bbox"):
+        return (f"Picture [{index}] on page {page_number} of document #{doc_id} has no known position, "
+                "so it cannot be cut out. Use its listed description."), []
+
+    token = _current_token.get() or ""
+    jpeg = await doc_image_service.get_image(doc_id, page_number, index, token)
+    if not jpeg:
+        return f"Picture [{index}] on page {page_number} of document #{doc_id} could not be rendered.", []
+    hits = [DocumentResult(document=found[0], matched_pages=[page_number])]
+    try:
+        from services.vision import build_vision_client
+
+        _vision = build_vision_client(_current_owner.get() or "", token)
+        result = await _vision.describe_picture(
+            jpeg, question, picture.get("description", ""), picture.get("context", ""))
+    except Exception as e:  # noqa: BLE001
+        return f"Picture analysis failed: {e}", []
+    return (
+        f"Vision analysis of picture [{index}] on page {page_number} of document #{doc_id} "
+        f"{cite_ref(doc_id, page_number)}:\n\n{result}",
+        hits,
+    )
 
 
 async def _tool_show_document_image(
@@ -3584,6 +3684,7 @@ class ClaudeChatBackend:
                     result_text, docs, extras = await execute_tool(
                         block.name, block.input
                     )
+                    result_text = _with_glossary(block.name, result_text)
                     yield ToolResultEvent(
                         tool_output=result_text, duration_ms=int((time.monotonic() - _tt) * 1000)
                     )
@@ -4270,6 +4371,7 @@ class OpenAICompatibleChatBackend:
                 )
                 _tt = time.monotonic()
                 result_text, docs, extras = await execute_tool(tool_name, tool_args)
+                result_text = _with_glossary(tool_name, result_text)
                 yield ToolResultEvent(
                     tool_output=result_text, duration_ms=int((time.monotonic() - _tt) * 1000)
                 )

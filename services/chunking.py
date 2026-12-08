@@ -34,12 +34,17 @@ class ChunkingConfig(BaseModel):
     overlap_words: int = 30
 
 
-HEADER_VERSION = 2
+HEADER_VERSION = 3
 """Chunks whose metadata `header` is below this get rebuilt (`pipelines.rechunk`).
 
 1: "Dokument: <type>, <correspondent>, <date> — ".
 2: + the document title and the first sentence of its summary. Measured
    (`eval/harness/headers.py`): long documents MRR 0.69 → 0.88.
+3: same header; the text below it changed — each picture description its own
+   paragraph (a block of several was cut mid-description), a `[Table: …]`
+   paragraph per table, signatures left out (`pipelines.rechunk.page_texts`).
+   The app rebuilds outdated chunks on its own after a start
+   (`embedding_index.auto_rechunk`).
 """
 
 _SEP = " — "

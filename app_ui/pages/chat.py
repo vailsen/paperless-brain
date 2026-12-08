@@ -423,6 +423,7 @@ _TOOL_GROUPS: list[tuple[str, str, list[str]]] = [
             "get_document_table",
             "get_document_page_text",
             "show_document_image",
+            "analyze_picture",
             "get_actions",
         ],
     ),

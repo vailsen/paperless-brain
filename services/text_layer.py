@@ -1,0 +1,281 @@
+# services/text_layer.py
+
+"""A born-digital PDF's own text, as a spelling reference for the vision model.
+
+The vision model reads the rendered page; a born-digital PDF also *contains*
+its text, exact to the letter. That text cannot replace the model's reading:
+its order is the producer's drawing order (form fields and columns
+interleaved), superscripts are flattened ("2x10⁶" is "2x106"), and it holds
+nothing of what the page shows only as pictures. It is exact in what it does
+hold, though — where the model wrote "Strebweite" or "doppelloгарithmischer",
+the PDF says "Streubreite" and "doppellogarithmischer".
+
+So it is used twice, and never as the page text itself:
+
+1. **In the prompt** (`TEXT_LAYER_REFERENCE`): the model reads the page as
+   before and takes its spelling from the reference.
+2. **After the answer, in code** (`correct`): a word the reference does not
+   contain is replaced by the one reference word it is clearly a misreading of
+   — at most two edits apart, long enough not to be chance, no digit in it,
+   the same last two letters (an ending that differs is another inflection,
+   which the page may show in a picture the PDF has no text for), and only
+   when no reference word contains it (the model joining a word the PDF
+   hyphenated is not a misreading). A word mixing Latin and Cyrillic
+   letters is repaired by the reference, else transliterated.
+
+**Scans are left out** (`page_texts` returns ""): Paperless' archive version of
+a scan carries Tesseract's OCR layer, whose spelling is no better than the
+model's. A page is a scan when one picture covers it or all its text is
+invisible (the OCR layer is drawn with render mode 3).
+"""
+
+from __future__ import annotations
+
+import logging
+import re
+import unicodedata
+
+log = logging.getLogger(__name__)
+
+#: The reference in the prompt is cut here: the prompt is read for every page.
+#: The correction in code uses the whole text.
+PROMPT_MAX_CHARS = 6000
+#: Fewer letters than this is no text layer worth sending (a page number).
+MIN_LETTERS = 40
+#: A word shorter than this is never corrected — too many neighbours.
+MIN_WORD = 7
+MAX_EDITS = 2
+
+_WORD_RE = re.compile(r"[^\W\d_]+(?:[-'’][^\W\d_]+)*")
+_LATIN_RE = re.compile(r"[A-Za-zÀ-ɏ]")
+_CYRILLIC_RE = re.compile(r"[Ѐ-ӿ]")
+_GREEK_RE = re.compile(r"[Ͱ-Ͽ]")
+
+# A model drifting into Russian mid-word writes the Russian letters of the
+# sounds ("логарифм" → "lo"+"гар"+"ithmisch"), so transliteration — not visual
+# look-alikes — undoes it: "р" here is an r, not a p.
+_TRANSLIT = {
+    "а": "a", "б": "b", "в": "v", "г": "g", "д": "d", "е": "e", "ё": "e", "ж": "zh",
+    "з": "z", "и": "i", "й": "i", "к": "k", "л": "l", "м": "m", "н": "n", "о": "o",
+    "п": "p", "р": "r", "с": "s", "т": "t", "у": "u", "ф": "f", "х": "h", "ц": "c",
+    "ч": "ch", "ш": "sh", "щ": "sch", "ы": "y", "э": "e", "ю": "ju", "я": "ja",
+    "ь": "", "ъ": "",
+}
+# …and a look-alike drift ("Cоmpany" with a Cyrillic о) is undone by shape.
+_HOMOGLYPH = {
+    "а": "a", "е": "e", "о": "o", "р": "p", "с": "c", "х": "x", "у": "y", "к": "k",
+    "м": "m", "т": "t", "в": "b", "н": "h", "і": "i", "ј": "j", "ѕ": "s",
+}
+
+TEXT_LAYER_REFERENCE = """
+
+Spelling reference: the text this page's PDF file itself contains, extracted
+by a program. Its spelling of words, names, numbers and symbols is exact. But
+its ORDER is often wrong (columns and form fields interleaved), superscripts
+are flattened (10⁶ appears as "106"), and it lacks everything the page shows
+only as a picture. So: read the page from the image exactly as instructed —
+order, structure, superscripts and line breaks from the image — and wherever
+the image and this reference show the same word, write it as the reference
+spells it. Never add text from the reference that you cannot see on the page.
+<<<
+{text}
+>>>
+"""
+
+
+# ── The PDF's text ────────────────────────────────────────────────────────────
+
+
+def _is_scan(page) -> bool:
+    import pypdfium2.raw as raw
+
+    from services.page_images import SCAN_COVERAGE
+
+    width, height = page.get_size()
+    if not width or not height:
+        return True
+    for obj in page.get_objects(filter=[raw.FPDF_PAGEOBJ_IMAGE], max_depth=3):
+        try:
+            left, bottom, right, top = obj.get_bounds()
+        except Exception:  # noqa: BLE001
+            continue
+        if (right - left) * (top - bottom) / (width * height) >= SCAN_COVERAGE:
+            return True
+    modes = [
+        raw.FPDFTextObj_GetTextRenderMode(o.raw)
+        for o in page.get_objects(filter=[raw.FPDF_PAGEOBJ_TEXT], max_depth=3)
+    ]
+    return bool(modes) and all(m == raw.FPDF_TEXTRENDERMODE_INVISIBLE for m in modes)
+
+
+def _usable(text: str) -> bool:
+    letters = sum(c.isalpha() for c in text)
+    if letters < MIN_LETTERS:
+        return False
+    # A broken font encoding yields replacement and private-use characters.
+    junk = sum(c == "�" or unicodedata.category(c) in ("Co", "Cn") for c in text)
+    return junk <= letters * 0.05
+
+
+def page_texts(pdf_bytes: bytes) -> list[str]:
+    """Per page: its own text if the page is born-digital, else "".
+
+    Never raises — a PDF pdfium cannot read gives no reference, not a failed
+    ingest.
+    """
+    try:
+        import pypdfium2 as pdfium
+
+        doc = pdfium.PdfDocument(pdf_bytes)
+    except Exception:  # noqa: BLE001
+        return []
+    out: list[str] = []
+    try:
+        for i in range(len(doc)):
+            try:
+                page = doc[i]
+                if _is_scan(page):
+                    out.append("")
+                    continue
+                text = page.get_textpage().get_text_range()
+                text = text.replace("\r\n", "\n").replace("￾", "-").replace("\x02", "-")
+                out.append(text.strip() if _usable(text) else "")
+            except Exception:  # noqa: BLE001
+                out.append("")
+    finally:
+        doc.close()
+    return out
+
+
+# ── Correcting the model's answer ─────────────────────────────────────────────
+
+
+class Reference:
+    """The words of a page's text layer, for `correct`."""
+
+    def __init__(self, text: str):
+        self.words: dict[str, str] = {}  # casefolded → as written
+        for m in _WORD_RE.finditer(text or ""):
+            w = m.group(0)
+            self.words.setdefault(w.casefold(), w)
+        # Hyphens and spaces out: "Wöhler-\nlinie" holds "wöhlerlinie".
+        self.squashed = re.sub(r"[\W_]+", "", (text or "").casefold())
+
+    def __bool__(self) -> bool:
+        return bool(self.words)
+
+
+def _edits(a: str, b: str, limit: int) -> int:
+    """Levenshtein distance, given up (limit + 1) once it exceeds `limit`."""
+    if abs(len(a) - len(b)) > limit:
+        return limit + 1
+    prev = list(range(len(b) + 1))
+    for i, ca in enumerate(a, 1):
+        cur = [i]
+        for j, cb in enumerate(b, 1):
+            cur.append(min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (ca != cb)))
+        if min(cur) > limit:
+            return limit + 1
+        prev = cur
+    return prev[-1]
+
+
+def _match_case(word: str, model: str) -> str:
+    if model.isupper():
+        return word.upper()
+    if model[:1].isupper() and word[:1].islower():
+        return word[:1].upper() + word[1:]
+    return word
+
+
+def _mixed_script(word: str) -> bool:
+    return bool(_LATIN_RE.search(word)) and bool(_CYRILLIC_RE.search(word) or _GREEK_RE.search(word))
+
+
+def _fix_mixed(word: str, ref: Reference | None) -> str | None:
+    """A mixed-script word's repair: the reference's spelling when either
+    reading finds it there, else the transliteration (Cyrillic only)."""
+    low = word.casefold()
+    candidates = [
+        "".join(_TRANSLIT.get(c, c) for c in low),
+        "".join(_HOMOGLYPH.get(c, c) for c in low),
+    ]
+    if ref:
+        for c in candidates:
+            if c in ref.words:
+                return _match_case(ref.words[c], word)
+    if _GREEK_RE.search(word):
+        return None  # "μm" and its kin: no guess
+    fixed = candidates[0]
+    return _match_case(fixed, word) if not _CYRILLIC_RE.search(fixed) else None
+
+
+def prompt_block(text: str) -> str:
+    """The reference as appended to a page prompt ("" without one)."""
+    text = (text or "").strip()
+    return TEXT_LAYER_REFERENCE.format(text=text[:PROMPT_MAX_CHARS]) if text else ""
+
+
+def _fix_word(word: str, ref: Reference) -> str | None:
+    low = word.casefold()
+    if len(low) < MIN_WORD or low in ref.words or re.sub(r"[\W_]+", "", low) in ref.squashed:
+        return None
+    best: list[str] = []
+    best_d = MAX_EDITS + 1
+    for cand in ref.words:
+        if cand[:1] != low[:1] or cand[-2:] != low[-2:] or abs(len(cand) - len(low)) > MAX_EDITS:
+            continue
+        d = _edits(low, cand, MAX_EDITS)
+        if d < best_d:
+            best, best_d = [cand], d
+        elif d == best_d and d <= MAX_EDITS:
+            best.append(cand)
+    if best_d > MAX_EDITS or len(best) != 1:
+        return None  # nothing close, or two equally close: no guess
+    return _match_case(ref.words[best[0]], word)
+
+
+def correct(text: str, ref: Reference | None) -> tuple[str, list[tuple[str, str]]]:
+    """`text` with misread words replaced; the replacements made."""
+    if not text:
+        return text, []
+    changes: list[tuple[str, str]] = []
+
+    def repl(m: re.Match) -> str:
+        word = m.group(0)
+        if _mixed_script(word):
+            fixed = _fix_mixed(word, ref)
+        elif ref:
+            fixed = _fix_word(word, ref)
+        else:
+            fixed = None
+        if fixed and fixed != word:
+            changes.append((word, fixed))
+            return fixed
+        return word
+
+    return _WORD_RE.sub(repl, text), changes
+
+
+def correct_tables(tables: list, ref: Reference | None) -> list[tuple[str, str]]:
+    """The same corrections in table captions, column names and text cells."""
+    changes: list[tuple[str, str]] = []
+
+    def fix(value):
+        if isinstance(value, str):
+            new, ch = correct(value, ref)
+            changes.extend(ch)
+            return new
+        return value
+
+    for t in tables or []:
+        if not isinstance(t, dict):
+            continue
+        if "caption" in t:
+            t["caption"] = fix(t["caption"])
+        rows = t.get("rows")
+        if isinstance(rows, list):
+            t["rows"] = [
+                {fix(k): fix(v) for k, v in r.items()} if isinstance(r, dict) else r for r in rows
+            ]
+    return changes

@@ -164,3 +164,38 @@ def test_nothing_to_rebuild_without_sidecar():
     side = _Sidecars(None)
     side.load_sidecar = lambda doc_id: None
     assert asyncio.run(rechunk.rechunk_document(7, _Paperless(), _Chroma(_v1_chunks(1)), side)) is None
+
+
+def test_page_texts_put_tables_and_pictures_after_the_text_as_paragraphs():
+    pages = [
+        {"page_number": 1, "page_text": "Seite eins", "images": [
+            {"description": "Foto des Kopfteils", "belongs_to": ""},
+            {"description": "Handschriftliche Unterschrift", "belongs_to": "Unterschrift Sachbearbeiter"},
+        ]},
+        {"page_number": 2, "page_text": "1 | Druck [bar]: 100", "images": []},
+    ]
+    tables = [{"page_number": 2, "caption": "Messpunkte", "rows": [{"Druck [bar]": "100"}]}]
+    one, two = rechunk.page_texts(pages, tables)
+    assert one == "Seite eins\n\n[Image 0: Foto des Kopfteils]"
+    assert two == "1 | Druck [bar]: 100\n\n[Table: Messpunkte — Druck [bar] — 1 rows]"
+
+
+def test_automatic_rebuild_starts_the_job_only_when_something_is_outdated(monkeypatch):
+    from services import embedding_index as ei
+
+    started = []
+    monkeypatch.setattr(ei, "current_job", lambda: None)
+    monkeypatch.setattr(ei, "start_rechunk", lambda: started.append(1))
+
+    async def none():
+        return 0
+
+    async def some():
+        return 4
+
+    monkeypatch.setattr(ei, "outdated_chunks", none)
+    asyncio.run(ei.auto_rechunk(delay=0))
+    assert started == []
+    monkeypatch.setattr(ei, "outdated_chunks", some)
+    asyncio.run(ei.auto_rechunk(delay=0))
+    assert started == [1]

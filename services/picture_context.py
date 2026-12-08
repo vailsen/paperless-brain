@@ -1,0 +1,226 @@
+# services/picture_context.py
+
+"""Tie each picture's description to the rest of its document.
+
+A picture is described while its page is read — from that page alone. The
+photo on page 1 of a test report shows a cracked part marked "5/120"; that it
+is test piece 5 at 120 bar, which failed after 624 800 cycles at the first
+thread, is on page 2. One text-only call after all pages are read
+(`add_context`) gives every picture a ``context``: a sentence or two on what
+it shows *in this document*. It goes into the embedding with the description
+(`page_images.embedding_lines`) and into the tool output; the description
+itself is never changed.
+
+**A context is a claim, checked in code** (`numbers_supported`): every number
+in it must be in the document's text or the picture's own description, else
+the context is dropped. A picture's text is citation evidence
+(`citations.best_pictures`), and a made-up link would be a confident false
+statement. A context in another script is dropped too. Never fatal: a failed
+call leaves the pictures as they were.
+
+Signatures get no context (`page_images.is_signature`), and a document without
+other pictures costs no call.
+
+**Charts, diagrams and drawings get a close look first** (`refine_details`):
+the page pass saw them at page resolution, where a curve's bend or a drawing's
+dimension is a few pixels. The picture is cut out of the PDF at high resolution
+and described again, with its own page's text and the document's summary with every
+number masked (`masked_summary`) — so the model knows what the document is
+about (a page that is only a chart says nothing on its own), yet a value in the
+description was read from the picture, not copied from page 1. Photos and stamps keep their first description; the tie-in
+for all of them is the context pass after it.
+"""
+
+from __future__ import annotations
+
+import logging
+import re
+
+from services.page_images import is_signature, render_page_jpeg
+
+log = logging.getLogger(__name__)
+
+#: Kinds that get the close look, and its crop's long side in pixels.
+DETAIL_KINDS = ("chart", "diagram", "drawing")
+DETAIL_LONG_SIDE = 2000
+#: A close look shorter than this is no improvement on the first; one longer is
+#: a runaway answer.
+DETAIL_MIN_CHARS, DETAIL_MAX_CHARS = 80, 4000
+
+#: Document text sent along, at most. Pages with pictures and their neighbours
+#: come first, so the long document's relevant part is not cut off.
+MAX_DOC_CHARS = 12000
+#: Pictures per call; a picture book's 80 photos are not one prompt.
+MAX_PICTURES = 20
+MAX_CONTEXT_CHARS = 400
+
+PICTURE_CONTEXT_PROMPT = """\
+You receive the text of a document and descriptions of the pictures in it.
+Each description was written from its own page alone, without the rest of the
+document.
+
+For each picture, write one or two sentences that tie it to the document: what
+it shows in terms of this document — which item, test piece, person, place,
+event or result it belongs to, and which values from the document it shows or
+confirms. Use only what the document text and the description say. Do not
+invent values, do not guess, and do not repeat the description.
+If the document adds nothing to a picture, answer "-" for it.
+
+Answer with exactly one line per picture, "<number>: <sentences>", and nothing
+else. Write in {language}.
+"""
+
+_NUM_RE = re.compile(r"\d+(?:[ .,'’]\d+)*")
+_LINE_RE = re.compile(r"^\s*\[?(\d+)\]?\s*[:.)-]\s*(.+?)\s*$")
+_FOREIGN_SCRIPT_RE = re.compile(r"[Ͱ-ϿЀ-ӿ぀-ヿ一-鿿가-힯]")
+
+
+def _numbers(text: str) -> set[str]:
+    """Every number of `text`, separators removed ("624 800" = "624800"),
+    and each of its groups on its own ("2x10⁶" or "5/120" give 5 and 120)."""
+    out: set[str] = set()
+    for m in _NUM_RE.finditer(text or ""):
+        tok = m.group(0)
+        out.add(re.sub(r"[ .,'’]", "", tok))
+        out.update(re.split(r"[ .,'’]", tok))
+    return {n for n in out if n}
+
+
+def numbers_supported(context: str, sources: str) -> bool:
+    """Whether every number the context names is in `sources`."""
+    have = _numbers(sources)
+    for m in _NUM_RE.finditer(context or ""):
+        if re.sub(r"[ .,'’]", "", m.group(0)) not in have and not all(
+            part in have for part in re.split(r"[ .,'’]", m.group(0)) if part
+        ):
+            return False
+    return True
+
+
+def _document_text(pages: list[dict], picture_pages: set[int]) -> str:
+    """The pages' text, those with pictures and their neighbours first."""
+    near = {p + d for p in picture_pages for d in (-1, 0, 1)}
+    ordered = [p for p in pages if p.get("page_number") in near] + [
+        p for p in pages if p.get("page_number") not in near
+    ]
+    parts, total = [], 0
+    for p in ordered:
+        text = (p.get("page_text") or "").strip()
+        if not text:
+            continue
+        block = f"[Page {p.get('page_number')}]\n{text}"
+        if total + len(block) > MAX_DOC_CHARS:
+            block = block[: max(0, MAX_DOC_CHARS - total)]
+        if block:
+            parts.append(block)
+            total += len(block)
+        if total >= MAX_DOC_CHARS:
+            break
+    return "\n\n".join(parts)
+
+
+def build_prompt(pages: list[dict], pictures: list[tuple[int, dict]], summary: str, language: str) -> str:
+    listing = []
+    for n, (page_no, img) in enumerate(pictures, 1):
+        head = f"{n} (page {page_no}" + (f", {img['belongs_to']}" if img.get("belongs_to") else "") + ")"
+        listing.append(f"{head}: {img.get('description', '')}")
+    return (
+        PICTURE_CONTEXT_PROMPT.format(language=language)
+        + (f"\nDocument summary: {summary.strip()}\n" if summary and summary.strip() else "")
+        + "\nDocument text:\n<<<\n"
+        + _document_text(pages, {p for p, _ in pictures})
+        + "\n>>>\n\nPictures:\n"
+        + "\n".join(listing)
+    )
+
+
+def parse_answer(raw: str, count: int) -> dict[int, str]:
+    """{picture number (1-based): context} from the model's lines."""
+    out: dict[int, str] = {}
+    for line in (raw or "").splitlines():
+        m = _LINE_RE.match(line.replace("**", "").strip())
+        if not m:
+            continue
+        n, text = int(m.group(1)), m.group(2).strip().strip("*_ ")
+        if 1 <= n <= count and text and text not in ("-", "—", "–"):
+            out.setdefault(n, text)
+    return out
+
+
+async def add_context(vision, pages: list[dict], summary: str, language: str) -> int:
+    """Set ``context`` on the pictures of `pages` (sidecar page dicts, changed
+    in place). Returns the number of pictures that got one."""
+    pictures = [
+        (p.get("page_number"), img)
+        for p in pages
+        for img in (p.get("images") or [])
+        if isinstance(img, dict) and img.get("description") and not is_signature(img)
+    ]
+    added = 0
+    for start in range(0, len(pictures), MAX_PICTURES):
+        batch = pictures[start : start + MAX_PICTURES]
+        prompt = build_prompt(pages, batch, summary, language)
+        try:
+            raw = await vision.text_answer(prompt)
+        except Exception:  # noqa: BLE001 — the pictures keep their descriptions
+            log.warning("[picture-context] call failed", exc_info=True)
+            return added
+        sources = "\n".join(p.get("page_text") or "" for p in pages) + "\n" + (summary or "")
+        for n, context in parse_answer(raw, len(batch)).items():
+            img = batch[n - 1][1]
+            if len(context) > MAX_CONTEXT_CHARS or _FOREIGN_SCRIPT_RE.search(context):
+                continue
+            if not numbers_supported(context, sources + "\n" + img.get("description", "")):
+                log.info("[picture-context] dropped (a number not in the document): %s", context)
+                continue
+            img["context"] = context
+            added += 1
+    return added
+
+
+def _render(pdf_bytes: bytes, page: int, bbox: list[float]) -> bytes | None:
+    # pdfium is not thread-safe: the same lock as every other render.
+    from services.doc_image_service import pdfium_lock
+
+    with pdfium_lock:
+        return render_page_jpeg(pdf_bytes, page, bbox, long_side=DETAIL_LONG_SIDE)
+
+
+def masked_summary(summary: str) -> str:
+    """The summary with every number replaced by "…": what the document is
+    about, without a value the close look could repeat as if it had read it."""
+    return " ".join(_NUM_RE.sub("…", summary or "").split())
+
+
+async def refine_details(
+    vision, pdf_bytes: bytes, pages: list[dict], language: str, summary: str = ""
+) -> int:
+    """Describe the charts, diagrams and drawings of `pages` again from a
+    high-resolution crop (in place). Returns how many got a new description;
+    the first one is kept as ``page_description``. Never raises."""
+    import asyncio
+
+    about = masked_summary(summary)
+    done = 0
+    for p in pages:
+        for img in p.get("images") or []:
+            if not isinstance(img, dict) or img.get("kind") not in DETAIL_KINDS or not img.get("bbox"):
+                continue
+            try:
+                jpeg = await asyncio.to_thread(_render, pdf_bytes, p.get("page_number"), img["bbox"])
+                if not jpeg:
+                    continue
+                text = await vision.describe_detail(
+                    jpeg, img["kind"], img.get("description", ""), p.get("page_text") or "", language,
+                    about=about,
+                )
+            except Exception:  # noqa: BLE001 — the first description stays
+                log.warning("[picture-detail] close look failed", exc_info=True)
+                continue
+            text = (text or "").strip()
+            if not DETAIL_MIN_CHARS <= len(text) <= DETAIL_MAX_CHARS or _FOREIGN_SCRIPT_RE.search(text):
+                continue
+            img["page_description"] = img.get("description", "")
+            img["description"] = text
+            done += 1
+    return done

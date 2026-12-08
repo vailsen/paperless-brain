@@ -338,7 +338,7 @@ def test_pdf_generator_survives_an_unresolved_picture_link():
 
 
 class _Vision:
-    async def analyze_document(self, page, document_type, ai_doc_type, prev_table=None, hint=""):
+    async def analyze_document(self, page, document_type, ai_doc_type, prev_table=None, hint="", text_layer=""):
         return ExtractedContent(
             page=page.page_number,
             page_text=f"Rezepttext Seite {page.page_number}",
@@ -439,3 +439,59 @@ def test_download_route_checks_access_and_names_the_file(monkeypatch):
     assert ok.status_code == 200 and ok.body == b"%PDF-1"
     cd = ok.headers["content-disposition"]
     assert cd.startswith("attachment;") and "filename*=UTF-8''Rechnung%20M%C3%A4rz.pdf" in cd
+
+
+# ── analyze_picture: one listed picture, cropped, to the vision model ────────
+
+
+class _PictureVision:
+    def __init__(self):
+        self.calls = []
+
+    async def describe_picture(self, jpeg, question, description="", context=""):
+        self.calls.append((jpeg, question, description))
+        return "The curve falls from about 150 to 100 bar."
+
+
+@pytest.fixture
+def picture_tools(monkeypatch, user):
+    import services.vision as vision_mod
+
+    vision = _PictureVision()
+    crops = []
+
+    async def get_image(doc_id, page, index, token, **_):
+        crops.append((doc_id, page, index))
+        return b"JPEG"
+
+    monkeypatch.setattr(doc_image_service, "get_image", get_image)
+    monkeypatch.setattr(vision_mod, "build_vision_client", lambda *a, **k: vision)
+    return vision, crops
+
+
+def _analyze(**inputs):
+    return _run(chat_service._execute_tool_dispatch("analyze_picture", inputs))
+
+
+def test_a_listed_picture_is_cropped_and_answered_with_a_reference(picture_tools):
+    vision, crops = picture_tools
+    text, docs, _ = _analyze(document_id=7, page_number=2, image_index=0, question="Trend?")
+    assert crops == [(7, 2, 0)]
+    assert vision.calls == [(b"JPEG", "Trend?", "Lasagne in a baking dish")]
+    assert "[^7-p2]" in text and "150 to 100 bar" in text
+    assert [(d.document.id, d.matched_pages) for d in docs] == [(7, [2])]
+
+
+def test_only_listed_pictures_with_a_box_can_be_analysed(picture_tools):
+    vision, crops = picture_tools
+    assert "Available: [0]" in _analyze(document_id=7, page_number=2, image_index=5, question="x")[0]
+    assert "no known position" in _analyze(document_id=7, page_number=2, image_index=1, question="x")[0]
+    assert "no listed pictures" in _analyze(document_id=7, page_number=1, image_index=0, question="x")[0]
+    assert crops == [] and vision.calls == []
+
+
+def test_a_foreign_document_is_not_looked_at(monkeypatch, sidecar, picture_tools):
+    vision, crops = picture_tools
+    monkeypatch.setattr(chat_service, "_user_paperless", lambda: _FakePaperless(visible=()))
+    assert "no access" in _analyze(document_id=7, page_number=2, image_index=0, question="x")[0]
+    assert crops == [] and vision.calls == []

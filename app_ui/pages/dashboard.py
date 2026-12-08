@@ -1,5 +1,6 @@
 # app_ui/pages/dashboard.py
 import asyncio
+import logging
 import calendar
 import hashlib
 import html as _html
@@ -392,7 +393,30 @@ async def dashboard():
         with ui.column().style(
             "width:100%; max-width:1200px; margin:0 auto; padding:24px 24px 40px; gap:20px;"
         ):
-            ui.label(_("Dashboard")).classes("text-gray-100 text-2xl font-bold")
+            with ui.row().classes("w-full items-center no-wrap gap-2"):
+                ui.label(_("Dashboard")).classes("text-gray-100 text-2xl font-bold")
+                ui.element("div").style("flex:1")
+                ui.button(_("Glossary"), icon="menu_book", on_click=lambda: _open_glossary()).props(
+                    "flat dense no-caps").classes("card-action-btn")
+
+            # Glossary suggestions sit at the top, where they are seen first
+            # (app_ui/glossary_dialog.py). The scan runs after the page is up.
+            @ui.refreshable
+            def _glossary_banner() -> None:
+                from services import glossary as _gl
+
+                n = len(_gl.pending(_username)) if _username else 0
+                if not n:
+                    return
+                with ui.element("div").classes("dash-card w-full").style("padding:12px 16px;"):
+                    with ui.row().classes("w-full items-center gap-3").style("flex-wrap:wrap;"):
+                        ui.icon("menu_book").style("color:var(--c-text-2)")
+                        ui.label(_("{n} terms from your documents for your glossary").format(n=n)).classes(  # TODO i18n-plural
+                            "text-sm").style("flex:1 1 200px; min-width:0; color:var(--c-text)")
+                        ui.button(_("Review"), on_click=lambda: _open_glossary()).props(
+                            "unelevated dense no-caps color=primary")
+
+            _glossary_banner()
 
             # The module overview moved to the "?" in the header (app_ui/help_dialog.py).
 
@@ -638,6 +662,30 @@ async def dashboard():
             pass
 
     _doc_handler.on("docOpen", _handle_doc_open)
+
+    # ── Glossary (services/glossary.py) ──
+    def _open_glossary() -> None:
+        from app_ui.glossary_dialog import open_glossary
+
+        if _username:
+            open_glossary(_username, _open_doc_id, on_change=_glossary_banner.refresh)
+
+    async def _glossary_scan() -> None:
+        """Suggestions from every document the user can open — the first run
+        covers the archive as it is; later ones only when a sidecar changed."""
+        from services import glossary as _gl
+
+        if not _username:
+            return
+        try:
+            ids = await get_session_paperless().visible_ids()
+            await asyncio.to_thread(_gl.scan, _username, set(ids))
+        except Exception:  # noqa: BLE001 — the dashboard never waits on it
+            logging.getLogger(__name__).warning("glossary scan failed", exc_info=True)
+            return
+        _glossary_banner.refresh()
+
+    ui.timer(1.5, _glossary_scan, once=True)
 
     # ── Archive section (app_ui/dashboard_archive.py) ──
     async def _open_doc_id(doc_id: int) -> None:
