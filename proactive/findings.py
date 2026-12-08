@@ -564,11 +564,13 @@ def _rel(user: str, path: Path) -> str:
 
 
 def _read_file(user: str, path: Path) -> Finding | None:
+    from proactive import file_cache
+
+    rel = _rel(user, path)
     try:
-        text = path.read_text(encoding="utf-8")
+        return file_cache.parsed(path, lambda text: parse(text, user=user, rel=rel), user)
     except OSError:
         return None
-    return parse(text, user=user, rel=_rel(user, path))
 
 
 def list_findings(user: str) -> list[Finding]:

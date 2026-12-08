@@ -27,6 +27,16 @@ def test_two_numbers_side_by_side_stay_two():
     assert [f.text for f in fc.facts("am 14.03.2026 1.240,00 EUR")] == ["14.03.2026", "1.240,00"]
 
 
+@pytest.mark.parametrize("text,want", [
+    ("Sum: 1 691.90 EUR", ["1 691.90"]),
+    ("Summe 1\u202f691,90 €", ["1\u202f691,90"]),           # narrow no-break space
+    ("12\u00a0345\u00a0678 kWh", ["12\u00a0345\u00a0678"]),
+])
+def test_a_space_as_thousands_separator_joins_the_number(text, want):
+    """Qwen wrote "1 691.90 EUR": read as "1" and "691.90", the sum was missed."""
+    assert [f.text for f in fc.facts(text)] == want
+
+
 # ── Spaces, separators, case ─────────────────────────────────────────────────
 
 @pytest.mark.parametrize("answer,page", [
@@ -64,6 +74,23 @@ def test_numbers_compare_by_value(answer, page):
 def test_a_number_is_not_found_inside_another():
     assert not _found("240", "Betrag 1.240,00", "number")
     assert not _found("1.240,50", "Betrag 1.240,00", "number")
+
+
+def test_three_zeros_are_a_thousands_mark_never_a_decimal():
+    """"> 1.000 Mitarbeiter" was checked against the "(1)" of "§ 16 (1) ArbEG"."""
+    assert not _found("1.000", "Unter Bezugnahme auf § 16 (1) ArbEG", "number")
+    assert _found("1.000", "rund 1000 Beschäftigte", "number")
+    assert _found("1.240", "Zinssatz 1,24 %", "number")  # other digits keep both readings
+
+
+def test_less_and_greater_than_signs_are_no_html_tag():
+    """A blood test answer (2026-12-04): "(< 3.0 mmol/L) … 0.1 mmol/L above … (> 1.0
+    mmol/L)" — read as one tag from "<" to ">", every number between was hidden."""
+    text = ("LDL: 3.1 mmol/L (reference < 3.0 mmol/L), 0.1 mmol/L above.\n"
+            "- HbA1c: 5.4% (< 5.7%)\n- HDL: 1.6 mmol/L (> 1.0 mmol/L)")
+    got = [f.text for f in fc.facts(text, hard_only=False) if f.kind == "number"]
+    assert got == ["3.1", "3.0", "0.1", "5.4", "5.7", "1.6", "1.0"]
+    assert [f.text for f in fc.facts("a <b>1.240,00</b> € and <span class='x'>99,90</span>")] == ["1.240,00", "99,90"]
 
 
 def test_a_long_number_inside_an_id_counts():

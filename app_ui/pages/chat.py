@@ -826,6 +826,9 @@ body.pb-editing .chat-quick-strip { display: none !important; }
     border-radius: .7em; font-size: .68em; line-height: 1.45; text-align: center;
     vertical-align: super; background: var(--c-accent-soft); color: var(--c-accent-text);
     box-shadow: inset 0 0 0 1px var(--c-accent-border);
+    /* Quasar's normalize lifts every <sup> another half line (position:
+       relative; top: -.5em): a document's number stood above a web page's. */
+    position: relative; top: 0;
     cursor: pointer; user-select: none; touch-action: manipulation;
 }
 .pb-cite:hover, .pb-cite-item:hover { color: var(--c-text); }
@@ -1500,7 +1503,6 @@ async def chat(finding: str = "", expert: str = "", dossier: str = "", embed: in
         _saved_name if any(m["name"] == _saved_name for m in _reg_models)
         else (_reg_models[0]["name"] if _reg_models else "")
     )
-    _sel_model = next((m for m in _reg_models if m["name"] == _initial_model_name), None)
 
     _reg_backends: dict = {}
     for _rm in _reg_models:
@@ -1517,6 +1519,7 @@ async def chat(finding: str = "", expert: str = "", dossier: str = "", embed: in
             )
         else:
             from services.model_registry import tool_config as _tool_config
+            from services.sampling import overrides as _sampling_overrides
 
             _reg_backends[_rm["name"]] = OpenAICompatibleChatBackend(
                 base_url=_rm.get("base_url", ""),
@@ -1524,21 +1527,15 @@ async def chat(finding: str = "", expert: str = "", dossier: str = "", embed: in
                 model=_rm["model"],
                 max_output_tokens=int(_rm.get("max_output_tokens") or 0) or None,
                 think=bool(_think_cfg) if _think_cfg is not None else None,
+                sampling=_sampling_overrides(_rm),
                 **_tool_config(_rm),
             )
-
-    _initial_temperature = float(
-        (_sel_model.get("temperature") if _sel_model else None)
-        or _llm.get("temperature")
-        or 0.3
-    )
 
     _s: dict = {
         "messages": [],
         "running": False,
         "stop_requested": False,
         "chat_model_name": _initial_model_name,
-        "temperature": _initial_temperature,
         "total_tokens": 0,
         "context_window": 0,
         "current_ctx_tokens": 0,
@@ -2918,8 +2915,6 @@ async def chat(finding: str = "", expert: str = "", dossier: str = "", embed: in
                                 _s["chat_model_name"] = name
                                 set_pref("chat_model_name", name)
                                 rm = next((m for m in _reg_models if m["name"] == name), None)
-                                if rm and rm.get("temperature"):
-                                    _s["temperature"] = float(rm["temperature"])
                                 # Reset API-reported context_window so _get_model_ctx_win() takes over
                                 _s["context_window"] = 0
                                 _update_context_progress()
@@ -5697,7 +5692,7 @@ window.__openVaultNote = function(noteId) {{
             async for event in backend.run_turn(
                 llm_messages,
                 _system,
-                _s["temperature"],
+                None,  # the model's own sampling settings (services/sampling.py)
                 tools=_turn_tools,
                 max_iterations=_s["max_iterations"],
                 answer_language=_lang,
@@ -5810,9 +5805,9 @@ window.__openVaultNote = function(noteId) {{
                     try:
                         with messages_container:
                             ui.notify(
-                                _("{model} runs partly on the CPU of its host ({pct} %), which makes it slow. "
-                                  "Another model in memory or a large context window takes the GPU's room.").format(
-                                    model=event.model, pct=event.cpu_percent),
+                                _("{model} runs partly on the CPU of its host ({pct} %), which makes it slow: "
+                                  "{others} also take room in the GPU's memory. Unloading them makes it faster.").format(
+                                    model=event.model, pct=event.cpu_percent, others=", ".join(event.others)),
                                 type="warning", timeout=12000, multi_line=True)
                     except Exception:  # noqa: BLE001 — a hint must never cost the answer
                         _log.warning("offload notice could not be shown", exc_info=True)

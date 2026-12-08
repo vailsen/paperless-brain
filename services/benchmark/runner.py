@@ -29,6 +29,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
+import uuid
 from urllib.parse import urlparse
 
 from config.settings import settings
@@ -106,6 +107,33 @@ def fresh_start(user: str) -> int:
     return store.invalidate(user)
 
 
+async def _settings(rm: dict) -> dict:
+    """What this run sends (the user's overrides, thinking, output limit) and,
+    from an Ollama server, the model's own values — so a run names the settings
+    it measured, and the ranking keeps two settings of one model apart."""
+    from services import sampling
+
+    defaults = None
+    if rm.get("backend") != "anthropic":
+        defaults = await sampling.model_defaults(rm.get("base_url", ""), rm.get("model", ""))
+    return {"sent": sampling.overrides(rm) if rm.get("backend") != "anthropic" else {},
+            "think": rm.get("think"),
+            "max_output_tokens": int(rm.get("max_output_tokens") or 0) or None,
+            "model_defaults": defaults}
+
+
+def _with_settings(rm: dict, st: dict) -> dict:
+    """The model entry as a run recorded it: a resumed run keeps the settings it
+    started with, whatever the model's entry says today."""
+    from services.sampling import OVERRIDES
+
+    out = {k: v for k, v in rm.items() if k not in OVERRIDES}
+    out.update(st.get("sent") or {})
+    if "think" in st:
+        out["think"] = st["think"]
+    return out
+
+
 def _model_fields(rm: dict) -> dict:
     host = urlparse(rm.get("base_url") or "").netloc
     if not host and rm.get("backend") == "anthropic":
@@ -119,12 +147,41 @@ def _model_fields(rm: dict) -> dict:
     from config.version import __version__
 
     return {"model_name": rm.get("name", ""), "model_id": rm.get("model", ""), "backend": rm.get("backend", ""),
-            "host": host, "temperature": float(rm.get("temperature") or 0.3), "embedding": emb,
+            "host": host, "temperature": sampling_temperature(rm), "embedding": emb,
             "app_version": __version__}
 
 
-async def start(user: str, token: str, model_name: str, *, resume: str | None = None) -> str:
-    """Start (or continue) a run in the background; returns its id."""
+def sampling_temperature(rm: dict) -> float | None:
+    from services.sampling import overrides
+
+    return overrides(rm).get("temperature") if rm.get("backend") != "anthropic" else None
+
+
+# `start(temperature=…)`: AS_SET keeps the model entry's value, None sends none
+# (the model's own), a number is sent for this run only — the entry is not changed.
+AS_SET = object()
+
+
+def with_temperature(rm: dict, temperature) -> dict:
+    """The model entry with this run's temperature (`AS_SET`: unchanged)."""
+    if temperature is AS_SET:
+        return rm
+    return {**rm, "temperature": temperature}
+
+
+def temperature_label(temperature) -> str:
+    from services.sampling import fmt
+
+    if temperature is AS_SET:
+        return ""
+    return "T –" if temperature is None else f"T {fmt(float(temperature))}"
+
+
+async def start(user: str, token: str, model_name: str, *, resume: str | None = None,
+                temperature=AS_SET, batch: str = "") -> str:
+    """Start (or continue) a run in the background; returns its id. A
+    temperature other than `AS_SET` is this run's only (temperature variation);
+    `batch` joins it to the other repeats of the same model and setting."""
     if store.running_run() or any(not t.done() for t in _TASKS.values()):
         raise Busy
     from services.model_registry import get_by_name
@@ -132,6 +189,7 @@ async def start(user: str, token: str, model_name: str, *, resume: str | None = 
     rm = get_by_name(model_name, user, token)
     if not rm:
         raise ValueError(model_name)
+    rm = with_temperature(rm, temperature)
     snap, current, _n = await check_snapshot(user, token)
     if resume:
         run = store.get_run(resume)
@@ -147,8 +205,10 @@ async def start(user: str, token: str, model_name: str, *, resume: str | None = 
         done = store.done_case_ids(run_id)
         cases = [c for c in cases if c["case_id"] not in done]
         store.update_run(run_id, status="running", error="", n_cases=len(done) + len(cases))
+        rm = _with_settings(rm, store.run_settings(run))
     else:
-        run_id = store.create_run(user, snap["epoch"], n_cases=len(cases), **_model_fields(rm))
+        run_id = store.create_run(user, snap["epoch"], n_cases=len(cases), settings=await _settings(rm),
+                                  batch=batch, **_model_fields(rm))
     _STOP.discard(run_id)
     task = asyncio.create_task(_run(run_id, user, token, rm, cases, frozenset(snap["ids"])))
     _TASKS[run_id] = task
@@ -161,30 +221,60 @@ def queue_of(user: str) -> dict | None:
     return dict(q) if q else None
 
 
-async def start_many(user: str, token: str, model_names: list[str]) -> None:
+MAX_REPEATS = 10
+
+
+async def start_many(user: str, token: str, model_names: list[str],
+                     temperatures: list[float | None] | None = None, repeats: int = 1) -> None:
     """Run the models one after the other, each a run of its own. The first starts
-    now, so Busy / NoCases reach the caller; a run that is stopped ends the queue."""
+    now, so Busy / NoCases reach the caller; a run that is stopped ends the queue.
+
+    With `temperatures` every model runs once per temperature (None: the model's
+    own), all of one model's runs together — "temperature variation".
+
+    With `repeats` each model and setting runs that often, one after the other;
+    the repeats share a batch, and the ranking shows their mean — one run of a
+    local model swings by tens of points on a hard test."""
     names = list(dict.fromkeys(n for n in model_names if n))
     if not names:
         raise ValueError("no model")
     if user in _QUEUES:
         raise Busy
-    first = await start(user, token, names[0])
-    q = {"names": names, "i": 0}
+    temps = list(dict.fromkeys(temperatures)) if temperatures else [AS_SET]
+    k = max(1, min(int(repeats or 1), MAX_REPEATS))
+    jobs = []
+    for n in names:
+        for t in temps:
+            b = uuid.uuid4().hex[:12] if k > 1 else ""
+            jobs += [(n, t, b, i) for i in range(k)]
+
+    def label(job) -> str:
+        t = temperature_label(job[1])
+        out = f"{job[0]} ({t})" if t else job[0]
+        return f"{out} {job[3] + 1}/{k}" if k > 1 else out
+
+    async def begin(job) -> str:
+        kw = {"batch": job[2]} if job[2] else {}
+        if job[1] is not AS_SET:
+            kw["temperature"] = job[1]
+        return await start(user, token, job[0], **kw)
+
+    first = await begin(jobs[0])
+    q = {"names": [label(j) for j in jobs], "i": 0}
     _QUEUES[user] = q
 
     async def go() -> None:
         rid = first
         try:
-            for i in range(len(names)):
+            for i in range(len(jobs)):
                 if i:
                     q["i"] = i
                     try:
-                        rid = await start(user, token, names[i])
+                        rid = await begin(jobs[i])
                     except (Busy, NoCases):
                         break
                     except Exception:  # noqa: BLE001 — a model gone from the registry: the next one
-                        log.exception("[benchmark] queue: %s could not start", names[i])
+                        log.exception("[benchmark] queue: %s could not start", q["names"][i])
                         continue
                 task = _TASKS.get(rid)
                 if task:
@@ -230,7 +320,7 @@ async def _run(run_id: str, user: str, token: str, rm: dict, cases: list[dict], 
         # The chat's groups a run needs — "visual" brings view_document_page and its rule.
         system = build_system_prompt({"documents", "calculate", "visual"}, user, ANSWER_LANGUAGE)
         tools = [t for t in cs.TOOL_DEFINITIONS if t["name"] in cs.BENCHMARK_TOOLS]
-        temperature = float(rm.get("temperature") or 0.3)
+        temperature = None  # the model's own settings and the user's overrides (backend)
         if cases and run_id not in _STOP:
             _LIVE[run_id] = {"case": "", "index": -1, "started": time.monotonic(), "step": WARM_UP_STEP}
             await _warm_up(backend, system, tools, temperature)
@@ -267,7 +357,7 @@ async def _run(run_id: str, user: str, token: str, rm: dict, cases: list[dict], 
             log.exception("[benchmark] judging after run %s could not start", run_id)
 
 
-async def _warm_up(backend, system: str, tools: list[dict], temperature: float) -> None:
+async def _warm_up(backend, system: str, tools: list[dict], temperature: float | None) -> None:
     """Load the model before the first test is timed. Untimed, unscored, never
     fatal — a model that cannot answer fails the first test with its own error."""
     from services import chat_service as cs
@@ -317,7 +407,7 @@ def rescore(user: str, judge_id: str = "") -> int:
     return n
 
 
-async def _one(run_id: str, backend, system: str, tools: list[dict], temperature: float, case: dict) -> dict:
+async def _one(run_id: str, backend, system: str, tools: list[dict], temperature: float | None, case: dict) -> dict:
     from services import chat_service as cs
     from services.gpu_yield import chat_touch, touch
 
@@ -336,7 +426,7 @@ async def _one(run_id: str, backend, system: str, tools: list[dict], temperature
             touch()  # the GPU is busy: the worker starts nothing meanwhile,
             chat_touch()  # nor do Werkbank runs and embedding syncs in this process
             if isinstance(ev, cs.TextTokenEvent):
-                if not ttft:
+                if not ttft:  # a backend without round timing
                     ttft = int((time.monotonic() - t0) * 1000)
                 text.append(ev.text)
             elif isinstance(ev, cs.ToolCallEvent):
@@ -347,6 +437,11 @@ async def _one(run_id: str, backend, system: str, tools: list[dict], temperature
                 trace[-1]["output"] = (ev.tool_output or "")[:1200]
                 trace[-1]["ms"] = ev.duration_ms
             elif isinstance(ev, cs.ModelCallEvent):
+                # "First word": when the last round began to write. The text
+                # itself comes as one piece at the end of its round (a backend
+                # cannot tell an answer from a tool call before the round ends),
+                # so the time of its arrival was the total, every time.
+                ttft = max(0, int((time.monotonic() - t0) * 1000) - ev.total_ms + ev.first_token_ms)
                 rounds += 1
                 in_tok += max(ev.input_tokens + ev.cache_read + ev.cache_write, ev.estimated_prompt)
                 out_tok += ev.output_tokens

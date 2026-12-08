@@ -254,9 +254,13 @@ class DoneEvent:
 class OffloadEvent:
     """The local model runs partly on the CPU (Ollama `/api/ps`: less of it
     in VRAM than its size). That, not the network, is what makes a chat with
-    a normally fast model crawl — the page says so once per turn."""
+    a normally fast model crawl — the page says so once per turn, and only
+    when other models hold GPU memory (`others`): unloading them helps. A
+    model that does not fit the GPU on its own is not warned about — nothing
+    the user can do, and a MoE model (qwen4 35B-A3B) runs well that way."""
     model: str
     cpu_percent: int
+    others: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -3451,7 +3455,7 @@ class ClaudeChatBackend:
         self,
         messages: list[dict],
         system: str,
-        temperature: float = 0.7,
+        temperature: float | None = None,
         tools: list[dict] | None = None,
         max_iterations: int = MAX_ITERATIONS,
         answer_language: str = "",
@@ -3734,9 +3738,10 @@ def reported_or_estimate(reported: int, estimate: int) -> int:
     return estimate if reported < estimate * 0.6 else reported
 
 
-async def _ollama_cpu_share(base_url: str, model: str) -> int | None:
-    """`cpu_share` of `model` as `/api/ps` reports it; 0 when unknown, None
-    when the server is no Ollama (a cloud API or gateway): don't ask again."""
+async def _ollama_offload(base_url: str, model: str) -> tuple[int, list[str]] | None:
+    """(`cpu_share` of `model`, the other models holding GPU memory) as
+    `/api/ps` reports them; (0, []) when unknown, None when the server is no
+    Ollama (a cloud API or gateway): don't ask again."""
     server = re.sub(r"/v1/?$", "", base_url.rstrip("/"))
     try:
         async with httpx.AsyncClient(timeout=3.0) as client:
@@ -3746,14 +3751,16 @@ async def _ollama_cpu_share(base_url: str, model: str) -> int | None:
         models = resp.json().get("models")
         if not isinstance(models, list):
             return None
-        for entry in models:
-            if entry.get("name") == model or entry.get("model") == model:
-                from services.inference_activity import cpu_share
+        from services.inference_activity import cpu_share
 
-                return cpu_share(entry)
+        mine = [e for e in models if model in (e.get("name"), e.get("model"))]
+        others = [str(e.get("name") or e.get("model") or "") for e in models
+                  if e not in mine and int(e.get("size_vram") or 0) > 0]
+        if mine:
+            return cpu_share(mine[0]), others
     except Exception:  # noqa: BLE001 — not reachable: nothing to say this time
         pass
-    return 0
+    return 0, []
 
 
 def _is_thinking_model(model: str) -> bool:
@@ -3892,8 +3899,12 @@ class OpenAICompatibleChatBackend:
         supports_tools: bool = True,
         tool_choice_mode: str = "auto",
         force_tool_first_turn: bool = False,
+        sampling: dict | None = None,
     ):
         self.base_url = base_url.rstrip("/")
+        # The user's sampling overrides (`services.sampling.overrides`); a key
+        # not in it is not sent, so the model's own value applies.
+        self.sampling = dict(sampling or {})
         self.api_key = api_key
         self.model = model
         # max_output_tokens caps generation (thinking + response).
@@ -3910,6 +3921,7 @@ class OpenAICompatibleChatBackend:
         self.context_window = 0
         self._ctx_authoritative = False
         self._no_ps = False  # the server answered /api/ps as no Ollama would
+        self._ollama = False  # the server answered the context probe as Ollama does
 
     async def _ensure_ctx(self) -> None:
         """Probe Ollama for the context window, keep retrying until authoritative.
@@ -3924,13 +3936,14 @@ class OpenAICompatibleChatBackend:
         cw, authoritative = await _fetch_ollama_ctx(self.base_url, self.model)
         if cw:
             self.context_window = cw
+            self._ollama = True
         self._ctx_authoritative = authoritative
 
     async def run_turn(
         self,
         messages: list[dict],
         system: str,
-        temperature: float = 0.7,
+        temperature: float | None = None,
         tools: list[dict] | None = None,
         max_iterations: int = MAX_ITERATIONS,
         answer_language: str = "",
@@ -3968,8 +3981,11 @@ class OpenAICompatibleChatBackend:
                 "messages": working,
                 "stream": True,
                 "stream_options": {"include_usage": True},
-                "temperature": temperature,
                 "max_tokens": self.max_output_tokens,
+                # The model's overrides; a caller's own temperature (a title, a
+                # draft) wins over the model's. Nothing set: nothing sent.
+                **self.sampling,
+                **({"temperature": temperature} if temperature is not None else {}),
             }
             if active_tools and not last_round:
                 payload["tools"] = active_tools
@@ -3979,6 +3995,12 @@ class OpenAICompatibleChatBackend:
                 payload["tool_choice"] = "required" if force_tools else self.tool_choice_mode
             if self.think is not None:
                 payload["think"] = self.think
+                # Ollama's /v1 ignores `think` (measured on 0.40.21: thinking
+                # stayed on), so "Thinking off" did nothing. It honours
+                # reasoning_effort "none"; never sent elsewhere, where "none"
+                # may be no valid effort.
+                if self.think is False and self._ollama:
+                    payload["reasoning_effort"] = "none"
 
             content_parts: list[str] = []
             reasoning_parts: list[str] = []
@@ -4136,12 +4158,14 @@ class OpenAICompatibleChatBackend:
             prompt_tokens = reported_or_estimate(prompt_tokens, _est_prompt)
             if not offload_checked and not self._no_ps:
                 offload_checked = True
-                _cpu = await _ollama_cpu_share(self.base_url, self.model)
-                if _cpu is None:
+                _off = await _ollama_offload(self.base_url, self.model)
+                if _off is None:
                     self._no_ps = True
-                elif _cpu >= 5:
-                    _log.warning("[chat-timing] %s runs %d %% on the CPU", self.model, _cpu)
-                    yield OffloadEvent(model=self.model, cpu_percent=_cpu)
+                elif _off[0] >= 5:
+                    _log.warning("[chat-timing] %s runs %d %% on the CPU (others in GPU memory: %s)",
+                                 self.model, _off[0], ", ".join(_off[1]) or "none")
+                    if _off[1]:  # only then can the user do something about it
+                        yield OffloadEvent(model=self.model, cpu_percent=_off[0], others=_off[1])
 
             # Model is now loaded — re-probe /api/ps for the real runtime context
             # (the start-of-turn probe ran before load and may only have the

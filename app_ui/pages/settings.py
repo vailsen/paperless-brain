@@ -183,10 +183,7 @@ def voice_memo_setting(username: str = "", token: str = "") -> None:
             "selected AI model, and you review the text before anything is saved. "
             "Memos are stored as "
             "Markdown files in the <code>{folder}</code> folder of your vault and "
-            "are searchable in chat. Switch the dialog to <b>Conversation</b> to "
-            "transcribe a recorded dialog as speaker turns — that needs a "
-            "transcription service with speaker diarization. "
-            "Reload the page after changing this."
+            "are searchable in chat. Reload the page after changing this."
         ).format(folder=settings.memo_subfolder)
     )
 

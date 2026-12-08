@@ -58,7 +58,9 @@ _MASK_RE = re.compile(
     r"|\]\([^)]*\)"            # ](target)
     r"|https?://\S+"
     r"|`[^`]*`"
-    r"|<[^>]*>"
+    # A tag starts with a letter, "/" or "!": "(< 3.0 mmol/L) … (> 1.0 mmol/L)" are
+    # comparisons, and read as one tag they hid every number between them.
+    r"|<[a-z/!][^<>]*>"
     r"|(?<![\w&])#\d+"         # #241 — a document id
     r"|\b(?:p|S|Seite|page|pp)\.?\s*\d+(?:\s*[-–]\s*\d+)?\b",  # page numbers
     re.I,
@@ -93,6 +95,12 @@ def _runs(text: str) -> list[tuple[int, int]]:
                   and (_block(cur) and _block(nxt) or (cur.isalpha() and cur.isupper() and len(cur) <= 4
                                                         and j == i and len(nxt) >= 4))):
                 pass
+            elif len(gap) == 1 and gap in _SPACES and _THOUSANDS_RE.fullmatch(text[s:e]) and \
+                    len(nxt) == 3 and nxt.isdigit():
+                # A space as thousands separator: "1 691.90", "1\u202f691,90" —
+                # read as "1" and "691.90" before. Only a run of bare digit
+                # groups so far, so "4.00 133.28" stays two amounts.
+                pass
             else:
                 break
             j += 1
@@ -101,6 +109,9 @@ def _runs(text: str) -> list[tuple[int, int]]:
             out.append((s, e))
         i = j + 1
     return out
+
+
+_THOUSANDS_RE = re.compile(r"\d{1,3}(?:[\u0020\u00a0\u2009\u202f]\d{3})*")
 
 
 def _block(g: str) -> bool:
@@ -131,7 +142,10 @@ def _number_readings(s: str) -> set[Decimal]:
             cands = ["".join(parts)]
         else:
             whole, frac = parts
-            cands = [f"{whole}.{frac}"]         # a decimal mark
+            # A decimal mark — unless it is "x.000": nobody writes three zeros
+            # behind a decimal point, and reading "> 1.000 Mitarbeiter" as 1
+            # checked it against the "(1)" of "§ 16 (1)".
+            cands = [] if frac == "000" else [f"{whole}.{frac}"]
             if len(frac) == 3:                  # or a thousands mark
                 cands.append(whole + frac)
     out: set[Decimal] = set()
