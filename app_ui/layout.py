@@ -237,6 +237,48 @@ SOCKET_REVIVE_JS = """<script>
 # trick can prevent that), and a server restart reloads every page. The draft
 # lives in this browser only, per address (the findings dock's chat has its
 # own), and is dropped when the message is sent (`__pbDraftClear`, chat.py).
+#: Column widths of the tables in model answers (`.chat-md`). The cells wrap at
+#: word level with a 6rem floor (chat.py), and the auto layout then squeezes a
+#: prose column to a strip whose rows are a dozen lines high. A column holding
+#: long text gets a wider floor here — about a third of a rem per character of
+#: its longest cell, between 12rem and 24rem — so it wraps into a few lines and
+#: the table scrolls sideways instead (it does anyway). Columns that are empty in
+#: every row collapse. Runs on every table that appears, streaming included.
+TABLE_FIT_JS = """<script>
+(function(){
+  function fit(t){
+    var rows=t.rows; if(!rows||!rows.length) return;
+    var n=0, i, j; for(i=0;i<rows.length;i++) n=Math.max(n, rows[i].cells.length);
+    for(j=0;j<n;j++){
+      var longest=0, filled=0, cells=[];
+      for(i=0;i<rows.length;i++){
+        var c=rows[i].cells[j]; if(!c) continue; cells.push(c);
+        var len=(c.textContent||'').trim().length;
+        if(len && c.tagName==='TD') filled++;
+        longest=Math.max(longest, len);
+      }
+      var w='';
+      if(!longest) w='0';
+      else if(longest>40) w=Math.min(24, Math.max(12, Math.round(longest/3)))+'rem';
+      for(var k=0;k<cells.length;k++){
+        if(w==='0'){ cells[k].style.minWidth='0'; cells[k].style.padding='0'; }
+        else if(w){ cells[k].style.minWidth=w; }
+      }
+    }
+    t.setAttribute('data-pb-fit','1');
+  }
+  function scan(root){
+    (root.querySelectorAll ? root : document).querySelectorAll('.chat-md table:not([data-pb-fit])').forEach(fit);
+  }
+  var queued=false;
+  new MutationObserver(function(){
+    if(queued) return; queued=true;
+    requestAnimationFrame(function(){ queued=false; scan(document); });
+  }).observe(document.documentElement,{childList:true,subtree:true});
+  document.addEventListener('DOMContentLoaded',function(){ scan(document); });
+})();
+</script>"""
+
 DRAFT_JS = """<script>
 (function(){
   var SEL = '.chat-main-input textarea', MAX_AGE = 12 * 3600 * 1000;
@@ -368,6 +410,7 @@ def page_layout() -> None:
     ui.add_head_html(_EXTERNAL_LINKS_JS)
     ui.add_head_html(SOCKET_REVIVE_JS)
     ui.add_head_html(DRAFT_JS)
+    ui.add_head_html(TABLE_FIT_JS)
     ui.add_head_html(PUSH_OPEN_JS)
     if _push_on() and ng_app.storage.user.get("paperless_user"):
         ui.add_head_html(PUSH_RESYNC_JS)

@@ -164,7 +164,12 @@ def open_glossary(user: str, open_document: Callable[[int], Awaitable[None]],
             for s in shared:
                 ui.label(f"{s.term} — {s.meaning} ({s.owner})").classes("pb-gl-shared w-full")
 
-    with ui.dialog() as dialog, ui.card().style(
+    # A child of the page, never of the element that opened it: "Review" sits
+    # in the dashboard's banner, and the banner is redrawn after every accept or
+    # reject — taking a dialog created there with it (the dialog closed itself).
+    with ui.context.client.content:
+        dialog = ui.dialog()
+    with dialog, ui.card().style(
         "width:min(760px, 96vw); max-width:96vw; max-height:88dvh; display:flex; flex-direction:column; gap:8px;"
     ):
         with ui.row().classes("w-full items-center no-wrap gap-2"):
