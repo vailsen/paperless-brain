@@ -118,6 +118,11 @@ async def rechunk_document(doc_id: int, paperless, chroma, sidecar_service, titl
         context = context_from_v1(stored[0]["document"])
     if title is None:
         title = (await paperless.get_document(doc_id)).title
+    # A sidecar whose model left a table out of the page text gets it back
+    # (services/table_text.py) — saved below with the chunk count.
+    from services.table_text import repair_sidecar
+
+    repaired = repair_sidecar(sidecar)
     summary = sidecar.get("full_summary_summarized") or sidecar.get("full_summary") or ""
     chunks = await asyncio.to_thread(
         build_chunks, page_texts(sidecar.get("pages") or [], sidecar.get("tables")), context, title, summary
@@ -125,7 +130,7 @@ async def rechunk_document(doc_id: int, paperless, chroma, sidecar_service, titl
     if not chunks:
         return None
     await write_chunks(chroma, doc_id, chunks, context, title)
-    if sidecar.get("chunks") != len(chunks):
+    if repaired or sidecar.get("chunks") != len(chunks):
         from models.extraction import JsonSidecar
 
         sidecar["chunks"] = len(chunks)

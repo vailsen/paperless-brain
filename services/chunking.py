@@ -34,7 +34,7 @@ class ChunkingConfig(BaseModel):
     overlap_words: int = 30
 
 
-HEADER_VERSION = 3
+HEADER_VERSION = 4
 """Chunks whose metadata `header` is below this get rebuilt (`pipelines.rechunk`).
 
 1: "Dokument: <type>, <correspondent>, <date> — ".
@@ -45,6 +45,8 @@ HEADER_VERSION = 3
    paragraph per table, signatures left out (`pipelines.rechunk.page_texts`).
    The app rebuilds outdated chunks on its own after a start
    (`embedding_index.auto_rechunk`).
+4: same text form; the rebuild puts tables a model left out of the page text
+   back into it (`table_text.repair_sidecar`) — and with that into the chunks.
 """
 
 _SEP = " — "
