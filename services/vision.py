@@ -166,6 +166,26 @@ class VisionClient(ABC):
         _yield_touch()
         return (await self._vision_text(prompt, image_b64)).strip()
 
+    async def describe_picture(
+        self, jpeg: bytes, question: str, description: str = "", context: str = ""
+    ) -> str:
+        """One picture cut from a page, a question about it (chat tool
+        `analyze_picture`). What the archive already says about the picture
+        comes along, so the answer adds to it instead of repeating it."""
+        known = description.strip()
+        if context.strip():
+            known += f"\nIn its document: {context.strip()}"
+        prompt = (
+            "You look at ONE picture cut out of a document page (a chart, diagram, drawing or photo).\n"
+            + (f"What is already known about it:\n{known}\n\n" if known else "")
+            + f"Question: {question}\n\n"
+            "Answer from what the picture shows. Copy labels and printed values exactly; a value "
+            "you read off an axis or estimate from a curve is approximate — say so. If something "
+            "cannot be made out, say that instead of guessing."
+        )
+        _yield_touch()
+        return (await self._vision_text(prompt, base64.b64encode(jpeg).decode("utf-8"))).strip()
+
     async def summarize_document(self, full_summary: str) -> str:
         prompt = (
             CONDENSED_SUMMARY_PROMPT.format(language=_archive_language_name())
