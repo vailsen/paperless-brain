@@ -91,15 +91,6 @@ def _memo_model(username: str, token: str) -> str:
     return (creds.get("memo_model") or "").strip() or get_pref("chat_model_name", "")
 
 
-def upload_limit_mb(conversation: bool) -> int:
-    """Size cap in MB. A conversation is a recording of a meeting, not a memo."""
-    return (
-        settings.conversation_max_upload_mb
-        if conversation
-        else settings.memo_max_upload_mb
-    )
-
-
 async def transcribe_payload(
     data: bytes,
     *,
@@ -108,13 +99,9 @@ async def transcribe_payload(
     rewrite: bool,
     username: str,
     token: str,
-    conversation: bool = False,
     language: str | None = None,
 ) -> dict:
     """Audio bytes → ``{"text": …}``, or ``{"topic", "text", "transcript"}``.
-
-    ``conversation`` asks the service for speaker-labelled turns and runs the
-    dialog-preserving rewrite instead of the memo one.
 
     Raises ``MemoInputError`` for anything the user can act on.
     """
@@ -126,7 +113,7 @@ async def transcribe_payload(
 
     if not data:
         raise MemoInputError(400, "The recording is empty.")
-    limit_mb = upload_limit_mb(conversation)
+    limit_mb = settings.memo_max_upload_mb
     if len(data) > limit_mb * 1024 * 1024:
         raise MemoInputError(413, f"The recording exceeds {limit_mb} MB.")
     # A mis-tap never reaches the transcription service: there is nothing in it
@@ -140,7 +127,6 @@ async def transcribe_payload(
             data,
             filename=filename,
             content_type=content_type,
-            diarize=conversation,
             language=language,
         )
     except transcription.TranscriptionError as exc:
@@ -166,9 +152,7 @@ async def transcribe_payload(
     if not rewrite:
         return {"text": text}
 
-    return await rewrite_payload(
-        text, username=username, token=token, conversation=conversation
-    )
+    return await rewrite_payload(text, username=username, token=token)
 
 
 async def rewrite_payload(
@@ -176,7 +160,6 @@ async def rewrite_payload(
     *,
     username: str,
     token: str,
-    conversation: bool = False,
     previous: str = "",
 ) -> dict:
     """Transcript → ``{"topic", "text", "transcript"}``.
@@ -208,7 +191,6 @@ async def rewrite_payload(
         model=model,
         user_id=username,
         token=token,
-        conversation=conversation,
         previous=previous,
     )
     # Measured, not claimed. Only meaningful for a continuation: an instruction
@@ -258,7 +240,6 @@ async def note_edit_payload(
 async def transcribe_audio(
     audio: UploadFile,
     rewrite: bool = False,
-    mode: str = "memo",
 ) -> JSONResponse:
     """Transcribe an uploaded recording. Optionally clean it up into a memo."""
     from app_ui.memo_dialog import dictation_language
@@ -278,7 +259,6 @@ async def transcribe_audio(
             rewrite=rewrite,
             username=username,
             token=token,
-            conversation=(mode == "conversation"),
             language=language,
         )
     except MemoInputError as exc:
@@ -325,7 +305,6 @@ async def _process_quick_memo(
     content_type: str,
     username: str,
     token: str,
-    conversation: bool,
     language: str | None,
 ) -> None:
     async with _quick_lane:
@@ -337,7 +316,6 @@ async def _process_quick_memo(
                 rewrite=True,
                 username=username,
                 token=token,
-                conversation=conversation,
                 language=language,
             )
         except MemoInputError as exc:
@@ -367,7 +345,7 @@ async def _process_quick_memo(
 
 
 @ng_app.post(QUICK_PATH)
-async def quick_memo(audio: UploadFile, mode: str = "memo") -> JSONResponse:
+async def quick_memo(audio: UploadFile) -> JSONResponse:
     """Accept a recording and answer immediately; file it in the background."""
     from app_ui.memo_dialog import dictation_language
 
@@ -386,8 +364,7 @@ async def quick_memo(audio: UploadFile, mode: str = "memo") -> JSONResponse:
     data = await audio.read()
     if not data:
         return _error(400, "The recording is empty.")
-    conversation = mode == "conversation"
-    limit_mb = upload_limit_mb(conversation)
+    limit_mb = settings.memo_max_upload_mb
     # Checked here rather than in the task: a size rejection is the one failure
     # the caller is still around to be told about.
     if len(data) > limit_mb * 1024 * 1024:
@@ -405,7 +382,6 @@ async def quick_memo(audio: UploadFile, mode: str = "memo") -> JSONResponse:
             content_type=audio.content_type or "application/octet-stream",
             username=username,
             token=token,
-            conversation=conversation,
             language=language,
         )
     )
@@ -434,7 +410,6 @@ async def rewrite_transcript(body: dict) -> JSONResponse:
             str(body.get("text") or ""),
             username=username,
             token=token,
-            conversation=(body.get("mode") == "conversation"),
             previous=str(body.get("previous") or ""),
         )
     except MemoInputError as exc:

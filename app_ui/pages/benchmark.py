@@ -25,6 +25,7 @@ from nicegui import ui
 from app_ui.layout import page_layout, require_auth
 from app_ui.markdown_extras import MD_EXTRAS
 from i18n import get_translator
+from services import sampling
 from services.benchmark import runner, store, testset
 from services.benchmark.score import PASS
 
@@ -32,14 +33,49 @@ log = logging.getLogger(__name__)
 
 _CSS = """<style>
 .bm-wrap { max-width: 1080px; margin: 0 auto; width: 100%; min-width: 0; }
+/* A wide screen: the tables take its width (the heat map's questions most of all). */
+@media (min-width: 1280px) { .bm-wrap { max-width: min(1800px, 100%); }
+  .bm-heat { min-width: 100%; } .bm-heat.bm-temp { min-width: 0; } .bm-heat th.rowh { max-width: 38vw; } }
+/* Run controls stay at reading width on a wide screen; only the results take it. */
+.bm-narrow { max-width: 1080px; }
+.bm-narrow .bm-pick { max-width: 520px; }
 .bm-card { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: 10px; width: 100%;
            min-width: 0; }
 .bm-muted { color: var(--c-text-muted); }
 .bm-mono { font-family: ui-monospace, monospace; font-size: 12px; overflow-wrap: anywhere; word-break: break-all; }
 .bm-row { display: grid;
-          grid-template-columns: 24px minmax(0, 1.3fr) minmax(90px, 1.5fr) 52px 58px 64px 48px 60px;
+          grid-template-columns: 24px minmax(0, 1.3fr) minmax(90px, 1.5fr) 52px 44px 58px 64px 48px 60px;
           gap: 10px; align-items: center; padding: 9px 12px; cursor: pointer; border-top: 1px solid var(--c-border); }
 .bm-row:first-child { border-top: 0; }
+/* Grouped by model: its other settings follow under a dashed line, the name muted. */
+.bm-row.bm-sub { border-top: 1px dashed var(--c-border); }
+.bm-row.bm-sub .nm > span, .bm-row.bm-sub .big { color: var(--c-text-muted); }
+.bm-row.bm-sub .bm-fill { opacity: .4; }
+/* A batch's single runs, unfolded under its mean. */
+.bm-row.bm-run { border-top: 0; padding-top: 4px; padding-bottom: 4px; background: var(--c-surface-2); }
+.bm-row.bm-run .name, .bm-row.bm-run .big { font-size: 12px; color: var(--c-text-2); }
+.bm-row.bm-run .bm-fill { opacity: .55; }
+.bm-row.bm-run .bm-track { height: 6px; } .bm-row.bm-run .bm-fill { height: 6px; }
+.bm-exp { cursor: pointer; font-size: 11px; color: var(--c-text-muted); padding: 0 4px; border-radius: 4px;
+          border: 1px solid var(--c-border); white-space: nowrap; flex-shrink: 0; user-select: none; }
+.bm-exp:hover, .bm-exp.open { color: var(--c-text); border-color: var(--c-text-muted); }
+/* Mean ± standard deviation on the score bar. */
+.bm-sd { position: absolute; top: -2px; bottom: -2px; border-left: 1.5px solid var(--c-text-2);
+         border-right: 1.5px solid var(--c-text-2); background: color-mix(in srgb, var(--c-text) 14%, transparent); }
+/* The chart and the settings table side by side when both fit. */
+.bm-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr)); gap: 12px;
+           width: 100%; align-items: start; }
+.bm-svg .eb { stroke-width: 1.5; } .bm-svg .rl { stroke-width: 1; opacity: .35; }
+.bm-svg .one { opacity: .45; } .bm-svg g:hover .one { opacity: 1; }
+/* Heat map: a model's other settings are dimmed, its best (first) one is not. */
+.bm-heat td.dim, .bm-heat th.dim { opacity: .45; }
+.bm-heat td.best { box-shadow: inset 0 0 0 2px var(--c-text); font-weight: 600; }
+.bm-svg .tline { fill: none; stroke-width: 1.5; stroke-dasharray: 4 3; opacity: .7; }
+.bm-svg .tline.s1 { stroke: var(--bm-s1); } .bm-svg .tline.s2 { stroke: var(--bm-s2); }
+.bm-svg .tline.s3 { stroke: var(--bm-s3); } .bm-svg .tline.s4 { stroke: var(--bm-s4); }
+.bm-svg .tline.s5 { stroke: var(--bm-s5); } .bm-svg .tline.s6 { stroke: var(--bm-s6); }
+.bm-svg .tline.s7 { stroke: var(--bm-s7); } .bm-svg .tline.s8 { stroke: var(--bm-s8); }
+.bm-svg .tline.s0 { stroke: var(--c-text-muted); }
 .bm-row:hover { background: var(--c-surface-2); }
 .bm-row .rank { color: var(--c-text-muted); font-variant-numeric: tabular-nums; text-align: right; }
 .bm-row .name { min-width: 0; } .bm-row .name > div { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -75,7 +111,7 @@ _CSS = """<style>
   .bm-row .num { display: none; }
   .bm-row .rank { padding-top: 1px; }
   .bm-row .bar { grid-column: 2; }
-  .bm-row .stats { grid-column: 2; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px;
+  .bm-row .stats { grid-column: 2; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px;
                    background: var(--c-surface-2); border-radius: 8px; padding: 6px 4px; }
   .bm-row .st { display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 2px 0;
                 border-radius: 6px; }
@@ -103,8 +139,11 @@ body .bm-ok, body .q-expansion-item .q-icon.bm-ok { color: var(--c-ok) !importan
 body .bm-bad, body .q-expansion-item .q-icon.bm-bad { color: var(--c-warn) !important; }
 .bm-svg text { fill: var(--c-text-muted); font-size: 11px; }
 .bm-svg .grid { stroke: var(--c-border); stroke-width: 1; }
-.bm-models { display: flex; flex-direction: column; max-height: 240px; overflow-y: auto; min-width: 0; }
-.bm-models-h { font-size: 11px; color: var(--c-text-muted); margin: 6px 0 0 2px; }
+.bm-models { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 2px 16px;
+             max-height: 320px; overflow-y: auto; min-width: 0; padding: 6px 8px; border-radius: 8px;
+             background: var(--c-surface-2); }
+.bm-models-h { grid-column: 1 / -1; font-size: 11px; color: var(--c-text-muted); margin: 8px 0 0 2px;
+               border-bottom: 1px solid var(--c-border); padding-bottom: 2px; }
 .bm-models-h:first-child { margin-top: 0; }
 .bm-models-c { min-width: 0; overflow-wrap: anywhere; }
 .bm-svg .hit { fill: transparent; cursor: pointer; }
@@ -126,7 +165,7 @@ body.body--light { --bm-s1: #257de0; --bm-s2: #f47230; --bm-s3: #00b894; --bm-s4
 .bm-leg:hover .n { color: var(--c-text); }
 .bm-legend { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--c-text-muted); }
 .bm-legend .ramp { width: 120px; height: 8px; border-radius: 4px;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--c-accent) 6%, var(--c-surface-2)), var(--c-accent)); }
+  background: linear-gradient(90deg, color-mix(in srgb, var(--c-text-muted) 6%, var(--c-surface-2)), var(--c-text-muted)); }
 .bm-answer { font-size: 13px; max-width: 100%; overflow-x: auto; }
 .bm-answer a[href^="#pbdoc-"], a.bm-doclink { color: var(--c-accent-text); text-decoration: underline;
   text-underline-offset: 2px; cursor: pointer; white-space: nowrap; }
@@ -137,10 +176,8 @@ body.body--light { --bm-s1: #257de0; --bm-s2: #f47230; --bm-s3: #00b894; --bm-s4
 
 def _secs(ms: int | float | None) -> str:
     s = (ms or 0) / 1000
-    if s < 10:
-        return f"{s:.1f} s"
     if s < 90:
-        return f"{s:.0f} s"
+        return f"{s:.1f} s"
     return f"{s / 60:.1f} min"
 
 
@@ -148,12 +185,18 @@ def _pct(x: float | None) -> str:
     return f"{round((x or 0) * 100)}"
 
 
-def _heat_style(score: float) -> str:
+def series_colour(mark) -> str:
+    """The CSS colour of a model's mark (`series_of`); the accent past the palette."""
+    colour = mark[0] if isinstance(mark, tuple) else mark
+    return f"var(--bm-s{colour + 1})" if colour < SERIES else "var(--c-accent)"
+
+
+def _heat_style(score: float, colour: str = "var(--c-accent)") -> str:
     # Squared: most scores sit between 60 and 100, and a linear ramp made
-    # them all the same dark blue.
+    # them all the same dark blue. The hue is the model's (its chart colour).
     p = int(6 + (score ** 2) * 94)
     ink = "#fff" if p > 58 else "var(--c-text)"
-    return f"background: color-mix(in srgb, var(--c-accent) {p}%, var(--c-surface-2)); color: {ink};"
+    return f"background: color-mix(in srgb, {colour} {p}%, var(--c-surface-2)); color: {ink};"
 
 
 _DOC_EVENT = "pb_bench_doc"
@@ -167,6 +210,8 @@ _DOC_CLICK_JS = (
     "if(!e.target.closest)return;"
     "var so=e.target.closest('[data-bm-sort]');"
     "if(so){e.stopPropagation();emitEvent('bench_sort',so.getAttribute('data-bm-sort'));return;}"
+    "var x=e.target.closest('[data-bm-expand]');"
+    "if(x){e.stopPropagation();emitEvent('bench_expand',x.getAttribute('data-bm-expand'));return;}"
     "var c=e.target.closest('[data-bm-cell]');"
     "if(c){emitEvent('bench_cell',JSON.parse(c.getAttribute('data-bm-cell')));return;}"
     "var o=e.target.closest('[data-bm-open]');"
@@ -189,44 +234,143 @@ def _plain_refs(text: str) -> str:
     return CITE_RE.sub(link, text or "")
 
 
-_STAT_KEYS = ("passed", "speed", "ttft", "tools", "tokens")
+_STAT_KEYS = ("passed", "sd", "speed", "ttft", "tools", "tokens")
 
 
-def rank_row_html(i: int, r: dict, series_ix, key: str, labels: dict[str, str]) -> str:
+def settings_text(r: dict, _) -> str:
+    """What a run sent, e.g. "T 0.6 · thinking off"; "model defaults" when it
+    sent nothing — the model ran with its own values."""
+    st = store.run_settings(r)
+    return sampling.label(st.get("sent"), st.get("think")) or _("model defaults")
+
+
+def _sd_text(r: dict) -> str:
+    """The spread of a batch's scores in points ("±4"); "–" for a single run."""
+    return f"±{(r.get('sd') or 0) * 100:.0f}" if (r.get("runs") or 1) > 1 else "–"
+
+
+def _cells(r: dict) -> dict[str, str]:
+    n = max(r["done"] or 0, 1)
+    return {"passed": f"{_count(r['passed'])}/{r['done']}", "sd": _sd_text(r),
+            "speed": _secs(r["median_ms"]), "ttft": _secs(r["median_ttft_ms"]),
+            "tools": f"{(r['tool_calls'] or 0) / n:.1f}",
+            "tokens": f"{(r['out_tokens'] or 0) / n:,.0f}"}
+
+
+def _bar(r: dict, colour: str) -> str:
+    """The score bar; a batch also shows mean ± standard deviation on it."""
+    score = (r["score"] or 0) * 100
+    band = ""
+    if (r.get("runs") or 1) > 1 and r.get("sd"):
+        lo, hi = max(0.0, score - r["sd"] * 100), min(100.0, score + r["sd"] * 100)
+        band = f"<div class='bm-sd' style='left:{lo:.1f}%;width:{hi - lo:.1f}%'></div>"
+    return (f"<div class='bar' style='display:flex;align-items:center;gap:8px'>"
+            f"<div class='bm-track' style='flex:1'><div class='bm-fill' "
+            f"style='width:{score:.1f}%;background:{colour}'></div>{band}"
+            f"<div class='bm-pass-line' style='left:{PASS * 100:.0f}%'></div></div>"
+            f"<span class='big'>{_pct(r['score'])}</span></div>")
+
+
+def rank_row_html(i: int | str, r: dict, series_ix, key: str, labels: dict[str, str], setting: str = "",
+                  expand: str = "") -> str:
     """One model of the ranking: the table's cells (wide screen) and the same
     numbers as a strip under the score bar (phone, `.stats`). One HTML element:
-    NiceGUI wraps every ui.html in a div, which would break the row's grid."""
-    n = max(r["done"] or 0, 1)
-    cells = {"passed": f"{r['passed'] or 0}/{r['done']}",
-             "speed": _secs(r["median_ms"]), "ttft": _secs(r["median_ttft_ms"]),
-             "tools": f"{(r['tool_calls'] or 0) / n:.1f}",
-             "tokens": f"{(r['out_tokens'] or 0) / n:,.0f}"}
+    NiceGUI wraps every ui.html in a div, which would break the row's grid.
+    `expand`: the label of the toggle that unfolds a batch's single runs."""
+    cells = _cells(r)
     sort = lambda k: " is-sort" if k == key else ""  # noqa: E731
+    toggle = ""
+    if expand:
+        is_open = " open" if r.get("_open") else ""
+        toggle = (f"<span class='bm-exp{is_open}' data-bm-expand='{html.escape(store.batch_of(r), quote=True)}'>"
+                  f"{'▾' if is_open else '▸'} {html.escape(expand)}</span>")
     return (
         f"<span class='rank'>{i}</span>"
         f"<div class='name'><div class='text-sm nm'>"
         f"<svg class='bm-svg' width='14' height='14'>{marker_svg(series_ix, x='7', y='7')}</svg>"
-        f"<span>{html.escape(r['model_name'] or '')}</span></div>"
-        f"<div class='bm-mono bm-muted'>{html.escape(r['model_id'])}</div></div>"
-        f"<div class='bar' style='display:flex;align-items:center;gap:8px'>"
-        f"<div class='bm-track' style='flex:1'><div class='bm-fill' "
-        f"style='width:{(r['score'] or 0) * 100:.1f}%'></div>"
-        f"<div class='bm-pass-line' style='left:{PASS * 100:.0f}%'></div></div>"
-        f"<span class='big'>{_pct(r['score'])}</span></div>"
+        f"<span>{html.escape(r['model_name'] or '')}</span>{toggle}</div>"
+        f"<div class='bm-mono bm-muted'>{html.escape(r['model_id'])}"
+        + (f" · {html.escape(setting)}" if setting else "") + "</div></div>"
+        + _bar(r, series_colour(series_ix))
         + "".join(f"<span class='num{sort(k)}'>{cells[k]}</span>" for k in _STAT_KEYS)
         + "<div class='stats'>" + "".join(
             f"<div class='st{sort(k)}'><b>{cells[k]}</b><span>{html.escape(labels[k])}</span></div>"
             for k in _STAT_KEYS) + "</div>")
 
 
+def run_row_html(i: int, run: dict, series_ix, key: str, labels: dict[str, str], label: str) -> str:
+    """One single run of a batch, under its mean: its own score and numbers."""
+    cells = {**_cells(run), "sd": ""}
+    sort = lambda k: " is-sort" if k == key else ""  # noqa: E731
+    when = (run.get("started_at") or "")[:16].replace("T", " ")
+    return (
+        f"<span class='rank'></span>"
+        f"<div class='name'><div class='nm'><span>{html.escape(label.format(i=i))}</span></div>"
+        f"<div class='bm-mono bm-muted'>{html.escape(when)}</div></div>"
+        + _bar(run, series_colour(series_ix))
+        + "".join(f"<span class='num{sort(k)}'>{cells[k]}</span>" for k in _STAT_KEYS)
+        + "<div class='stats'>" + "".join(
+            f"<div class='st{sort(k)}'><b>{cells[k]}</b><span>{html.escape(labels[k])}</span></div>"
+            for k in _STAT_KEYS if k != "sd") + "</div>")
+
+
+def _series(r: dict) -> str:
+    return r.get("series") or store.series_key(r)
+
+
+def _median(xs: list) -> int:
+    xs = sorted(xs)
+    return xs[len(xs) // 2] if xs else 0
+
+
+def batch_row(group: list[dict]) -> dict:
+    """The repeats of one model and setting as one ranking row: the mean of
+    their scores, passes, tool calls and tokens per run, the median of all
+    their answers' times. `run_id` is the newest run (a click opens it),
+    `run_ids` all of them, `runs` how many, `sd` the spread of their scores."""
+    if len(group) == 1:
+        return {**group[0], "run_ids": [group[0]["run_id"]], "runs": 1, "sd": 0.0, "members": list(group)}
+    k = len(group)
+    done = sum(r["done"] or 0 for r in group)
+    scores = [r["score"] or 0 for r in group]
+    mean = sum((r["score"] or 0) * (r["done"] or 0) for r in group) / done if done else 0
+    return {**group[0], "run_ids": [r["run_id"] for r in group], "runs": k, "members": list(group),
+            "score": mean, "sd": (sum((x - sum(scores) / k) ** 2 for x in scores) / (k - 1)) ** 0.5,
+            "done": round(done / k), "passed": sum(r["passed"] or 0 for r in group) / k,
+            "tool_calls": sum(r["tool_calls"] or 0 for r in group) / k,
+            "out_tokens": sum(r["out_tokens"] or 0 for r in group) / k,
+            "median_ms": _median([t for r in group for t in r.get("times_ms") or [r["median_ms"] or 0]]),
+            "median_ttft_ms": _median([t for r in group for t in r.get("ttfts_ms") or []
+                                       ] or [r["median_ttft_ms"] for r in group if r["median_ttft_ms"]])}
+
+
 def latest_by_model(runs: list[dict]) -> list[dict]:
-    """The latest valid run with results for each model id, best score first."""
-    seen: dict[str, dict] = {}
+    """For each model and its settings (`store.series_key`), the latest batch
+    of valid runs with results — one run, or the mean of its repeats
+    (`batch_row`) — best score first."""
+    latest: dict[str, str] = {}
+    members: dict[str, list[dict]] = {}
     for r in runs:  # newest first
-        if r["invalid"] or not r["done"] or r["model_id"] in seen:
+        if r["invalid"] or not r["done"]:
             continue
-        seen[r["model_id"]] = r
-    return sorted(seen.values(), key=lambda r: (-(r["score"] or 0), r["median_ms"] or 0))
+        b = latest.setdefault(_series(r), store.batch_of(r))
+        if store.batch_of(r) == b:
+            members.setdefault(_series(r), []).append(r)
+    rows = [batch_row(g) for g in members.values()]
+    return sorted(rows, key=lambda r: (-(r["score"] or 0), r["median_ms"] or 0))
+
+
+def _count(x) -> str:
+    """A pass count; the mean of several runs keeps one decimal."""
+    x = x or 0
+    return f"{x:.0f}" if float(x).is_integer() else f"{x:.1f}"
+
+
+def repeat_text(r: dict, _) -> str:
+    """"mean of 3 runs" for a batch row (its spread has a column), "" for a single run."""
+    if (r.get("runs") or 1) < 2:
+        return ""
+    return _("mean of {k} runs").format(k=r["runs"])
 
 
 def _nice_max(v: float) -> float:
@@ -255,98 +399,267 @@ _SHAPES = (
 )
 
 
-def series_of(runs: list[dict]) -> dict[str, int]:
-    """model id → series slot, by when the model was first tested: a model keeps
-    its colour and shape whatever the sort, and a new one never repaints the rest."""
+def series_of(runs: list[dict]) -> dict[str, tuple[int, int]]:
+    """series (model + settings) → (colour, shape), by when it was first tested:
+    a model keeps its mark whatever the sort, and a new one never repaints the rest.
+
+    The colour is the model's — every setting of one model shares it, so its
+    temperatures read as one family — and the shape tells its settings apart.
+    Each model starts on a shape of its own, so two models never rest on colour
+    alone."""
     first: dict[str, str] = {}
+    model_of: dict[str, str] = {}
     for r in runs:
-        mid = r["model_id"]
-        if mid not in first or (r["started_at"] or "") < first[mid]:
-            first[mid] = r["started_at"] or ""
-    return {mid: i for i, mid in enumerate(sorted(first, key=lambda m: (first[m], m)))}
+        sid = _series(r)
+        model_of[sid] = r.get("model_id") or sid.split("|")[0]
+        if sid not in first or (r["started_at"] or "") < first[sid]:
+            first[sid] = r["started_at"] or ""
+    order = sorted(first, key=lambda m: (first[m], m))
+    colours: dict[str, int] = {}
+    out: dict[str, tuple[int, int]] = {}
+    seen: dict[str, int] = {}
+    for sid in order:
+        model = model_of[sid]
+        c = colours.setdefault(model, len(colours))
+        k = seen.get(model, 0)
+        seen[model] = k + 1
+        out[sid] = (c, (c + k) % len(_SHAPES))
+    return out
 
 
-def marker_svg(slot: int, *, x: str = "0", y: str = "0") -> str:
-    """The model's mark, centred on (x, y) — percentages work in a nested svg."""
-    cls = f"mk s{slot + 1}" if slot < SERIES else "mk s0"
-    shape = _SHAPES[slot % len(_SHAPES)]
+_NO_MARK = (SERIES, 0)
+
+
+def marker_svg(mark, *, x: str = "0", y: str = "0") -> str:
+    """The mark — (colour, shape), or one slot for both — centred on (x, y);
+    percentages work in a nested svg."""
+    colour, shape_ix = mark if isinstance(mark, tuple) else (mark, mark)
+    cls = f"mk s{colour + 1}" if colour < SERIES else "mk s0"
+    shape = _SHAPES[shape_ix % len(_SHAPES)]
     body = '<circle r="6.5"/>' if shape is None else f'<path d="{shape}"/>'
     return f'<svg x="{x}" y="{y}" overflow="visible" class="{cls}">{body}</svg>'
 
 
-def scatter_svg(rows: list[dict], x_label: str, y_label: str, series: dict[str, int]) -> str:
+def run_temperature(r: dict) -> float | None:
+    """The temperature a run sampled with: what it sent, else the model's own."""
+    st = store.run_settings(r)
+    t = (st.get("sent") or {}).get("temperature")
+    if t is None:
+        t = (st.get("model_defaults") or {}).get("temperature")
+    return None if t is None else float(t)
+
+
+def nice_ticks(lo: float, hi: float, n: int = 5) -> tuple[float, float, list[float]]:
+    """(lower, upper, ticks): the range widened to round steps, about n ticks."""
+    span = max(hi - lo, 1e-9)
+    raw = span / n
+    e = 10 ** math.floor(math.log10(raw))
+    step = next(m * e for m in (1, 2, 2.5, 5, 10) if raw <= m * e)
+    lo2 = math.floor(lo / step + 1e-9) * step
+    hi2 = math.ceil(hi / step - 1e-9) * step
+    ticks = [round(lo2 + i * step, 10) for i in range(int(round((hi2 - lo2) / step)) + 1)]
+    return lo2, hi2, ticks
+
+
+def scatter_svg(rows: list[dict], x_label: str, y_label: str, series: dict, show_runs: bool = False,
+                run_label: str = "run {i}", mean_label: str = "mean of {k} runs") -> str:
     """Quality (score) against speed (median seconds per answer), one mark per
-    model and nothing written on the plot — the legend below names them
-    (`legend_html`). Hover names a mark; a click opens the run (`bench_open`).
+    model and setting and nothing written on the plot — the legend below names
+    them (`legend_html`). Hover names a mark; a click opens the run (`bench_open`).
+
+    Both axes start where the marks start, not at 0: the models sit close
+    together near the top, and a 0–100 axis squeezed them into one corner.
+    The runs of one model at several temperatures are joined by a dashed line
+    in its colour, in temperature order.
 
     Horizontal positions are percentages, vertical ones pixels at a fixed
     height: the chart takes the card's width while its text stays 11 px — a
-    scaled viewBox made it 4 px on a phone and 14 px on a desktop."""
-    h, t, b = 270, 18, 40
+    scaled viewBox made it 4 px on a phone and 14 px on a desktop.
+
+    A batch (`batch_row`) carries a vertical bar of ± one standard deviation;
+    with `show_runs` its single runs are small dimmed dots in its colour, each
+    joined to the mean by a thin line, so they read as that model's."""
+    h, t, b = 300, 18, 40
     left, right = 9.0, 96.0  # % of the width
     xs = [(row["median_ms"] or 0) / 1000 for row in rows]
-    xmax = _nice_max(max(xs + [1]) * 1.08)
+    ys = [row["score"] or 0 for row in rows]
+    batches = [row for row in rows if (row.get("runs") or 1) > 1]
+    singles = [(row, m) for row in batches for m in row.get("members") or []] if show_runs else []
+    all_x = xs + [(m["median_ms"] or 0) / 1000 for _r, m in singles]
+    all_y = ys + [m["score"] or 0 for _r, m in singles] + [max(0.0, (r["score"] or 0) - (r.get("sd") or 0))
+                                                              for r in batches]
+    x0, x1, xticks = nice_ticks(min(all_x) * 0.9 if all_x else 0.0, max(all_x + [1]) * 1.06)
+    ylo = max(0.0, min(all_y + [1]) - 0.04)
+    y0, y1, yticks = nice_ticks(ylo, 1.0, 4)
+    y1 = min(y1, 1.0)
+    yticks = [y for y in yticks if y <= 1.0 + 1e-9]
     ph = h - t - b
 
     def px(x: float) -> float:
-        return left + (right - left) * x / xmax
+        return left + (right - left) * (x - x0) / max(x1 - x0, 1e-9)
 
     def py(y: float) -> float:
-        return t + ph * (1 - y)
+        return t + ph * (1 - (y - y0) / max(y1 - y0, 1e-9))
 
     out = [f'<svg class="bm-svg" width="100%" height="{h}" role="img" '
            f'aria-label="{html.escape(y_label)} / {html.escape(x_label)}">']
-    for y in (0, .25, .5, .75, 1):
+    for y in yticks:
         out.append(f'<line class="grid" x1="{left}%" x2="{right}%" y1="{py(y):.1f}" y2="{py(y):.1f}"/>'
-                   f'<text x="{left}%" dx="-6" y="{py(y) + 4:.1f}" text-anchor="end">{int(y * 100)}</text>')
-    for k in range(0, 6):
-        x = xmax * k / 5
+                   f'<text x="{left}%" dx="-6" y="{py(y) + 4:.1f}" text-anchor="end">{round(y * 100)}</text>')
+    for x in xticks:
         out.append(f'<text x="{px(x):.2f}%" y="{t + ph + 16}" text-anchor="middle">{x:g}</text>')
     out.append(f'<text x="{(left + right) / 2:.1f}%" y="{h - 4}" text-anchor="middle">{html.escape(x_label)}</text>')
+    # One model at several temperatures: a dashed line through its marks.
+    # Percent x and pixel y cannot share a path, so it is one <line> per step.
+    by_model: dict[str, list[tuple[float, float, float]]] = {}
+    for row, x in zip(rows, xs):
+        temp = run_temperature(row)
+        if temp is not None:
+            by_model.setdefault(row.get("model_id") or "", []).append((temp, px(x), py(row["score"] or 0)))
+    for model, pts in by_model.items():
+        if len(pts) < 2:
+            continue
+        colour = next((series.get(_series(r), _NO_MARK)[0] for r in rows if r.get("model_id") == model), SERIES)
+        cls = f"tline s{colour + 1}" if colour < SERIES else "tline s0"
+        pts.sort()
+        for (_t1, xa, ya), (_t2, xb, yb) in zip(pts, pts[1:]):
+            out.append(f'<line class="{cls}" x1="{xa:.2f}%" y1="{ya:.1f}" x2="{xb:.2f}%" y2="{yb:.1f}"/>')
+    # Single runs: dimmed dots in the model's colour, a thin line to their mean.
+    for k, (row, m) in enumerate(singles):
+        colour = series_colour(series.get(_series(row), _NO_MARK))
+        cx, cy = px((row["median_ms"] or 0) / 1000), py(row["score"] or 0)
+        mx, my = px((m["median_ms"] or 0) / 1000), py(m["score"] or 0)
+        i = (row.get("members") or []).index(m)
+        tip = (f"{row['model_name'] or row['model_id']}{', ' + row['setting'] if row.get('setting') else ''} — "
+               f"{run_label.format(i=len(row['members']) - i)}: {_pct(m['score'])} · {_secs(m['median_ms'])}")
+        out.append(f'<line class="rl" style="stroke:{colour}" x1="{cx:.2f}%" y1="{cy:.1f}" x2="{mx:.2f}%" '
+                   f'y2="{my:.1f}"/>'
+                   f'<g data-bm-open="{html.escape(m["run_id"], quote=True)}"><title>{html.escape(tip)}</title>'
+                   f'<circle class="hit" cx="{mx:.2f}%" cy="{my:.1f}" r="8"/>'
+                   f'<circle class="one" style="fill:{colour}" cx="{mx:.2f}%" cy="{my:.1f}" r="3.5"/></g>')
+    # Mean ± one standard deviation of a batch.
+    for row in batches:
+        if not row.get("sd"):
+            continue
+        colour = series_colour(series.get(_series(row), _NO_MARK))
+        cx = px((row["median_ms"] or 0) / 1000)
+        ya, yb = py(min(1.0, (row["score"] or 0) + row["sd"])), py(max(0.0, (row["score"] or 0) - row["sd"]))
+        out.append(f'<g class="eb" style="stroke:{colour}"><line x1="{cx:.2f}%" x2="{cx:.2f}%" y1="{ya:.1f}" '
+                   f'y2="{yb:.1f}"/><line x1="{cx - 0.6:.2f}%" x2="{cx + 0.6:.2f}%" y1="{ya:.1f}" y2="{ya:.1f}"/>'
+                   f'<line x1="{cx - 0.6:.2f}%" x2="{cx + 0.6:.2f}%" y1="{yb:.1f}" y2="{yb:.1f}"/></g>')
     # Later series first, so the first-tested model's mark lies on top.
-    for row, x in sorted(zip(rows, xs), key=lambda p: -series.get(p[0]["model_id"], SERIES)):
+    for row, x in sorted(zip(rows, xs), key=lambda p: tuple(-v for v in series.get(_series(p[0]), _NO_MARK))):
         cx, cy = px(x), py(row["score"] or 0)
         name = row["model_name"] or row["model_id"]
-        tip = f"{name} ({row['model_id']}) — {_pct(row['score'])} · {_secs(row['median_ms'])}"
+        tip = (f"{name} ({row['model_id']}{', ' + row['setting'] if row.get('setting') else ''}) — "
+               f"{_pct(row['score'])} · {_secs(row['median_ms'])}")
+        if (row.get("runs") or 1) > 1:
+            tip += f" · {mean_label.format(k=row['runs'])} ±{(row.get('sd') or 0) * 100:.0f}"
         out.append(f'<g data-bm-open="{html.escape(row["run_id"], quote=True)}"><title>{html.escape(tip)}</title>'
                    f'<circle class="hit" cx="{cx:.2f}%" cy="{cy:.1f}" r="14"/>'
-                   + marker_svg(series.get(row["model_id"], SERIES), x=f"{cx:.2f}%", y=f"{cy:.1f}") + "</g>")
+                   + marker_svg(series.get(_series(row), _NO_MARK), x=f"{cx:.2f}%", y=f"{cy:.1f}") + "</g>")
     out.append("</svg>")
     return "".join(out)
 
 
-def legend_html(rows: list[dict], series: dict[str, int]) -> str:
-    """One entry per model — its mark, its name, score and speed; a tap opens the run."""
+def legend_html(rows: list[dict], series: dict) -> str:
+    """One entry per model and setting — its mark, its name, score and speed;
+    a model's settings side by side; a tap opens the run."""
     items = []
-    for row in sorted(rows, key=lambda r: series.get(r["model_id"], SERIES)):
+    for row in sorted(rows, key=lambda r: (series.get(_series(r), _NO_MARK), run_temperature(r) or 0)):
         name = row["model_name"] or row["model_id"]
+        if row.get("setting"):
+            name = f"{name} · {row['setting']}"
         items.append(
             f'<div class="bm-leg" data-bm-open="{html.escape(row["run_id"], quote=True)}" '
             f'title="{html.escape(row["model_id"], quote=True)}">'
-            f'<svg class="bm-svg" width="16" height="16">{marker_svg(series.get(row["model_id"], SERIES), x="8", y="8")}'
+            f'<svg class="bm-svg" width="16" height="16">{marker_svg(series.get(_series(row), _NO_MARK), x="8", y="8")}'
             f'</svg><span class="n">{html.escape(name)}</span>'
             f'<span class="v">{_pct(row["score"])} · {_secs(row["median_ms"])}</span></div>')
     return f'<div class="bm-legend-list">{"".join(items)}</div>'
+
+
+def grouped(rows: list[dict], key) -> list[list[dict]]:
+    """Rows by model (`model_id`), each group in `key` order; the groups in the
+    order of their best row — so a model's settings stand together."""
+    groups: dict[str, list[dict]] = {}
+    for r in sorted(rows, key=key):
+        groups.setdefault(r.get("model_id") or "", []).append(r)
+    return list(groups.values())
+
+
+def temperature_table_html(rows: list[dict], label, series: dict | None = None) -> str:
+    """Models tested with several settings: one row per model, one column per
+    setting, the cell its score and median time, the model's best outlined. ""
+    when no model has two settings."""
+    groups = {}
+    for r in rows:
+        groups.setdefault(r.get("model_id") or "", []).append(r)
+    multi = {m: g for m, g in groups.items() if len(g) > 1}
+    if not multi:
+        return ""
+    cols: dict[str, float] = {}
+    for g in multi.values():
+        for r in g:
+            t = run_temperature(r)
+            cols[r["setting"]] = min(cols.get(r["setting"], 99.0), 99.0 if t is None else t)
+    order = sorted(cols, key=lambda c: (cols[c], c))
+    head = "".join(f"<th class='colh' title='{html.escape(c, quote=True)}'>{html.escape(c[:22])}</th>" for c in order)
+    body = []
+    for m, g in sorted(multi.items(), key=lambda kv: -max(r["score"] or 0 for r in kv[1])):
+        by = {r["setting"]: r for r in g}
+        best = max(g, key=lambda r: (r["score"] or 0, -(r["median_ms"] or 0)))
+        cells = []
+        for c in order:
+            r = by.get(c)
+            if not r:
+                cells.append("<td class='none'></td>")
+                continue
+            tip = f"{r['model_name'] or m} · {c} — {_pct(r['score'])} · {_secs(r['median_ms'])}"
+            hue = series_colour((series or {}).get(_series(r), _NO_MARK))
+            cells.append(f"<td class='{'best' if r is best else 'dim'}' style='{_heat_style(r['score'] or 0, hue)}' "
+                         f"title='{html.escape(tip, quote=True)}' data-bm-open='{html.escape(r['run_id'], quote=True)}'>"
+                         f"{_pct(r['score'])}<div style='font-size:10px;opacity:.8'>{_secs(r['median_ms'])}</div></td>")
+        name = g[0]["model_name"] or m
+        body.append(f"<tr><th class='rowh' title='{html.escape(m, quote=True)}'>{html.escape(name)}</th>"
+                    f"{''.join(cells)}</tr>")
+    return (f"<div class='bm-scroll'><table class='bm-heat bm-temp'><thead><tr><th class='rowh'>{html.escape(label)}</th>{head}</tr>"
+            f"</thead><tbody>{''.join(body)}</tbody></table></div>")
+
+
+def parse_temperatures(text: str) -> list[float]:
+    """"0.2, 0.6, 1" or "0,2; 0,6; 1" → [0.2, 0.6, 1.0], each within 0–2, in order, once."""
+    import re
+
+    out: list[float] = []
+    for m in re.finditer(r"\d+(?:[.,]\d+)?", text or ""):
+        v = min(max(float(m.group(0).replace(",", ".")), 0.0), 2.0)
+        if v not in out:
+            out.append(v)
+    return out
 
 
 # Leaderboard columns: key → value to sort by, and the natural direction (better first).
 _SORT_KEYS = {
     "score": lambda r: (r["score"] or 0, -(r["median_ms"] or 0)),
     "passed": lambda r: (r["passed"] or 0, r["score"] or 0),
+    "sd": lambda r: (r.get("sd") or 0) if (r.get("runs") or 1) > 1 else 9.0,  # single runs last
     "speed": lambda r: r["median_ms"] or 0,
     "ttft": lambda r: r["median_ttft_ms"] or 0,
     "tools": lambda r: (r["tool_calls"] or 0) / max(r["done"] or 0, 1),
     "tokens": lambda r: (r["out_tokens"] or 0) / max(r["done"] or 0, 1),
 }
-_SORT_DESC = {"score": True, "passed": True, "speed": False, "ttft": False, "tools": False, "tokens": False}
+_SORT_DESC = {"score": True, "passed": True, "sd": False, "speed": False, "ttft": False, "tools": False, "tokens": False}
 
 
 def _sort_heads(_) -> list[tuple[str, str, str]]:
     """(key, column head, tooltip) for every sortable column."""
     return [("score", _("Score"), _("Score")),
             ("passed", _("Passed"), _("passed")),
+            ("sd", _("Spread"), _("standard deviation of the score over a model's runs, in points — "
+                                  "lower is more consistent")),
             ("speed", _("Median"), _("median per answer")),
-            ("ttft", _("First word"), _("median to first word")),
+            ("ttft", _("First word"), _("median until the final answer starts (thinking included)")),
             ("tools", _("Tools"), _("tool calls per test")),
             ("tokens", _("Tokens"), _("tokens written per test"))]
 
@@ -373,7 +686,8 @@ async def benchmark_page(run: str = ""):
     _sk = _sk if _sk in _SORT_KEYS else "score"
     st: dict = {"run": run, "view": get_pref("bench_view", "results"), "heat": get_pref("bench_heat", "category"),
                 "sort": (_sk, bool(get_pref("bench_sort_desc", _SORT_DESC[_sk]))),
-                "notice": "", "last_status": None}
+                "notice": "", "last_status": None, "group": bool(get_pref("bench_group", True)),
+                "expanded": set(), "scatter": get_pref("bench_scatter", "mean")}
     models = [m for m in get_models(user, token) if m.get("enabled", True)]
 
     try:
@@ -414,7 +728,7 @@ async def benchmark_page(run: str = ""):
         @ui.refreshable
         def control() -> None:
             live_run = store.running_run()
-            with ui.column().classes("bm-card p-3 gap-2"):
+            with ui.column().classes("bm-card bm-narrow p-3 gap-2"):
                 if st["notice"]:
                     with ui.row().classes("w-full items-start gap-2 no-wrap px-2 py-1 rounded").style(
                             "background:var(--c-warn-bg)"):
@@ -443,35 +757,64 @@ async def benchmark_page(run: str = ""):
 
                 opts = grouped_options(models)
                 names = [k for k in opts if not is_header(k)]
-                saved = get_pref("bench_models", None) or [get_pref("bench_model", "") or names[0]]
-                chosen = [n for n in names if n in set(saved)] or names[:1]
-                ui.label(_("Models to test — several run one after the other")).classes("text-xs bm-muted")
+                saved = get_pref("bench_models", None)
+                if saved is None:  # never picked: the last single model, else the first
+                    saved = [get_pref("bench_model", "") or names[0]]
+                chosen = [n for n in names if n in set(saved)]  # "None" stays none
+                boxes: dict[str, ui.checkbox] = {}
+                groups: list[tuple[str, list[str]]] = []
+                for k, lab in opts.items():
+                    if is_header(k):
+                        groups.append((header_text(lab), []))
+                    else:
+                        if not groups:
+                            groups.append(("", []))
+                        groups[-1][1].append(k)
+
+                def _set(keys: list[str], on: bool) -> None:
+                    for k in keys:
+                        boxes[k].value = on  # each box's own handler updates `chosen`
+
+                def _links(keys: list[str]) -> None:
+                    ui.button(_("All"), on_click=lambda keys=keys: _set(keys, True), color=None).props(
+                        "flat dense no-caps size=sm padding='0 6px'").classes("bm-muted")
+                    ui.button(_("None"), on_click=lambda keys=keys: _set(keys, False), color=None).props(
+                        "flat dense no-caps size=sm padding='0 6px'").classes("bm-muted")
+
+                with ui.row().classes("w-full items-center gap-1 no-wrap"):
+                    ui.label(_("Models to test — several run one after the other")).classes(
+                        "text-xs bm-muted flex-1 min-w-0")
+                    count = ui.label("").classes("text-xs bm-muted flex-shrink-0")
+                    _links(names)
                 with ui.element("div").classes("bm-models w-full"):
-                    for k, lab in opts.items():
-                        if is_header(k):
-                            ui.label(header_text(lab)).classes("bm-models-h")
-                            continue
+                    for title, keys in groups:
+                        if title:
+                            with ui.row().classes("bm-models-h items-center gap-1 no-wrap"):
+                                ui.label(title).classes("flex-1 min-w-0")
+                                if len(keys) > 1:
+                                    _links(keys)
+                        for k in keys:
+                            def _tick(e, k=k) -> None:
+                                if e.value and k not in chosen:
+                                    chosen.append(k)
+                                elif not e.value and k in chosen:
+                                    chosen.remove(k)
+                                chosen.sort(key=names.index)
+                                set_pref("bench_models", list(chosen))
+                                _label_go()
 
-                        def _tick(e, k=k) -> None:
-                            if e.value and k not in chosen:
-                                chosen.append(k)
-                            elif not e.value and k in chosen:
-                                chosen.remove(k)
-                            chosen.sort(key=names.index)
-                            set_pref("bench_models", list(chosen))
-                            _label_go()
-
-                        ui.checkbox(lab, value=k in chosen, on_change=_tick).props("dense").classes("bm-models-c")
+                            boxes[k] = ui.checkbox(opts[k], value=k in chosen, on_change=_tick).props(
+                                "dense").classes("bm-models-c")
 
                 async def _go() -> None:
                     if not chosen:
                         return
                     set_pref("bench_model", chosen[0])
                     try:
-                        if len(chosen) == 1:
+                        if len(chosen) == 1 and _repeats() == 1:
                             await runner.start(user, token, chosen[0])
                         else:
-                            await runner.start_many(user, token, list(chosen))
+                            await runner.start_many(user, token, list(chosen), repeats=_repeats())
                     except runner.Busy:
                         ui.notify(_("A benchmark is already running."), type="warning")
                     except runner.NoCases:
@@ -480,14 +823,34 @@ async def benchmark_page(run: str = ""):
                         ui.notify(_("Could not start: {e}").format(e=exc), type="negative")
                     _refresh_all()
 
-                go_btn = ui.button("", icon="play_arrow", on_click=_go).props("unelevated no-caps").classes(
-                    "bg-primary text-white self-start")
+                def _repeats() -> int:
+                    try:
+                        return max(1, min(int(reps.value or 1), runner.MAX_REPEATS))
+                    except (TypeError, ValueError):
+                        return 1
+
+                def _set_repeats(_e=None) -> None:
+                    set_pref("bench_repeats", _repeats())
+                    _label_go()
+
+                with ui.row().classes("items-center gap-2"):
+                    go_btn = ui.button("", icon="play_arrow", on_click=_go).props("unelevated no-caps").classes(
+                        "bg-primary text-white")
+                    vary_btn = ui.button(_("Temperature variation"), icon="thermostat",
+                                         on_click=lambda: _variation(list(chosen), len(ready), _repeats()),
+                                         color=None).props("outline no-caps")
+                    reps = ui.number(_("Runs each"), value=int(get_pref("bench_repeats", 1) or 1), min=1,
+                                     max=runner.MAX_REPEATS, step=1, precision=0,
+                                     on_change=_set_repeats).props("outlined dense").style("width:96px").tooltip(
+                        _("Each model and setting runs this often; the ranking shows the mean of the runs."))
 
                 def _label_go() -> None:
-                    go_btn.set_text(_("Run {n} tests").format(n=len(ready)) if len(chosen) <= 1 else
-                                    _("Run {n} tests on {m} models").format(
-                                        n=len(ready), m=len(chosen)))
+                    count.set_text(_("{n} of {m} selected").format(n=len(chosen), m=len(names)))
+                    go_btn.set_text((_("Run {n} tests").format(n=len(ready)) if len(chosen) <= 1 else
+                                     _("Run {n} tests on {m} models").format(n=len(ready), m=len(chosen)))
+                                    + (f" × {_repeats()}" if _repeats() > 1 else ""))
                     go_btn.set_enabled(bool(ready) and bool(chosen))
+                    vary_btn.set_enabled(bool(ready) and bool(chosen))
 
                 _label_go()
                 if snap:
@@ -506,6 +869,65 @@ async def benchmark_page(run: str = ""):
                 ui.label(_("A run gives no way to a chat: answers are timed. Memory, notes, web, email and "
                            "calendar are off.")).classes("text-xs bm-muted")
                 _judge_row()
+
+        async def _variation(chosen: list[str], n_tests: int, repeats: int = 1) -> None:
+            """The ticked models, each at several temperatures, one run per
+            temperature — the model entries are not changed."""
+            by_name = {m.get("name"): m for m in models}
+            local = [n for n in chosen if (by_name.get(n) or {}).get("backend") != "anthropic"]
+            skipped = [n for n in chosen if n not in local]
+            with ui.dialog() as d, ui.card().style("max-width:480px;width:100%"):
+                ui.label(_("Temperature variation")).classes("text-base font-semibold")
+                ui.label(_("Every ticked model runs once per temperature, one after the other. Only the "
+                           "temperature changes; the model's other settings stay as set. The ranking then groups "
+                           "a model's runs.")).classes("text-sm")
+                temps_in = ui.input(_("Temperatures"), value=get_pref("bench_temps", "0.2, 0.6, 1.0")).props(
+                    "outlined dense").classes("w-full")
+                own = ui.checkbox(_("Also once with the model's own settings"),
+                                  value=bool(get_pref("bench_temps_own", True))).props("dense")
+                summary = ui.label("").classes("text-xs bm-muted")
+                if skipped:
+                    ui.label(_("Not for {models}: Anthropic models get no sampling settings.").format(
+                        models=", ".join(skipped))).classes("text-xs bm-muted")
+
+                def _plan() -> list:
+                    temps: list = parse_temperatures(temps_in.value)
+                    if own.value:
+                        temps.append(None)
+                    return temps
+
+                def _say() -> None:
+                    temps = _plan()
+                    names = ", ".join(sampling.fmt(t) if t is not None else _("model's own") for t in temps)
+                    if repeats > 1:
+                        summary.set_text(_("{m} models × {k} settings × {x} runs each = {r} runs of {n} tests ({t})")
+                                         .format(m=len(local), k=len(temps), x=repeats,
+                                                 r=len(local) * len(temps) * repeats, n=n_tests, t=names or "—"))
+                    else:
+                        summary.set_text(_("{m} models × {k} settings = {r} runs of {n} tests ({t})").format(
+                            m=len(local), k=len(temps), r=len(local) * len(temps), n=n_tests, t=names or "—"))
+                    start_btn.set_enabled(bool(local) and bool(temps))
+
+                with ui.row().classes("w-full justify-end gap-2"):
+                    ui.button(_("Cancel"), on_click=d.close, color=None).props("flat no-caps")
+                    start_btn = ui.button(_("Start"), icon="play_arrow", on_click=lambda: d.submit(True)).props(
+                        "unelevated no-caps").classes("bg-primary text-white")
+                temps_in.on_value_change(lambda _e: _say())
+                own.on_value_change(lambda _e: _say())
+                _say()
+            if not await d:
+                return
+            set_pref("bench_temps", temps_in.value or "")
+            set_pref("bench_temps_own", bool(own.value))
+            try:
+                await runner.start_many(user, token, local, _plan(), repeats=repeats)
+            except runner.Busy:
+                ui.notify(_("A benchmark is already running."), type="warning")
+            except runner.NoCases:
+                ui.notify(_("No test to run — add one under Tests."), type="warning")
+            except Exception as exc:  # noqa: BLE001
+                ui.notify(_("Could not start: {e}").format(e=exc), type="negative")
+            _refresh_all()
 
         def _judge_row() -> None:
             """The judge for words and refusals (`services/benchmark/judge.py`)."""
@@ -527,7 +949,7 @@ async def benchmark_page(run: str = ""):
 
             model_select(models, get_pref(judge.PREF, "") or "", label=_("Judge for words and refusals"),
                          on_change=_pick, allow_empty=True, empty_label=_("None — code only")).props(
-                "outlined dense").classes("w-full")
+                "outlined dense").classes("w-full bm-pick")
             ui.label(_("Amounts, dates, ids and references are always checked in code. A judge only confirms "
                        "words and refusals the code could not find, and must quote the answer.")).classes(
                 "text-xs bm-muted")
@@ -611,10 +1033,28 @@ async def benchmark_page(run: str = ""):
                 _history(runs)
                 return
             series = series_of(runs)
+            for r in best:
+                r["setting"] = settings_text(r, _)
             # Leaderboard: every column sorts (tap its head; on a phone, the menu).
             key, desc = st["sort"]
-            ordered = sorted(best, key=lambda r: _SORT_KEYS[key](r), reverse=desc)
-            ui.label(_("Tested models")).classes("text-sm font-semibold mt-1")
+
+            def order_key(r):
+                v = _SORT_KEYS[key](r)
+                return tuple(-x for x in v) if isinstance(v, tuple) and desc else (-v if desc else v)
+
+            several = len({r["model_id"] for r in best}) < len(best)
+            groups = (grouped(best, order_key) if st["group"] and several
+                      else [[r] for r in sorted(best, key=order_key)])
+            with ui.row().classes("w-full items-center justify-between gap-2 mt-1"):
+                ui.label(_("Tested models")).classes("text-sm font-semibold")
+                if several:
+                    def _set_group(e) -> None:
+                        st["group"] = bool(e.value)
+                        set_pref("bench_group", st["group"])
+                        body.refresh()
+
+                    ui.switch(_("Group by model"), value=st["group"], on_change=_set_group).props(
+                        "dense").classes("text-xs")
 
             arrow = " ▾" if desc else " ▴"
             ui.html("<div class='bm-chips'>" + "".join(
@@ -633,29 +1073,78 @@ async def benchmark_page(run: str = ""):
             with ui.element("div").classes("bm-card"):
                 ui.html("<span></span>" + f"<span>{html.escape(_('Model'))}</span>"
                         + head("score", *heads["score"], "bar")
-                        + head("passed", *heads["passed"], "num")
-                        + "".join(head(k, *heads[k], "num") for k in ("speed", "ttft", "tools", "tokens"))
+                        + "".join(head(k, *heads[k], "num") for k in _STAT_KEYS)
                         ).classes("bm-row bm-head")
-                for i, r in enumerate(ordered, 1):
-                    ui.html(rank_row_html(i, r, series.get(r["model_id"], SERIES), key,
-                                          {k: lab for k, (lab, _t) in heads.items()})
-                            ).classes("bm-row").on("click", lambda _e, rid=r["run_id"]: _open(rid))
+                labels = {k: lab for k, (lab, _t) in heads.items()}
+                for i, grp in enumerate(groups, 1):
+                    for j, r in enumerate(grp):
+                        mark = series.get(_series(r), _NO_MARK)
+                        many = (r.get("runs") or 1) > 1
+                        r["_open"] = many and store.batch_of(r) in st["expanded"]
+                        ui.html(rank_row_html(i if j == 0 else "", r, mark, key, labels,
+                                              " · ".join(x for x in (r["setting"], repeat_text(r, _)) if x),
+                                              expand=_("{k} runs").format(k=r["runs"]) if many else "")
+                                ).classes("bm-row" + (" bm-sub" if j else "")).on(
+                            "click", lambda _e, rid=r["run_id"]: _open(rid))
+                        if r["_open"]:  # oldest first: run 1, 2, 3
+                            for n, m in enumerate(reversed(r["members"]), 1):
+                                ui.html(run_row_html(n, m, mark, key, labels, _("Run {i}"))).classes(
+                                    "bm-row bm-run").on("click", lambda _e, rid=m["run_id"]: _open(rid))
             ui.label(_("Score 0–100: facts 60 %, cited documents 30 %, wording 10 %. The dashed line is the pass "
                        "mark. Median: time per answer; first word: until the answer starts; tools and tokens: "
                        "per test. Tap a column to sort.")).classes("text-xs bm-muted")
+            any_batch = any((r.get("runs") or 1) > 1 for r in best)
+            if any_batch:
+                ui.label(_("A model run several times shows the mean of its latest runs. Spread (±) is the "
+                           "standard deviation of their scores in points — lower is more consistent; the band "
+                           "on the bar spans it. Unfold a model to see each run.")).classes("text-xs bm-muted")
 
-            with ui.column().classes("bm-card p-3 gap-2"):
-                ui.label(_("Quality against speed")).classes("text-sm font-semibold")
-                ui.label(_("Up is better, left is faster. Click a model for its answers.")).classes("text-xs bm-muted")
-                ui.html(scatter_svg(best, _("seconds per answer (median)"), _("score"), series)).classes("w-full")
-                ui.html(legend_html(best, series)).classes("w-full")
+            temp_html = temperature_table_html(best, _("Model"), series)
+            with ui.element("div").classes("bm-pair"):
+                with ui.column().classes("bm-card p-3 gap-2"):
+                    with ui.row().classes("w-full items-center justify-between gap-2"):
+                        ui.label(_("Quality against speed")).classes("text-sm font-semibold")
+                        if any_batch:
+                            def _set_scatter(e) -> None:
+                                st["scatter"] = e.value
+                                set_pref("bench_scatter", e.value)
+                                body.refresh()
 
-            _heatmap(best)
+                            ui.toggle({"mean": _("Mean"), "runs": _("Mean + single runs")}, value=st["scatter"],
+                                      on_change=_set_scatter).props(
+                                "dense no-caps unelevated size=sm toggle-color=primary")
+                    ui.label(_("Up is better, left is faster. Click a model for its answers.")
+                             + (" " + _("The vertical bar is ± one standard deviation.") if any_batch else "")
+                             ).classes("text-xs bm-muted")
+                    ui.html(scatter_svg(best, _("seconds per answer (median)"), _("score"), series,
+                                        show_runs=any_batch and st["scatter"] == "runs",
+                                        run_label=_("run {i}"), mean_label=_("mean of {k} runs"))).classes("w-full")
+                    ui.html(legend_html(best, series)).classes("w-full")
+
+                if temp_html:
+                    with ui.column().classes("bm-card p-3 gap-2"):
+                        ui.label(_("Settings by model")).classes("text-sm font-semibold")
+                        ui.label(_("Each model at the settings it was tested with: score and median time per "
+                                   "answer. Its best is outlined. Click a cell for the answers.")).classes(
+                            "text-xs bm-muted")
+                        ui.html(temp_html).classes("w-full")
+
+            _heatmap(best, series)
             _history(runs)
 
-        def _heatmap(best: list[dict]) -> None:
+        def _heatmap(best: list[dict], series: dict) -> None:
+            # A model's settings side by side, its best first; the others dimmed.
+            groups = grouped(best, lambda r: (-(r["score"] or 0), r["median_ms"] or 0))
+            best = [r for g in groups for r in g]
+            dim = {r["run_id"] for g in groups for r in g[1:]}
+            hue = {r["run_id"]: series_colour(series.get(_series(r), _NO_MARK)) for r in best}
             cases = _cases_cache()
-            res = {r["run_id"]: {x["case_id"]: x for x in store.results(r["run_id"])} for r in best}
+            res: dict[str, dict[str, list[dict]]] = {}
+            for r in best:  # a batch's repeats pooled per test
+                by = res.setdefault(r["run_id"], {})
+                for rid in r.get("run_ids") or [r["run_id"]]:
+                    for x in store.results(rid):
+                        by.setdefault(x["case_id"], []).append(x)
             with ui.column().classes("bm-card p-3 gap-2"):
                 with ui.row().classes("w-full items-center justify-between gap-2"):
                     ui.label(_("Where models differ")).classes("text-sm font-semibold")
@@ -680,14 +1169,19 @@ async def benchmark_page(run: str = ""):
                     order = [c for c in cases if any(c in v for v in res.values())]
                     rows = {c: [c] for c in order}
                     keys = order
-                head = "".join(f"<th class='colh' title='{html.escape(r['model_id'])}'>"
-                               f"{html.escape((r['model_name'] or r['model_id'])[:16])}</th>" for r in best)
+                head = "".join(f"<th class='colh{' dim' if r['run_id'] in dim else ''}' "
+                               f"title='{html.escape(r['model_id'] + ' · ' + r['setting'])}'>"
+                               f"<svg class='bm-svg' width='14' height='14' style='vertical-align:-2px;margin-right:4px'>"
+                               f"{marker_svg(series.get(_series(r), _NO_MARK), x='7', y='7')}</svg>"
+                               f"{html.escape((r['model_name'] or r['model_id'])[:16])}"
+                               f"<div class='bm-muted' style='font-weight:400'>{html.escape(r['setting'][:18])}</div>"
+                               f"</th>" for r in best)
                 body_rows = []
                 for k in keys:
                     label = k if st["heat"] == "category" else (cases.get(k) or {}).get("question", k)
                     cells = []
                     for r in best:
-                        got = [res[r["run_id"]][c] for c in rows[k] if c in res[r["run_id"]]]
+                        got = [x for c in rows[k] for x in res[r["run_id"]].get(c, [])]
                         if not got:
                             cells.append("<td class='none'></td>")
                             continue
@@ -695,11 +1189,19 @@ async def benchmark_page(run: str = ""):
                         n_pass = sum(1 for x in got if x["passed"])
                         tip = (f"{r['model_name'] or r['model_id']} — {label}: {_pct(sc)} "
                                f"({n_pass}/{len(got)} {_('passed')})")
+                        if (r.get("runs") or 1) > 1:  # behind the mean: each run's score
+                            per_run = {}
+                            for x in got:
+                                per_run.setdefault(x["run_id"], []).append(x["score"])
+                            runs_sc = [sum(v) / len(v) for rid in reversed(r["run_ids"])
+                                       if (v := per_run.get(rid))]
+                            tip += " · " + _("runs: {scores}").format(scores=" / ".join(_pct(v) for v in runs_sc))
                         target = json.dumps([r["run_id"], rows[k][0] if st["heat"] == "case" else ""])
-                        cells.append(f"<td style='{_heat_style(sc)}' title='{html.escape(tip, quote=True)}' "
+                        cells.append(f"<td class='{'dim' if r['run_id'] in dim else ''}' "
+                                     f"style='{_heat_style(sc, hue[r['run_id']])}' title='{html.escape(tip, quote=True)}' "
                                      f"data-bm-cell='{html.escape(target, quote=True)}'>{_pct(sc)}</td>")
                     body_rows.append(f"<tr><th class='rowh' title='{html.escape(label, quote=True)}'>"
-                                     f"{html.escape(label[:60])}</th>{''.join(cells)}</tr>")
+                                     f"{html.escape(label[:160])}</th>{''.join(cells)}</tr>")
                 ui.html(f"<div class='bm-scroll'><table class='bm-heat'><thead><tr><th></th>{head}</tr></thead>"
                         f"<tbody>{''.join(body_rows)}</tbody></table></div>").classes("w-full")
                 ui.html(f"<div class='bm-legend'><span>0</span><span class='ramp'></span><span>100</span>"
@@ -722,7 +1224,8 @@ async def benchmark_page(run: str = ""):
                     with ui.row().classes("w-full items-center gap-2 no-wrap py-1"):
                         with ui.column().classes("gap-0 min-w-0 flex-1 cursor-pointer").on(
                                 "click", lambda _e, rid=r["run_id"]: _open(rid)):
-                            ui.label(f"{r['model_name'] or r['model_id']} · {_pct(r['score'])}").classes(
+                            ui.label(f"{r['model_name'] or r['model_id']} · {settings_text(r, _)} · "
+                                     f"{_pct(r['score'])}").classes(
                                 "text-sm w-full").style("overflow:hidden;white-space:nowrap;text-overflow:ellipsis")
                             ui.label(f"{(r['started_at'] or '')[:16].replace('T', ' ')} · {status} · "
                                      f"{r['done']}/{r['n_cases']}").classes("text-xs bm-muted w-full")
@@ -760,6 +1263,27 @@ async def benchmark_page(run: str = ""):
                     ui.label(r["model_name"] or r["model_id"]).classes("text-lg font-semibold w-full")
                     ui.label(f"{r['model_id']} · {r['host'] or ''} · {_('embedding')} {r['embedding'] or '—'} · "
                              f"v{r['app_version']}").classes("bm-mono bm-muted w-full")
+                    _st = store.run_settings(r)
+                    _sent = sampling.label(_st.get("sent"), _st.get("think"))
+                    _own = sampling.defaults_label(_st.get("model_defaults"))
+                    _lines = [_("Sent: {v}").format(v=_sent) if _sent
+                              else _("Sent: nothing — the model's own settings")]
+                    if _own:
+                        _lines.append(_("Model's own: {v}").format(v=_own))
+                    if _st.get("max_output_tokens"):
+                        _lines.append(_("Max. output tokens: {n}").format(n=_st["max_output_tokens"]))
+                    ui.label(" · ".join(_lines)).classes("bm-mono bm-muted w-full").style(
+                        "overflow-wrap:anywhere")
+                    if r.get("batch"):  # the other repeats of this model and setting
+                        sibs = sorted((x for x in store.runs(user) if x.get("batch") == r["batch"]),
+                                      key=lambda x: x["started_at"] or "")
+                        if len(sibs) > 1:
+                            with ui.row().classes("items-center gap-1 w-full"):
+                                ui.label(_("Runs of this batch:")).classes("text-xs bm-muted")
+                                for i, x in enumerate(sibs, 1):
+                                    ui.button(f"{i} · {_pct(x['score'])}", on_click=lambda _e, rid=x["run_id"]: _open(rid),
+                                              color="primary" if x["run_id"] == run_id else None).props(
+                                        "dense no-caps size=sm " + ("unelevated" if x["run_id"] == run_id else "flat"))
                     if r["invalid"]:
                         ui.label(_("No longer comparable: a document of the frozen archive is gone.")).classes(
                             "text-xs bm-bad")
@@ -987,6 +1511,12 @@ async def benchmark_page(run: str = ""):
     ui.on("bench_open", _on_open)
     ui.on("bench_cell", _on_cell)
     ui.on("bench_sort", lambda e: _sort_by(str(e.args)))
+
+    def _expand(rid: str) -> None:
+        st["expanded"].symmetric_difference_update({rid})
+        body.refresh()
+
+    ui.on("bench_expand", lambda e: _expand(str(e.args)))
 
     from app_ui.document_dialog import create_document_dialog
 

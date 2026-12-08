@@ -593,8 +593,27 @@ in `app_ui/pages/admin.py`.
   page load (`runner.rescore`, only where the test is unchanged).
 - **The chart has no text on the plot** — a legend below it names every mark; the ranking
   sorts by any column (score, passed, median, first word, tools and tokens per test; pref
-  `bench_sort`). Clicks inside `ui.html` go through the page's one delegated listener
+  `bench_sort`). Its axes start where the marks start (`nice_ticks`), never at 0: the models
+  sit close together near 100. **A model's colour is the model's, the shape its setting**
+  (`series_of` → (colour, shape)); its temperatures are joined by a dashed line, the ranking
+  groups them (pref `bench_group`), and "Settings by model" is a model × setting table.
+  Bars and heat-map cells take the model's colour; a model's other settings are dimmed
+  (`series_colour`, `bm-sub`, `td.dim`).
+- **"Temperature variation"** (`runner.start_many(temperatures=…)`) runs every ticked model
+  once per temperature (None: the model's own), each a run of its own; the temperature is
+  that run's only (`runner.with_temperature`) — the model entry is never changed. Clicks inside `ui.html` go through the page's one delegated listener
   (`data-bm-*` attributes): its sanitizer strips inline `onclick`.
+- **"Runs each" repeats every model and setting n times** (`start_many(repeats=…)`, pref
+  `bench_repeats`): the repeats share a `batch` (column of `bench_runs`), and the ranking, chart
+  and heat map show the **mean of the latest batch** per series (`benchmark.batch_row`, ± = the
+  runs' standard deviation); a run without a batch is a batch of its own. One run of a local
+  model swung 33 ↔ 100 on the same hard test, so a single run ranks noise.
+  **Nothing hides behind the mean**: the ranking has a sortable "Spread" column (SD, single
+  runs last) and a band of ± SD on the bar; a batch row unfolds into its runs (state keyed by
+  batch, so a finishing run does not fold it); the chart draws ± SD and, toggled (pref
+  `bench_scatter`), each run as a dim dot in the model's colour tied to its mean; a heat-map
+  tooltip lists each run's score. Chart and "Settings by model" share a row (`.bm-pair`).
+- **Run controls stay at reading width** (`.bm-narrow`, 1080 px); only the results use a wide screen.
 - **The model is loaded before the clock starts** (`runner._warm_up`): one
   untimed request with the run's prompt and tools, so a model switch in Ollama
   is not timed as the first test.
@@ -610,7 +629,19 @@ in `app_ui/pages/admin.py`.
   (`store.cases_for`). `owner=''` = the admin's (synthetic or on a real
   document, which keeps its owner); a user's own tests are theirs alone.
 - **Results are keyed by the model id** (`model_id`, what the backend is asked
-  for), never the display name, which can be renamed.
+  for), never the display name, which can be renamed — and by the settings the run
+  sent (`store.series_key`): two temperatures of one model are two rows.
+- **Sampling: an empty field sends nothing** (`services/sampling.py`), so the model's
+  own values apply (Ollama's Modelfile: Qwen T 1 / top_k 20, Gemma top_k 64); a fixed
+  app default of 0.3 overrode exactly the value every model agreed on. Chat and
+  benchmark build their backend from the same entry; a run stores what it sent and
+  the model's own values (`bench_runs.settings`), a resumed run keeps them. Only
+  temperature, top_p and the presence/frequency penalties are overrides: Ollama's `/v1`
+  ignores `top_k`, `min_p`, `repeat_penalty` per request (measured), so those are shown,
+  never sent. The Anthropic backend sends none.
+  **"Thinking off" reaches Ollama as `reasoning_effort: "none"`**: its `/v1` ignores
+  `think` (measured: thinking stayed on), and its other efforts (low/medium/high) change
+  nothing measurable. Sent only to a server that answered the Ollama context probe.
 - **A run measures the model on the archive and nothing else**: tools
   `chat_service.BENCHMARK_TOOLS` only (`execute_tool` refuses any other inside a
   run) — visual analysis (`view_document_page`, group `visual` with its prompt rule)
@@ -628,6 +659,10 @@ in `app_ui/pages/admin.py`.
   `expert_prompt`) and `proactive/paperless_ro` drop them. The sync (superuser)
   still ingests them. A new user-facing document path goes through
   `scoped_client`, never a bare `PaperlessClient(token)`.
+- **The shipped set is only what separates models** (2026-12-04): single-fact lookups every
+  model passed in every run were retired. A test's number is its id (`en-1-NN`) for good —
+  results and overrides are keyed by it — so a removed test goes into `RETIRED` (and
+  `write_cases` deletes it), never renumbered.
 - **The shipped set is English** (`benchmark/testset.py`): invented, distinctive
   names so a real archive does not answer by accident; uploaded without owner
   and with only the test tag (an inbox tag would keep the sync from reading
@@ -1225,14 +1260,9 @@ Full plan and rationale: `docs/voice-memos-tasks.md`.
   (`/api/memo/transcribe`, `/api/memo/rewrite`). Not for the server's sake — so the status
   line can say which of the two waits the user is in. One request for both would leave it
   on "Transcribing …" through the longer half.
-- **Speaker labels come from the transcription service, never from the model.** Conversation
-  mode asks for `response_format=verbose_json` and reads the per-segment `speaker` field;
-  a service without a diarizer returns no such field and the transcript degrades to plain
-  text. Never ask an LLM to attribute turns it was not given — that is fabrication, and the
-  rewrite prompts forbid it.
-- **Conversation mode needs its own prompt.** `REWRITE_SYSTEM` restructures into bullets and
-  tables, which destroys who-said-what; `CONVERSATION_SYSTEM` preserves turn order and never
-  merges speakers. A single detected speaker drops the labels entirely.
+- **A memo is one voice.** The conversation mode (speaker turns via diarization, its own
+  prompt and caps) was removed 2026-12-05: nobody used it, and the transcription service
+  was set up for it (diarization on, beam 5). Dictation wants beam 1 and no diarization.
 
 ## Tools & UI
 
@@ -1633,7 +1663,8 @@ work that established them: `docs/ui-polish-tasks.md`.
   grouping. Finding topics get the colour the user picks (`app_ui/topic_colors.py`, tokens
   `--topic-1…8`, outline of the card only). The benchmark's models are a chart series
   (`benchmark.marker_svg`, `--bm-s1…8`): colour *and* shape, so identity never rests on colour
-  alone, assigned by when a model was first tested so a sort never repaints them. Everything else in the UI (icons, borders, buttons,
+  alone, assigned by when a model was first tested so a sort never repaints them; one model's
+  settings share its colour and differ in shape. Everything else in the UI (icons, borders, buttons,
   badges) is neutral unless it represents a state the user must react to.
 - **Tag row = Paperless data only.** Anything PaperSage generates (action flags, ingestion
   status, confidence) renders outside the tag row with its own treatment.

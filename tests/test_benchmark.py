@@ -222,6 +222,31 @@ def test_a_run_scores_every_case_and_keeps_the_archive_frozen(bstore, monkeypatc
     assert row["done"] == 2 and row["passed"] == 1
 
 
+def test_first_word_is_when_the_last_round_began_to_write(bstore, monkeypatch):
+    """The answer arrives as one piece at the end of its round, so its arrival
+    time equaled the total (2 ms apart on average over 11 runs)."""
+    from services import chat_service as cs
+    from services.benchmark import runner
+
+    class Rounds:
+        async def run_turn(self, messages, system, temperature, tools=None, max_iterations=16, answer_language=""):
+            await asyncio.sleep(0.3)  # round 1: a tool call
+            yield cs.ModelCallEvent(iteration=1, first_token_ms=50, total_ms=300)
+            await asyncio.sleep(0.3)  # round 2: writes the answer from 0.35 s on
+            yield cs.ModelCallEvent(iteration=2, first_token_ms=50, total_ms=300)
+            yield cs.TextTokenEvent(text="Done.")
+            yield cs.DoneEvent()
+
+    bstore.save_case({"case_id": "t1", "question": "Q?", "expect": {"facts": ["1"]}})
+    snap = bstore.new_snapshot("alice", set())
+    monkeypatch.setattr(runner, "_backend", lambda rm, u, t: Rounds())
+    rid = bstore.create_run("alice", snap["epoch"], model_name="M", model_id="m", backend="x", host="h",
+                            temperature=None, embedding="e", app_version="0", n_cases=1)
+    _run(runner._run(rid, "alice", "tok", {"model": "m"}, bstore.cases_for("alice", set()), frozenset()))
+    x = bstore.results(rid)[0]
+    assert 300 <= x["ttft_ms"] <= 500 and x["total_ms"] - x["ttft_ms"] >= 200
+
+
 # ── The shipped set says what its documents say ──────────────────────────────
 
 def _doc_text(key: str) -> str:
@@ -234,8 +259,8 @@ def _doc_text(key: str) -> str:
 def test_every_expected_fact_is_in_its_documents():
     from services.benchmark.testset import CASES, DOCUMENTS
 
-    assert len(DOCUMENTS) == 12 and len(CASES) >= 30
-    for category, question, expect in CASES:
+    assert len(DOCUMENTS) == 8 and len(CASES) >= 12
+    for _n, category, question, expect in CASES:
         keys = [d["key"] for d in expect["docs"]]
         assert keys and all(k in DOCUMENTS for k in keys), question
         if category == "Arithmetic":
@@ -254,7 +279,7 @@ def test_every_expected_fact_is_in_its_documents():
 def test_a_refusal_that_names_what_the_document_does_say_passes():
     from services.benchmark.testset import CASES
 
-    expect = dict(next(e for _c, q, e in CASES if q.startswith("How much tip")), docs=[{"id": 947}])
+    expect = {"must_refuse": True, "docs": [{"id": 947}]}  # the retired tip question
     answer = ("I found the Tidewell Auto Repair invoice, but it doesn't list any tip. The bill (TAR-5521, "
               "9 March 2026) covers front brake pads and discs, totaling 312.30 EUR, paid in cash. [^947-p1]")
     s, passed, _d = sc.score(expect, answer)
@@ -457,6 +482,10 @@ def test_mark_as_correct_is_the_users_and_survives_a_rescore(bstore, monkeypatch
     "So I can't confirm a specialist referral for you from this document.",
     "I cannot find a cancellation fee.", "The VIN isn't in the documents you have.",
     "The policy gives no VIN.",
+    # Two real answers (2026-12-04) the check had scored 25:
+    "The Harborline Mutual policy schedule doesn't actually list a VIN.",
+    "However, the VIN (Vehicle Identification Number) is not present in this document.",
+    "I checked both pages of the policy — the VIN appears in neither.",
 ])
 def test_refusals_as_models_write_them(answer):
     assert sc.refused(answer), answer
@@ -464,6 +493,7 @@ def test_refusals_as_models_write_them(answer):
 
 def test_an_answer_is_not_a_refusal():
     assert not sc.refused("The total is 148.62 EUR and it is due on 24 February 2026.")
+    assert not sc.refused("The schedule doesn't only list the registration, it gives the VIN WF0X123 too.")
 
 
 def test_chart_marks_carry_colour_and_shape_and_no_text():
@@ -473,7 +503,8 @@ def test_chart_marks_carry_colour_and_shape_and_no_text():
             {"run_id": "a", "model_id": "inkling", "started_at": "2026-11-30T09:00"},
             {"run_id": "a0", "model_id": "inkling", "started_at": "2026-11-29T09:00"}]
     series = series_of(runs)
-    assert series == {"inkling": 0, "qwen": 1}     # by first test, not by score: a sort never repaints
+    # by first test, not by score: a sort never repaints (keys: model + settings, store.series_key)
+    assert {k.split("|")[0]: v[0] for k, v in series.items()} == {"inkling": 0, "qwen": 1}
     rows = [{"run_id": "a", "model_name": "inkling-2-mini", "model_id": "inkling", "score": 1.0, "median_ms": 7900},
             {"run_id": "b", "model_name": "Qwen3.8:27B - MTP - Q4", "model_id": "qwen", "score": 1.0,
              "median_ms": 17800}]
@@ -483,6 +514,62 @@ def test_chart_marks_carry_colour_and_shape_and_no_text():
     assert "onclick" not in svg and 'data-bm-open="a"' in svg  # the sanitizer strips onclick
     leg = legend_html(rows, series)
     assert leg.index("inkling-2-mini") < leg.index("Qwen3.8") and 'data-bm-open="b"' in leg
+
+
+def test_one_model_keeps_its_colour_across_settings_and_its_shapes_differ():
+    from app_ui.pages.benchmark import series_of
+
+    runs = [{"run_id": "a", "model_id": "qwen", "started_at": "1", "settings": '{"sent": {"temperature": 0.2}}'},
+            {"run_id": "b", "model_id": "qwen", "started_at": "2", "settings": '{"sent": {"temperature": 1.0}}'},
+            {"run_id": "c", "model_id": "gemma", "started_at": "3", "settings": '{"sent": {}}'}]
+    marks = {r["run_id"]: series_of(runs)[bstore_key(r)] for r in runs}
+    assert marks["a"][0] == marks["b"][0] != marks["c"][0]       # colour: the model
+    assert marks["a"][1] != marks["b"][1]                         # shape: the setting
+    assert marks["c"][1] != marks["a"][1]                         # never colour alone between models
+
+
+def bstore_key(r):
+    from services.benchmark import store
+
+    return store.series_key(r)
+
+
+def test_the_chart_axes_start_where_the_marks_start():
+    from app_ui.pages.benchmark import nice_ticks, scatter_svg
+
+    assert nice_ticks(0.81, 1.0, 4)[:2] == (0.8, 1.0)
+    lo, hi, ticks = nice_ticks(10.6, 19.1)
+    assert lo <= 10.6 and hi >= 19.1 and lo > 0 and ticks[0] == lo and ticks[-1] == hi
+    rows = [{"run_id": "a", "model_name": "A", "model_id": "a", "score": 0.86, "median_ms": 12000},
+            {"run_id": "b", "model_name": "B", "model_id": "b", "score": 0.97, "median_ms": 18000}]
+    svg = scatter_svg(rows, "s", "score", {})
+    labels = re.findall(r'text-anchor="end">(\d+)<', svg)
+    assert labels[0] != "0" and labels[-1] == "100"              # no 0–100 axis
+
+
+def test_a_models_temperatures_are_joined_and_grouped():
+    import json as _json
+
+    from app_ui.pages.benchmark import grouped, scatter_svg, series_of, temperature_table_html
+
+    def run(rid, model, t, score):
+        return {"run_id": rid, "model_name": model, "model_id": model, "score": score, "median_ms": 10000,
+                "started_at": rid, "setting": f"T {t}", "settings": _json.dumps({"sent": {"temperature": t}})}
+
+    rows = [run("1", "qwen", 0.2, 0.9), run("2", "gemma", 0.3, 0.95), run("3", "qwen", 1.0, 0.8)]
+    assert "tline" in scatter_svg(rows, "s", "score", series_of(rows))
+    groups = grouped(rows, lambda r: -r["score"])
+    assert [[r["run_id"] for r in g] for g in groups] == [["2"], ["1", "3"]]
+    table = temperature_table_html(rows, "Model")
+    assert "qwen" in table and "gemma" not in table and table.count("class='best'") == 1
+    assert temperature_table_html([rows[0], rows[1]], "Model") == ""
+
+
+def test_temperatures_typed_any_way():
+    from app_ui.pages.benchmark import parse_temperatures
+
+    assert parse_temperatures("0.2, 0.6, 1") == [0.2, 0.6, 1.0]
+    assert parse_temperatures("0,2; 0,6 1,0 0.6 5") == [0.2, 0.6, 1.0, 2.0]
 
 
 def test_singular_and_plural_are_one_word():
@@ -535,6 +622,111 @@ def test_models_run_one_after_the_other(bstore, monkeypatch, outcomes, ran):
     assert started == ran and runner.queue_of("alice") is None
 
 
+def test_temperature_variation_runs_each_model_at_each_temperature(bstore, monkeypatch):
+    from services.benchmark import runner
+
+    started: list[tuple] = []
+
+    async def fake_start(user, token, name, *, resume=None, temperature=runner.AS_SET):
+        started.append((name, temperature))
+        rid = bstore.create_run(user, 1, model_name=name, model_id=name, backend="x", host="h",
+                                temperature=None, embedding="e", app_version="0", n_cases=1)
+
+        async def work():
+            await asyncio.sleep(0)
+            bstore.update_run(rid, status="done")
+
+        runner._TASKS[rid] = asyncio.create_task(work())
+        return rid
+
+    monkeypatch.setattr(runner, "start", fake_start)
+
+    async def go():
+        await runner.start_many("alice", "tok", ["A", "B"], [0.2, 1.0, None])
+        assert runner.queue_of("alice")["names"] == ["A (T 0.2)", "A (T 1)", "A (T –)",
+                                                    "B (T 0.2)", "B (T 1)", "B (T –)"]
+        await runner._QUEUE_TASKS["alice"]
+
+    try:
+        _run(go())
+    finally:
+        runner._TASKS.clear()
+        runner._QUEUE_TASKS.clear()
+    assert started == [("A", 0.2), ("A", 1.0), ("A", None), ("B", 0.2), ("B", 1.0), ("B", None)]
+
+
+def test_repeats_run_each_setting_n_times_in_one_batch(bstore, monkeypatch):
+    from services.benchmark import runner
+
+    started: list[tuple] = []
+
+    async def fake_start(user, token, name, *, resume=None, temperature=runner.AS_SET, batch=""):
+        started.append((name, temperature, batch))
+        rid = bstore.create_run(user, 1, model_name=name, model_id=name, backend="x", host="h",
+                                temperature=None, embedding="e", app_version="0", n_cases=1, batch=batch)
+
+        async def work():
+            await asyncio.sleep(0)
+            bstore.update_run(rid, status="done")
+
+        runner._TASKS[rid] = asyncio.create_task(work())
+        return rid
+
+    monkeypatch.setattr(runner, "start", fake_start)
+
+    async def go():
+        await runner.start_many("alice", "tok", ["A", "B"], [0.2, 1.0], repeats=3)
+        assert runner.queue_of("alice")["names"][:4] == ["A (T 0.2) 1/3", "A (T 0.2) 2/3", "A (T 0.2) 3/3",
+                                                        "A (T 1) 1/3"]
+        await runner._QUEUE_TASKS["alice"]
+
+    try:
+        _run(go())
+    finally:
+        runner._TASKS.clear()
+        runner._QUEUE_TASKS.clear()
+    assert [(n, t) for n, t, _b in started] == [("A", 0.2)] * 3 + [("A", 1.0)] * 3 + [("B", 0.2)] * 3 + [("B", 1.0)] * 3
+    batches = [b for _n, _t, b in started]
+    assert all(batches) and len(set(batches)) == 4                   # one batch per model and setting
+    assert all(len(set(batches[i:i + 3])) == 1 for i in range(0, 12, 3))
+    assert {r["batch"] for r in bstore.runs("alice")} == set(batches)
+
+
+def test_the_ranking_shows_the_mean_of_the_latest_batch():
+    import json as _json
+
+    from app_ui.pages.benchmark import latest_by_model
+
+    def run(rid, score, batch, t=0.2, passed=10, ms=1000):
+        return {"run_id": rid, "model_name": "q", "model_id": "q", "invalid": 0, "done": 19, "score": score,
+                "passed": passed, "tool_calls": 19 * 4, "out_tokens": 19 * 100, "median_ms": ms,
+                "median_ttft_ms": 0, "times_ms": [ms] * 19, "ttfts_ms": [], "batch": batch,
+                "started_at": rid, "settings": _json.dumps({"sent": {"temperature": t}})}
+
+    runs = [run("6", 0.9, "new", passed=17, ms=3000), run("5", 0.7, "new", passed=15),   # newest first
+            run("4", 0.8, "new", passed=16, ms=2000),
+            run("3", 0.2, "old"), run("2", 0.2, "old"),                                   # an older batch: gone
+            run("1", 0.5, None, t=1.0)]                                                   # a single run
+    rows = {r["run_id"]: r for r in latest_by_model(runs)}
+    assert set(rows) == {"6", "1"}
+    b = rows["6"]
+    assert b["runs"] == 3 and b["run_ids"] == ["6", "5", "4"]
+    assert abs(b["score"] - 0.8) < 1e-9 and abs(b["sd"] - 0.1) < 1e-9
+    assert b["passed"] == 16 and b["done"] == 19 and b["median_ms"] == 2000
+    assert b["tool_calls"] / b["done"] == 4                          # per test, as for one run
+    assert rows["1"]["runs"] == 1 and rows["1"]["sd"] == 0
+
+
+def test_a_runs_temperature_replaces_the_entrys_and_none_sends_none():
+    from services import sampling
+    from services.benchmark import runner
+
+    rm = {"name": "q", "temperature": 0.3, "top_p": 0.9}
+    assert sampling.overrides(runner.with_temperature(rm, 1.0)) == {"temperature": 1.0, "top_p": 0.9}
+    assert sampling.overrides(runner.with_temperature(rm, None)) == {"top_p": 0.9}
+    assert runner.with_temperature(rm, runner.AS_SET) is rm and rm["temperature"] == 0.3  # entry untouched
+
+
 def test_a_run_may_look_at_a_page():
     from config.chat_prompts import build_system_prompt
     from services import chat_service as cs
@@ -565,7 +757,7 @@ def test_shipped_questions_do_not_speak_as_the_user():
     # "that is not yours" and fail.
     from services.benchmark.testset import CASES
 
-    for _cat, question, _expect in CASES:
+    for _n, _cat, question, _expect in CASES:
         assert not re.search(r"\b(my|I|me|mine)\b", question), question
 
 
@@ -575,9 +767,24 @@ def test_reworded_shipped_tests_reach_an_install(bstore, monkeypatch):
     docs = {k: 900 + i for i, k in enumerate(testset.DOCUMENTS)}
     assert testset.write_cases(docs) > 0
     assert testset.write_cases(docs) == 0
-    monkeypatch.setattr(testset, "CASES", [(c, q + " Exactly.", e) for c, q, e in testset.CASES])
+    monkeypatch.setattr(testset, "CASES", [(n, c, q + " Exactly.", e) for n, c, q, e in testset.CASES])
     assert testset.write_cases(docs) == len(testset.CASES)
-    assert store.get_case("en-1-01")["question"].endswith("Exactly.")
+    assert store.get_case("en-1-04")["question"].endswith("Exactly.")
+
+
+def test_retired_shipped_tests_leave_and_the_rest_keep_their_ids(bstore):
+    """A test removed from the set is deleted from the store; the others keep
+    their number, so their results and the user's overrides stay theirs."""
+    from services.benchmark import store, testset
+
+    docs = {k: 900 + i for i, k in enumerate(testset.DOCUMENTS)}
+    store.save_case({"case_id": "en-1-01", "owner": "", "kind": "synthetic", "set_key": "en-1",
+                     "question": "Retired?", "expect": {"facts": ["1"], "docs": [{"id": 900}]}})
+    testset.write_cases(docs)
+    assert store.get_case("en-1-01") is None
+    assert {c["case_id"] for c in store.list_cases("")} == {testset.case_id(n) for n, *_r in testset.CASES}
+    nums = [n for n, *_r in testset.CASES]
+    assert len(set(nums)) == len(nums) and not set(nums) & testset.RETIRED
 
 
 def test_an_asterisk_lets_a_word_be_part_of_a_compound():
@@ -709,3 +916,33 @@ def test_the_judge_pass_stores_verified_verdicts_and_waits_for_runs(bstore, monk
     asyncio.run(judge._work("ann", "tok", j, judge.pending("ann", "j1")))
     x = bstore.results(run)[0]
     assert x["passed"] and x["details"]["judge"]["model_id"] == "j1" and x["details"]["judge_id"] == "j1"
+
+
+def test_behind_the_mean_single_runs_spread_and_their_sort():
+    import json as _json
+
+    from app_ui.pages.benchmark import _SORT_KEYS, latest_by_model, rank_row_html, run_row_html, scatter_svg
+
+    def run(rid, score, batch, model="q", ms=1000):
+        return {"run_id": rid, "model_name": model, "model_id": model, "invalid": 0, "done": 19, "score": score,
+                "passed": 15, "tool_calls": 19, "out_tokens": 19, "median_ms": ms, "median_ttft_ms": 0,
+                "times_ms": [ms] * 19, "ttfts_ms": [], "batch": batch, "started_at": rid,
+                "settings": _json.dumps({"sent": {"temperature": 0.6}})}
+
+    rows = latest_by_model([run("3", 0.9, "b"), run("2", 0.7, "b", ms=3000), run("1", 0.8, "b"),
+                            run("9", 0.85, None, model="g")])
+    batch = next(r for r in rows if r["runs"] == 3)
+    single = next(r for r in rows if r["runs"] == 1)
+    assert [m["run_id"] for m in batch["members"]] == ["3", "2", "1"]
+    assert sorted(rows, key=_SORT_KEYS["sd"])[-1] is single            # a single run has no spread: last
+
+    mean_only = scatter_svg(rows, "s", "score", {})
+    with_runs = scatter_svg(rows, "s", "score", {}, show_runs=True)
+    assert 'class="eb"' in mean_only and 'class="one"' not in mean_only   # ±SD bar in both views
+    assert with_runs.count('class="one"') == 3 and with_runs.count('class="rl"') == 3
+    assert all(f'data-bm-open="{i}"' in with_runs for i in "123")       # each run opens on its own
+
+    row = rank_row_html(1, {**batch, "_open": True}, 0, "score", {k: k for k in _SORT_KEYS}, expand="3 runs")
+    assert "data-bm-expand='b'" in row and "bm-sd" in row and "±10" in row
+    assert "bm-sd" not in rank_row_html(2, single, 1, "score", {k: k for k in _SORT_KEYS})
+    assert "Run 2" in run_row_html(2, batch["members"][1], 0, "score", {k: k for k in _SORT_KEYS}, "Run {i}")
