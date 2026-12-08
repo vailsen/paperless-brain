@@ -62,6 +62,7 @@ ID_MIN_MIXED = 5
 ID_MIN_DIGITS = 6
 
 _AMOUNT_RE = re.compile(r"[€$£¥]|\b(?:EUR|USD|CHF|GBP|PLN)\b", re.IGNORECASE)
+_DECIMAL_RE = re.compile(r"^[\d\s.]*\d,\d+$")
 _DATE_RE = re.compile(r"^\s*(\d{1,2}[./-]\d{1,2}[./-]\d{2,4}|\d{4}-\d{2}-\d{2})\s*$")
 
 
@@ -69,6 +70,8 @@ def links_by_value(value: str) -> bool:
     """Whether `value` is an identifier that links documents whatever its label."""
     v = (value or "").strip()
     if "§" in v or v.lower().startswith(("art.", "art ")) or _DATE_RE.match(v) or _AMOUNT_RE.search(v):
+        return False
+    if _DECIMAL_RE.match(v):  # "16,17", "1.234,5" — a measured number
         return False
     n = _normalise(v)
     if not any(c.isdigit() for c in n):
@@ -93,6 +96,71 @@ def expand(refs: list[dict]) -> list[dict]:
             out.append({**ref, "value": m.group("b").strip()})
         else:
             out.append(ref)
+    return out
+
+
+# ── Identifiers the form prints as "label: value" ─────────────────────────────
+
+#: "Gehäuse: D 044.0101" on a test report's data page — the model lists some
+#: such lines as cross-references and leaves others out. Code takes every line
+#: whose value is an identifier (`links_by_value`), with these exceptions:
+#: contact, bank, tax and register data identify the *sender* — on every letter
+#: of a company — and would make all of them "related".
+_SENDER_LABEL_RE = re.compile(
+    r"\b(tel|telefon\w*|phone|fax|mobil\w*|handy|e-?mail|iban|bic|swift|konto\w*|"
+    r"account|blz|bankleitzahl|sort\s*code|ust\w*|vat|mwst|steuer\w*|tax|hrb|hra|"
+    r"amtsgericht|registergericht|handelsregister|register|plz|postleitzahl|postcode|zip|"
+    r"gläubiger\w*|creditor|nip|regon|krs|www|web|internet)\b",
+    re.IGNORECASE,
+)
+_LABEL_LINE_RE = re.compile(r"^\s*(?P<label>[^\W\d_][^:\n|]{1,40}?)\s*:\s*(?P<value>[^\n]+?)\s*$", re.MULTILINE)
+#: A measured value, not a name for something: a unit after a number…
+_UNIT_RE = re.compile(
+    r"\d\s*(bar|mbar|psi|mm|cm|m|km|µm|kg|g|t|h|min|s|ms|%|°c|°|nm|kn|n|kw|w|v|a|hz|l|ml|stk|pcs)\b",
+    re.IGNORECASE,
+)
+#: …a number grouped in thousands ("2 037 000", "1.240.000")…
+_GROUPED_RE = re.compile(r"^\d{1,3}(?:[ .\u202f]\d{3})+(?:,\d+)?$")
+#: …or several values in one field ("10 000 / 200 000 / 3 000 000", "1 / 90").
+_LIST_RE = re.compile(r"\s[/|;=≥≤<>]\s|\s:\s")
+LABEL_VALUE_MAX = 40
+
+
+def label_refs(text: str) -> list[dict]:
+    """The identifiers `text` prints as "label: value" lines, as references
+    (type = the label). See `_SENDER_LABEL_RE` for what is left out."""
+    out: list[dict] = []
+    for m in _LABEL_LINE_RE.finditer(text or ""):
+        label, value = m.group("label").strip(), m.group("value").strip().rstrip(".,;")
+        if (
+            len(label.split()) > 5
+            or any(c.isdigit() for c in label)
+            or _SENDER_LABEL_RE.search(label)
+            or len(value) > LABEL_VALUE_MAX
+            or len(value.split()) > 4
+            or _UNIT_RE.search(value)
+            or _GROUPED_RE.match(value)
+            or _LIST_RE.search(value)
+            or not links_by_value(value)
+        ):
+            continue
+        out.append({"type": label, "value": value})
+    return out
+
+
+def complete(refs: list[dict], pages: list[dict] | None) -> list[dict]:
+    """`refs` (the model's, `expand`ed) plus every `label_refs` identifier of
+    `pages` whose value is not among them yet — compared normalised, so the
+    model's "Teile-Nummer: D 042.0221" and the form's "Kopfteil: D 042.0221"
+    are one reference."""
+    out = expand(refs or [])
+    seen = {_normalise(str(r.get("value") or "")) for r in out}
+    for page in pages or []:
+        for ref in label_refs(page.get("page_text") or ""):
+            key = _normalise(ref["value"])
+            if key not in seen:
+                seen.add(key)
+                out.append(ref)
     return out
 
 
@@ -132,7 +200,8 @@ class CrossRefIndex:
             if not isinstance(doc_id, int):
                 continue
 
-            refs = expand(data.get("cross_refs") or [])
+            # Older sidecars get the form's identifiers too, without a re-ingest.
+            refs = complete(data.get("cross_refs") or [], data.get("pages"))
             doc_refs[doc_id] = refs
             for ref in refs:
                 val = (ref.get("value") or "").strip()

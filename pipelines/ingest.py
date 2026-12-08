@@ -233,7 +233,11 @@ async def ingest_document(
                 continue
             _seen_pair.add(_key)
         _unique_refs.append(_ref)
-    all_cross_references = _unique_refs
+    # The form's own "label: value" identifiers the model left out
+    # ("Gehäuse: D 044.0101"), found in code (`cross_ref_index.complete`).
+    from services.cross_ref_index import complete as _complete_refs
+
+    all_cross_references = _complete_refs(_unique_refs, all_pages)
 
     # condense page-by-page summaries into one document-level summary
     _log("    summarizing…")

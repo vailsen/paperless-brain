@@ -214,7 +214,8 @@ class VisionClient(ABC):
             "- a diagram: its elements, their labels verbatim and how they connect;\n"
             "- a drawing: the part shown, the views, every dimension and tolerance verbatim, "
             "parts list, material, scale.\n"
-            "Only what the picture shows; where something cannot be read, say so. "
+            "Only what the picture shows — never the page's text outside it (header, footer, "
+            "captions elsewhere); where something cannot be read, say so. "
             f"Write in {language}. Answer with the description only."
         )
         _yield_touch()

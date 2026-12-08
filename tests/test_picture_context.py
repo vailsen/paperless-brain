@@ -128,3 +128,36 @@ def test_the_close_look_learns_what_the_document_is_about_but_no_value():
     asyncio.run(pc.refine_details(v, _pdf_bytes(), pages, "German", summary=summary))
     assert "Wöhler-Prüfung" in v.about and "Freigabedruck" in v.about
     assert not any(c.isdigit() for c in v.about)
+
+
+# ── A close look that copies its page ────────────────────────────────────────
+
+from services.picture_context import drop_page_echo  # noqa: E402
+
+_PAGE3 = (
+    "Betriebsfeste Auslegung von Bauteilen\nErmittlung von Wöhlerlinien\nKR 094/095\n\n5 Diagramme\n\n"
+    "Erstellt 02.12.2026 11:18 · Wöhler-Auswertung 0.7 · Seite 2 von 2\nDiagramm 1 und 2 zu VS 2026/226"
+)
+
+
+def test_drop_page_echo_takes_out_the_footer_sentence_only():
+    desc = (
+        "Wöhlerdiagramm mit dem Titel „Druck logarithmisch“.\n\n"
+        "- Grün gepunktete Linie: „Freigabedruck 63 bar“\n\n"
+        "**Sonstiges:** Hintergrund mit feinem logarithmischem Raster. Keine weiteren Beschriftungen "
+        "im Diagramminneren. Unten im Dokument (außerhalb des Diagramms) steht als Fußzeile: "
+        "„Betriebsfeste Auslegung von Bauteilen / Ermittlung von Wöhlerlinien / KR 094/095“, "
+        "„5 Diagramme“, „Erstellt 02.12.2026 11:18 · Wöhler‑Auswertung 0.7 · Seite 2 von 2“, "
+        "„Diagramm 1 und 2 zu VS 2026/226“."
+    )
+    out = drop_page_echo(desc, _PAGE3)
+    assert "Fußzeile" not in out
+    assert out.startswith("Wöhlerdiagramm mit dem Titel")
+    assert "„Freigabedruck 63 bar“" in out
+    assert out.endswith("Keine weiteren Beschriftungen im Diagramminneren.")
+
+
+def test_drop_page_echo_keeps_a_description_without_echo():
+    desc = "Die rote Linie „1 / 90“ fällt von ≈150 bar bei 10³ auf ≈100 bar bei 10⁷.\n\nLegende unten links."
+    assert drop_page_echo(desc, _PAGE3) == desc
+    assert drop_page_echo(desc, "") == desc
