@@ -78,6 +78,24 @@ def links_by_value(value: str) -> bool:
     return len(n) >= ID_MIN_MIXED
 
 
+_PAIR_RE = re.compile(r"^(?P<a>[^()]+?)\s*\((?P<b>[^()]+)\)\s*$")
+
+
+def expand(refs: list[dict]) -> list[dict]:
+    """A value naming two identifiers — "D 042.2205 (31932300)", a drawing
+    number with its SAP number — becomes two references of the same type, so
+    each links on its own. Anything else stays as it is."""
+    out: list[dict] = []
+    for ref in refs or []:
+        m = _PAIR_RE.match(str(ref.get("value") or ""))
+        if m and links_by_value(m.group("a")) and links_by_value(m.group("b")):
+            out.append({**ref, "value": m.group("a").strip()})
+            out.append({**ref, "value": m.group("b").strip()})
+        else:
+            out.append(ref)
+    return out
+
+
 def _normalise_type(type_label: str) -> str:
     """Collapse type-label variants: "Rechnungs-Nr." == "rechnungsnummer"."""
     t = re.sub(r"[^a-z0-9äöüß]", "", (type_label or "").lower())
@@ -114,7 +132,7 @@ class CrossRefIndex:
             if not isinstance(doc_id, int):
                 continue
 
-            refs = data.get("cross_refs") or []
+            refs = expand(data.get("cross_refs") or [])
             doc_refs[doc_id] = refs
             for ref in refs:
                 val = (ref.get("value") or "").strip()
@@ -197,6 +215,7 @@ class CrossRefIndex:
     def add_document(self, doc_id: int, refs: list[dict]) -> None:
         """Incrementally add or replace one document's entries in the index."""
         self.remove_document(doc_id)
+        refs = expand(refs)
         self._doc_refs[doc_id] = list(refs)
         for ref in refs:
             val = (ref.get("value") or "").strip()

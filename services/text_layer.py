@@ -279,3 +279,55 @@ def correct_tables(tables: list, ref: Reference | None) -> list[tuple[str, str]]
                 {fix(k): fix(v) for k, v in r.items()} if isinstance(r, dict) else r for r in rows
             ]
     return changes
+
+
+# ── Text the page does not show ───────────────────────────────────────────────
+
+#: A paragraph this long whose words the page's own text mostly lacks was
+#: written by the model (VS 2026/226 page 3: a description of two vector charts
+#: in page_text, "Wöhlerkurven mit den Linien 1/90 (durchgezogen rot) …").
+UNSUPPORTED_MIN_TOKENS = 8
+UNSUPPORTED_MAX_SHARE = 0.5
+
+# Words of three letters or more and numbers of three digits or more: "1", "90"
+# and "63" are on every page of a test report and would vouch for anything.
+_TOKEN_RE = re.compile(r"[^\W\d_]{3,}|\d{3,}(?:[.,]\d+)*|\d+[.,]\d+", re.UNICODE)
+
+
+def _tokens(text: str) -> list[str]:
+    return [t.casefold().replace(",", ".") for t in _TOKEN_RE.findall(text or "")]
+
+
+#: Raster pictures covering less than this share of the page are logos and
+#: icons — the layer still holds every word a reader can see.
+RASTER_MAX_SHARE = 0.10
+
+
+def raster_share(boxes: list) -> float:
+    """The share of a page covered by its raster pictures (`pdf_page_boxes`)."""
+    return sum(max(0.0, b[2] - b[0]) * max(0.0, b[3] - b[1]) for b in boxes or [])
+
+
+def drop_unsupported(page_text: str, layer: str) -> tuple[str, list[str]]:
+    """`page_text` without the paragraphs its page's text layer does not hold.
+
+    Only for a born-digital page **without raster pictures** beyond logos
+    (`raster_share` below `RASTER_MAX_SHARE`) — there every visible word is in
+    the layer, so a paragraph whose words are mostly not is
+    the model's own prose (a chart description that belongs in `images`). A
+    page with a photo or a scanned insert may show text the layer lacks; the
+    caller does not ask then. Returns the kept text and the dropped paragraphs.
+    """
+    if not page_text or not (layer or "").strip():
+        return page_text, []
+    have = set(_tokens(layer))
+    kept, dropped = [], []
+    for para in re.split(r"\n\s*\n", page_text):
+        toks = _tokens(para)
+        if len(toks) >= UNSUPPORTED_MIN_TOKENS:
+            share = sum(1 for t in toks if t in have) / len(toks)
+            if share < UNSUPPORTED_MAX_SHARE:
+                dropped.append(para)
+                continue
+        kept.append(para)
+    return "\n\n".join(kept), dropped

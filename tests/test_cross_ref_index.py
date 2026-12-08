@@ -223,3 +223,15 @@ def test_a_name_still_needs_the_same_label(tmp_sidecar_dir):
     idx = CrossRefIndex()
     idx.build(str(tmp_sidecar_dir))
     assert idx.get_related(1)[0]["matching_ids"] == []
+
+
+def test_a_value_naming_two_identifiers_links_by_each(tmp_sidecar_dir):
+    _sidecar(tmp_sidecar_dir, 1, [{"type": "Teile-Bezeichnung", "value": "D 042.2205 (31932300)"}])
+    _sidecar(tmp_sidecar_dir, 2, [{"type": "SAP-Nr.", "value": "31932300"}])
+    _sidecar(tmp_sidecar_dir, 3, [{"type": "Rohteil", "value": "D042.2205"}])
+    _sidecar(tmp_sidecar_dir, 4, [{"type": "Hinweis", "value": "Seite 3 (Anhang)"}])
+    idx = CrossRefIndex()
+    idx.build(str(tmp_sidecar_dir))
+    rel = {r["value"]: r["matching_ids"] for r in idx.get_related(1)}
+    assert rel == {"D 042.2205": [3], "31932300": [2]}
+    assert [r["value"] for r in idx.get_related(4)] == ["Seite 3 (Anhang)"]

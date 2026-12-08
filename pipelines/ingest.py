@@ -29,7 +29,7 @@ def _is_specific_value(val: str) -> bool:
 from config.extraction_rules import PROMPT_VERSION
 from models.extraction import ExtractedContent, JsonSidecar
 from services.chroma import ChromaClient
-from services import ingest_hints, text_layer
+from services import ingest_hints, table_text, text_layer
 from pipelines.rechunk import build_chunks, page_texts, write_chunks
 from services.chunking import context_line
 from services.page_images import build_page_images, pdf_boxes_per_page
@@ -148,7 +148,23 @@ async def ingest_document(
             render_w,
             render_h,
         )
+        # A born-digital page without raster pictures shows no word its PDF text
+        # lacks: a paragraph that text does not hold is the model's own prose
+        # (a chart described in page_text). The picture descriptions keep it.
+        layer = text_layers[idx] if idx < len(text_layers) else ""
+        page_boxes = pdf_boxes[idx] if idx < len(pdf_boxes) else []
+        if layer and text_layer.raster_share(page_boxes) < text_layer.RASTER_MAX_SHARE:
+            extracted.page_text, _dropped = text_layer.drop_unsupported(extracted.page_text, layer)
+            if _dropped:
+                print(f"[ingest] doc {doc_id} page {idx + 1}: dropped {len(_dropped)} paragraph(s) "
+                      f"the page does not show: {_dropped[0][:80]!r}")
         extracted.tables = [t for t in extracted.tables if t.get("rows")]
+        # The rows belong in the page text too (services/table_text.py): a model
+        # that wrote a table only as structure left its values out of every
+        # chunk, citation and fact check.
+        extracted.page_text, _added = table_text.with_tables(extracted.page_text, extracted.tables)
+        if _added:
+            _log(f"    page {idx + 1}: {_added} table(s) added to the page text")
         prev_table = extracted.tables[-1] if extracted.tables else None
         extracted_pages.append(extracted)
 

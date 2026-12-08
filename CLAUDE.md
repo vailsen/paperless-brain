@@ -96,7 +96,7 @@ All settings via `.env` file (loaded by `config/settings.py` via pydantic-settin
 1. **Sync** (`pipelines/paperless_db_sync.py`): compares Paperless-ngx doc list against ChromaDB; calls `ingest_document` for new docs, `delete_document` for removed ones.
 2. **Ingest** (`pipelines/ingest.py`): downloads PDF → extracts pages as images via pypdfium2 → sends each page to Ollama vision model → stores extracted JSON sidecar + ChromaDB embeddings.
 3. **Sidecar** (`services/sidecar_service.py`): per-document JSON files at `{EXTRACTION_SIDECAR_PATH}/{doc_id}.json` — contain full summary, page texts, actions/deadlines, cross-references, tables.
-4. **Cross-ref index** (`services/cross_ref_index.py`): built from all sidecars at startup; maps invoice numbers / file references to document IDs for the `get_related_documents` tool. **An identifier links on its value alone** (`links_by_value`: a digit in it, ≥ 5 characters mixed, ≥ 6 digits only; no date, statute or amount — five digits alone is a postcode) — the label is whatever the form printed ("Typ" here, "SAP-Nr." there). Names, words and short numbers still need the same normalised label. The chat's Library drawer groups by reference too (`doc_library.reference_nodes`, only the listed documents' references).
+4. **Cross-ref index** (`services/cross_ref_index.py`): built from all sidecars at startup; maps invoice numbers / file references to document IDs for the `get_related_documents` tool. **An identifier links on its value alone** (`links_by_value`: a digit in it, ≥ 5 characters mixed, ≥ 6 digits only; no date, statute or amount — five digits alone is a postcode) — the label is whatever the form printed ("Typ" here, "SAP-Nr." there). Names, words and short numbers still need the same normalised label. A value naming two identifiers ("D 042.2205 (31932300)") is indexed as both (`expand`). The chat's Library drawer groups by reference too (`doc_library.reference_nodes`, only the listed documents' references).
 5. **Chat** (`services/chat_service.py`): agentic loop with `MAX_ITERATIONS=16`. **The last
    round has no tools** (`_LAST_ROUND_MSG`; Anthropic `tool_choice: none`, OpenAI-compatible
    without `tools`): a model that kept checking used up its rounds and answered nothing; one that
@@ -126,7 +126,7 @@ All settings via `.env` file (loaded by `config/settings.py` via pydantic-settin
   HNSW, which in 1.5.9 returned a different tail for the same query in two processes. Above
   `chroma.EXACT_MAX` vectors it falls back to HNSW. A write that bypasses `ChromaClient`
   leaves the matrix stale until the count changes.
-- **Chunk header v2, text v3** (`chunking.HEADER_VERSION` 3): `Dokument: <title> | <type, correspondent,
+- **Chunk header v2, text v4** (`chunking.HEADER_VERSION` 4): `Dokument: <title> | <type, correspondent,
   date> — Inhalt: <first sentence of the summary> — <text>`, and no chunk longer than the
   model's window (`embeddings.token_budget`, capped at 512): the old word budget left 41 % cut
   off. Chunks are built from the sidecar in one place (`pipelines/rechunk.py`), for ingest,
@@ -135,7 +135,8 @@ All settings via `.env` file (loaded by `config/settings.py` via pydantic-settin
   (`embedding_index.auto_rechunk`, the same job, no vision model) — a chunking change needs
   only a `HEADER_VERSION` step. Below a page's text come a `[Table: caption — columns — n rows]`
   paragraph per table and an `[Image n: …]` paragraph per picture (`rechunk.page_texts`), each
-  its own paragraph so the chunker keeps it whole; signatures are left out. **Everything shown or cited goes through `strip_context_prefix`** — the
+  its own paragraph so the chunker keeps it whole; signatures are left out. The rebuild also
+  repairs a sidecar whose page text lacks one of its tables (`table_text.repair_sidecar`). **Everything shown or cited goes through `strip_context_prefix`** — the
   header's title and summary are not the document's words.
 - Measured with `eval/harness` (`docs/hybrid-search-eval-results.md`): lexical fusion in
   `search` was a NO-GO; rerun the harness after any retrieval change.
@@ -388,6 +389,15 @@ rendering), `services/doc_image_service.py` (access gate + cache), `app_ui/doc_i
   on its own), never the rest of the document's text, so a value in the description was read off
   the picture and is not an echo of page 1. The first description stays as `page_description`. Photos and stamps keep theirs.
   0.8 re-ingests nothing; a picture without a kind gets no second look.
+- **A page's tables are in its text, enforced in code** (`services/table_text.py`): a model
+  sometimes writes a table only as structure, and its values were then in no chunk, citation
+  or fact check. Ingest appends a table whose rows are not in the page text as "label: value"
+  lines (`with_tables`); presence is judged row by row on distinctive values only (≥ 4 digits
+  or ≥ 4 letters — "100" and "Ausfall" are on every test report).
+- **A born-digital page shows no word its PDF text lacks** — when its raster pictures cover
+  under `RASTER_MAX_SHARE` (logos only), a page_text paragraph whose words the layer mostly
+  lacks is the model's own prose (a chart described in page_text) and is dropped
+  (`text_layer.drop_unsupported`); the picture descriptions keep that content.
 - **A born-digital page's own text is the vision model's spelling reference**
   (`services/text_layer.py`): in the prompt (order and superscripts still from the image — the
   layer's are wrong), and after the answer a code correction (`text_layer.correct`): a word the
@@ -416,6 +426,8 @@ rendering), `services/doc_image_service.py` (access gate + cache), `app_ui/doc_i
 ### Glossary
 
 `services/glossary.py`, dialog `app_ui/glossary_dialog.py`, entry at the top of the dashboard.
+The dialog is a child of the page (`ui.context.client.content`): opened from the banner, which
+is redrawn after every accept or reject, it closed itself.
 
 - **One file per user is the glossary**: `<memory folder>/Glossary.md`, one term per line
   (`- **DWP**: Druckwechselprüfung (#956)`); code reads only lines in that pattern and changes
@@ -1762,7 +1774,11 @@ work that established them: `docs/ui-polish-tasks.md`.
   - **A flex item's automatic `min-width: auto` beats `max-width`.** A `max-width: 85%`
     bubble still grows past the screen around a `max-content` table until the item also
     gets `min-width: 0`. Both the chat bubbles and `.chat-md` carry it.
-  - **Every `ui.scroll_area()` holding variable-width content needs
+  - **Model tables size their prose columns** (`layout.TABLE_FIT_JS`, every page): a column
+  whose longest cell is long text gets a floor of about a third of a rem per character
+  (12–24 rem), so it wraps into a few lines and the table scrolls sideways inside its bubble —
+  squeezed to the bubble's width, rows grew a dozen lines high. Empty columns collapse.
+- **Every `ui.scroll_area()` holding variable-width content needs
     `.q-scrollarea__content { max-width: 100% }`.** Quasar positions that box absolutely
     with `min-width: 100%`, so it shrink-to-fits to max-content: one wide table and the
     whole list grows and scrolls sideways, taking every percentage width inside it along.
