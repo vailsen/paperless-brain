@@ -408,8 +408,10 @@ class ToolBelt:
         return text
 
     async def _call(self, name: str, args: dict) -> str:
+        from services import source_tag
         from services.chat_service import (
             _current_owner,
+            _current_scope,
             _current_token,
             _web_fetch_mode,
             execute_tool,
@@ -417,6 +419,9 @@ class ToolBelt:
 
         owner = _current_owner.set(self.user_id)
         cred = _current_token.set(self.token)
+        # The user's source tag holds for a run as it does in the chat
+        # (a proactive deep dive sets `source_tag.suspended`).
+        scope = _current_scope.set(source_tag.apply(_current_scope.get(), self.user_id))
         # Browser-first fetching for a research run. In chat the extra seconds
         # per page are felt by someone waiting; here a run already waits minutes
         # on the model, and the pages that matter — journals, registries,
@@ -431,6 +436,7 @@ class ToolBelt:
         finally:
             _current_owner.reset(owner)
             _current_token.reset(cred)
+            _current_scope.reset(scope)
             _web_fetch_mode.reset(mode)
 
     def _record(self, name: str, args: dict, text: str) -> None:

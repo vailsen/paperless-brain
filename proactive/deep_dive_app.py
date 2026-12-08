@@ -158,6 +158,7 @@ async def start(user: str, token: str, finding, model) -> str:
 
     from werkbank.llm_lane import yield_to_chat
     from werkbank.v2 import pipeline, store
+    from services import source_tag
     from werkbank.v2.tools import web_query_guard
 
     pipeline.register_token(user, token)
@@ -167,7 +168,10 @@ async def start(user: str, token: str, finding, model) -> str:
 
     async def go() -> None:
         # Set inside the task: these hold for every call the run makes.
+        # Findings keep the whole archive: the user's source tag (a chat and
+        # Werkbank setting) does not narrow a deep dive.
         g, y = web_query_guard.set(guard), yield_to_chat.set(True)
+        s = source_tag.suspended.set(True)
         try:
             brief = await pipeline.brief_draft(run_id, user, model.name)
             if brief is None:  # deleted while briefing
@@ -189,6 +193,7 @@ async def start(user: str, token: str, finding, model) -> str:
         finally:
             web_query_guard.reset(g)
             yield_to_chat.reset(y)
+            source_tag.suspended.reset(s)
 
     pipeline.track(run_id, asyncio.create_task(go()))
     return run_id

@@ -54,10 +54,11 @@ async def _sources(user: str, token: str) -> dict:
     async def docs():
         if is_hidden("browser"):
             return
-        from services.clients import get_session_paperless
+        from services.source_tag import session_client
 
         try:
-            out["docs"] = await get_session_paperless().list_catalogue()
+            # The browser's documents: the user's source tag applies here too.
+            out["docs"] = await session_client().list_catalogue()
         except Exception:  # noqa: BLE001 — Paperless down: no document rows
             pass
 

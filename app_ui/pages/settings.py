@@ -531,6 +531,25 @@ async def settings_page(s: str = "") -> None:
                 "makes every chat the Universal expert; your experts stay saved."
             ))
 
+        # ── Source tag: only documents with one tag are sources ──────────────
+        with _card("docs"):
+            _section_header(
+                "filter_alt",
+                _("Source documents"),
+                _("Limit the chat, the Werkbank, the document browser and deadlines to one tag"),
+            )
+            from app_ui.source_tag_settings import source_tag_setting
+
+            source_tag_setting(token)
+            _hint(_(
+                "With a tag chosen, only documents carrying it are found, read and cited — for "
+                "example to show PaperlessBrain to others while your personal documents stay in "
+                "the archive. Your own Paperless permissions still apply on top. Memories taken "
+                "from other documents are not shown, and the dashboard lists only the deadlines of "
+                "tagged documents. Findings and dossiers keep the whole archive. Empty: every "
+                "document you can open is a source."
+            ))
+
         # ── Rückschreiben nach Paperless / push text back ─────────────────────
         with _card("docs"):
             _section_header(

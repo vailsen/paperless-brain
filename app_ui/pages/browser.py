@@ -33,7 +33,8 @@ from config.settings import settings
 from i18n import get_translator
 from models.result_document import DocumentResult
 from pipelines.search import search
-from services.clients import cross_ref_index, get_session_paperless
+from services.clients import cross_ref_index
+from services.source_tag import session_client as _pl  # the browser shows the source pool only
 from services.user_prefs import get_pref, set_pref
 
 PAGE = 60  # results per "show more"
@@ -218,6 +219,7 @@ async def browser():
         open_similar_fn=lambda doc_id: open_similar(doc_id),
         pin_fn=lambda r: _pin(r),
         get_pin_state_fn=lambda doc_id: doc_id in _pinned(),
+        client_fn=_pl,
     )
 
     def _pinned() -> set[int]:
@@ -473,7 +475,7 @@ async def browser():
         search_field.props(add="loading")
         try:
             if st["mode"] == "meaning":
-                ranked = await search(filters={}, semantic_query=q, paperless_client=get_session_paperless(),
+                ranked = await search(filters={}, semantic_query=q, paperless_client=_pl(),
                                       candidates=fx.apply(st["docs"] or [], F, flags=flags), n_results=120)
                 acts = {i for i, f in flags.items() if "actions" in f}
                 for r in ranked:
@@ -481,7 +483,7 @@ async def browser():
                 if my == seq[0]:
                     st["ranked"], st["fulltext"] = ranked, None
             else:
-                docs = await get_session_paperless().list_documents(query=q)
+                docs = await _pl().list_documents(query=q)
                 if my == seq[0]:
                     st["fulltext"], st["ranked"] = {d.id for d in docs}, None
         except Exception as exc:  # noqa: BLE001 — a failed search is shown, never a dead page
@@ -569,6 +571,20 @@ async def browser():
                 # The Filters button carries the count and the panel shows them.
                 with ui.row().classes("w-full items-center gap-2 no-wrap"):
                     count_label = ui.label("").classes("pbb-count")
+                    # The source tag (Settings > Documents) narrows the list.
+                    from services import source_tag as _st_mod
+
+                    _pt = _st_mod.current()
+                    if _pt:
+                        with ui.link(target="/settings?s=docs").classes("no-underline").style(
+                            "display:inline-flex; align-items:center; gap:3px; font-size:.72rem;"
+                            "color:var(--c-text-2); border:1px solid var(--c-border);"
+                            "border-radius:10px; padding:1px 7px; min-width:0; max-width:10rem;"
+                        ):
+                            ui.icon("filter_alt", size="14px")
+                            ui.label(_pt["name"]).classes("truncate")
+                            ui.tooltip(_("Only documents tagged {tag} are shown (Settings > Documents)")
+                                       .format(tag=_pt["name"]))
                     clear_btn = ui.button(_("Clear all"), icon="filter_alt_off",
                                           on_click=lambda: (F.clear(), _clear_q(), render())).props(
                         "flat dense no-caps size=sm")
@@ -607,10 +623,10 @@ async def browser():
 
     open_cluster = create_cluster_dialog(
         open_document_fn=open_document, pin_fn=lambda r: _pin(r),
-        get_pinned_ids_fn=lambda: _pinned(), render_card_fn=_render_card)
+        get_pinned_ids_fn=lambda: _pinned(), render_card_fn=_render_card, client_fn=_pl)
     open_similar = create_similar_dialog(
         open_document_fn=open_document, pin_fn=lambda r: _pin(r),
-        get_pinned_ids_fn=lambda: _pinned(), render_card_fn=_render_card)
+        get_pinned_ids_fn=lambda: _pinned(), render_card_fn=_render_card, client_fn=_pl)
     _doc_dlg.on("hide", lambda _e: results_view.refresh())
 
     # ── Load the catalogue ───────────────────────────────────────────────────
@@ -618,7 +634,7 @@ async def browser():
         from pipelines.search import _drop_no_ingest
 
         try:
-            st["docs"] = _drop_no_ingest(await get_session_paperless().list_catalogue())
+            st["docs"] = _drop_no_ingest(await _pl().list_catalogue())
         except Exception as exc:  # noqa: BLE001
             st["docs"] = []
             ui.notify(_("Could not load the document list: {err}").format(err=exc), type="negative")
@@ -781,7 +797,7 @@ def _render_card(result: DocumentResult, on_eye, on_cluster=None, on_pin=None,
                         the user's own Paperless permissions.
                         """
                         try:
-                            data, name = await get_session_paperless(
+                            data, name = await _pl(
                             ).download_document_named(doc_id)
                         except Exception as exc:
                             ui.notify(
