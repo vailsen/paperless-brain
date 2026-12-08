@@ -98,9 +98,13 @@ class BrainService:
         return [f for h in hits[0] if (f := _parse_fact(h)) is not None]
 
     async def search_hints(
-        self, query: str, user: str, max_results: int = 5
+        self, query: str, user: str, max_results: int = 5, source_ok=None
     ) -> list[tuple[str, str, float]]:
-        """Return (fact_id, text, distance) triples. Lower distance = better match (cosine metric)."""
+        """Return (fact_id, text, distance) triples. Lower distance = better match (cosine metric).
+
+        ``source_ok(doc_id) -> bool``, when given, drops a fact taken from a
+        document it rejects (the user's source tag); facts without a source
+        document stay."""
         try:
             total = await self._chroma.count()
             if total == 0:
@@ -119,6 +123,9 @@ class BrainService:
             if not doc:
                 continue
             m = h.get("metadata") or {}
+            src = m.get("source_doc_id") or 0
+            if source_ok is not None and src and not source_ok(int(src)):
+                continue
             # Deadlines keep the due date in metadata, not the body — append it
             # so callers (search hints, dedup) see the date.
             if m.get("kind") == "deadline" and m.get("due"):

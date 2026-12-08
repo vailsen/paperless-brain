@@ -20,7 +20,8 @@ it, `get_document` raises the same IndexError an unknown id raises.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+import time
+from dataclasses import dataclass, field, replace
 
 from services import test_docs
 from services.paperless import PaperlessClient
@@ -34,6 +35,15 @@ class Scope:
     not_correspondents: frozenset[int] = field(default_factory=frozenset)
     not_tags: frozenset[int] = field(default_factory=frozenset)
     not_document_types: frozenset[int] = field(default_factory=frozenset)
+    # All-of, unlike `tags`: the user's source tag (`services/source_tag.py`),
+    # laid over whatever the expert allows. Never from an expert file.
+    required_tags: frozenset[int] = field(default_factory=frozenset)
+
+    def requiring(self, tag_id: int | None) -> "Scope":
+        """This scope, narrowed further to documents carrying ``tag_id``."""
+        if tag_id is None:
+            return self
+        return replace(self, required_tags=self.required_tags | {int(tag_id)})
 
     @classmethod
     def from_meta(cls, meta: dict | None) -> "Scope":
@@ -57,7 +67,8 @@ class Scope:
     @property
     def unrestricted(self) -> bool:
         return not (self.correspondents or self.tags or self.document_types
-                    or self.not_correspondents or self.not_tags or self.not_document_types)
+                    or self.not_correspondents or self.not_tags or self.not_document_types
+                    or self.required_tags)
 
     def allows(self, doc) -> bool:
         """`doc` is a PaperlessDocument (ids from `_parse_document`)."""
@@ -67,6 +78,8 @@ class Scope:
             return False
         tag_ids = set(getattr(doc, "tag_ids", None) or [])
         if self.tags and not (tag_ids & self.tags):
+            return False
+        if self.required_tags and not self.required_tags <= tag_ids:
             return False
         if self.not_correspondents and getattr(doc, "correspondent_id", None) in self.not_correspondents:
             return False
@@ -84,6 +97,10 @@ def _narrow(asked: list[int] | None, allowed: frozenset[int]) -> list[int] | Non
     if asked is None:
         return sorted(allowed)
     return [x for x in asked if x in allowed]
+
+
+_SCOPED_IDS: dict[tuple, tuple[float, frozenset[int]]] = {}
+_SCOPED_IDS_TTL = 30.0
 
 
 class ScopedPaperlessClient(PaperlessClient):
@@ -120,6 +137,9 @@ class ScopedPaperlessClient(PaperlessClient):
         # Server-side only when the caller asked for no tag any-of itself.
         if self.scope.tags and not kwargs.get("tag_ids_any"):
             kwargs["tag_ids_any"] = sorted(self.scope.tags)
+        elif len(self.scope.required_tags) == 1 and not kwargs.get("tag_ids_any"):
+            # any-of one tag = carries it; `allows` below checks it either way.
+            kwargs["tag_ids_any"] = sorted(self.scope.required_tags)
         docs = await super().list_documents(*args, **kwargs)
         # Re-checked in code: Paperless answers an unknown filter as if
         # unfiltered, and nothing here may rest on that not happening.
@@ -139,7 +159,19 @@ class ScopedPaperlessClient(PaperlessClient):
     async def visible_ids(self) -> set[int]:
         if self.scope.unrestricted:
             return await self._keep_ids(await super().visible_ids())
-        return {d.id for d in await self.list_catalogue()}
+        # A narrowed view lists the catalogue; one search asks twice (the
+        # search, the memory hints), a turn several times. Kept briefly: a
+        # stale id costs a result slot, never access — every hit is fetched
+        # again through this client, which checks the scope.
+        key = (self.headers.get("Authorization", ""), self.scope)
+        hit = _SCOPED_IDS.get(key)
+        if hit is not None and time.monotonic() - hit[0] < _SCOPED_IDS_TTL:
+            return set(hit[1])
+        ids = {d.id for d in await self.list_catalogue()}
+        if len(_SCOPED_IDS) >= 64:
+            _SCOPED_IDS.pop(next(iter(_SCOPED_IDS)))
+        _SCOPED_IDS[key] = (time.monotonic(), frozenset(ids))
+        return ids
 
     async def _require(self, doc_id: int) -> None:
         if not await self._keep_ids({int(doc_id)}):
