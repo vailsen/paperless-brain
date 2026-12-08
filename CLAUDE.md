@@ -381,6 +381,12 @@ rendering), `services/doc_image_service.py` (access gate + cache), `app_ui/doc_i
   as read. **Every number in a context must be in the document's text or the description**
   (`numbers_supported`), else it is dropped — a picture's text is citation evidence. New ingests
   only; never fatal.
+- **Charts, diagrams and drawings get a close look before that** (`picture_context.refine_details`,
+  `PROMPT_VERSION` 0.8: the page pass names each picture's `kind`): the stored box is cut out of
+  the PDF at high resolution and described again — with its own page's text, **never the rest of
+  the document**, so a value in the description was read off the picture and is not an echo of
+  page 1. The first description stays as `page_description`. Photos and stamps keep theirs.
+  0.8 re-ingests nothing; a picture without a kind gets no second look.
 - **A born-digital page's own text is the vision model's spelling reference**
   (`services/text_layer.py`): in the prompt (order and superscripts still from the image — the
   layer's are wrong), and after the answer a code correction (`text_layer.correct`): a word the

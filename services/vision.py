@@ -186,6 +186,31 @@ class VisionClient(ABC):
         _yield_touch()
         return (await self._vision_text(prompt, base64.b64encode(jpeg).decode("utf-8"))).strip()
 
+    async def describe_detail(
+        self, jpeg: bytes, kind: str, first_description: str, page_text: str, language: str
+    ) -> str:
+        """A chart, diagram or drawing cut out at high resolution, described again
+        in detail (`picture_context.refine_details`). It sees its own page's text
+        (axis labels, captions) but not the rest of the document: what it writes
+        is what the picture shows, never an echo of a number from page 1."""
+        prompt = (
+            f"You look at ONE {kind or 'picture'} cut out of a document page at high resolution.\n"
+            f"A first look at the whole page described it as:\n{first_description}\n\n"
+            "The text printed on that page (labels and captions belong to the picture only "
+            "where the picture shows them):\n<<<\n" + (page_text or "")[:4000] + "\n>>>\n\n"
+            "Describe the picture in detail — it is the only place it exists as text:\n"
+            "- a chart: its type; each axis with label, unit, scale (linear/logarithmic) and range; "
+            "every series and legend entry; every printed value verbatim; where each curve starts, "
+            "bends, crosses another or a marked line, and ends — values read off the axes marked \"≈\";\n"
+            "- a diagram: its elements, their labels verbatim and how they connect;\n"
+            "- a drawing: the part shown, the views, every dimension and tolerance verbatim, "
+            "parts list, material, scale.\n"
+            "Only what the picture shows; where something cannot be read, say so. "
+            f"Write in {language}. Answer with the description only."
+        )
+        _yield_touch()
+        return (await self._vision_text(prompt, base64.b64encode(jpeg).decode("utf-8"))).strip()
+
     async def summarize_document(self, full_summary: str) -> str:
         prompt = (
             CONDENSED_SUMMARY_PROMPT.format(language=_archive_language_name())

@@ -49,6 +49,10 @@ PDF_MIN_AREA = 0.0005
 # edges are this close (fraction of the page) are merged into one picture.
 PDF_MERGE_GAP = 0.01
 
+# What a picture is, as the page pass names it (PROMPT_VERSION 0.8); "" for
+# older sidecars and for anything else the model wrote.
+KINDS = ("photo", "chart", "diagram", "drawing", "stamp", "other")
+
 # A model box and a PDF box are the same picture above this overlap.
 MATCH_IOU = 0.3
 
@@ -202,6 +206,7 @@ def build_page_images(
         if key in seen:
             continue
         seen.add(key)
+        kind = str(item.get("kind") or "").strip().lower()
         out.append({
             "bbox": (
                 [round(box[0], 4), round(box[1], 4), round(box[2] - box[0], 4), round(box[3] - box[1], 4)]
@@ -210,6 +215,7 @@ def build_page_images(
             "description": description,
             "belongs_to": str(item.get("belongs_to") or "").strip(),
             "source": source if box is not None else "none",
+            **({"kind": kind} if kind in KINDS else {}),
         })
     return out
 

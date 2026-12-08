@@ -48,7 +48,7 @@ def _never(sidecar: dict) -> bool:
 # every document). Without this, each such step would re-run the vision model
 # over the whole archive: 0.2 → 0.3 touched 9 of 523 documents on the live one.
 # Add a test only when nothing else in the prompt changed in that step.
-_VERSIONS: list[str] = ["0.2", "0.3", "0.4", "0.5", "0.6", "0.7"]
+_VERSIONS: list[str] = ["0.2", "0.3", "0.4", "0.5", "0.6", "0.7", "0.8"]
 _SCOPED_CHANGES: dict[tuple[str, str], object] = {
     ("0.2", "0.3"): _mentions_pictures,  # pictures in "images", not inline
     ("0.3", "0.4"): _mentions_math,  # formulas as LaTeX
@@ -56,6 +56,8 @@ _SCOPED_CHANGES: dict[tuple[str, str], object] = {
     # an older sidecar's signature pictures are kept out of the index in code
     # (page_images.is_signature), so no document is read again for it.
     ("0.6", "0.7"): _never,
+    # Pictures name their kind; one without gets no second look — nothing lost.
+    ("0.7", "0.8"): _never,
 }
 
 

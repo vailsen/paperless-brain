@@ -290,3 +290,11 @@ def test_any_other_version_step_reingests_everything(tmp_sidecar_dir):
     assert svc.outdated_ids("0.3") == [5, 30, 10]
     _write_sidecar(tmp_sidecar_dir, 40, "0.2")
     assert 40 in svc.outdated_ids("0.5")
+
+
+def test_a_pictures_kind_is_kept_only_when_known():
+    out = P.build_page_images([
+        {"description": "Diagramm", "kind": "Chart", "box": [100, 100, 500, 400]},
+        {"description": "Ding", "kind": "infographic", "box": [100, 500, 500, 900]},
+    ], [])
+    assert [i.get("kind") for i in out] == ["chart", None]

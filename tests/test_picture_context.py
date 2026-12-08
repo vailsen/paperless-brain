@@ -71,3 +71,50 @@ def test_numbers_match_with_or_without_separators():
 def test_parse_answer_takes_numbered_lines_only():
     raw = "Here you go:\n1: Erstes Bild.\n**2**: Zweites.\n3: -\n9: out of range"
     assert pc.parse_answer(raw, 3) == {1: "Erstes Bild.", 2: "Zweites."}
+
+
+# ── the close look at charts, diagrams and drawings ──────────────────────────
+
+
+def _pdf_bytes():
+    from weasyprint import HTML
+
+    return HTML(string="<h1>Diagramm</h1><p>Druck linear</p>").write_pdf()
+
+
+class _DetailVision:
+    def __init__(self, answer):
+        self.answer = answer
+        self.calls = []
+
+    async def describe_detail(self, jpeg, kind, first, page_text, language):
+        self.calls.append((kind, first, page_text))
+        assert jpeg[:2] == b"\xff\xd8"  # a real JPEG crop
+        return self.answer
+
+
+def _chart_pages():
+    return [{"page_number": 1, "page_text": "5 Diagramme Druck linear", "images": [
+        {"description": "Wöhler-Diagramm", "kind": "chart", "bbox": [0.1, 0.1, 0.8, 0.3]},
+        {"description": "Foto", "kind": "photo", "bbox": [0.1, 0.5, 0.5, 0.3]},
+        {"description": "Zeichnung ohne Position", "kind": "drawing", "bbox": None},
+        {"description": "Altes Bild ohne Art", "bbox": [0.1, 0.1, 0.2, 0.2]},
+    ]}]
+
+
+def test_only_charts_diagrams_and_drawings_with_a_box_get_a_close_look():
+    pages = _chart_pages()
+    detail = "Liniendiagramm: x-Achse Lastwechselzahl 10^3 bis 10^7 logarithmisch, y-Achse Druck [bar] 0 bis 200."
+    v = _DetailVision(detail)
+    assert asyncio.run(pc.refine_details(v, _pdf_bytes(), pages, "German")) == 1
+    chart = pages[0]["images"][0]
+    assert chart["description"] == detail and chart["page_description"] == "Wöhler-Diagramm"
+    assert v.calls == [("chart", "Wöhler-Diagramm", "5 Diagramme Druck linear")]
+    assert [i["description"] for i in pages[0]["images"][1:]] == ["Foto", "Zeichnung ohne Position", "Altes Bild ohne Art"]
+
+
+def test_a_useless_close_look_keeps_the_first_description():
+    for answer in ("zu kurz", "x" * (pc.DETAIL_MAX_CHARS + 1), "Диаграмма " * 20):
+        pages = _chart_pages()
+        assert asyncio.run(pc.refine_details(_DetailVision(answer), _pdf_bytes(), pages, "German")) == 0
+        assert pages[0]["images"][0]["description"] == "Wöhler-Diagramm"
