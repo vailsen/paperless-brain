@@ -44,11 +44,9 @@ from services.gpu_yield import touch as _yield_touch
 from services import model_host
 from models.extraction import ExtractedContent, PageImage
 
-# Cyrillic, CJK, Hiragana/Katakana, Hangul, Greek — local models occasionally
-# drift into another script mid-summary; none belong in a Latin-script summary.
-_FOREIGN_SCRIPT_RE = re.compile(
-    r"[Ͱ-ϿЀ-ӿ぀-ヿ一-鿿가-힯]"
-)
+# A local model occasionally drifts into another script mid-summary. Greek
+# symbols (Δp, β, ν) are not drift — `services.script_drift` tells the two apart.
+from services.script_drift import drifted as _drifted
 
 _SCHEMA_TOOL_NAME = "emit_page_extraction"
 
@@ -211,13 +209,23 @@ class VisionClient(ABC):
                if page_text else "The page has no text besides its pictures.\n\n")
             + (f"Abbreviations on this page (reading help, not the picture's words):\n{glossary.strip()}\n\n"
                if glossary.strip() else "")
-            + "Describe the picture in detail — it is the only place it exists as text:\n"
+            + "Describe the picture in detail — it is the only place it exists as text. Start with "
+            "one sentence saying what it shows (which quantity over which, for what item).\n"
             "- a chart: its type; each axis with label, unit, scale (linear/logarithmic) and range; "
-            "every series and legend entry; every printed value verbatim; where each curve starts, "
-            "bends, crosses another or a marked line, and ends — values read off the axes marked \"≈\";\n"
+            "every series by its legend entry (a legend printed beside the chart, in the page "
+            "text, counts where colour and marker make the match certain; otherwise name the "
+            "series by colour and marker and say the match is open); every printed value verbatim; "
+            "how many data points each series has (say where points overlap); where each curve "
+            "starts, bends, crosses another or a marked line, and ends — values read off the axes "
+            "marked \"≈\"; no grid or background colours;\n"
             "- a diagram: its elements, their labels verbatim and how they connect;\n"
             "- a drawing: the part shown, the views, every dimension and tolerance verbatim, "
-            "parts list, material, scale.\n"
+            "parts list, material, scale;\n"
+            "- a photo: the object or scene; every marking, label, number and handwriting on it "
+            "verbatim, and where it is (a test piece's marking such as \"5/120\" is evidence); any "
+            "crack, fracture, deformation, detachment, wear, corrosion or discolouration, and exactly "
+            "where on the object relative to its features (thread, flange, rib, seam, edge, end cap); "
+            "arrows or circles added for the reader and what they point at.\n"
             "Only what the picture shows — never the page's text outside it (header, footer, "
             "captions elsewhere); where something cannot be read, say so. "
             f"Write in {language}, as plain text without Markdown. Answer with the description only."
@@ -233,12 +241,16 @@ class VisionClient(ABC):
             + "\n\nPage summaries:\n" + full_summary
         )
         # Local models occasionally slip into another script mid-sentence
-        # (e.g. Russian words in a German summary) — retry once, then drop the
-        # condensed summary so consumers fall back to full_summary.
+        # (e.g. Russian words in a German summary), or write a number the page
+        # summaries do not hold — retry once, then drop the condensed summary
+        # so consumers fall back to full_summary. The summary heads every
+        # chunk; a made-up value there would be embedded into all of them.
+        from services.picture_context import numbers_supported
+
         for _attempt in range(2):
             _yield_touch()
             result = (await self._text(prompt)).strip()
-            if not _FOREIGN_SCRIPT_RE.search(result):
+            if not _drifted(result) and numbers_supported(result, full_summary + "\n" + glossary):
                 return result
         return ""
 
@@ -261,7 +273,7 @@ class VisionClient(ABC):
         )
         _yield_touch()
         raw = (await self._text(prompt)).strip()
-        if _FOREIGN_SCRIPT_RE.search(raw):
+        if _drifted(raw):
             return "", ""
         doc_type = subject = ""
         for line in raw.splitlines():
@@ -419,6 +431,8 @@ class OllamaVisionClient(VisionClient):
                     }],
                     "stream": False,
                     "think": False,
+                    # Ollama's /v1 ignores `think`; it honours this (as in the chat).
+                    "reasoning_effort": "none",
                 },
                 headers=model_host.headers(),
                 timeout=model_host.read_timeout(300),
@@ -439,6 +453,8 @@ class OllamaVisionClient(VisionClient):
                     "messages": [{"role": "user", "content": prompt}],
                     "stream": False,
                     "think": False,
+                    # Ollama's /v1 ignores `think`; it honours this (as in the chat).
+                    "reasoning_effort": "none",
                 },
                 headers=model_host.headers(),
                 timeout=model_host.read_timeout(120),
@@ -451,12 +467,20 @@ class OllamaVisionClient(VisionClient):
 class OpenAICompatibleVisionClient(VisionClient):
     """Any /v1/chat/completions endpoint: OpenAI, MiniMax, vLLM, LM Studio, …"""
 
-    def __init__(self, base_url: str, model: str, api_key: str = ""):
+    def __init__(self, base_url: str, model: str, api_key: str = "", sampling: dict | None = None):
         # base_url is stored with the /v1 suffix, exactly as the chat registry
         # keeps it, so the same registry entry works for both.
         self._base_url = base_url.rstrip("/")
         self.model = model
         self._api_key = api_key
+        # The model entry's sampling overrides (`services.sampling.overrides`) —
+        # what the chat and the benchmark send for this model. Empty: the
+        # model's own values. The page pass leaves the penalties out: a
+        # presence penalty makes the model drop repeated table rows.
+        self._sampling = dict(sampling or {})
+
+    def _page_sampling(self) -> dict:
+        return {k: v for k, v in self._sampling.items() if not k.endswith("_penalty")}
 
     def _headers(self) -> dict:
         # Local servers accept and ignore a bearer header; sending it
@@ -497,6 +521,7 @@ class OpenAICompatibleVisionClient(VisionClient):
                     ],
                 }],
                 "stream": False,
+                **self._page_sampling(),
             }
             if with_schema:
                 body["response_format"] = {
@@ -539,6 +564,7 @@ class OpenAICompatibleVisionClient(VisionClient):
                     ],
                 }],
                 "stream": False,
+                **self._sampling,
             },
             timeout=model_host.read_timeout(300),
         )
@@ -550,6 +576,7 @@ class OpenAICompatibleVisionClient(VisionClient):
                 "model": self.model,
                 "messages": [{"role": "user", "content": prompt}],
                 "stream": False,
+                **self._sampling,
             },
             timeout=model_host.read_timeout(120),
         )
@@ -692,4 +719,8 @@ def build_vision_client(username: str = "", token: str = "") -> VisionClient:
 
     if not base_url:
         return OllamaVisionClient()
-    return OpenAICompatibleVisionClient(base_url=base_url, model=model, api_key=api_key)
+    from services.sampling import overrides
+
+    return OpenAICompatibleVisionClient(
+        base_url=base_url, model=model, api_key=api_key, sampling=overrides(entry)
+    )

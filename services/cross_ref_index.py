@@ -33,19 +33,53 @@ from collections import defaultdict
 _TRIVIAL_RE = re.compile(r"^(\d{1,4}|(19|20)\d{2})$")
 
 
+#: A measured value: a number and nothing after it but a unit
+#: ("35 mm²/s", "2140 cm²", "6,3 mg/cm²", "≈ 5 bar"). The same viscosity on two
+#: test reports does not make them related.
+_MEASURE_RE = re.compile(r"^[~≈<>≤≥±+\-]?\s*\d[\d\s.,]*\s*(?:[^\W\d_]{1,4}[µμ°%‰²³]*|[µμ°%‰²³]+[^\W\d_]{0,3})(?:\s*/\s*[^\W\d_]{1,4}[²³]?)?$")
+#: A part of the document itself, not a reference to anything outside it:
+#: "Diagramm 3", "Tabelle 1", "Abb. 2", "Seite 4", "KW48/26".
+_SELF_PART_RE = re.compile(
+    r"^(?:diagr(?:amm)?|diagram|tab(?:elle)?|table|abb(?:ildung)?|bild|fig(?:ure)?|"
+    r"seite|page|anlage|anhang|annex|kw|cw)\.?\s*\d{1,3}(?:\s*/\s*\d{2,4})?$",
+    re.IGNORECASE,
+)
+#: A full date anywhere in the value ("23.11.2026 -ku-", an author stamp).
+_HAS_DATE_RE = re.compile(r"\b\d{1,2}\.\d{1,2}\.(?:19|20)?\d{2}\b")
+
+
+def is_noise(value: str) -> bool:
+    """A value no other document can share meaningfully: a measurement, a part
+    of this document, or a stamp with a date. Kept in the sidecar's list only
+    when the model wrote it; never indexed (`_is_trivial`)."""
+    v = " ".join((value or "").split())
+    return bool(_MEASURE_RE.match(v) or _SELF_PART_RE.match(v) or _HAS_DATE_RE.search(v))
+
+
 def _is_trivial(value: str) -> bool:
     v = " ".join(value.split())  # normalise whitespace
     if len(v) < 4:
         return True
     if _TRIVIAL_RE.match(v):
         return True
-    return False
+    return is_noise(v)
+
+
+#: A report number with its year: "VS 2026/199" and "VS 26/199" are one report
+#: (the same form prints both, the footer the short one).
+_YEAR_ID_RE = re.compile(r"^([^\W\d_]{1,4})\s*(?:19|20)(\d{2})\s*/\s*(\d+\S*)$")
 
 
 def _normalise(value: str) -> str:
     """Lookup key for a reference value: case, spaces and separators removed, so
-    'DE89 3704 0044' and 'de8937040044', 'RE-2023/0815' and 'RE 2023 0815' meet."""
-    return re.sub(r"[\s\-./:]+", "", value.lower())
+    'DE89 3704 0044' and 'de8937040044', 'RE-2023/0815' and 'RE 2023 0815' meet;
+    a four-digit year before a slash counts as its last two digits
+    ('VS 2026/199' = 'VS 26/199')."""
+    v = value.lower().strip()
+    m = _YEAR_ID_RE.match(v)
+    if m:
+        v = f"{m.group(1)}{m.group(2)}/{m.group(3)}"
+    return re.sub(r"[\s\-./:]+", "", v)
 
 
 # Observed label synonyms the suffix rule cannot collapse.
@@ -84,12 +118,36 @@ def links_by_value(value: str) -> bool:
 _PAIR_RE = re.compile(r"^(?P<a>[^()]+?)\s*\((?P<b>[^()]+)\)\s*$")
 
 
+#: "VS 25/147, /158, 26/16": one prefix, numbers of the same series after it.
+_SERIES_RE = re.compile(r"^(?P<pre>[^\W\d_]{1,4})\s*(?P<year>\d{2,4})\s*/\s*(?P<num>\d+[^\s,;]*)(?P<rest>(?:\s*[,;]\s*(?:\d{2,4})?\s*/\s*\d+[^\s,;]*)+)\s*$")
+_SERIES_ITEM_RE = re.compile(r"(?:(\d{2,4})\s*)?/\s*(\d+[^\s,;]*)")
+
+
+def _series(value: str) -> list[str]:
+    """The report numbers of a list written with one prefix — "VS 25/147, /158,
+    26/16" → VS 25/147, VS 25/158, VS 26/16 — or [] for anything else."""
+    m = _SERIES_RE.match(value or "")
+    if not m:
+        return []
+    pre, year = m.group("pre"), m.group("year")
+    out = [f"{pre} {year}/{m.group('num')}"]
+    for y, n in _SERIES_ITEM_RE.findall(m.group("rest")):
+        year = y or year
+        out.append(f"{pre} {year}/{n}")
+    return out
+
+
 def expand(refs: list[dict]) -> list[dict]:
     """A value naming two identifiers — "D 042.2205 (31932300)", a drawing
     number with its SAP number — becomes two references of the same type, so
-    each links on its own. Anything else stays as it is."""
+    each links on its own; a list of report numbers with one prefix ("VS 25/147,
+    /158, /161") becomes one reference each. Anything else stays as it is."""
     out: list[dict] = []
     for ref in refs or []:
+        series = _series(str(ref.get("value") or ""))
+        if len(series) > 1:
+            out.extend({**ref, "value": v} for v in series)
+            continue
         m = _PAIR_RE.match(str(ref.get("value") or ""))
         if m and links_by_value(m.group("a")) and links_by_value(m.group("b")):
             out.append({**ref, "value": m.group("a").strip()})
