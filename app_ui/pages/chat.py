@@ -1600,7 +1600,10 @@ async def chat(finding: str = "", expert: str = "", dossier: str = "", embed: in
         from app_ui.doc_library import DocLibrary
 
         # A lambda: open_doc_by_id is defined further down this page function.
-        lib = DocLibrary(_scoped_pl, lambda d: open_doc_by_id(d), subtitle=_library_subtitle)
+        # A group's name opens the browser filtered to it — in a new tab from
+        # the findings dock, whose page (and half-typed input) must stay.
+        lib = DocLibrary(_scoped_pl, lambda d: open_doc_by_id(d), subtitle=_library_subtitle,
+                         open_group=lambda url: ui.navigate.to(url, new_tab=_embed))
         with library:
             lib.render()
         _drawer["libraries"].append(lib)
