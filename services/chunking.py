@@ -34,7 +34,7 @@ class ChunkingConfig(BaseModel):
     overlap_words: int = 30
 
 
-HEADER_VERSION = 4
+HEADER_VERSION = 5
 """Chunks whose metadata `header` is below this get rebuilt (`pipelines.rechunk`).
 
 1: "Dokument: <type>, <correspondent>, <date> — ".
@@ -47,7 +47,14 @@ HEADER_VERSION = 4
    (`embedding_index.auto_rechunk`).
 4: same text form; the rebuild puts tables a model left out of the page text
    back into it (`table_text.repair_sidecar`) — and with that into the chunks.
+5: a picture's paragraph is one line headed by what it belongs to, its
+   context before the description (`page_images.embedding_lines`); a long one
+   cut into pieces repeats that head before each (`_PICTURE_HEAD_RE`) — a
+   chart's close look ran over two chunks, the second with no "[Image".
 """
+
+#: The head of a picture's paragraph (`page_images.embedding_head`).
+_PICTURE_HEAD_RE = re.compile(r"^\[Image \d+[^:\n]{0,240}:")
 
 _SEP = " — "
 
@@ -233,24 +240,39 @@ def chunk_document(
     # --- Step 2: Break oversized paragraphs into sentences ---
 
     segments: list[tuple[str, int]] = []  # (text, page_number)
+    # Index of a segment that continues a picture's paragraph → that
+    # picture's head, written before it when a chunk starts there.
+    cont_head: dict[int, str] = {}
     # Room for one segment next to the header (and the overlap, which is
     # dropped when even that does not fit).
     seg_budget = None
     if token_len is not None:
         seg_budget = max(32, max_tokens - token_len(context_prefix))
 
+    head = ""  # a split picture paragraph's head, repeated before each piece
+    head_cost = 0
+
     def add_segment(text: str, page_num: int) -> None:
-        if seg_budget is not None and token_len(text) > seg_budget:
-            for piece in _fit_words(text, seg_budget, token_len):
-                segments.append((piece, page_num))
-        else:
-            segments.append((text, page_num))
+        budget = None if seg_budget is None else max(16, seg_budget - head_cost)
+        pieces = (_fit_words(text, budget, token_len)
+                  if budget is not None and token_len(text) > budget else [text])
+        for piece in pieces:
+            if head and not piece.startswith(head):
+                cont_head[len(segments)] = head
+            segments.append((piece, page_num))
 
     for para_text, page_num in paragraphs:
+        head, head_cost = "", 0
         if _word_count(para_text) <= config.max_words and fits(para_text):
             segments.append((para_text, page_num))
         else:
-            # Paragraph too long — split into sentences
+            # Paragraph too long — split into sentences. A chunk that starts
+            # inside a picture's paragraph gets its head first (`cont_head`):
+            # the second half of a chart's description must still say whose.
+            m = _PICTURE_HEAD_RE.match(para_text)
+            if m:
+                head = m.group(0)
+                head_cost = (token_len(head + " … ") if token_len else 0)
             sentences = _split_into_sentences(para_text)
             for sentence in sentences:
                 # A "sentence" can still exceed the budget: sentence splitting
@@ -259,12 +281,13 @@ def chunk_document(
                 # this hard cap such text stays one giant segment, and the
                 # embedding model (512-token window) silently truncates it —
                 # the tail of the document never reaches the index.
-                if _word_count(sentence) <= config.max_words:
+                limit = config.max_words - _word_count(head)
+                if _word_count(sentence) <= limit:
                     add_segment(sentence, page_num)
                 else:
                     words = sentence.split()
-                    for i in range(0, len(words), config.max_words):
-                        add_segment(" ".join(words[i : i + config.max_words]), page_num)
+                    for i in range(0, len(words), limit):
+                        add_segment(" ".join(words[i : i + limit]), page_num)
 
     # --- Step 3: Accumulate segments into chunks with overlap ---
 
@@ -275,10 +298,12 @@ def chunk_document(
     current_char_start = 0
     char_position = 0
     overlap_prefix = ""
+    chunk_head = ""  # the picture head a chunk starting mid-picture opens with
 
     def content(texts: list[str]) -> str:
         body = " ".join(texts)
-        return overlap_prefix + " " + body if overlap_prefix else body
+        body = overlap_prefix + " " + body if overlap_prefix else body
+        return f"{chunk_head} … {body}" if chunk_head else body
 
     def flush() -> None:
         nonlocal overlap_prefix
@@ -287,6 +312,8 @@ def chunk_document(
             # The overlap is a courtesy to the reader of the next chunk; the
             # chunk's own text must fit.
             chunk_content = " ".join(current_texts)
+            if chunk_head:
+                chunk_content = f"{chunk_head} … {chunk_content}"
         full_text = context_prefix + chunk_content
         chunks.append(
             Chunk(
@@ -298,9 +325,9 @@ def chunk_document(
                 word_count=_word_count(full_text),
             )
         )
-        overlap_prefix = _get_overlap_text(chunk_content, config.overlap_words)
+        overlap_prefix = _get_overlap_text(" ".join(current_texts), config.overlap_words)
 
-    for segment_text, page_num in segments:
+    for seg_i, (segment_text, page_num) in enumerate(segments):
         segment_words = _word_count(segment_text)
 
         # Would adding this segment exceed max? → flush current chunk
@@ -314,6 +341,10 @@ def chunk_document(
             current_word_count = 0
             current_char_start = char_position
             current_page = page_num
+
+        if not current_texts:
+            # A chunk starting inside a picture's paragraph says whose, first.
+            chunk_head = cont_head.get(seg_i, "")
 
         # Add segment to current chunk
         current_texts.append(segment_text)

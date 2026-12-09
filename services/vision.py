@@ -192,13 +192,15 @@ class VisionClient(ABC):
 
     async def describe_detail(
         self, jpeg: bytes, kind: str, first_description: str, page_text: str, language: str,
-        about: str = "",
+        about: str = "", glossary: str = "",
     ) -> str:
         """A chart, diagram or drawing cut out at high resolution, described again
         in detail (`picture_context.refine_details`). It sees its own page's text
         (axis labels, captions) and what the document is about — the summary with
         its numbers masked (`about`) — but no value from elsewhere in the document:
-        a number it writes is read off the picture, never an echo of page 1."""
+        a number it writes is read off the picture, never an echo of page 1.
+        The glossary terms its page uses (`glossary`) are reading help, as in
+        the page pass."""
         page_text = (page_text or "").strip()
         prompt = (
             f"You look at ONE {kind or 'picture'} cut out of a document page at high resolution.\n"
@@ -207,6 +209,8 @@ class VisionClient(ABC):
             + ("The text printed on that page (labels and captions belong to the picture only "
                "where the picture shows them):\n<<<\n" + page_text[:4000] + "\n>>>\n\n"
                if page_text else "The page has no text besides its pictures.\n\n")
+            + (f"Abbreviations on this page (reading help, not the picture's words):\n{glossary.strip()}\n\n"
+               if glossary.strip() else "")
             + "Describe the picture in detail — it is the only place it exists as text:\n"
             "- a chart: its type; each axis with label, unit, scale (linear/logarithmic) and range; "
             "every series and legend entry; every printed value verbatim; where each curve starts, "
@@ -216,7 +220,7 @@ class VisionClient(ABC):
             "parts list, material, scale.\n"
             "Only what the picture shows — never the page's text outside it (header, footer, "
             "captions elsewhere); where something cannot be read, say so. "
-            f"Write in {language}. Answer with the description only."
+            f"Write in {language}, as plain text without Markdown. Answer with the description only."
         )
         _yield_touch()
         return (await self._vision_text(prompt, base64.b64encode(jpeg).decode("utf-8"))).strip()

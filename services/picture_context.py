@@ -36,12 +36,13 @@ from __future__ import annotations
 import logging
 import re
 
-from services.page_images import is_signature, render_page_jpeg
+from services.page_images import DETAIL_KINDS, crop_box, is_signature, render_page_jpeg
 
 log = logging.getLogger(__name__)
 
-#: Kinds that get the close look, and its crop's long side in pixels.
-DETAIL_KINDS = ("chart", "diagram", "drawing")
+#: The close look's crop, long side in pixels. Its kinds are
+#: `page_images.DETAIL_KINDS`; the crop is `page_images.crop_box` (axis titles
+#: and dimensions outside the plot come along).
 DETAIL_LONG_SIDE = 2000
 #: A close look shorter than this is no improvement on the first; one longer is
 #: a runaway answer.
@@ -222,33 +223,61 @@ def drop_page_echo(description: str, page_text: str) -> str:
     return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
 
 
+def plain(text: str) -> str:
+    """A close look without Markdown: the prompt asks for plain text, and a
+    model writes **bold** headings anyway — shown as asterisks in the document
+    dialog."""
+    text = re.sub(r"\*\*(.+?)\*\*", r"\1", text or "")
+    text = re.sub(r"(?m)^[ \t]*#{1,6}[ \t]+", "", text)
+    return text.replace("**", "")
+
+
 async def refine_details(
-    vision, pdf_bytes: bytes, pages: list[dict], language: str, summary: str = ""
+    vision, pdf_bytes: bytes, pages: list[dict], language: str, summary: str = "",
+    *, glossary_terms: list | None = None, doc_id: int | None = None,
 ) -> int:
     """Describe the charts, diagrams and drawings of `pages` again from a
     high-resolution crop (in place). Returns how many got a new description;
-    the first one is kept as ``page_description``. Never raises."""
+    the first one is kept as ``page_description``. Never raises.
+
+    A picture that keeps its first description says why in the log
+    (`[picture-detail]`): a failed call, or an answer too short, too long or
+    in another script."""
     import asyncio
 
     about = masked_summary(summary)
     done = 0
     for p in pages:
-        for img in p.get("images") or []:
+        for n, img in enumerate(p.get("images") or []):
             if not isinstance(img, dict) or img.get("kind") not in DETAIL_KINDS or not img.get("bbox"):
                 continue
+            where = f"doc {doc_id} p{p.get('page_number')} [{n}]"
+            page_text = p.get("page_text") or ""
+            terms = ""
+            if glossary_terms:
+                try:
+                    from services import glossary
+
+                    terms = glossary.lines_for(page_text, glossary_terms)
+                except Exception:  # noqa: BLE001 — reading help only
+                    terms = ""
             try:
-                jpeg = await asyncio.to_thread(_render, pdf_bytes, p.get("page_number"), img["bbox"])
+                jpeg = await asyncio.to_thread(_render, pdf_bytes, p.get("page_number"), crop_box(img))
                 if not jpeg:
+                    log.info("[picture-detail] %s: no crop rendered, first description kept", where)
                     continue
                 text = await vision.describe_detail(
-                    jpeg, img["kind"], img.get("description", ""), p.get("page_text") or "", language,
-                    about=about,
+                    jpeg, img["kind"], img.get("description", ""), page_text, language,
+                    about=about, **({"glossary": terms} if terms else {}),
                 )
             except Exception:  # noqa: BLE001 — the first description stays
-                log.warning("[picture-detail] close look failed", exc_info=True)
+                log.warning("[picture-detail] %s: close look failed", where, exc_info=True)
                 continue
-            text = drop_page_echo((text or "").strip(), p.get("page_text") or "")
+            text = drop_page_echo(plain((text or "").strip()), page_text)
             if not DETAIL_MIN_CHARS <= len(text) <= DETAIL_MAX_CHARS or _FOREIGN_SCRIPT_RE.search(text):
+                why = ("too short" if len(text) < DETAIL_MIN_CHARS else "too long" if len(text) > DETAIL_MAX_CHARS
+                       else "another script")
+                log.info("[picture-detail] %s: answer %s (%d chars), first description kept", where, why, len(text))
                 continue
             img["page_description"] = img.get("description", "")
             img["description"] = text

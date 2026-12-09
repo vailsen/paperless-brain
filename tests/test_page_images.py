@@ -192,7 +192,7 @@ def test_embedding_lines_use_a_fixed_english_marker():
         {"description": "Tomaten", "belongs_to": ""},
     ])
     # A blank line between: each description is a paragraph the chunker keeps whole.
-    assert lines == "[Image 0: Lasagne im Ofen — Rezept: Lasagne]\n\n[Image 1: Tomaten]"
+    assert lines == "[Image 0 – Rezept – Lasagne: Lasagne im Ofen]\n\n[Image 1: Tomaten]"
 
 
 def test_embedding_lines_leave_signatures_out_but_keep_stamps():
@@ -204,7 +204,8 @@ def test_embedding_lines_leave_signatures_out_but_keep_stamps():
     assert "Abteilungsleiter" not in lines
     assert "Eingangsstempel" in lines
     # The index stays the picture's index in the sidecar (show_document_image takes it).
-    assert "[Image 2: Foto des Kopfteils — Versuchsergebnis — Prüfling 5 bei 120 bar]" in lines
+    # Head names what it belongs to; the context comes before the description.
+    assert "[Image 2 – Versuchsergebnis: Prüfling 5 bei 120 bar — Foto des Kopfteils]" in lines
 
 
 def test_table_lines_name_caption_columns_and_size():
@@ -298,3 +299,26 @@ def test_a_pictures_kind_is_kept_only_when_known():
         {"description": "Ding", "kind": "infographic", "box": [100, 500, 500, 900]},
     ], [])
     assert [i.get("kind") for i in out] == ["chart", None]
+
+
+def test_a_close_look_is_one_paragraph_without_markdown():
+    # A close look writes paragraphs and **bold**: a blank line inside the
+    # picture's paragraph made the chunker cut it apart.
+    from services.page_images import embedding_lines
+
+    img = {"description": "Liniendiagramm.\n\n**X-Achse:** 0 bis 200.", "belongs_to": "Diagr. 1", "kind": "chart"}
+    assert embedding_lines([img]) == "[Image 0 – Diagr. 1: Liniendiagramm. X-Achse: 0 bis 200.]"
+
+
+def test_a_chart_crop_takes_its_axis_titles_along():
+    from services.page_images import crop_box
+
+    chart = {"kind": "chart", "bbox": [0.07, 0.29, 0.895, 0.56]}
+    x, y, w, h = crop_box(chart)
+    # "Differenzdruck in bar" sits at x ≈ 0.04, "Volumenstrom in l/min" at y ≈ 0.88.
+    assert x <= 0.03 and y + h >= 0.9 and x + w <= 1.0
+    photo = {"kind": "photo", "bbox": [0.1, 0.1, 0.5, 0.5]}
+    assert crop_box(photo) == [0.1, 0.1, 0.5, 0.5]
+    # Three charts side by side, 4 % apart: the margin stays small.
+    small = {"kind": "chart", "bbox": [0.46, 0.56, 0.36, 0.365]}
+    assert crop_box(small)[0] >= 0.46 - 0.045
