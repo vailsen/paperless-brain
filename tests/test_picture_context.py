@@ -98,20 +98,41 @@ def _chart_pages():
     return [{"page_number": 1, "page_text": "5 Diagramme Druck linear", "images": [
         {"description": "Wöhler-Diagramm", "kind": "chart", "bbox": [0.1, 0.1, 0.8, 0.3]},
         {"description": "Foto", "kind": "photo", "bbox": [0.1, 0.5, 0.5, 0.3]},
+        {"description": "Kleines Foto", "kind": "photo", "bbox": [0.8, 0.9, 0.1, 0.05]},
         {"description": "Zeichnung ohne Position", "kind": "drawing", "bbox": None},
         {"description": "Altes Bild ohne Art", "bbox": [0.1, 0.1, 0.2, 0.2]},
     ]}]
 
 
-def test_only_charts_diagrams_and_drawings_with_a_box_get_a_close_look():
+def test_charts_drawings_and_large_photos_with_a_box_get_a_close_look():
     pages = _chart_pages()
     detail = "Liniendiagramm: x-Achse Lastwechselzahl 10^3 bis 10^7 logarithmisch, y-Achse Druck [bar] 0 bis 200."
     v = _DetailVision(detail)
-    assert asyncio.run(pc.refine_details(v, _pdf_bytes(), pages, "German")) == 1
-    chart = pages[0]["images"][0]
+    assert asyncio.run(pc.refine_details(v, _pdf_bytes(), pages, "German")) == 2
+    chart, photo = pages[0]["images"][:2]
     assert chart["description"] == detail and chart["page_description"] == "Wöhler-Diagramm"
-    assert v.calls == [("chart", "Wöhler-Diagramm", "5 Diagramme Druck linear")]
-    assert [i["description"] for i in pages[0]["images"][1:]] == ["Foto", "Zeichnung ohne Position", "Altes Bild ohne Art"]
+    assert photo["page_description"] == "Foto"
+    assert v.calls == [("chart", "Wöhler-Diagramm", "5 Diagramme Druck linear"),
+                       ("photo", "Foto", "5 Diagramme Druck linear")]
+    # a thumbnail-sized photo, a picture without a box or without a kind: as they were
+    assert [i["description"] for i in pages[0]["images"][2:]] == [
+        "Kleines Foto", "Zeichnung ohne Position", "Altes Bild ohne Art"]
+
+
+def test_greek_symbols_are_no_drift():
+    from services.script_drift import drifted
+
+    assert not drifted("Kennlinie Δp = f(Q, ν) bei ϑ = 23 °C, β-Wert 200, 5 μm")
+    assert drifted("Диаграмма давления")
+    assert drifted("eine Kurve 压力")
+    assert drifted("η καμπύλη πίεσης")
+
+
+def test_a_close_look_writing_delta_p_is_kept():
+    pages = _chart_pages()
+    detail = "Liniendiagramm Beta-Wert = f(Δp): x-Achse Element-Differenzdruck Δp / bar logarithmisch, y-Achse beta."
+    assert asyncio.run(pc.refine_details(_DetailVision(detail), _pdf_bytes(), pages, "German")) == 2
+    assert pages[0]["images"][0]["description"] == detail
 
 
 def test_a_useless_close_look_keeps_the_first_description():

@@ -32,6 +32,7 @@ You receive the page summaries of a scanned document — one summary per page.
 Create a concise overall summary of the document in 2–4 sentences.
 Write from the perspective of a reader who has never seen the document.
 Focus on the essentials: What is it about? What is the result or core statement? Are there important amounts, deadlines or parties?
+Take every number, count and result exactly as the page summaries state it: never recount, recompute or reword it ("2 of 3" stays "2 of 3"), and never add a value they do not contain.
 
 Ignore meaningless pages such as privacy notices, terms-and-conditions appendices, mandatory legal boilerplate, empty pages or pure form pages without informative content.
 
