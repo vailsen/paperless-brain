@@ -100,7 +100,7 @@ def _chart_pages():
         {"description": "Foto", "kind": "photo", "bbox": [0.1, 0.5, 0.5, 0.3]},
         {"description": "Kleines Foto", "kind": "photo", "bbox": [0.8, 0.9, 0.1, 0.05]},
         {"description": "Zeichnung ohne Position", "kind": "drawing", "bbox": None},
-        {"description": "Altes Bild ohne Art", "bbox": [0.1, 0.1, 0.2, 0.2]},
+        {"description": "Kleines Bild ohne Art", "bbox": [0.1, 0.1, 0.1, 0.1]},
     ]}]
 
 
@@ -114,9 +114,18 @@ def test_charts_drawings_and_large_photos_with_a_box_get_a_close_look():
     assert photo["page_description"] == "Foto"
     assert v.calls == [("chart", "Wöhler-Diagramm", "5 Diagramme Druck linear"),
                        ("photo", "Foto", "5 Diagramme Druck linear")]
-    # a thumbnail-sized photo, a picture without a box or without a kind: as they were
+    # a thumbnail-sized photo, a picture without a box, a small one without a kind: as they were
     assert [i["description"] for i in pages[0]["images"][2:]] == [
-        "Kleines Foto", "Zeichnung ohne Position", "Altes Bild ohne Art"]
+        "Kleines Foto", "Zeichnung ohne Position", "Kleines Bild ohne Art"]
+
+
+def test_a_large_picture_without_a_kind_is_judged_like_a_photo():
+    # VS 2026/226: the page pass gave the test piece's photo no kind in one run
+    big = {"description": "Foto eines Prüflings", "bbox": [0.13, 0.63, 0.81, 0.25]}
+    assert pc.wants_close_look(big)
+    assert pc.wants_close_look({**big, "kind": ""})
+    assert not pc.wants_close_look({**big, "kind": "stamp"})
+    assert not pc.wants_close_look({**big, "bbox": [0.1, 0.1, 0.1, 0.1]})
 
 
 def test_greek_symbols_are_no_drift():
