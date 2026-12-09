@@ -7,6 +7,7 @@ from nicegui import app as ng_app
 from nicegui import ui
 
 from app_ui.brand import head_html, paperless_leaf_svg, wordmark_html
+from app_ui.doc_find import DOC_FIND_HTML
 from app_ui.page_viewer import PAGE_VIEWER_HTML
 from app_ui.theme import apply_theme
 from config.version import __version__
@@ -415,6 +416,7 @@ def page_layout() -> None:
     if _push_on() and ng_app.storage.user.get("paperless_user"):
         ui.add_head_html(PUSH_RESYNC_JS)
     ui.add_head_html(PAGE_VIEWER_HTML)
+    ui.add_head_html(DOC_FIND_HTML)
 
     _ = get_translator()
 
