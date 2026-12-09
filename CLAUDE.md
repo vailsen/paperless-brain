@@ -394,7 +394,7 @@ rendering), `services/doc_image_service.py` (access gate + cache), `app_ui/doc_i
   summary **with every number masked** (`masked_summary`; a page that is only a chart says nothing
   on its own), never the rest of the document's text, so a value in the description was read off
   the picture and is not an echo of page 1. The crop takes a margin around the box (`page_images.crop_box`, `DETAIL_MARGIN`) so axis titles and dimensions printed outside the plot come along — the display crop and `analyze_picture` too; the stored `bbox` stays the picture's own (citations mark it). Plain text, no Markdown (`picture_context.plain`); the page's glossary terms are reading help. A picture that keeps its first description logs why (`[picture-detail]`). The document dialog says a description is a close look and keeps the first one folded. The first description stays as `page_description`. A sentence of the close look made mostly of its page's printed words (the footer, copied) is dropped (`drop_page_echo`). **Photos of at least `PHOTO_MIN_AREA` of the page get one too** (`wants_close_look`, 2026-12-09): a test piece's marking ("5/120" read as "51420" at page resolution) and where its crack runs are a few pixels on the page. Stamps and small photos keep theirs.
-  0.8 re-ingests nothing; a picture without a kind gets no second look.
+  0.8 re-ingests nothing; a large picture the page pass gave no kind is judged like a photo (the model leaves it out now and then).
 - **Greek symbols are not script drift** (`services/script_drift.drifted`, every check of a
   model answer for another script): Cyrillic, CJK, kana and Hangul count from the first character,
   Greek only as a word of three letters. The old check flagged any Greek character and dropped
