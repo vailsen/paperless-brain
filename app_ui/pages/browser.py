@@ -14,10 +14,19 @@ so nothing waits for Paperless. The search field has three modes:
 The facet panel and the list view are rendered as HTML in one piece and talk
 back by events: an element per value or row made every click re-render
 hundreds of components.
+
+**References** are a facet like the others (`doc_facets.REF_FACET`, address
+key `r`): the cross-references of the listed documents only
+(`doc_library.reference_groups`), keyed by their compact form. The panel lists
+the values two or more documents share (at most `REF_FACET_MAX`), plus any
+value chosen — the chat's Library opens `/browser?r=<key>` for a value of a
+single document too. A group's name in the "Grouped" view narrows the view to
+that group the same way.
 """
 
 import html
 import json
+import logging
 from datetime import date
 from urllib.parse import urlencode
 
@@ -37,7 +46,12 @@ from services.clients import cross_ref_index
 from services.source_tag import session_client as _pl  # the browser shows the source pool only
 from services.user_prefs import get_pref, set_pref
 
+log = logging.getLogger("browser")
+
 PAGE = 60  # results per "show more"
+#: Reference values listed in the facet panel at most — it is re-rendered on
+#: every click, and an archive has thousands of values.
+REF_FACET_MAX = 300
 MODES = ("meaning", "title", "fulltext")
 VIEWS = ("cards", "list", "grouped")
 SORTS = ("created", "added", "title", "correspondent", "document_type", "relevance")
@@ -212,6 +226,11 @@ async def browser():
     }
     seq = [0]
     flags: dict[int, set[str]] = {}
+    # References (cross_ref_index): doc id → compact keys, key → its name and
+    # how many documents of the catalogue carry it. Built once the list is in.
+    refs: dict[int, set[str]] = {}
+    ref_names: dict[str, str] = {}
+    ref_shared: dict[str, int] = {}
 
     # ── Dialogs (the shared document dialog, cluster, similar) ───────────────
     open_document, _doc_dlg = create_document_dialog(
@@ -241,6 +260,23 @@ async def browser():
         _flags_refresh()
         render()
 
+    def _refs_refresh() -> None:
+        from app_ui.doc_library import reference_groups, reference_name
+
+        refs.clear()
+        ref_names.clear()
+        ref_shared.clear()
+        try:
+            groups = reference_groups(st["docs"] or [])
+        except Exception:  # noqa: BLE001 — no index, no reference facet
+            log.warning("references for the browser failed", exc_info=True)
+            return
+        for key, g in groups.items():
+            ref_names[key] = reference_name(g)
+            ref_shared[key] = len(g["docs"])
+            for doc_id in g["docs"]:
+                refs.setdefault(doc_id, set()).add(key)
+
     def _flags_refresh() -> None:
         flags.clear()
         for i in _action_ids():
@@ -265,7 +301,7 @@ async def browser():
 
     # ── The filtered result ──────────────────────────────────────────────────
     def _filtered() -> list:
-        docs = fx.apply(st["docs"] or [], F, flags=flags)
+        docs = fx.apply(st["docs"] or [], F, flags=flags, refs=refs)
         if st["mode"] == "fulltext" and st["fulltext"] is not None:
             docs = [d for d in docs if d.id in st["fulltext"]]
         return docs
@@ -287,6 +323,8 @@ async def browser():
             return _("(none)")
         if facet == fx.FLAG_FACET:
             return {"actions": _("Action required"), "pinned": _("Pinned")}.get(v, v)
+        if facet == fx.REF_FACET:
+            return ref_names.get(v, v)
         if facet == "created" and len(v) == 7:
             from i18n import month_name
             from services.user_prefs import get_pref as _gp
@@ -309,7 +347,7 @@ async def browser():
     def _facet_html(counts) -> str:
         titles = {"tags": _("Tags"), "correspondent": _("Correspondent"), "document_type": _("Document type"),
                   "owner": _("Owner"), "created": _("Created"), fx.ADDED_FACET: _("Added"),
-                  fx.FLAG_FACET: "PaperlessBrain"}
+                  fx.FLAG_FACET: "PaperlessBrain", fx.REF_FACET: _("References")}
         all_vals = {f: set() for f in fx.DATA_FACETS}
         for d in st["docs"] or []:
             for f in fx.DATA_FACETS:
@@ -318,15 +356,25 @@ async def browser():
                   f'<span class="pbb-count">{html.escape(_("{n} documents").format(n=len(_filtered())))}</span>'
                   f'<a class="pbf-done" onclick="pbbFacets(false)">{html.escape(_("Done"))}</a></div>'),
                  '<div class="pbf">']
-        for facet in (*fx.DATA_FACETS, fx.ADDED_FACET, fx.FLAG_FACET):
+        order = ("tags", "correspondent", "document_type", fx.REF_FACET, "owner", "created",
+                 fx.ADDED_FACET, fx.FLAG_FACET)
+        for facet in order:
             c = counts.get(facet, {})
-            if facet == "created":
+            if facet == fx.REF_FACET:
+                # The links: values two documents share, the most shared first
+                # (a value of one document filters to that document — open it).
+                # A value chosen elsewhere (the Library) is listed whatever it is.
+                chosen_refs = set(F.sel.get(facet, {}))
+                vals = sorted((k for k, n in ref_shared.items() if n >= 2 or k in chosen_refs),
+                              key=lambda k: (k not in chosen_refs, -c.get(k, 0), -ref_shared[k],
+                                             ref_names.get(k, k).casefold()))[:REF_FACET_MAX]
+            elif facet == "created":
                 vals = sorted({v for v in all_vals[facet] if len(v) == 4}, reverse=True)
             elif facet == fx.ADDED_FACET:
                 vals = list(fx.ADDED_PRESETS)
             elif facet == fx.FLAG_FACET:
                 vals = ["actions", "pinned"]
-            else:
+            elif facet != fx.REF_FACET:
                 vals = sorted(all_vals[facet], key=lambda v: (-c.get(v, 0), v == fx.NONE, v.casefold()))
             if facet == "owner" and len(vals) < 2:
                 continue
@@ -400,11 +448,11 @@ async def browser():
         view, shown = _view(), results[: st["limit"]]
         if view == "grouped":
             from app_ui.doc_library import _CSS as _LIB_CSS
-            from app_ui.doc_library import _NODE, build_nodes
+            from app_ui.doc_library import _NODE, build_nodes, find_node
 
             ui.add_head_html(_LIB_CSS)
-            tree = ui.tree(build_nodes([r.document for r in results], st["group"], _("(none)")),
-                           label_key="label", node_key="id").classes("w-full pb-lib").style("padding:8px 12px")
+            nodes = build_nodes([r.document for r in results], st["group"], _("(none)"))
+            tree = ui.tree(nodes, label_key="label", node_key="id").classes("w-full pb-lib").style("padding:8px 12px")
             tree.add_slot("default-header", _NODE)
 
             async def _sel(e) -> None:
@@ -413,6 +461,18 @@ async def browser():
                 tree.update()
                 if v.startswith("d:"):
                     await _open_id(int(v.split(":")[1]))
+                elif v.startswith("g:"):
+                    # A group's name narrows the view to it, as the Library's
+                    # opens the browser with it.
+                    flt = (find_node(nodes, v) or {}).get("flt")
+                    facet = fx.facet_of_key(flt[0]) if flt else ""
+                    if facet and F.state(facet, flt[1]) <= 0:
+                        F.sel.setdefault(facet, {})[flt[1]] = 1
+                        st["limit"] = PAGE
+                        if st["mode"] == "meaning" and st["q"].strip():
+                            await _run_query()
+                        else:
+                            render()
 
             tree.on_select(_sel)
             return
@@ -443,7 +503,7 @@ async def browser():
 
     def render() -> None:
         """Everything a filter change touches — at once, from memory."""
-        counts = fx.counts(st["docs"] or [], F, flags=flags)
+        counts = fx.counts(st["docs"] or [], F, flags=flags, refs=refs)
         facets_html.set_content(_facet_html(counts))
         n = len(_results()) if st["docs"] is not None else 0
         count_label.set_text("" if st["docs"] is None else _("{n} documents").format(n=n))  # TODO i18n-plural
@@ -476,7 +536,8 @@ async def browser():
         try:
             if st["mode"] == "meaning":
                 ranked = await search(filters={}, semantic_query=q, paperless_client=_pl(),
-                                      candidates=fx.apply(st["docs"] or [], F, flags=flags), n_results=120)
+                                      candidates=fx.apply(st["docs"] or [], F, flags=flags, refs=refs),
+                                      n_results=120)
                 acts = {i for i, f in flags.items() if "actions" in f}
                 for r in ranked:
                     r.has_actions = r.document.id in acts
@@ -613,7 +674,8 @@ async def browser():
 
     with group_row:
         ui.label(_("Group by")).classes("pbb-count")
-        ui.toggle({"correspondent": _("Correspondent"), "tag": _("Tag"), "document_type": _("Type")},
+        ui.toggle({"correspondent": _("Correspondent"), "tag": _("Tag"), "document_type": _("Type"),
+                   "reference": _("References")},
                   value=st["group"], on_change=lambda e: (st.update(group=e.value), results_view.refresh())).props(
             "dense flat no-caps toggle-color=primary").style("font-size:.75rem")
 
@@ -639,6 +701,7 @@ async def browser():
             st["docs"] = []
             ui.notify(_("Could not load the document list: {err}").format(err=exc), type="negative")
         _flags_refresh()
+        _refs_refresh()
         open_id = request.query_params.get("open") or ""
         if open_id.isdigit():  # the quick switcher's document rows
             try:

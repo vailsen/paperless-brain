@@ -13,6 +13,12 @@ links. A value's labels differ from form to form ("Typ", "SAP-Nr."), so the
 group names them all; the filter finds a value by any of them. Only the
 listed documents' references are read, so nothing outside the scope shows.
 
+The filter field keeps a group whole: a document row matches when its own
+title or its group's name does (`_FILTER_JS`) — Quasar's default looked at the
+row alone, so "IBAN" found the group and none of its documents, and "IB" the
+groups that happened to hold a title with "ib" in it. A tap on a group's name
+opens the document browser filtered to it (`group_url`, `open_group`).
+
 The list comes from the expert's scoped client (`services/expert_scope.py`),
 so it is exactly what the expert's tools can reach: what the user sees here is
 what the expert sees, nothing more.
@@ -23,6 +29,7 @@ from __future__ import annotations
 import logging
 from collections import defaultdict
 from collections.abc import Awaitable, Callable
+from urllib.parse import urlencode
 
 from nicegui import ui
 
@@ -49,6 +56,15 @@ _CSS = """<style>
 .pb-lib-grp .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 </style>"""
 
+#: Quasar's filter, widened to the group: a row matches by its own label or
+#: its group's, so a group found by its name still unfolds into its documents.
+_FILTER_JS = ("(node, f) => { const t = (f || '').toLowerCase(); "
+              "return (node.label || '').toLowerCase().includes(t) "
+              "|| (node.grp || '').toLowerCase().includes(t); }")
+
+#: Library grouping → the browser's address key (`app_ui/doc_facets._KEYS`).
+URL_KEYS = {"correspondent": "c", "tag": "t", "document_type": "d", "reference": "r"}
+
 _NODE = """
 <div v-if="props.node.doc" class="pb-lib-doc">
   <span class="t">{{ props.node.label }}</span><span v-if="props.node.ref" class="r">{{ props.node.ref }}</span><span class="d">{{ props.node.date }}</span>
@@ -57,12 +73,24 @@ _NODE = """
 """
 
 
-def _doc_node(d, key: str, ref: str = "") -> dict:
+def _doc_node(d, key: str, ref: str = "", grp: str = "") -> dict:
     node = {"id": f"d:{d.id}:{key}", "label": f"{d.title} (#{d.id})", "doc": d.id,
             "date": d.created.date().isoformat() if getattr(d, "created", None) else ""}
     if ref:
         node["ref"] = ref
+    if grp:
+        node["grp"] = grp
     return node
+
+
+def group_url(node: dict) -> str:
+    """The browser's address for a group node, filtered to its value; "" for
+    a row that is no group."""
+    flt = node.get("flt")
+    if not flt:
+        return ""
+    key, value = flt
+    return "/browser?" + urlencode([(key, value or "~")])
 
 
 def _default_refs_of(doc_id: int) -> list[dict]:
@@ -71,13 +99,14 @@ def _default_refs_of(doc_id: int) -> list[dict]:
     return cross_ref_index.refs_of(doc_id)
 
 
-def reference_nodes(docs: list, refs_of: Callable[[int], list[dict]] | None = None) -> list[dict]:
-    """One group per cross-reference value of `docs`, the documents below it.
+def reference_groups(docs: list, refs_of: Callable[[int], list[dict]] | None = None) -> dict[str, dict]:
+    """The cross-reference values of `docs`: compact key → {"value": the
+    spelling most documents use, "labels": every label the value carries,
+    "docs": {doc id: (doc, its label)}}.
 
     Values are merged as the index merges them (case, spaces and separators
     ignored); trivial ones (a year, a short number) are left out, as there.
-    The group is named by the spelling most documents use, plus every label
-    the value carries; each document row names its own label.
+    The key is the browser's reference filter value (`doc_facets.REF_FACET`).
     """
     from collections import Counter
 
@@ -97,21 +126,39 @@ def reference_nodes(docs: list, refs_of: Callable[[int], list[dict]] | None = No
             if not value or _is_trivial(value):
                 continue
             key = _normalise(value)
+            if not key:
+                continue
             label = " ".join(str(r.get("type") or "").split())
             spell[key][value] += 1
             if label and label not in labels[key]:
                 labels[key].append(label)
             members[key].setdefault(d.id, (d, label))
+    return {key: {"value": spell[key].most_common(1)[0][0], "labels": labels[key], "docs": by_doc}
+            for key, by_doc in members.items()}
+
+
+def reference_name(group: dict) -> str:
+    """"DE89 3704 … · IBAN, Bankverbindung": the value and every label."""
+    return f"{group['value']} · {', '.join(group['labels'])}" if group["labels"] else group["value"]
+
+
+def reference_nodes(docs: list, refs_of: Callable[[int], list[dict]] | None = None) -> list[dict]:
+    """One group per cross-reference value of `docs`, the documents below it.
+
+    The group is named by the spelling most documents use, plus every label
+    the value carries; each document row names its own label. Values shared
+    by several documents come first: those are the links.
+    """
     groups = []
-    for key, by_doc in members.items():
-        value = spell[key].most_common(1)[0][0]
-        name = f"{value} · {', '.join(labels[key])}" if labels[key] else value
-        ds = sorted(by_doc.values(), key=lambda x: x[0].created, reverse=True)
-        groups.append((len(ds) < 2, value.casefold(), {
+    for key, g in reference_groups(docs, refs_of).items():
+        name = reference_name(g)
+        ds = sorted(g["docs"].values(), key=lambda x: x[0].created, reverse=True)
+        groups.append((len(ds) < 2, g["value"].casefold(), {
             "id": f"g:{key}",
             "label": name,
             "count": len(ds),
-            "children": [_doc_node(d, key, label if len(labels[key]) > 1 else "") for d, label in ds],
+            "flt": [URL_KEYS["reference"], key],
+            "children": [_doc_node(d, key, label if len(g["labels"]) > 1 else "", grp=name) for d, label in ds],
         }))
     return [g for *_, g in sorted(groups, key=lambda g: (g[0], g[1]))]
 
@@ -139,19 +186,37 @@ def build_nodes(docs: list, group: str, none_label: str,
             "id": f"g:{key}",
             "label": key,
             "count": len(ds),
-            "children": [_doc_node(d, key) for d in ds],
+            # "(none)" is no value: the browser's "~" stands for it.
+            "flt": [URL_KEYS[group if group in URL_KEYS else "correspondent"], "" if key == none_label else key],
+            "children": [_doc_node(d, key, grp=key) for d in ds],
         })
     return nodes
 
 
+def find_node(nodes: list[dict], node_id: str) -> dict | None:
+    """The group node `node_id` (groups are the top level)."""
+    return next((n for n in nodes if n.get("id") == node_id), None)
+
+
+def tree_filter(tree) -> None:
+    """Give a library tree the group-aware filter (`_FILTER_JS`)."""
+    tree._props[":filter-method"] = _FILTER_JS
+
+
 class DocLibrary:
     """One library view. `get_client()` returns the (scoped) Paperless client
-    of the moment — called on every load, so an expert switch is picked up."""
+    of the moment — called on every load, so an expert switch is picked up.
+
+    `open_group(url)` is called with the browser's address when a group's name
+    is tapped; None leaves groups unclickable (the expert editor, whose
+    unsaved scope a navigation would lose)."""
 
     def __init__(self, get_client: Callable[[], object], open_document: Callable[[int], Awaitable[None]],
-                 *, subtitle: Callable[[], str] | None = None):
+                 *, subtitle: Callable[[], str] | None = None,
+                 open_group: Callable[[str], None] | None = None):
         self._get_client = get_client
         self._open = open_document
+        self._open_group = open_group
         self._subtitle = subtitle
         self._docs: list | None = None
         self._group = "correspondent"
@@ -176,7 +241,7 @@ class DocLibrary:
                 ui.element("div").style("flex:1;")
                 ui.button(icon="refresh", on_click=self.reload).props("flat dense round size=sm").classes(
                     "card-action-btn").tooltip(_("Reload"))
-            search = ui.input(placeholder=_("Filter titles …")).props("dense outlined clearable").classes("w-full")
+            search = ui.input(placeholder=_("Filter …")).props("dense outlined clearable").classes("w-full")
             with ui.row().classes("w-full items-center gap-2 no-wrap"):
                 self._count = ui.label("").classes("text-xs").style(
                     "color:var(--c-text-muted); white-space:nowrap; flex-shrink:0;")
@@ -185,6 +250,7 @@ class DocLibrary:
             with ui.scroll_area().classes("w-full").style("flex:1; min-height:0;"):
                 self._tree = ui.tree([], label_key="label", node_key="id", on_select=self._on_select).classes("w-full")
                 self._tree.add_slot("default-header", _NODE)
+                tree_filter(self._tree)
                 search.bind_value_to(self._tree, "filter")
 
     def _set_group(self, group: str) -> None:
@@ -201,6 +267,11 @@ class DocLibrary:
                 await self._open(int(node_id.split(":")[1]))
             except Exception:
                 log.warning("could not open document from the library", exc_info=True)
+        elif node_id.startswith("g:") and self._open_group and self._tree is not None:
+            node = find_node(self._tree._props.get("nodes") or [], node_id)
+            url = group_url(node or {})
+            if url:
+                self._open_group(url)
 
     def _fill(self) -> None:
         if self._tree is None:

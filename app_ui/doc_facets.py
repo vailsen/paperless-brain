@@ -10,6 +10,11 @@ user learns them once: values within one facet OR (tags may be switched to
 AND), facets AND, and an excluded value takes documents out whatever else
 matches. Counts are *disjunctive*: a facet's counts ignore that facet's own
 selection, so picking one tag still shows what the others would add.
+
+References (`REF_FACET`) are the cross-references the extraction found, keyed
+by their compact form (`cross_ref_index._normalise`): "DE89 3704…" and
+"de893704…" are one value. They are not Paperless data, so they come in as
+`refs` (doc id → keys), built once per page from the index.
 """
 
 from __future__ import annotations
@@ -23,6 +28,8 @@ DATA_FACETS = ("tags", "correspondent", "document_type", "owner", "created")
 #: What PaperlessBrain knows about a document — never mixed into the tags.
 FLAG_FACET = "flags"
 ADDED_FACET = "added"
+#: The cross-references of a document (`refs`: doc id → compact keys).
+REF_FACET = "reference"
 ADDED_PRESETS = ("7d", "30d", "365d")
 NONE = ""  # the value of a document without a correspondent / type / owner
 
@@ -64,7 +71,8 @@ class Filters:
         self.tags_all = False
 
 
-def values_of(doc, facet: str, flags: dict[int, set[str]] | None = None) -> list[str]:
+def values_of(doc, facet: str, flags: dict[int, set[str]] | None = None,
+              refs: dict[int, set[str]] | None = None) -> list[str]:
     """The values a document has in a facet."""
     if facet == "tags":
         return list(doc.tags or []) or [NONE]  # "(none)": documents without tags
@@ -79,6 +87,8 @@ def values_of(doc, facet: str, flags: dict[int, set[str]] | None = None) -> list
         return [f"{c:%Y}", f"{c:%Y-%m}"] if c else []
     if facet == FLAG_FACET:
         return sorted((flags or {}).get(doc.id, set()))
+    if facet == REF_FACET:
+        return sorted((refs or {}).get(doc.id, set()))
     return []
 
 
@@ -90,8 +100,8 @@ def _date(v) -> date | None:
     return None
 
 
-def _facet_ok(doc, facet: str, chosen: dict[str, int], tags_all: bool, flags) -> bool:
-    have = set(values_of(doc, facet, flags))
+def _facet_ok(doc, facet: str, chosen: dict[str, int], tags_all: bool, flags, refs=None) -> bool:
+    have = set(values_of(doc, facet, flags, refs))
     inc = {v for v, s in chosen.items() if s > 0}
     exc = {v for v, s in chosen.items() if s < 0}
     if have & exc:
@@ -121,35 +131,36 @@ def _added_ok(doc, preset: str, today: date) -> bool:
     return days is None or (a is not None and a >= today - timedelta(days=days))
 
 
-def matches(doc, f: Filters, *, skip: str | None = None, flags=None, today: date | None = None) -> bool:
+def matches(doc, f: Filters, *, skip: str | None = None, flags=None, refs=None,
+            today: date | None = None) -> bool:
     today = today or date.today()
     for facet, chosen in f.sel.items():
         if facet == skip or not chosen:
             continue
-        if not _facet_ok(doc, facet, chosen, f.tags_all, flags):
+        if not _facet_ok(doc, facet, chosen, f.tags_all, flags, refs):
             return False
     if skip != ADDED_FACET and not _added_ok(doc, f.added, today):
         return False
     return _text_ok(doc, f.text)
 
 
-def apply(docs: list, f: Filters, *, flags=None, today: date | None = None) -> list:
-    return [d for d in docs if matches(d, f, flags=flags, today=today)]
+def apply(docs: list, f: Filters, *, flags=None, refs=None, today: date | None = None) -> list:
+    return [d for d in docs if matches(d, f, flags=flags, refs=refs, today=today)]
 
 
-def counts(docs: list, f: Filters, *, flags=None, today: date | None = None) -> dict[str, Counter]:
+def counts(docs: list, f: Filters, *, flags=None, refs=None, today: date | None = None) -> dict[str, Counter]:
     """facet → Counter(value → documents), each facet counted with every
-    filter applied except its own."""
+    filter applied except its own. References only when `refs` is given."""
     out: dict[str, Counter] = {}
-    for facet in (*DATA_FACETS, FLAG_FACET):
+    for facet in (*DATA_FACETS, FLAG_FACET, *((REF_FACET,) if refs is not None else ())):
         c: Counter = Counter()
         for d in docs:
-            if matches(d, f, skip=facet, flags=flags, today=today):
-                c.update(set(values_of(d, facet, flags)))
+            if matches(d, f, skip=facet, flags=flags, refs=refs, today=today):
+                c.update(set(values_of(d, facet, flags, refs)))
         out[facet] = c
     added: Counter = Counter()
     for d in docs:
-        if matches(d, f, skip=ADDED_FACET, flags=flags, today=today):
+        if matches(d, f, skip=ADDED_FACET, flags=flags, refs=refs, today=today):
             for p in ADDED_PRESETS:
                 if _added_ok(d, p, today or date.today()):
                     added[p] += 1
@@ -159,7 +170,13 @@ def counts(docs: list, f: Filters, *, flags=None, today: date | None = None) -> 
 
 # ── The address of a view ────────────────────────────────────────────────────
 
-_KEYS = {"tags": "t", "correspondent": "c", "document_type": "d", "owner": "o", "created": "y", FLAG_FACET: "f"}
+_KEYS = {"tags": "t", "correspondent": "c", "document_type": "d", "owner": "o", "created": "y", FLAG_FACET: "f",
+         REF_FACET: "r"}
+
+
+def facet_of_key(key: str) -> str:
+    """The facet an address key names ("r" → "reference"); "" for none."""
+    return next((f for f, k in _KEYS.items() if k == key), "")
 
 
 def to_query(f: Filters, *, mode: str = "", q: str = "", view: str = "", sort: str = "") -> list[tuple[str, str]]:
