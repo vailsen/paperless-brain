@@ -41,7 +41,8 @@ _MEASURE_RE = re.compile(r"^[~≈<>≤≥±+\-]?\s*\d[\d\s.,]*\s*(?:[^\W\d_]{1,4
 #: "Diagramm 3", "Tabelle 1", "Abb. 2", "Seite 4", "KW48/26".
 _SELF_PART_RE = re.compile(
     r"^(?:diagr(?:amm)?|diagram|tab(?:elle)?|table|abb(?:ildung)?|bild|fig(?:ure)?|"
-    r"seite|page|anlage|anhang|annex|kw|cw)\.?\s*\d{1,3}(?:\s*/\s*\d{2,4})?$",
+    r"seite|page|anlage|anhang|annex|kw|cw)\.?\s*\d{1,3}(?:\s*/\s*\d{2,4})?"
+    r"(?:\s+(?:zu|zum|zur|to|of|for)\b.*)?$",
     re.IGNORECASE,
 )
 #: A full date anywhere in the value ("23.11.2026 -ku-", an author stamp).
@@ -199,6 +200,7 @@ def label_refs(text: str) -> list[dict]:
             or _UNIT_RE.search(value)
             or _GROUPED_RE.match(value)
             or _LIST_RE.search(value)
+            or is_noise(value)
             or not links_by_value(value)
         ):
             continue
