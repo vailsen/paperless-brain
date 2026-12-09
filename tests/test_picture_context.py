@@ -189,3 +189,22 @@ def test_a_close_look_loses_its_markdown():
 
     assert plain("**X-Achse (waagerecht):** 0 bis 200.\n\n## Legende\n- vor") == \
         "X-Achse (waagerecht): 0 bis 200.\n\nLegende\n- vor"
+
+
+def test_a_picture_left_without_context_is_asked_for_once_more():
+    """The second round asks only for the pictures the first left out."""
+
+    class _Twice:
+        def __init__(self):
+            self.prompts = []
+
+        async def text_answer(self, prompt):
+            self.prompts.append(prompt)
+            return "1: Erstes Bild." if len(self.prompts) == 1 else "1: Zweites Bild."
+
+    pages = [{"page_number": 1, "page_text": "Bericht", "images": [
+        {"description": "Foto A", "kind": "photo"}, {"description": "Foto B", "kind": "photo"}]}]
+    v = _Twice()
+    assert asyncio.run(pc.add_context(v, pages, "", "German")) == 2
+    assert [i["context"] for i in pages[0]["images"]] == ["Erstes Bild.", "Zweites Bild."]
+    assert "Foto A" not in v.prompts[1] and "Foto B" in v.prompts[1]
