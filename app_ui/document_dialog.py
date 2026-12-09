@@ -613,19 +613,21 @@ def render_document_body(
                 with ui.tab_panel("volltext").style(
                     "padding:0; height:100%; overflow:hidden;"
                 ):
-                    with ui.scroll_area().style("height:100%; width:100%;"):
-                        with ui.column().classes("p-4 gap-2"):
-                            if full_text:
-                                if marked_html:
-                                    ui.html(marked_html, sanitize=False).classes("dl-marked")
-                                else:
-                                    ui.label(full_text).classes(
-                                        "text-sm text-gray-300 whitespace-pre-wrap"
-                                    )
-                            else:
-                                ui.label(
-                                    _("No extracted text available.")
-                                ).classes("text-sm text-gray-500")
+                    if full_text:
+                        # Search inside the document (app_ui/doc_find.py): marks in
+                        # the text, and the pages with hits open in the page viewer.
+                        from app_ui.doc_find import panel_html
+
+                        page_texts = [str(p.get("page_text") or "") for p in (sidecar or {}).get("pages") or []]
+                        ui.html(
+                            panel_html(doc.id, page_texts, marked_html or _wrap_pre(_html.escape(full_text)),
+                                       _, marked=bool(marked_html)),
+                            sanitize=False,
+                        ).classes("w-full h-full")
+                    else:
+                        ui.label(
+                            _("No extracted text available.")
+                        ).classes("text-sm text-gray-500 p-4")
 
                 # ── Termine / Aktionen ────────────────────────────────────────
                 with ui.tab_panel("aktionen").style(
