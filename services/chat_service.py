@@ -1887,6 +1887,13 @@ async def _tool_get_document_details(inputs: dict) -> tuple[str, list[DocumentRe
             from services.page_images import page_images
 
             n_pictures = sum(len(page_images(p)) for p in pages)
+            # A context is what ties a picture to the document's facts (test
+            # piece, pressure, result) and is capped where it is written
+            # (picture_context.MAX_CONTEXT_CHARS): cut at 160, the half that
+            # named the result was gone. Whole while the document has few
+            # pictures; a picture book's eighty stay short.
+            few = n_pictures <= _DETAIL_PICTURES_FULL
+            desc_max, ctx_max = (300, 420) if few else (110, 160)
             lines.append("Page summaries:")
             for p in pages:
                 page_n = p.get("page_number", p.get("page", "?"))
@@ -1897,9 +1904,9 @@ async def _tool_get_document_details(inputs: dict) -> tuple[str, list[DocumentRe
                 pictures = page_images(p)
                 if pictures:
                     listing = "; ".join(
-                        f"[{n}] {_clip(img['description'], 110)}"
+                        f"[{n}] {_clip(img['description'], desc_max)}"
                         + (f" ({_clip(img['belongs_to'], 60)})" if img.get("belongs_to") else "")
-                        + (f" — {_clip(img['context'], 160)}" if img.get("context") else "")
+                        + (f" — {_clip(img['context'], ctx_max)}" if img.get("context") else "")
                         for n, img in enumerate(pictures)
                     )
                     lines.append(f"    Images on page {page_n}: {listing}")
@@ -1907,9 +1914,15 @@ async def _tool_get_document_details(inputs: dict) -> tuple[str, list[DocumentRe
                 lines.append(
                     f"\n{n_pictures} picture(s) — show one to the user with "
                     f"show_document_image(document_id={doc_id}, page_number=…, image_index=…)."
+                    + " Full descriptions: get_document_page_text for the page."
                 )
 
     return "\n".join(lines), [DocumentResult(document=doc)]
+
+
+#: Up to this many pictures, get_document_details lists their description
+#: and context (nearly) whole; above it, clipped.
+_DETAIL_PICTURES_FULL = 12
 
 
 def _clip(text: str, limit: int) -> str:

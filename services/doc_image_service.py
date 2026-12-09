@@ -31,7 +31,7 @@ import time
 from pathlib import Path
 
 from config.settings import settings
-from services.page_images import page_images, render_page_jpeg
+from services.page_images import CROP_VERSION, crop_box, page_images, render_page_jpeg
 
 _log = logging.getLogger(__name__)
 
@@ -98,7 +98,8 @@ def _touch(path: Path) -> None:
 
 
 def crop_bbox(doc_id: int, page: int, index: int | None) -> list[float] | None:
-    """The stored box of picture ``index`` on a page, or None (→ whole page)."""
+    """The part of the page picture ``index`` shows (`page_images.crop_box`:
+    its box, a chart's with its axis titles), or None (→ whole page)."""
     if index is None:
         return None
     from services.clients import sidecar_service
@@ -108,7 +109,7 @@ def crop_bbox(doc_id: int, page: int, index: int | None) -> list[float] | None:
         if p.get("page_number") == page:
             images = page_images(p)
             if 0 <= index < len(images):
-                return images[index].get("bbox") or None
+                return crop_box(images[index])
     return None
 
 
@@ -208,7 +209,7 @@ async def get_image(
     base = _base(doc_id, doc, cache_dir)
     bbox = crop_bbox(doc_id, page, index)
     small = small and not bbox
-    name = f"{page}_{index}.jpg" if bbox else (f"{page}_s.jpg" if small else f"{page}.jpg")
+    name = f"{page}_{index}_c{CROP_VERSION}.jpg" if bbox else (f"{page}_s.jpg" if small else f"{page}.jpg")
     target = base / name
     if target.is_file():
         _touch(target)

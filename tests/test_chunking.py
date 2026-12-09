@@ -120,3 +120,18 @@ def test_overlap_setting_does_not_break_chunking(overlap):
     chunks = chunk_document(["word " * 300], config=config)
     assert chunks
     assert all(c.word_count > 0 for c in chunks)
+
+
+def test_a_chunk_starting_inside_a_picture_says_whose_it_is():
+    from services.chunking import chunk_document
+    from services.page_images import embedding_lines
+
+    img = {"kind": "chart", "belongs_to": "Druckverlust (Diagr. 1)", "context": "Zeigt das Element.",
+           "description": " ".join(f"Messpunkt {i} liegt bei {i * 10} l/min." for i in range(120))}
+    chunks = chunk_document(["Kurzer Text.\n\n" + embedding_lines([img]) + "\n\nDanach."], "Dokument: X — ",
+                            token_len=lambda t: len(t.split()) * 2, max_tokens=512)
+    assert len(chunks) >= 3
+    assert "[Image 0 – Druckverlust (Diagr. 1): Zeigt das Element." in chunks[0].text
+    for c in chunks[1:]:
+        assert c.text.startswith("Dokument: X — [Image 0 – Druckverlust (Diagr. 1): … ")
+        assert c.text.count("[Image 0") == 1

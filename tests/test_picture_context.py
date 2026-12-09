@@ -161,3 +161,10 @@ def test_drop_page_echo_keeps_a_description_without_echo():
     desc = "Die rote Linie „1 / 90“ fällt von ≈150 bar bei 10³ auf ≈100 bar bei 10⁷.\n\nLegende unten links."
     assert drop_page_echo(desc, _PAGE3) == desc
     assert drop_page_echo(desc, "") == desc
+
+
+def test_a_close_look_loses_its_markdown():
+    from services.picture_context import plain
+
+    assert plain("**X-Achse (waagerecht):** 0 bis 200.\n\n## Legende\n- vor") == \
+        "X-Achse (waagerecht): 0 bis 200.\n\nLegende\n- vor"

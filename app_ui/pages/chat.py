@@ -994,23 +994,29 @@ body.pb-editing .chat-quick-strip { display: none !important; }
 /* Live steps at the top of a bubble while the loop works */
 .pb-steps { display:flex; flex-direction:column; font-size:0.74rem; margin:0 0 2px; min-width:0; }
 .pb-st { display:flex; align-items:center; gap:8px; min-width:0; line-height:1.55; color:var(--c-text-2); }
-.pb-st .rail { position:relative; width:12px; align-self:stretch; flex-shrink:0; }
-.pb-st .rail::before { content:''; position:absolute; left:5px; top:0; bottom:0; width:2px;
+.pb-st { min-height:20px; }
+.pb-st .rail { position:relative; width:18px; align-self:stretch; flex-shrink:0; }
+.pb-st .rail::before { content:''; position:absolute; left:8px; top:0; bottom:0; width:2px;
     background:var(--c-border); }
 .pb-st:first-child .rail::before { top:50%; }
 .pb-st:nth-last-child(2) .rail::before { bottom:50%; }
 .pb-st:first-child:nth-last-child(2) .rail::before { display:none; }
-.pb-st .dot { position:absolute; left:1px; top:50%; width:10px; height:10px; margin-top:-5px;
-    border-radius:50%; box-sizing:border-box; background:var(--c-text-muted);
-    border:2px solid var(--c-text-muted); }
-.pb-st.is-now .dot { background:var(--c-surface); border-color:var(--c-accent);
-    border-top-color:transparent; animation:pb-st-spin .8s linear infinite; }
+/* Each station carries its step's number: the loop's steps, counted. */
+.pb-st .dot { position:absolute; left:0; top:50%; width:18px; height:18px; margin-top:-9px;
+    border-radius:50%; box-sizing:border-box; background:var(--c-text-muted); color:var(--c-surface);
+    font-size:0.58rem; font-weight:600; line-height:18px; text-align:center;
+    font-variant-numeric:tabular-nums; letter-spacing:-0.02em; }
+.pb-st.is-now .dot { background:var(--c-surface); color:var(--c-text);
+    box-shadow:inset 0 0 0 2px var(--c-border); }
+.pb-st.is-now .dot::after { content:''; position:absolute; inset:0; border-radius:50%;
+    box-sizing:border-box; border:2px solid var(--c-accent); border-top-color:transparent;
+    animation:pb-st-spin .8s linear infinite; }
 .pb-st .t { flex-shrink:0; }
 .pb-st .h { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
     color:var(--c-text-muted); }
 .pb-st.is-now { color:var(--c-text); animation:pb-st-in .35s ease-out; }
 .pb-st.age-1 { opacity:.6; } .pb-st.age-2 { opacity:.35; } .pb-st.age-3 { opacity:.14; }
-.pb-st-meta { font-size:0.66rem; color:var(--c-text-muted); padding-left:20px; }
+.pb-st-meta { font-size:0.66rem; color:var(--c-text-muted); padding-left:26px; }
 @keyframes pb-st-spin { to { transform:rotate(360deg); } }
 @keyframes pb-st-in { from { opacity:0; transform:translateY(5px); } }
 /* Typing indicator */
@@ -1600,7 +1606,10 @@ async def chat(finding: str = "", expert: str = "", dossier: str = "", embed: in
         from app_ui.doc_library import DocLibrary
 
         # A lambda: open_doc_by_id is defined further down this page function.
-        lib = DocLibrary(_scoped_pl, lambda d: open_doc_by_id(d), subtitle=_library_subtitle)
+        # A group's name opens the browser filtered to it — in a new tab from
+        # the findings dock, whose page (and half-typed input) must stay.
+        lib = DocLibrary(_scoped_pl, lambda d: open_doc_by_id(d), subtitle=_library_subtitle,
+                         open_group=lambda url: ui.navigate.to(url, new_tab=_embed))
         with library:
             lib.render()
         _drawer["libraries"].append(lib)
@@ -5537,13 +5546,14 @@ window.__openVaultNote = function(noteId) {{
 
         def _render_steps() -> None:
             rows = _live_steps[-4:]
+            first = len(_live_steps) - len(rows) + 1  # the oldest shown row's step number
             out = []
             for k, st in enumerate(rows):
                 age = len(rows) - 1 - k
                 cls = "pb-st" + (" is-now" if not st["done"] else " is-done") + f" age-{age}"
                 hint = (f'<span class="h">{_html.escape(st["hint"].lstrip(": "))}</span>'
                         if st["hint"] else "")
-                out.append(f'<div class="{cls}"><span class="rail"><span class="dot"></span></span>'
+                out.append(f'<div class="{cls}"><span class="rail"><span class="dot">{first + k}</span></span>'
                            f'<span class="t">{_html.escape(st["label"].rstrip("."))}</span>{hint}</div>')
             meta = _("Round {n}").format(n=_iter[0]) + " · " + _calls_lbl.format(n=_tool_calls[0])
             status_badge[0].set_content(f'<div class="pb-steps">{"".join(out)}'
