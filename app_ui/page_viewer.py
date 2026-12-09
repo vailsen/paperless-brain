@@ -7,8 +7,10 @@ in a narrow panel was unreadable without it. This viewer zooms only the pages.
 Opened from JS:
   window.__pbViewer.open(frames, start)  — clones of `.pb-src-page` frames
       (the Source tab, highlights included), start = 0-based index
-  window.__pbViewer.openDoc(docId, pageCount, start)  — every page of a
-      document through the access-checked /api/doc-image route
+  window.__pbViewer.openDoc(docId, pageCount, start, find)  — every page of a
+      document through the access-checked /api/doc-image route; `find` marks
+      that text on each page's text layer (`window.__pbFindNorm`, the document
+      dialog's search) and scrolls to its first hit on the start page
 
 Zoom: two-finger pinch, double tap, Ctrl+wheel or the +/- buttons. While the
 fingers move, the pages are only scaled with a CSS transform; on release the
@@ -56,6 +58,8 @@ PAGE_VIEWER_HTML = """<style>
               transform-origin: 0 0; }
 .pb-txl span::selection { color: transparent; background: rgba(51, 136, 255, .35); }
 .pb-txl br::selection { background: transparent; }
+/* A search hit (the document dialog's find): the yellow highlighter of a marked passage. */
+.pb-txl span.pbv-hit { background: var(--c-hl); box-shadow: 0 0 0 1px var(--c-hl-line); }
 </style>
 <script>
 (function () {
@@ -196,11 +200,12 @@ PAGE_VIEWER_HTML = """<style>
         return c;
       }), start);
     },
-    openDoc: function (docId, count, start) {
+    openDoc: function (docId, count, start, find) {
       var list = [];
       for (var n = 1; n <= count; n++) {
         var f = document.createElement('div');
         f.className = 'pb-src-page';
+        if (find) { f.__pbFind = find; f.__pbFindScroll = n - 1 === (start || 0); }
         f.style.cssText = 'position:relative;background:#fff;aspect-ratio:0.7071;';
         var img = document.createElement('img');
         var u = '/api/doc-image/' + docId + '/' + n;
@@ -317,8 +322,37 @@ PAGE_VIEWER_HTML = """<style>
         });
         frame.appendChild(tl);
         watch(frame);
+        if (frame.__pbFind) markFind(frame, tl);
       })
       .catch(function () {});
+  }
+  // The dialog's search on a page's text layer: its words joined without
+  // spaces or separators (the same rule as the full text, `__pbFindNorm`), so
+  // "VS 26/199" finds "VS26-199" and a hit may run over several words.
+  function markFind(frame, tl) {
+    var norm = window.__pbFindNorm, q = norm ? norm(frame.__pbFind).text : '';
+    if (q.length < 2) return;
+    var spans = tl.querySelectorAll('span'), text = '', owner = [];
+    spans.forEach(function (sp, i) {
+      var t = norm(sp.textContent).text;
+      text += t;
+      for (var k = 0; k < t.length; k++) owner.push(i);
+    });
+    var first = null, at = text.indexOf(q);
+    while (at >= 0) {
+      for (var k = at; k < at + q.length; k++) {
+        spans[owner[k]].classList.add('pbv-hit');
+        if (!first) first = spans[owner[k]];
+      }
+      at = text.indexOf(q, at + q.length);
+    }
+    if (first && frame.__pbFindScroll) {
+      frame.__pbFindScroll = false;
+      requestAnimationFrame(function () {
+        var box = first.getBoundingClientRect(), sb = scroll.getBoundingClientRect();
+        scroll.scrollTop += box.top - sb.top - sb.height / 3;
+      });
+    }
   }
   function scan(root) {
     if (!root.querySelectorAll) return;
