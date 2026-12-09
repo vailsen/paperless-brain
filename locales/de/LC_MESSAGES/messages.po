@@ -10296,3 +10296,19 @@ msgstr "nicht erfüllt"
 #~ " die Streuung ihrer Ergebnisse "
 #~ "(Standardabweichung, Punkte)."
 
+
+#: app_ui/document_dialog.py
+msgid "In this document:"
+msgstr "In diesem Dokument:"
+
+#: app_ui/document_dialog.py
+msgid ""
+"Read again from a high-resolution crop, with the page's text and the "
+"document's topic as context — its values are read off the picture."
+msgstr ""
+"Aus einem hochaufgelösten Ausschnitt neu gelesen, mit dem Text der Seite und "
+"dem Thema des Dokuments als Kontext — die Werte sind vom Bild abgelesen."
+
+#: app_ui/document_dialog.py
+msgid "First reading of the page"
+msgstr "Erste Beschreibung (ganze Seite)"

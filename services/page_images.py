@@ -53,6 +53,18 @@ PDF_MERGE_GAP = 0.01
 # older sidecars and for anything else the model wrote.
 KINDS = ("photo", "chart", "diagram", "drawing", "stamp", "other")
 
+# Charts, diagrams and drawings: their axis titles, units and dimensions sit
+# just outside the box the model draws around the plot ("Volumenstrom in l/min"
+# under the x-axis, "Differenzdruck in bar" turned beside the y-axis). Their
+# crop takes a margin of this share of the box on every side, at least MIN and
+# at most MAX of the page — three charts on one page are ~4 % apart.
+DETAIL_KINDS = ("chart", "diagram", "drawing")
+DETAIL_MARGIN = 0.12
+DETAIL_MARGIN_MIN = 0.03
+DETAIL_MARGIN_MAX = 0.06
+# Cached crops are named with this: a wider crop needs a new file.
+CROP_VERSION = 2
+
 # A model box and a PDF box are the same picture above this overlap.
 MATCH_IOU = 0.3
 
@@ -240,6 +252,42 @@ def is_signature(img: dict) -> bool:
     return any(w in text for w in _SIGNATURE_WORDS) and not any(w in text for w in _STAMP_WORDS)
 
 
+def crop_box(img: dict) -> list[float] | None:
+    """The part of the page a picture's crop shows: its ``bbox``, and for a
+    chart, diagram or drawing a margin around it, so the axis titles and
+    dimensions printed outside the plot come along (`DETAIL_MARGIN`). The
+    stored box stays the picture's own — citations mark that."""
+    box = img.get("bbox")
+    if not box or len(box) != 4:
+        return None
+    if img.get("kind") not in DETAIL_KINDS:
+        return list(box)
+    x, y, w, h = (float(v) for v in box)
+
+    def margin(size: float) -> float:
+        return min(DETAIL_MARGIN_MAX, max(DETAIL_MARGIN_MIN, DETAIL_MARGIN * size))
+
+    mx, my = margin(w), margin(h)
+    x1, y1 = max(0.0, x - mx), max(0.0, y - my)
+    x2, y2 = min(1.0, x + w + mx), min(1.0, y + h + my)
+    return [x1, y1, x2 - x1, y2 - y1]
+
+
+def _flat(text: str) -> str:
+    """One line, no Markdown emphasis: a close look writes paragraphs and
+    **bold** headings, and a blank line inside a picture's paragraph made the
+    chunker cut it — the pieces after the first lost the "[Image n" label."""
+    return " ".join(str(text or "").replace("**", "").split())
+
+
+def embedding_head(n: int, img: dict) -> str:
+    """"[Image 0 – Druckverlust … (Diagr. 1 zu VS 26/199):" — what a piece
+    of a long picture paragraph starts with, so each chunk says whose words
+    it holds (`chunking` repeats it before every continuation)."""
+    label = _flat(img.get("belongs_to")).replace(":", " –").replace("]", ")")
+    return f"[Image {n}" + (f" – {label}" if label else "") + ":"
+
+
 def embedding_lines(images: list[dict]) -> str:
     """One paragraph per picture, appended to a page's text for embedding only.
 
@@ -247,22 +295,21 @@ def embedding_lines(images: list[dict]) -> str:
     marker, which is what made it unparseable. These lines never reach
     ``page_text`` / ``full_text`` — that text is written back into Paperless.
 
-    Each picture is a paragraph of its own (blank line between), so the
-    chunker keeps a description whole instead of cutting a block of several
-    mid-sentence. The picture's ``context`` (its tie to the rest of the
-    document, `services.picture_context`) follows its description. Signatures
-    are left out (`is_signature`).
+    Each picture is one paragraph (blank line between, none inside), so the
+    chunker keeps a short description whole; a long one (a close look at a
+    chart) is cut into sentences, and every piece after the first starts
+    with the same head (`embedding_head`, repeated by `chunking`). The head
+    names what the picture belongs to, then comes its ``context`` (the tie to
+    the rest of the document, `services.picture_context`) — short and the
+    most telling, so it is in the first piece — then the description.
+    Signatures are left out (`is_signature`).
     """
     lines = []
     for n, img in enumerate(images):
         if is_signature(img):
             continue
-        line = f"[Image {n}: {img['description']}"
-        if img.get("belongs_to"):
-            line += f" — {img['belongs_to']}"
-        if img.get("context"):
-            line += f" — {img['context']}"
-        lines.append(line + "]")
+        parts = [p for p in (_flat(img.get("context")), _flat(img.get("description"))) if p]
+        lines.append(f"{embedding_head(n, img)} {' — '.join(parts)}]")
     return "\n\n".join(lines)
 
 

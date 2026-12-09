@@ -22,6 +22,7 @@ from models.result_document import DocumentResult
 from services import doc_image_service, paperless_links
 from services.clients import cross_ref_index, paperless, sidecar_service
 from services.page_images import page_images
+from services.picture_context import plain
 
 _PDF_CACHE = str(settings.app_path / "data" / "pdf_cache")
 os.makedirs(_PDF_CACHE, exist_ok=True)
@@ -190,6 +191,10 @@ def create_document_dialog(
     color: var(--c-text-2); overflow-wrap: anywhere; }
 .dl-pic-meta { font-size: 0.72rem; color: var(--c-text-muted); margin-bottom: 2px; }
 .dl-pic-title { font-weight: 600; color: var(--c-text); }
+.dl-pic-desc { white-space: pre-line; }
+.dl-pic-ctx { margin-top: 4px; color: var(--c-text-2); }
+.dl-pic-ctx b { font-weight: 600; }
+.dl-pic-note { margin-top: 4px; font-size: 0.72rem; color: var(--c-text-muted); }
 .dl-pic-jump { margin-top: 4px; margin-left: -6px; color: var(--c-text-2) !important; }
 .dl-table th {
     background: var(--c-surface) !important;
@@ -405,7 +410,20 @@ def _render_pictures(
                     ui.label(meta).classes("dl-pic-meta")
                     if img.get("belongs_to"):
                         ui.label(img["belongs_to"]).classes("dl-pic-title")
-                    ui.label(img["description"])
+                    ui.label(plain(img["description"])).classes("dl-pic-desc")
+                    if img.get("context"):
+                        with ui.element("div").classes("dl-pic-ctx"):
+                            ui.html(f"<b>{_html.escape(_('In this document:'))}</b> "
+                                    f"{_html.escape(img['context'])}", sanitize=False)
+                    if img.get("page_description"):
+                        # The close look (services/picture_context.refine_details):
+                        # say what it saw, and keep the first reading at hand.
+                        ui.label(_("Read again from a high-resolution crop, with the page's text and "
+                                   "the document's topic as context — its values are read off the "
+                                   "picture.")).classes("dl-pic-note")
+                        with ui.expansion(_("First reading of the page")).props("dense").classes(
+                                "dl-pic-note w-full"):
+                            ui.label(plain(img["page_description"])).classes("dl-pic-desc")
                     href = _pdf_anchor(file_url, page_no, img.get("bbox"), heights)
                     ui.button(_("Show in PDF"), icon="my_location").props(
                         "flat dense no-caps size=sm"

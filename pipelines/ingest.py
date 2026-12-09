@@ -262,6 +262,7 @@ async def ingest_document(
             await picture_context.refine_details(
                 vision, doc_bytes, all_pages, _archive_language_name(),
                 summary=full_summary_summarized or full_summary,
+                glossary_terms=glossary_terms, doc_id=doc_id,
             )
         _log("    linking pictures to the document…")
         try:
