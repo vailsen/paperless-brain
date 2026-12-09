@@ -417,6 +417,9 @@ def pdf_words(pdf_bytes: bytes, page_number: int) -> list[Word]:
         text = textpage.get_text_range(0, n)
         if len(text) != n:  # surrogate pairs shift indices — give up, no guess
             return []
+        from services.text_layer import symbol_to_greek
+
+        text = symbol_to_greek(textpage, text)  # "Dp" → "Δp", as the answer writes it
         words: list[Word] = []
         cur: list[str] = []
         x0 = y0 = float("inf")

@@ -296,3 +296,61 @@ def test_extraction_guard_runs_for_cloud_backends_too(page, monkeypatch):
 
     assert len(rec.calls) == 2  # retried once
     assert len(result.page_text.split()) <= V.MAX_PLAUSIBLE_PAGE_WORDS  # then salvaged
+
+
+# ── The model entry's sampling reaches ingestion ──────────────────────────────
+
+
+def test_the_entry_sampling_reaches_every_ingest_request(page, monkeypatch, registry):
+    """Settings > AI Models' temperature applied to chat and benchmark only;
+    ingestion ran at the Modelfile's T 1. The page pass leaves the penalties
+    out (a presence penalty drops repeated table rows)."""
+    import asyncio
+
+    registry["Qwen"] = {
+        "name": "Qwen", "backend": "openai_compatible", "model": "qwen", "base_url": "http://x/v1",
+        "temperature": 0.4, "top_p": 0.8, "presence_penalty": 1.5,
+    }
+    _stub_name(monkeypatch, "Qwen")
+    client = V.build_vision_client("bob", "tok")
+    rec = _Recorder({"choices": [{"message": {"content": json.dumps(_EXTRACTION)}}]}).install(monkeypatch)
+    asyncio.run(client.analyze_document(page, "x", "x"))
+    asyncio.run(client.describe_detail(b"\xff\xd8x", "chart", "first", "page", "German"))
+    page_call, detail_call = rec.calls[0]["json"], rec.calls[-1]["json"]
+    assert page_call["temperature"] == 0.4 and page_call["top_p"] == 0.8
+    assert "presence_penalty" not in page_call
+    assert detail_call["temperature"] == 0.4 and detail_call["presence_penalty"] == 1.5
+
+
+def test_an_entry_without_sampling_sends_none(monkeypatch, registry):
+    registry["Plain"] = {"name": "Plain", "backend": "openai_compatible", "model": "m", "base_url": "http://x/v1"}
+    _stub_name(monkeypatch, "Plain")
+    assert V.build_vision_client("bob", "tok")._sampling == {}
+
+
+# ── The condensed summary invents no number ──────────────────────────────────
+
+
+def test_a_summary_with_a_number_the_pages_lack_is_retried_then_dropped(monkeypatch):
+    import asyncio
+
+    answers = iter(["Dauerfestigkeit 150 bar.", "Dauerfestigkeit 160 bar."])
+    client = V.OpenAICompatibleVisionClient(base_url="http://x/v1", model="m")
+
+    async def _text(prompt):
+        return next(answers)
+
+    monkeypatch.setattr(client, "_text", _text)
+    assert asyncio.run(client.summarize_document("Dauerfestigkeit 104,6 bar")) == ""
+
+
+def test_a_summary_writing_delta_p_is_kept(monkeypatch):
+    import asyncio
+
+    client = V.OpenAICompatibleVisionClient(base_url="http://x/v1", model="m")
+
+    async def _text(prompt):
+        return "Kennlinie Δp = f(Q) bis 5 bar."
+
+    monkeypatch.setattr(client, "_text", _text)
+    assert asyncio.run(client.summarize_document("Δp bis 5 bar")) == "Kennlinie Δp = f(Q) bis 5 bar."

@@ -117,6 +117,49 @@ def _usable(text: str) -> bool:
     return junk <= letters * 0.05
 
 
+# Adobe's Symbol font draws Greek at the code points of Latin letters, and a
+# PDF whose font carries no ToUnicode table hands out those letters: "Dp" for
+# Δp, "n = 35 mm²/s" for ν, "J in °C" for ϑ. As a spelling reference that
+# taught the model to write "Dp" (VS 2026/230). The font's name gives it away.
+_SYMBOL_GREEK = dict(zip(
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz",
+    "ΑΒΧΔΕΦΓΗΙϑΚΛΜΝΟΠΘΡΣΤΥςΩΞΨΖαβχδεφγηιϕκλμνοπθρστυϖωξψζ",
+))
+
+
+def symbol_to_greek(textpage, text: str) -> str:
+    """`text` (the whole text of `textpage`, one character per index) with the
+    letters drawn in a Symbol font turned into the Greek they show. Unchanged
+    when the indices do not line up or pdfium cannot say the font."""
+    try:
+        import ctypes
+
+        import pypdfium2.raw as raw
+
+        if not text or textpage.count_chars() != len(text):
+            return text
+        buf = ctypes.create_string_buffer(128)
+        flags = ctypes.c_int()
+        chars = list(text)
+        changed = False
+        cache: dict[int, bool] = {}
+        for i, ch in enumerate(chars):
+            if ch not in _SYMBOL_GREEK:
+                continue
+            raw.FPDFText_GetFontInfo(textpage.raw, i, buf, len(buf), ctypes.byref(flags))
+            name = buf.value
+            key = hash(name)
+            if key not in cache:
+                low = name.decode("latin-1", "ignore").lower()
+                cache[key] = "symbol" in low and "wingding" not in low
+            if cache[key]:
+                chars[i] = _SYMBOL_GREEK[ch]
+                changed = True
+        return "".join(chars) if changed else text
+    except Exception:  # noqa: BLE001 — a reference without Greek is still a reference
+        return text
+
+
 def page_texts(pdf_bytes: bytes) -> list[str]:
     """Per page: its own text if the page is born-digital, else "".
 
@@ -137,7 +180,8 @@ def page_texts(pdf_bytes: bytes) -> list[str]:
                 if _is_scan(page):
                     out.append("")
                     continue
-                text = page.get_textpage().get_text_range()
+                textpage = page.get_textpage()
+                text = symbol_to_greek(textpage, textpage.get_text_range())
                 text = text.replace("\r\n", "\n").replace("￾", "-").replace("\x02", "-")
                 out.append(text.strip() if _usable(text) else "")
             except Exception:  # noqa: BLE001
@@ -150,6 +194,21 @@ def page_texts(pdf_bytes: bytes) -> list[str]:
 # ── Correcting the model's answer ─────────────────────────────────────────────
 
 
+#: A decimal number standing alone (not part of a date, a version or a longer number).
+_DECIMAL_RE = re.compile(r"(?<![\d.,])\d+[.,]\d+(?![\d.,]?\d)")
+
+
+def _fix_decimal(num: str, ref: "Reference") -> str | None:
+    """The page's own decimal separator for `num`: a model that writes
+    "31.0" or "148.8" for a German "31,0" / "148,8" changes how the number
+    reads and what a literal search finds. Only when the PDF prints the
+    number the other way and never this way."""
+    if num in ref.decimals:
+        return None
+    other = num.translate(str.maketrans(".,", ",."))
+    return other if other in ref.decimals else None
+
+
 class Reference:
     """The words of a page's text layer, for `correct`."""
 
@@ -160,6 +219,8 @@ class Reference:
             self.words.setdefault(w.casefold(), w)
         # Hyphens and spaces out: "Wöhler-\nlinie" holds "wöhlerlinie".
         self.squashed = re.sub(r"[\W_]+", "", (text or "").casefold())
+        # Decimal numbers as printed: "31,0" on a German form stays "31,0".
+        self.decimals = set(_DECIMAL_RE.findall(text or ""))
 
     def __bool__(self) -> bool:
         return bool(self.words)
@@ -254,7 +315,17 @@ def correct(text: str, ref: Reference | None) -> tuple[str, list[tuple[str, str]
             return fixed
         return word
 
-    return _WORD_RE.sub(repl, text), changes
+    text = _WORD_RE.sub(repl, text)
+    if ref and ref.decimals:
+        def repl_num(m: re.Match) -> str:
+            fixed = _fix_decimal(m.group(0), ref)
+            if fixed:
+                changes.append((m.group(0), fixed))
+                return fixed
+            return m.group(0)
+
+        text = _DECIMAL_RE.sub(repl_num, text)
+    return text, changes
 
 
 def correct_tables(tables: list, ref: Reference | None) -> list[tuple[str, str]]:

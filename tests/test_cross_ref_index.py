@@ -294,3 +294,33 @@ def test_build_completes_an_older_sidecar(tmp_path):
 def test_a_decimal_is_no_identifier():
     assert not links_by_value("16,17")
     assert not links_by_value("1.234,5")
+
+
+# ── noise, report series, report years ───────────────────────────────────────
+
+
+@pytest.mark.parametrize("value", [
+    "35 mm²/s", "2140 cm²", "6,3 mg/cm²", "13,4 g", "80 °C", "5,54 bar",
+    "Diagramm 3", "Tabelle 1", "Abb. 2", "KW48/26", "Autor 23.11.2026 -ku-",
+])
+def test_measurements_and_parts_of_the_document_never_link(value):
+    """The same viscosity, "Diagramm 3" or an author's date stamp on two test
+    reports does not make them related."""
+    assert _is_trivial(value)
+
+
+@pytest.mark.parametrize("value", ["47016277", "D 042.0221", "VS 2026/199", "NFD0517F", "EW41395"])
+def test_identifiers_are_no_noise(value):
+    assert not _is_trivial(value)
+
+
+def test_a_report_number_with_or_without_its_century_is_one():
+    assert _normalise("VS 2026/199") == _normalise("VS 26/199")
+    assert _normalise("RE-2023-0815") == "re20230815"  # no slash: left as it was
+
+
+def test_a_series_of_report_numbers_becomes_one_reference_each():
+    from services.cross_ref_index import expand
+
+    refs = expand([{"type": "Vorausgegangene Berichte", "value": "VS 25/147, /158, /161, 26/16"}])
+    assert [r["value"] for r in refs] == ["VS 25/147", "VS 25/158", "VS 25/161", "VS 26/16"]
