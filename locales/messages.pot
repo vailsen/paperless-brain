@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-09 16:12+0100\n"
+"POT-Creation-Date: 2026-12-09 17:22+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1364,156 +1364,164 @@ msgstr ""
 msgid "From the chat"
 msgstr ""
 
-#: app_ui/glossary_dialog.py:123
+#: app_ui/glossary_dialog.py:130
 msgid "Enter the term and what it stands for."
 msgstr ""
 
-#: app_ui/glossary_dialog.py:127 app_ui/glossary_dialog.py:156
-#: app_ui/glossary_dialog.py:163
+#: app_ui/glossary_dialog.py:134 app_ui/glossary_dialog.py:163
+#: app_ui/glossary_dialog.py:170
 #, python-brace-format
 msgid "Could not save the glossary: {err}"
 msgstr ""
 
-#: app_ui/glossary_dialog.py:145
+#: app_ui/glossary_dialog.py:152
 #, python-brace-format
 msgid "{n} terms added"
 msgstr ""
 
-#: app_ui/glossary_dialog.py:171
+#: app_ui/glossary_dialog.py:178
 #, python-brace-format
 msgid "in {n} documents"
 msgstr ""
 
-#: app_ui/glossary_dialog.py:175 app_ui/pages/chat.py:3704
+#: app_ui/glossary_dialog.py:182 app_ui/pages/chat.py:3704
 msgid "Open document"
 msgstr ""
 
-#: app_ui/glossary_dialog.py:201 app_ui/pages/dashboard.py:399
+#: app_ui/glossary_dialog.py:208 app_ui/pages/dashboard.py:399
 #: services/briefings.py:264
 msgid "Glossary"
 msgstr ""
 
-#: app_ui/glossary_dialog.py:203
+#: app_ui/glossary_dialog.py:210
 #, python-brace-format
 msgid "{n} terms · shared with other users"
 msgstr ""
 
-#: app_ui/glossary_dialog.py:203
+#: app_ui/glossary_dialog.py:210
 #, python-brace-format
 msgid "{n} terms · private"
 msgstr ""
 
-#: app_ui/glossary_dialog.py:211
+#: app_ui/glossary_dialog.py:218
 #, python-brace-format
 msgid "Suggestions ({n})"
 msgstr ""
 
-#: app_ui/glossary_dialog.py:212
+#: app_ui/glossary_dialog.py:219
 #, python-brace-format
 msgid "My glossary ({n})"
 msgstr ""
 
-#: app_ui/glossary_dialog.py:224
+#: app_ui/glossary_dialog.py:231
 msgid "What does it stand for?"
 msgstr ""
 
-#: app_ui/glossary_dialog.py:229 app_ui/glossary_dialog.py:298
+#: app_ui/glossary_dialog.py:236 app_ui/glossary_dialog.py:338
 #: app_ui/pages/findings.py:1989 werkbank/v2/ui/brief_dialog.py:76
 msgid "Add"
 msgstr ""
 
-#: app_ui/glossary_dialog.py:230
+#: app_ui/glossary_dialog.py:237
 msgid "Add to my glossary"
 msgstr ""
 
-#: app_ui/glossary_dialog.py:232
+#: app_ui/glossary_dialog.py:239
 msgid "Not a term — never suggest again"
 msgstr ""
 
-#: app_ui/glossary_dialog.py:239
+#: app_ui/glossary_dialog.py:246
 msgid "No suggestion matches."
 msgstr ""
 
-#: app_ui/glossary_dialog.py:241
+#: app_ui/glossary_dialog.py:248
 msgid ""
 "No suggestions. New ones appear when documents define or repeat an "
 "abbreviation."
 msgstr ""
 
-#: app_ui/glossary_dialog.py:246
+#: app_ui/glossary_dialog.py:253
 msgid "Defined in your documents"
 msgstr ""
 
-#: app_ui/glossary_dialog.py:246
+#: app_ui/glossary_dialog.py:253
 msgid "The document spells it out — check and add."
 msgstr ""
 
-#: app_ui/glossary_dialog.py:247
+#: app_ui/glossary_dialog.py:254
 msgid "Needs a meaning"
 msgstr ""
 
-#: app_ui/glossary_dialog.py:247
+#: app_ui/glossary_dialog.py:254
 msgid "Recurring abbreviations nothing defines — fill in what they stand for."
 msgstr ""
 
-#: app_ui/glossary_dialog.py:254
+#: app_ui/glossary_dialog.py:261
 msgid "Add all"
 msgstr ""
 
-#: app_ui/glossary_dialog.py:260 app_ui/pages/browser.py:488
+#: app_ui/glossary_dialog.py:267 app_ui/pages/browser.py:488
 #: app_ui/pages/chat.py:362
 #, python-brace-format
 msgid "Show {n} more"
 msgstr ""
 
-#: app_ui/glossary_dialog.py:276 app_ui/pages/brain.py:406
-#: app_ui/proactive_settings.py:167 app_ui/proactive_settings.py:541
-#: app_ui/proactive_settings.py:568
+#: app_ui/glossary_dialog.py:281 app_ui/glossary_dialog.py:312
+#: app_ui/pages/brain.py:406 app_ui/proactive_settings.py:167
+#: app_ui/proactive_settings.py:541 app_ui/proactive_settings.py:568
 msgid "Saved"
 msgstr ""
 
-#: app_ui/glossary_dialog.py:283 app_ui/pages/chat.py:2452
+#: app_ui/glossary_dialog.py:291
+msgid "What it is, how to read it — the model gets this with the term"
+msgstr ""
+
+#: app_ui/glossary_dialog.py:321
+msgid "Add explanation"
+msgstr ""
+
+#: app_ui/glossary_dialog.py:323 app_ui/pages/chat.py:2452
 #: app_ui/pages/chat.py:3240 app_ui/pages/findings.py:2210
 #: app_ui/pages/findings.py:2571 app_ui/proactive_settings.py:363
 msgid "Remove"
 msgstr ""
 
-#: app_ui/glossary_dialog.py:290
+#: app_ui/glossary_dialog.py:330
 msgid "Term"
 msgstr ""
 
-#: app_ui/glossary_dialog.py:291
+#: app_ui/glossary_dialog.py:331
 msgid "Meaning"
 msgstr ""
 
-#: app_ui/glossary_dialog.py:302
+#: app_ui/glossary_dialog.py:343
 msgid ""
 "Your glossary is empty. Add a term above, or take one from the "
 "suggestions."
 msgstr ""
 
-#: app_ui/glossary_dialog.py:304
+#: app_ui/glossary_dialog.py:345
 msgid "No term matches."
 msgstr ""
 
-#: app_ui/glossary_dialog.py:318 app_ui/pages/brain.py:459
+#: app_ui/glossary_dialog.py:359 app_ui/pages/brain.py:459
 #: app_ui/pages/brain.py:482 app_ui/pages/experts.py:213
 msgid "Shared by others"
 msgstr ""
 
-#: app_ui/glossary_dialog.py:318
+#: app_ui/glossary_dialog.py:359
 msgid "Read-only — your own term wins."
 msgstr ""
 
-#: app_ui/glossary_dialog.py:351
+#: app_ui/glossary_dialog.py:394
 msgid "Filter terms"
 msgstr ""
 
-#: app_ui/glossary_dialog.py:360
+#: app_ui/glossary_dialog.py:403
 msgid "Share with other users"
 msgstr ""
 
-#: app_ui/glossary_dialog.py:361
+#: app_ui/glossary_dialog.py:404
 #, python-brace-format
 msgid ""
 "Terms from {file} are explained to the model wherever a document uses "
