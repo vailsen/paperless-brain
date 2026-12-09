@@ -199,6 +199,11 @@ Module-level singletons created at import time — one `PaperlessClient`, one `C
 - **Ctrl/Cmd+K is the app-wide quick switcher** (`app_ui/quick_switcher.py`); pages open a
   target from `?open=` (browser: a document id, vault: a note path).
 - Dialogs: `app_ui/document_dialog.py`, `app_ui/cluster_dialog.py`
+- **The document dialog's "Full text" tab searches the document in the browser**
+  (`app_ui/doc_find.py`, no round trip per keystroke): every hit marked, prev/next,
+  Ctrl/Cmd+F. Case, spaces and separators are ignored (`__pbFindNorm`, the rule
+  `search_exact` follows). The pages with hits are chips that open the page viewer with
+  the hits marked on the PDF's own text layer (`__pbViewer.openDoc(…, find)`).
 - **NiceGUI pattern**: use `@ui.refreshable` for dynamic content in plain columns. `QTabPanels`/`element.clear()` silently fails.
 - Chat events stream via `AsyncGenerator[ChatEvent, None]` — UI iterates with `async for` and updates reactively.
 - **A chat turn outlives its page.** The prompt is stored before the model is asked, the answer
