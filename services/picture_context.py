@@ -247,14 +247,17 @@ PHOTO_MIN_AREA = 0.04
 
 def wants_close_look(img: dict) -> bool:
     """Charts, diagrams and drawings (`DETAIL_KINDS`), and photos of at least
-    `PHOTO_MIN_AREA` of the page — never a signature."""
+    `PHOTO_MIN_AREA` of the page — never a signature. A picture the model gave
+    no kind is judged by its size like a photo: the page pass leaves `kind` out
+    now and then (VS 2026/226's test piece, marking "5/120", once a photo, once
+    nothing)."""
     box = img.get("bbox")
     if not box or len(box) != 4 or is_signature(img):
         return False
     if img.get("kind") in DETAIL_KINDS:
         return True
     try:
-        return img.get("kind") == "photo" and float(box[2]) * float(box[3]) >= PHOTO_MIN_AREA
+        return img.get("kind") in ("photo", None, "") and float(box[2]) * float(box[3]) >= PHOTO_MIN_AREA
     except (TypeError, ValueError):
         return False
 
