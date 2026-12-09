@@ -56,7 +56,8 @@ DETAIL_MIN_CHARS, DETAIL_MAX_CHARS = 80, 4000
 MAX_DOC_CHARS = 12000
 #: Pictures per call; a picture book's 80 photos are not one prompt.
 MAX_PICTURES = 20
-MAX_CONTEXT_CHARS = 400
+#: Two sentences naming item, test piece and values run 300–450 characters.
+MAX_CONTEXT_CHARS = 600
 
 PICTURE_CONTEXT_PROMPT = """\
 You receive the text of a document and descriptions of the pictures in it.
@@ -154,6 +155,12 @@ def parse_answer(raw: str, count: int) -> dict[int, str]:
     return out
 
 
+#: Rounds of the context pass: the second asks again only for the pictures
+#: the first left without one (an answer too long, a number not in the
+#: document, a missing line) — on VS 2026/199 that was three of seven.
+CONTEXT_ROUNDS = 2
+
+
 async def add_context(vision, pages: list[dict], summary: str, language: str) -> int:
     """Set ``context`` on the pictures of `pages` (sidecar page dicts, changed
     in place). Returns the number of pictures that got one."""
@@ -163,25 +170,28 @@ async def add_context(vision, pages: list[dict], summary: str, language: str) ->
         for img in (p.get("images") or [])
         if isinstance(img, dict) and img.get("description") and not is_signature(img)
     ]
+    sources = "\n".join(p.get("page_text") or "" for p in pages) + "\n" + (summary or "")
     added = 0
-    for start in range(0, len(pictures), MAX_PICTURES):
-        batch = pictures[start : start + MAX_PICTURES]
-        prompt = build_prompt(pages, batch, summary, language)
-        try:
-            raw = await vision.text_answer(prompt)
-        except Exception:  # noqa: BLE001 — the pictures keep their descriptions
-            log.warning("[picture-context] call failed", exc_info=True)
-            return added
-        sources = "\n".join(p.get("page_text") or "" for p in pages) + "\n" + (summary or "")
-        for n, context in parse_answer(raw, len(batch)).items():
-            img = batch[n - 1][1]
-            if len(context) > MAX_CONTEXT_CHARS or drifted(context):
-                continue
-            if not numbers_supported(context, sources + "\n" + img.get("description", "")):
-                log.info("[picture-context] dropped (a number not in the document): %s", context)
-                continue
-            img["context"] = context
-            added += 1
+    for _round in range(CONTEXT_ROUNDS):
+        todo = [pic for pic in pictures if not pic[1].get("context")]
+        for start in range(0, len(todo), MAX_PICTURES):
+            batch = todo[start : start + MAX_PICTURES]
+            prompt = build_prompt(pages, batch, summary, language)
+            try:
+                raw = await vision.text_answer(prompt)
+            except Exception:  # noqa: BLE001 — the pictures keep their descriptions
+                log.warning("[picture-context] call failed", exc_info=True)
+                return added
+            for n, context in parse_answer(raw, len(batch)).items():
+                img = batch[n - 1][1]
+                if len(context) > MAX_CONTEXT_CHARS or drifted(context):
+                    log.info("[picture-context] dropped (too long or another script): %s", context)
+                    continue
+                if not numbers_supported(context, sources + "\n" + img.get("description", "")):
+                    log.info("[picture-context] dropped (a number not in the document): %s", context)
+                    continue
+                img["context"] = context
+                added += 1
     return added
 
 

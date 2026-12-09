@@ -302,6 +302,7 @@ def test_a_decimal_is_no_identifier():
 @pytest.mark.parametrize("value", [
     "35 mm²/s", "2140 cm²", "6,3 mg/cm²", "13,4 g", "80 °C", "5,54 bar",
     "Diagramm 3", "Tabelle 1", "Abb. 2", "KW48/26", "Autor 23.11.2026 -ku-",
+    "Diagr. 4 zu VS 26/199",
 ])
 def test_measurements_and_parts_of_the_document_never_link(value):
     """The same viscosity, "Diagramm 3" or an author's date stamp on two test
@@ -324,3 +325,10 @@ def test_a_series_of_report_numbers_becomes_one_reference_each():
 
     refs = expand([{"type": "Vorausgegangene Berichte", "value": "VS 25/147, /158, /161, 26/16"}])
     assert [r["value"] for r in refs] == ["VS 25/147", "VS 25/158", "VS 25/161", "VS 26/16"]
+
+
+def test_the_forms_label_lines_bring_no_noise():
+    from services.cross_ref_index import label_refs
+
+    text = "spez. Schmutzkapazität: 6,3 mg/cm²\nAutor: 23.11.2026 -ku-\nTermin: KW48/26\nGehäuse: D 044.0101"
+    assert [r["value"] for r in label_refs(text)] == ["D 044.0101"]
