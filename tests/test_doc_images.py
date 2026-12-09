@@ -406,7 +406,7 @@ def test_ingest_stores_pictures_and_embeds_their_descriptions_only(tmp_sidecar_d
     assert page["images"][0]["description"] == "Lasagne in der Form"
     assert page["images"][0]["source"] in ("pdf", "model")
     assert "[Image" not in page["page_text"] and "[Image" not in sc["full_text"]
-    assert any("[Image 0: Lasagne in der Form — Rezept: Lasagne]" in d for d in chroma.documents)
+    assert any("[Image 0 – Rezept – Lasagne: Lasagne in der Form]" in d for d in chroma.documents)
 
 
 def test_pictures_tab_lists_only_described_pictures():

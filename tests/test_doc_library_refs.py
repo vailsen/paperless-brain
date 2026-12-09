@@ -15,7 +15,8 @@ REFS = {
 
 
 def _doc(i, day):
-    return NS(id=i, title=f"Doc {i}", created=datetime.datetime(2026, 11, day), tags=[], correspondent="", document_type="")
+    return NS(id=i, title=f"Doc {i}", created=datetime.datetime(2026, 11, day), tags=[], correspondent="", document_type="",
+              owner_name="", added=None)
 
 
 def test_values_group_their_documents_shared_ones_first():
@@ -34,3 +35,58 @@ def test_values_group_their_documents_shared_ones_first():
 def test_only_the_listed_documents_references_are_read():
     nodes = build_nodes([_doc(1, 1)], "reference", "(none)", refs_of=lambda i: REFS.get(i, []))
     assert all("NOT-LISTED" not in n["label"] for n in nodes)
+
+
+def test_every_document_row_carries_its_group_for_the_filter():
+    # Filtering "IBAN" found the group and none of its rows: Quasar matched
+    # each row on its own label. The rows carry the group's name now.
+    docs = [_doc(1, 1), _doc(2, 5), _doc(3, 3)]
+    nodes = build_nodes(docs, "reference", "(none)", refs_of=lambda i: REFS.get(i, []))
+    for n in nodes:
+        assert all(c["grp"] == n["label"] for c in n["children"])
+    corr = build_nodes([NS(id=5, title="x", created=datetime.datetime(2026, 1, 1), tags=["Bank"],
+                           correspondent="Sparkasse", document_type="")], "correspondent", "(none)")
+    assert corr[0]["children"][0]["grp"] == "Sparkasse"
+
+
+def test_a_group_opens_the_browser_filtered_to_it():
+    from app_ui.doc_library import group_url
+
+    docs = [_doc(1, 1), _doc(2, 5), _doc(3, 3)]
+    nodes = build_nodes(docs, "reference", "(none)", refs_of=lambda i: REFS.get(i, []))
+    assert group_url(nodes[0]) == "/browser?r=31937800"
+    tagged = [NS(id=5, title="x", created=datetime.datetime(2026, 1, 1), tags=["Bank & Co"],
+                 correspondent="", document_type="")]
+    assert group_url(build_nodes(tagged, "tag", "(none)")[0]) == "/browser?t=Bank+%26+Co"
+    # "(none)" is the browser's "~", not a correspondent of that name.
+    assert group_url(build_nodes(tagged, "correspondent", "(none)")[0]) == "/browser?c=~"
+    assert group_url(nodes[0]["children"][0]) == ""
+
+
+def test_the_browser_filters_by_the_same_reference_key():
+    from app_ui import doc_facets as fx
+    from app_ui.doc_library import reference_groups
+
+    docs = [_doc(1, 1), _doc(2, 5), _doc(3, 3)]
+    groups = reference_groups(docs, refs_of=lambda i: REFS.get(i, []))
+    refs: dict[int, set[str]] = {}
+    for key, g in groups.items():
+        for i in g["docs"]:
+            refs.setdefault(i, set()).add(key)
+    f, _extra = fx.from_query(_Params([("r", "31937800")]))
+    assert [d.id for d in fx.apply(docs, f, refs=refs)] == [1, 2, 3]
+    f, _extra = fx.from_query(_Params([("r", "vs2026226")]))
+    assert [d.id for d in fx.apply(docs, f, refs=refs)] == [1]
+    assert fx.counts(docs, fx.Filters(), refs=refs)[fx.REF_FACET]["31937800"] == 3
+    assert fx.facet_of_key("r") == fx.REF_FACET
+
+
+class _Params:
+    def __init__(self, items):
+        self._items = items
+
+    def getlist(self, key):
+        return [v for k, v in self._items if k == key]
+
+    def get(self, key, default=None):
+        return next((v for k, v in self._items if k == key), default)

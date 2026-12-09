@@ -96,7 +96,7 @@ All settings via `.env` file (loaded by `config/settings.py` via pydantic-settin
 1. **Sync** (`pipelines/paperless_db_sync.py`): compares Paperless-ngx doc list against ChromaDB; calls `ingest_document` for new docs, `delete_document` for removed ones.
 2. **Ingest** (`pipelines/ingest.py`): downloads PDF → extracts pages as images via pypdfium2 → sends each page to Ollama vision model → stores extracted JSON sidecar + ChromaDB embeddings.
 3. **Sidecar** (`services/sidecar_service.py`): per-document JSON files at `{EXTRACTION_SIDECAR_PATH}/{doc_id}.json` — contain full summary, page texts, actions/deadlines, cross-references, tables.
-4. **Cross-ref index** (`services/cross_ref_index.py`): built from all sidecars at startup; maps invoice numbers / file references to document IDs for the `get_related_documents` tool. **An identifier links on its value alone** (`links_by_value`: a digit in it, ≥ 5 characters mixed, ≥ 6 digits only; no date, statute or amount — five digits alone is a postcode) — the label is whatever the form printed ("Typ" here, "SAP-Nr." there). Names, words and short numbers still need the same normalised label. A value naming two identifiers ("D 042.2205 (31932300)") is indexed as both (`expand`). **The form's own "label: value" identifiers join the model's** (`cross_ref_index.complete`, at ingest and when the index is built, so older sidecars too): "Gehäuse: D 044.0101", never sender data (phone, IBAN, tax, register, postcode — they would relate every letter of a company), measured values (a unit, thousands grouping, a decimal) or a field of several values. The chat's Library drawer groups by reference too (`doc_library.reference_nodes`, only the listed documents' references).
+4. **Cross-ref index** (`services/cross_ref_index.py`): built from all sidecars at startup; maps invoice numbers / file references to document IDs for the `get_related_documents` tool. **An identifier links on its value alone** (`links_by_value`: a digit in it, ≥ 5 characters mixed, ≥ 6 digits only; no date, statute or amount — five digits alone is a postcode) — the label is whatever the form printed ("Typ" here, "SAP-Nr." there). Names, words and short numbers still need the same normalised label. A value naming two identifiers ("D 042.2205 (31932300)") is indexed as both (`expand`). **The form's own "label: value" identifiers join the model's** (`cross_ref_index.complete`, at ingest and when the index is built, so older sidecars too): "Gehäuse: D 044.0101", never sender data (phone, IBAN, tax, register, postcode — they would relate every letter of a company), measured values (a unit, thousands grouping, a decimal) or a field of several values. The chat's Library drawer groups by reference too (`doc_library.reference_nodes`, only the listed documents' references); the browser filters by one (facet `reference`, address key `r`, the compact key). A Library group's name opens the browser filtered to it (`group_url`); its filter matches a row by its group's name too (`_FILTER_JS`), or a group found by name had no rows to unfold.
 5. **Chat** (`services/chat_service.py`): agentic loop with `MAX_ITERATIONS=16`. **The last
    round has no tools** (`_LAST_ROUND_MSG`; Anthropic `tool_choice: none`, OpenAI-compatible
    without `tools`): a model that kept checking used up its rounds and answered nothing; one that
@@ -126,7 +126,7 @@ All settings via `.env` file (loaded by `config/settings.py` via pydantic-settin
   HNSW, which in 1.5.9 returned a different tail for the same query in two processes. Above
   `chroma.EXACT_MAX` vectors it falls back to HNSW. A write that bypasses `ChromaClient`
   leaves the matrix stale until the count changes.
-- **Chunk header v2, text v4** (`chunking.HEADER_VERSION` 4): `Dokument: <title> | <type, correspondent,
+- **Chunk header v2, text v5** (`chunking.HEADER_VERSION` 5): `Dokument: <title> | <type, correspondent,
   date> — Inhalt: <first sentence of the summary> — <text>`, and no chunk longer than the
   model's window (`embeddings.token_budget`, capped at 512): the old word budget left 41 % cut
   off. Chunks are built from the sidecar in one place (`pipelines/rechunk.py`), for ingest,
@@ -134,8 +134,9 @@ All settings via `.env` file (loaded by `config/settings.py` via pydantic-settin
   title rename. **The app rebuilds outdated chunks on its own** 90 s after a start
   (`embedding_index.auto_rechunk`, the same job, no vision model) — a chunking change needs
   only a `HEADER_VERSION` step. Below a page's text come a `[Table: caption — columns — n rows]`
-  paragraph per table and an `[Image n: …]` paragraph per picture (`rechunk.page_texts`), each
-  its own paragraph so the chunker keeps it whole; signatures are left out. The rebuild also
+  paragraph per table and an `[Image n – belongs_to: context — description]` paragraph per picture
+  (`rechunk.page_texts`), each one line; signatures are left out. A long one (a chart's close look) is cut
+  into sentences, and a chunk that starts inside it opens with its head (`chunking._PICTURE_HEAD_RE`, v5). The rebuild also
   repairs a sidecar whose page text lacks one of its tables (`table_text.repair_sidecar`). **Everything shown or cited goes through `strip_context_prefix`** — the
   header's title and summary are not the document's words.
 - Measured with `eval/harness` (`docs/hybrid-search-eval-results.md`): lexical fusion in
@@ -303,8 +304,8 @@ then the tools it asked for, which run after it; the last round's step is "Final
 with the answer — its thinking a step of its own before it. The Prompt section starts folded.
 The bubble's old "Thoughts" box and its setting are gone: the thinking lives here. While the loop
 works, the top of the bubble shows **live steps** (`_live_steps`): the current step with a
-spinner at the bottom, the three before it above, done and fading (the oldest barely), on one line with station
-dots — tool, "💭 Thinking" once a round's tools are back, "✍️ Writing the answer"; removed
+spinner at the bottom, the three before it above, done and fading (the oldest barely), on one line with numbered station
+dots (the step's number in the turn) — tool, "💭 Thinking" once a round's tools are back, "✍️ Writing the answer"; removed
 when the answer is done. The round heading carries model + tools. The step list is one scroll box that outlives its refresh (re-created, it jumped to the top on every pick); so is the step on the right, which is redrawn only when what it shows changed (`_detail_sig`) and starts at its top only for another step — a live event elsewhere threw the reader back up. The chosen step is on the right
 (a phone shows one at a time, with "All steps"); only its content reaches the browser.
 Several tools in one round are parallel tool use: one answer asked for all of them.
@@ -387,7 +388,7 @@ rendering), `services/doc_image_service.py` (access gate + cache), `app_ui/doc_i
   the PDF at high resolution and described again — with its own page's text and the document's
   summary **with every number masked** (`masked_summary`; a page that is only a chart says nothing
   on its own), never the rest of the document's text, so a value in the description was read off
-  the picture and is not an echo of page 1. The first description stays as `page_description`. A sentence of the close look made mostly of its page's printed words (the footer, copied) is dropped (`drop_page_echo`). Photos and stamps keep theirs.
+  the picture and is not an echo of page 1. The crop takes a margin around the box (`page_images.crop_box`, `DETAIL_MARGIN`) so axis titles and dimensions printed outside the plot come along — the display crop and `analyze_picture` too; the stored `bbox` stays the picture's own (citations mark it). Plain text, no Markdown (`picture_context.plain`); the page's glossary terms are reading help. A picture that keeps its first description logs why (`[picture-detail]`). The document dialog says a description is a close look and keeps the first one folded. The first description stays as `page_description`. A sentence of the close look made mostly of its page's printed words (the footer, copied) is dropped (`drop_page_echo`). Photos and stamps keep theirs.
   0.8 re-ingests nothing; a picture without a kind gets no second look.
 - **A page's tables are in its text, enforced in code** (`services/table_text.py`): a model
   sometimes writes a table only as structure, and its values were then in no chunk, citation
