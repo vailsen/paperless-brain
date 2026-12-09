@@ -11,7 +11,13 @@ _TRIVIAL_REF_RE = re.compile(r"^[§$]\s*\d+[a-zA-Z]?\s*$")
 
 
 def _is_trivial_ref(ref: dict) -> bool:
-    return bool(_TRIVIAL_REF_RE.match(ref.get("value", "").strip()))
+    """A bare paragraph sign, or a value no other document can share — a
+    measurement, a part of this document, a dated stamp
+    (`cross_ref_index.is_noise`)."""
+    from services.cross_ref_index import is_noise
+
+    value = str(ref.get("value", "") or "").strip()
+    return bool(_TRIVIAL_REF_RE.match(value)) or is_noise(value)
 
 
 def _is_specific_value(val: str) -> bool:
@@ -256,9 +262,10 @@ async def ingest_document(
         from services import picture_context
         from services.vision import _archive_language_name
 
-        # Charts, diagrams and drawings first get a close look at high resolution.
-        if any(i.get("kind") in picture_context.DETAIL_KINDS for p in all_pages for i in p["images"]):
-            _log("    a closer look at charts and drawings…")
+        # Charts, diagrams, drawings and large photos first get a close look at
+        # high resolution.
+        if any(picture_context.wants_close_look(i) for p in all_pages for i in p["images"]):
+            _log("    a closer look at charts, drawings and photos…")
             await picture_context.refine_details(
                 vision, doc_bytes, all_pages, _archive_language_name(),
                 summary=full_summary_summarized or full_summary,
@@ -281,7 +288,11 @@ async def ingest_document(
     # full_text go back into Paperless via the text write-back and must stay the
     # document's text. The same function a rebuild uses (`rechunk.page_texts`).
     chunks = await asyncio.to_thread(
-        build_chunks, page_texts(all_pages, all_tables), context, document.title, full_summary_summarized
+        build_chunks, page_texts(all_pages, all_tables), context, document.title,
+        # A dropped condensed summary must not leave every chunk without its
+        # "Inhalt:" line — the page summaries' first sentence stands in, as in
+        # a rebuild (`rechunk.rechunk_document`).
+        full_summary_summarized or full_summary,
     )
 
     sidecar = JsonSidecar(

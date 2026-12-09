@@ -27,8 +27,10 @@ dimension is a few pixels. The picture is cut out of the PDF at high resolution
 and described again, with its own page's text and the document's summary with every
 number masked (`masked_summary`) — so the model knows what the document is
 about (a page that is only a chart says nothing on its own), yet a value in the
-description was read from the picture, not copied from page 1. Photos and stamps keep their first description; the tie-in
-for all of them is the context pass after it.
+description was read from the picture, not copied from page 1. Large photos get
+the same close look (`wants_close_look`: markings on a test piece, where a crack
+runs); stamps and small photos keep their first description. The tie-in for all
+of them is the context pass after it.
 """
 
 from __future__ import annotations
@@ -37,6 +39,7 @@ import logging
 import re
 
 from services.page_images import DETAIL_KINDS, crop_box, is_signature, render_page_jpeg
+from services.script_drift import drifted
 
 log = logging.getLogger(__name__)
 
@@ -63,8 +66,12 @@ document.
 For each picture, write one or two sentences that tie it to the document: what
 it shows in terms of this document — which item, test piece, person, place,
 event or result it belongs to, and which values from the document it shows or
-confirms. Use only what the document text and the description say. Do not
-invent values, do not guess, and do not repeat the description.
+confirms. A value counts as shown by the picture only when its description
+shows it too; otherwise name it as the document's, not the picture's. A
+marking on a photographed part (such as "5/120") identifies the test piece:
+say which one, when the document lists it. Use only what the document text
+and the description say. Do not invent values, do not guess, and do not
+repeat the description.
 If the document adds nothing to a picture, answer "-" for it.
 
 Answer with exactly one line per picture, "<number>: <sentences>", and nothing
@@ -73,7 +80,6 @@ else. Write in {language}.
 
 _NUM_RE = re.compile(r"\d+(?:[ .,'’]\d+)*")
 _LINE_RE = re.compile(r"^\s*\[?(\d+)\]?\s*[:.)-]\s*(.+?)\s*$")
-_FOREIGN_SCRIPT_RE = re.compile(r"[Ͱ-ϿЀ-ӿ぀-ヿ一-鿿가-힯]")
 
 
 def _numbers(text: str) -> set[str]:
@@ -169,7 +175,7 @@ async def add_context(vision, pages: list[dict], summary: str, language: str) ->
         sources = "\n".join(p.get("page_text") or "" for p in pages) + "\n" + (summary or "")
         for n, context in parse_answer(raw, len(batch)).items():
             img = batch[n - 1][1]
-            if len(context) > MAX_CONTEXT_CHARS or _FOREIGN_SCRIPT_RE.search(context):
+            if len(context) > MAX_CONTEXT_CHARS or drifted(context):
                 continue
             if not numbers_supported(context, sources + "\n" + img.get("description", "")):
                 log.info("[picture-context] dropped (a number not in the document): %s", context)
@@ -223,6 +229,26 @@ def drop_page_echo(description: str, page_text: str) -> str:
     return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
 
 
+#: A photo this large (share of the page) gets a close look too: a test
+#: piece's marking ("5/120", read as "51420" at page resolution) and where its
+#: crack runs are a few pixels on the page. A thumbnail-sized photo is decoration.
+PHOTO_MIN_AREA = 0.04
+
+
+def wants_close_look(img: dict) -> bool:
+    """Charts, diagrams and drawings (`DETAIL_KINDS`), and photos of at least
+    `PHOTO_MIN_AREA` of the page — never a signature."""
+    box = img.get("bbox")
+    if not box or len(box) != 4 or is_signature(img):
+        return False
+    if img.get("kind") in DETAIL_KINDS:
+        return True
+    try:
+        return img.get("kind") == "photo" and float(box[2]) * float(box[3]) >= PHOTO_MIN_AREA
+    except (TypeError, ValueError):
+        return False
+
+
 def plain(text: str) -> str:
     """A close look without Markdown: the prompt asks for plain text, and a
     model writes **bold** headings anyway — shown as asterisks in the document
@@ -236,7 +262,7 @@ async def refine_details(
     vision, pdf_bytes: bytes, pages: list[dict], language: str, summary: str = "",
     *, glossary_terms: list | None = None, doc_id: int | None = None,
 ) -> int:
-    """Describe the charts, diagrams and drawings of `pages` again from a
+    """Describe the charts, diagrams, drawings and large photos of `pages` again from a
     high-resolution crop (in place). Returns how many got a new description;
     the first one is kept as ``page_description``. Never raises.
 
@@ -249,7 +275,7 @@ async def refine_details(
     done = 0
     for p in pages:
         for n, img in enumerate(p.get("images") or []):
-            if not isinstance(img, dict) or img.get("kind") not in DETAIL_KINDS or not img.get("bbox"):
+            if not isinstance(img, dict) or not wants_close_look(img):
                 continue
             where = f"doc {doc_id} p{p.get('page_number')} [{n}]"
             page_text = p.get("page_text") or ""
@@ -274,7 +300,7 @@ async def refine_details(
                 log.warning("[picture-detail] %s: close look failed", where, exc_info=True)
                 continue
             text = drop_page_echo(plain((text or "").strip()), page_text)
-            if not DETAIL_MIN_CHARS <= len(text) <= DETAIL_MAX_CHARS or _FOREIGN_SCRIPT_RE.search(text):
+            if not DETAIL_MIN_CHARS <= len(text) <= DETAIL_MAX_CHARS or drifted(text):
                 why = ("too short" if len(text) < DETAIL_MIN_CHARS else "too long" if len(text) > DETAIL_MAX_CHARS
                        else "another script")
                 log.info("[picture-detail] %s: answer %s (%d chars), first description kept", where, why, len(text))

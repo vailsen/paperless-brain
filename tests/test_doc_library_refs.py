@@ -75,7 +75,7 @@ def test_the_browser_filters_by_the_same_reference_key():
             refs.setdefault(i, set()).add(key)
     f, _extra = fx.from_query(_Params([("r", "40012300")]))
     assert [d.id for d in fx.apply(docs, f, refs=refs)] == [1, 2, 3]
-    f, _extra = fx.from_query(_Params([("r", "vs2026226")]))
+    f, _extra = fx.from_query(_Params([("r", "vs26226")]))  # "VS 2026/226" = "VS 26/226"
     assert [d.id for d in fx.apply(docs, f, refs=refs)] == [1]
     assert fx.counts(docs, fx.Filters(), refs=refs)[fx.REF_FACET]["40012300"] == 3
     assert fx.facet_of_key("r") == fx.REF_FACET
