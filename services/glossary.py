@@ -58,8 +58,15 @@ MAX_SOURCES = 5
 MAX_SUGGESTIONS = 300
 #: Terms appended to one tool result at most.
 MAX_ANNOTATIONS = 12
+#: An explanation is stored up to this length, and sent to the chat model up to
+#: `EXPLAIN_CHARS`: the glossary lines go along with every document tool result.
+MAX_EXPLANATION = 600
+EXPLAIN_CHARS = 300
 
 _LINE_RE = re.compile(r"^\s*[-*+]\s+\*\*(?P<term>[^*]+?)\*\*\s*[:—–]\s*(?P<meaning>.+?)\s*$")
+# An explanation is the indented line under its term (Obsidian shows it as part
+# of the list item); any other line ends the entry.
+_EXPLAIN_RE = re.compile(r"^[ \t]{2,}(?![-*+]\s)(?P<text>\S.*?)\s*$")
 _SOURCES_RE = re.compile(r"\s*\((#\d+(?:\s*,\s*#\d+)*)\)\s*$")
 
 TEMPLATE = """---
@@ -67,7 +74,8 @@ common: false
 ---
 # Glossary
 
-Abbreviations and terms of your documents, one per line: `- **TERM**: meaning`.
+Abbreviations and terms of your documents, one per line: `- **TERM**: meaning`,
+optionally followed by an indented line that explains it.
 PaperlessBrain explains them to the model wherever they appear in a document.
 
 """
@@ -79,10 +87,30 @@ class Term:
     meaning: str
     sources: list[int] = field(default_factory=list)
     owner: str = ""  # set for a term shared by another user
+    explanation: str = ""  # the user's own words: what it is, beyond its long form
 
     def line(self) -> str:
         src = f" ({', '.join(f'#{i}' for i in self.sources)})" if self.sources else ""
         return f"- **{self.term}**: {self.meaning}{src}"
+
+    def lines(self) -> list[str]:
+        """The entry as written in the file: its line, and the explanation below."""
+        out = [self.line()]
+        if self.explanation:
+            out.append(f"  {self.explanation}")
+        return out
+
+
+def _entry_end(lines: list[str], i: int) -> int:
+    """The index after the entry that starts at `lines[i]` (its explanation lines)."""
+    j = i + 1
+    while j < len(lines) and _EXPLAIN_RE.match(lines[j]):
+        j += 1
+    return j
+
+
+def _clean_explanation(text: str) -> str:
+    return " ".join((text or "").split())[:MAX_EXPLANATION]
 
 
 # ── The file ──────────────────────────────────────────────────────────────────
@@ -110,10 +138,14 @@ def key(term: str) -> str:
 def parse(text: str) -> list[Term]:
     out: list[Term] = []
     seen: set[str] = set()
-    for line in (text or "").splitlines():
+    lines = (text or "").splitlines()
+    for i, line in enumerate(lines):
         m = _LINE_RE.match(line)
         if not m:
             continue
+        explanation = " ".join(
+            _EXPLAIN_RE.match(ln).group("text") for ln in lines[i + 1:_entry_end(lines, i)]
+        )
         term = " ".join(m.group("term").split())
         meaning = m.group("meaning")
         sources: list[int] = []
@@ -123,7 +155,7 @@ def parse(text: str) -> list[Term]:
             meaning = meaning[: sm.start()].strip()
         if term and meaning and key(term) not in seen:
             seen.add(key(term))
-            out.append(Term(term, meaning, sources))
+            out.append(Term(term, meaning, sources, explanation=explanation))
     return out
 
 
@@ -192,7 +224,7 @@ def shared_terms(exclude: str = "") -> list[Term]:
             log.warning("[glossary] could not read %s's glossary", owner, exc_info=True)
             continue
         if shared:
-            out.extend(Term(t.term, t.meaning, [], owner) for t in terms)
+            out.extend(Term(t.term, t.meaning, [], owner, t.explanation) for t in terms)
     return out
 
 
@@ -237,29 +269,35 @@ async def _write(user: str, edit) -> None:
         _cache.pop(user, None)
 
 
-async def set_term(user: str, term: str, meaning: str, sources: list[int] | None = None) -> None:
-    """Add a term, or replace the meaning of the line that has it. Only this
-    one line changes; everything else in the file stays byte for byte."""
+async def set_term(user: str, term: str, meaning: str, sources: list[int] | None = None,
+                   explanation: str | None = None) -> None:
+    """Add a term, or replace the entry that has it. Only that entry (its line
+    and its explanation) changes; everything else in the file stays byte for
+    byte. `sources=None` keeps the entry's sources, `explanation=None` its
+    explanation ("" removes it)."""
     term, meaning = " ".join(term.split()), " ".join(meaning.split())
     if not term or not meaning:
         raise ValueError("term and meaning are required")
-    new_line = Term(term, meaning, list(sources or [])[:MAX_SOURCES]).line()
 
     def edit(text: str) -> str:
         lines = text.split("\n")
         for i, line in enumerate(lines):
             m = _LINE_RE.match(line)
             if m and key(m.group("term")) == key(term):
-                if sources is None:  # an edit keeps the line's sources
-                    sm = _SOURCES_RE.search(m.group("meaning"))
-                    if sm:
-                        new = Term(term, meaning, [int(x) for x in re.findall(r"\d+", sm.group(1))])
-                        lines[i] = new.line()
-                        return "\n".join(lines)
-                lines[i] = new_line
+                end = _entry_end(lines, i)
+                old = parse("\n".join(lines[i:end]))
+                old_t = old[0] if old else Term(term, meaning)
+                new = Term(
+                    term, meaning,
+                    old_t.sources if sources is None else list(sources)[:MAX_SOURCES],
+                    explanation=old_t.explanation if explanation is None else _clean_explanation(explanation),
+                )
+                lines[i:end] = new.lines()
                 return "\n".join(lines)
+        new = Term(term, meaning, list(sources or [])[:MAX_SOURCES],
+                   explanation=_clean_explanation(explanation or ""))
         body = text if text.endswith("\n") else text + "\n"
-        return body + new_line + "\n"
+        return body + "\n".join(new.lines()) + "\n"
 
     await _write(user, edit)
 
@@ -267,10 +305,11 @@ async def set_term(user: str, term: str, meaning: str, sources: list[int] | None
 async def remove_term(user: str, term: str) -> None:
     def edit(text: str) -> str:
         lines = text.split("\n")
-        return "\n".join(
-            ln for ln in lines
-            if not ((m := _LINE_RE.match(ln)) and key(m.group("term")) == key(term))
-        )
+        for i, ln in enumerate(lines):
+            if (m := _LINE_RE.match(ln)) and key(m.group("term")) == key(term):
+                del lines[i:_entry_end(lines, i)]
+                break
+        return "\n".join(lines)
 
     await _write(user, edit)
 
@@ -306,16 +345,29 @@ def find(text: str, terms: list[Term]) -> list[Term]:
     return [t for t in terms if _pattern(t.term).search(text)]
 
 
-def lines_for(text: str, terms: list[Term], limit: int = MAX_ANNOTATIONS) -> str:
-    """`TERM = meaning` lines for the terms in `text`, "" for none."""
+def _short(text: str, limit: int) -> str:
+    if len(text) <= limit:
+        return text
+    cut = text[:limit].rsplit(" ", 1)[0]
+    return cut.rstrip(",;:") + " …"
+
+
+def lines_for(text: str, terms: list[Term], limit: int = MAX_ANNOTATIONS, *, explain: bool = False) -> str:
+    """`TERM = meaning` lines for the terms in `text`, "" for none. `explain`
+    adds the user's explanation — for the chat model only: ingestion would
+    carry it into the summary as if the document said it."""
     hits = find(text, terms)[:limit]
-    return "\n".join(f"- {t.term} = {t.meaning}" for t in hits)
+    return "\n".join(
+        f"- {t.term} = {t.meaning}"
+        + (f" — {_short(t.explanation, EXPLAIN_CHARS)}" if explain and t.explanation else "")
+        for t in hits
+    )
 
 
 def annotate(text: str, user: str | None) -> str:
     """A tool result with the glossary terms it contains explained below it."""
     try:
-        lines = lines_for(text, terms_for(user))
+        lines = lines_for(text, terms_for(user), explain=True)
     except Exception:  # noqa: BLE001 — a glossary must never break a tool
         log.warning("[glossary] lookup failed", exc_info=True)
         return text
@@ -404,9 +456,21 @@ def definitions(text: str) -> list[tuple[str, str]]:
     return out
 
 
+def _glued(text: str, a: int, b: int) -> bool:
+    """A token joined to a word by a dot or slash: a card payment's merchant
+    string ("CAP.MARKT.KA/KARLSRUHE", "LIVE.SRL.SEMPLIFICATA/OLBIA") is shop
+    and place names in capitals, not abbreviations."""
+    before = a >= 2 and text[a - 1] in "./" and text[a - 2].isalnum()
+    after = b + 1 < len(text) and text[b] in "./" and text[b + 1].isalnum()
+    return before or after
+
+
 def _abbreviations(text: str) -> set[str]:
     out = set()
-    for m in _SHORT_RE.finditer(text or ""):
+    text = text or ""
+    for m in _SHORT_RE.finditer(text):
+        if _glued(text, m.start(1), m.end(1)):
+            continue
         tok = m.group(1).strip("&/")
         if (
             len(tok) >= 2 and sum(c.isalpha() for c in tok) >= 2
@@ -428,7 +492,8 @@ class Suggestion:
         return bool(self.meaning)
 
 
-def suggest(texts: dict[int, str], known: set[str], rejected: set[str]) -> list[Suggestion]:
+def suggest(texts: dict[int, str], known: set[str], rejected: set[str],
+            limit: int | None = MAX_SUGGESTIONS) -> list[Suggestion]:
     """Suggestions from `texts` (doc id → text): definitions first, then
     abbreviations recurring in `UNKNOWN_MIN_DOCS` documents without one.
     `known` and `rejected` are `key`s that are never suggested."""
@@ -462,7 +527,7 @@ def suggest(texts: dict[int, str], known: set[str], rejected: set[str]) -> list[
             unknown.append(Suggestion(spelled[k], "", docs[:MAX_SOURCES], len(docs)))
     out.sort(key=lambda s: (-s.docs, s.term.casefold()))
     unknown.sort(key=lambda s: (-s.docs, s.term.casefold()))
-    return (out + unknown)[:MAX_SUGGESTIONS]
+    return (out + unknown)[:limit] if limit else out + unknown
 
 
 # ── Per-user suggestion store ─────────────────────────────────────────────────
@@ -538,7 +603,11 @@ def scan(user: str, visible_ids: set[int]) -> int:
     with _store_lock:
         data = _load(user)
     if data.get("signature") == sig:
-        return len(pending(user))
+        open_now = len(pending(user))
+        # A capped list refills once half of it is done: the rest waited behind
+        # the cap, and accepting or rejecting changes no document.
+        if not (data.get("capped") and open_now <= MAX_SUGGESTIONS // 2):
+            return open_now
     texts: dict[int, str] = {}
     for i in visible_ids:
         try:
@@ -550,12 +619,14 @@ def scan(user: str, visible_ids: set[int]) -> int:
         )
     known = {key(t.term) for t in read(user)[0]}
     rejected = set(data.get("rejected") or [])
-    found = suggest(texts, known, rejected)
+    found = suggest(texts, known, rejected, limit=None)
     with _store_lock:
         data = _load(user)
         data["signature"] = sig
+        data["capped"] = len(found) > MAX_SUGGESTIONS
         data["suggestions"] = [
-            {"term": s.term, "meaning": s.meaning, "sources": s.sources, "docs": s.docs} for s in found
+            {"term": s.term, "meaning": s.meaning, "sources": s.sources, "docs": s.docs}
+            for s in found[:MAX_SUGGESTIONS]
         ]
         _save(user, data)
     return len(pending(user))

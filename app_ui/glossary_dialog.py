@@ -76,6 +76,12 @@ _CSS = """<style>
 .pb-gl-item .pb-gl-hover { opacity:0; transition:opacity .12s; }
 .pb-gl-item:hover .pb-gl-hover, .pb-gl-item:focus-within .pb-gl-hover { opacity:1; }
 @media (hover: none) { .pb-gl-item .pb-gl-hover { opacity:1; } }
+.pb-gl-explain-in textarea { font-size:.8rem !important; color:var(--c-text-2) !important; line-height:1.45; }
+.pb-gl-explain-in .q-field__control { min-height:0 !important; padding:0 8px; }
+.pb-gl-explain-in .q-field__control:before { border-color:transparent !important; }
+.pb-gl-item:hover .pb-gl-explain-in .q-field__control:before { border-color:var(--c-border) !important; }
+.pb-gl-explain-in.q-field--focused .q-field__control:before { border-color:var(--c-accent-border) !important; }
+.pb-gl-explain-text { font-size:.8rem; color:var(--c-text-muted); overflow-wrap:anywhere; }
 .pb-gl-new { display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:10px;
   border:1px dashed var(--c-border-strong); border-radius:10px; margin-top:8px; }
 .pb-gl-empty { display:flex; flex-direction:column; align-items:center; gap:6px; padding:40px 16px;
@@ -116,9 +122,10 @@ def open_glossary(user: str, open_document: Callable[[int], Awaitable[None]],
         if on_change:
             on_change()
 
-    async def _add(term: str, meaning: str, sources: list[int] | None) -> bool:
+    async def _add(term: str, meaning: str, sources: list[int] | None,
+                   explanation: str | None = None) -> bool:
         try:
-            await glossary.set_term(user, term, meaning, sources)
+            await glossary.set_term(user, term, meaning, sources, explanation)
         except ValueError:
             ui.notify(_("Enter the term and what it stands for."), type="warning")
             return False
@@ -262,6 +269,35 @@ def open_glossary(user: str, open_document: Callable[[int], Awaitable[None]],
                           ).props("flat no-caps dense")
 
     # ── my glossary ──────────────────────────────────────────────────────────
+    def _explanation(t: glossary.Term):
+        """The explanation under a term, edited in place. Returns the function
+        that opens the field — the "Add explanation" button of a term without one."""
+        box = ui.element("div").classes("pb-gl-explain")
+
+        async def _save(_e, field) -> None:
+            text = " ".join((field.value or "").split())
+            if text != t.explanation and await _add(t.term, t.meaning, None, text):
+                t.explanation = text
+                ui.notify(_("Saved"), timeout=1200)
+            if not text:
+                draw(False)
+
+        def draw(editing: bool) -> None:
+            box.clear()
+            with box:
+                if editing or t.explanation:
+                    field = ui.textarea(
+                        value=t.explanation,
+                        placeholder=_("What it is, how to read it — the model gets this with the term"),
+                    ).props(f"dense outlined autogrow maxlength={glossary.MAX_EXPLANATION}").classes(
+                        "pb-gl-explain-in w-full")
+                    field.on("blur", lambda e, f=field: _save(e, f))
+                    if editing:
+                        field.run_method("focus")
+
+        draw(False)
+        return lambda: draw(True)
+
     def _own_item(t: glossary.Term) -> None:
         with ui.element("div").classes("pb-gl-item"):
             with ui.element("div").classes("main"):
@@ -277,8 +313,12 @@ def open_glossary(user: str, open_document: Callable[[int], Awaitable[None]],
 
                     m_in.on("blur", _save)
                     m_in.on("keydown.enter", lambda _e, m=m_in: m.run_method("blur"))
+                open_explanation = _explanation(t)
                 _sources(t.sources, len(t.sources))
             with ui.element("div").classes("pb-gl-acts pb-gl-hover"):
+                if not t.explanation:
+                    ui.button(icon="notes", on_click=open_explanation).props(
+                        "flat dense round size=sm").classes("card-action-btn").tooltip(_("Add explanation"))
                 ui.button(icon="delete_outline", on_click=lambda _e, t=t: _remove(t.term)).props(
                     "flat dense round size=sm").classes("card-action-btn").tooltip(_("Remove"))
 
@@ -297,7 +337,8 @@ def open_glossary(user: str, open_document: Callable[[int], Awaitable[None]],
             new_meaning.on("keydown.enter", _add_new)
             ui.button(_("Add"), on_click=_add_new).props("unelevated dense no-caps color=primary size=sm")
 
-        shown = sorted((t for t in own if _matches(q, t.term, t.meaning)), key=lambda t: t.term.casefold())
+        shown = sorted((t for t in own if _matches(q, t.term, t.meaning, t.explanation)),
+                       key=lambda t: t.term.casefold())
         if not own:
             _empty("menu_book", _("Your glossary is empty. Add a term above, or take one from the suggestions."))
         elif not shown:
@@ -324,6 +365,8 @@ def open_glossary(user: str, open_document: Callable[[int], Awaitable[None]],
                             ui.label(s.meaning).classes("text-sm").style(
                                 "flex:1 1 200px; min-width:0; color:var(--c-text-2); overflow-wrap:anywhere")
                             ui.label(s.owner).classes("pb-gl-owner")
+                        if s.explanation:
+                            ui.label(s.explanation).classes("pb-gl-explain-text")
 
     @ui.refreshable
     def body() -> None:

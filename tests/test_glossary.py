@@ -122,6 +122,68 @@ def test_scan_keeps_suggestions_until_added_or_rejected(vaults):
     assert g.scan("alice", {1, 2}) == len(g.pending("alice"))
 
 
+def test_an_explanation_is_the_indented_line_under_its_term(vaults):
+    asyncio.run(g.set_term("alice", "DWP", "Druckwechselprüfung", [956],
+                           explanation="Cyclic internal pressure\n until failure; result: load cycles."))
+    asyncio.run(g.set_term("alice", "LW", "Lastwechsel"))
+    text = _text()
+    assert ("- **DWP**: Druckwechselprüfung (#956)\n"
+            "  Cyclic internal pressure until failure; result: load cycles.\n- **LW**") in text
+    t = g.read("alice")[0][0]
+    assert t.explanation == "Cyclic internal pressure until failure; result: load cycles."
+    # Changing the meaning keeps sources and explanation; "" removes the explanation.
+    asyncio.run(g.set_term("alice", "DWP", "Druckwechselprüfung (Kopfteil)"))
+    assert g.read("alice")[0][0] == g.Term("DWP", "Druckwechselprüfung (Kopfteil)", [956],
+                                           explanation=t.explanation)
+    asyncio.run(g.set_term("alice", "DWP", "Druckwechselprüfung", explanation=""))
+    assert g.read("alice")[0][0].explanation == "" and "Cyclic" not in _text()
+    # Removing a term takes its explanation along, and nothing else.
+    asyncio.run(g.set_term("alice", "DWP", "Druckwechselprüfung", explanation="Until failure."))
+    asyncio.run(g.remove_term("alice", "DWP"))
+    assert "Until failure" not in _text() and [x.term for x in g.read("alice")[0]] == ["LW"]
+
+
+def test_an_explanation_reaches_the_chat_never_ingestion(vaults):
+    asyncio.run(g.set_term("alice", "DWP", "Druckwechselprüfung",
+                           explanation="Result is the number of load cycles. " + "x" * 400))
+    chat = g.annotate("Ergebnis der DWP", "alice")
+    assert "- DWP = Druckwechselprüfung — Result is the number of load cycles." in chat
+    assert len(chat.splitlines()[-1]) < g.EXPLAIN_CHARS + 60  # cut for the model
+    assert g.lines_for("Ergebnis der DWP", g.terms_for("alice")) == "- DWP = Druckwechselprüfung"
+
+
+def test_a_list_or_heading_after_a_term_is_no_explanation():
+    text = "- **LW**: Lastwechsel\n  - a sub-item\n\n  later prose\n# Heading"
+    assert g.parse(text) == [g.Term("LW", "Lastwechsel")]
+
+
+def test_payment_strings_bring_no_suggestions():
+    pay = "-19,18 € CAP.MARKT.KA/KARLSRUHE VISA Debitkartenumsatz LIVE.SRL.SEMPLIFICATA/OLBIA HKV am Zähler"
+    s = {x.term for x in g.suggest({1: pay, 2: pay}, known=set(), rejected=set())}
+    assert s == {"HKV", "VISA"}
+
+
+def test_a_capped_list_refills_once_half_is_done(vaults, monkeypatch):
+    import json
+
+    from config.settings import settings
+
+    d = settings.app_path / settings.extraction_sidecar_path
+    d.mkdir(parents=True, exist_ok=True)
+    text = " ".join(f"Q{c}{e}X" for c in "ABCDEFGH" for e in "ABCDE")  # 40 abbreviations
+    for i in (1, 2):
+        (d / f"{i}.json").write_text(json.dumps({"full_text": text}), encoding="utf-8")
+    monkeypatch.setattr(g, "MAX_SUGGESTIONS", 10)
+    assert g.scan("alice", {1, 2}) == 10
+    first = [s.term for s in g.pending("alice")]
+    for t in first[:4]:
+        g.reject("alice", t)
+    assert g.scan("alice", {1, 2}) == 6  # more than half open: no rescan
+    g.reject("alice", first[4])
+    assert g.scan("alice", {1, 2}) == 10  # refilled from behind the cap
+    assert not set(first[:5]) & {s.term for s in g.pending("alice")}
+
+
 def test_the_glossary_file_is_never_indexed():
     from config.settings import settings
 

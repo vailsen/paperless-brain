@@ -450,7 +450,10 @@ is redrawn after every accept or reject, it closed itself.
 
 - **One file per user is the glossary**: `<memory folder>/Glossary.md`, one term per line
   (`- **DWP**: Druckwechselprüfung (#956)`); code reads only lines in that pattern and changes
-  one line at a time (`set_term` / `remove_term`, through `save_note`). **Never indexed**
+  one entry at a time (`set_term` / `remove_term`, through `save_note`). **An entry may carry
+  the user's explanation** — the indented line below it. It goes to the chat model with the
+  term (`lines_for(explain=True)`, cut at `EXPLAIN_CHARS`), never to ingestion: in a summary
+  it would read as the document's words. Only the user writes it; no model drafts one. **Never indexed**
   (`is_glossary_path` in `vault/sync._embed_file`): two hundred terms in one memory embedding
   match nothing — it is looked up by exact match (abbreviations as written, other terms in any case).
 - **Its use is the model meeting a term in a document**, not the user typing one: the chat
@@ -467,7 +470,9 @@ is redrawn after every accept or reject, it closed itself.
   abbreviations (letters only) recurring in `UNKNOWN_MIN_DOCS` documents without one — for the
   user to fill in. A word that also occurs in ordinary case is a heading, not an abbreviation.
   Stored in `data/glossary/<user>.json`, never in the file: only the user's "Add" writes a
-  line, "Reject" is kept for good.
+  line, "Reject" is kept for good. At most `MAX_SUGGESTIONS` are kept; a capped list is
+  scanned again once half of it is done (`capped`). A capital word glued to another by a dot
+  or slash is a card payment's shop or place name, never a suggestion (`_glued`).
 - **Sharing is off by default** (`common: true` in the file's frontmatter). Shared terms join
   other users' lookups at use time, never copied, without their sources; a user's own term
   wins. Ingestion uses the document owner's glossary plus the shared ones.
