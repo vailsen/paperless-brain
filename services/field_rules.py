@@ -498,18 +498,15 @@ def _distinct(cands: list[Candidate]) -> list[str]:
     return list(seen.values())
 
 
-def _first_page(cands: list[Candidate]) -> int | None:
-    pages = [c.page for c in cands if c.page]
-    return min(pages) if pages else None
-
-
 def decide(rule: Rule, cands: list[Candidate]) -> Decision:
     """The document's value — or nothing, and why.
 
     `own`: the first step that gives exactly one distinct value wins —
-    labelled matches; then (label not required) a value in the title; then
-    the values on the first page that has any; then (label off) the only
-    value. Two values at a step is ambiguous: nothing is written.
+    labelled matches (not with label `off`); then, unless labels are
+    required, a value in the title; then the document's only value. Two
+    values at a step is ambiguous: nothing is written. No step looks at a
+    page's position — where a document prints its own number is the
+    document's business, not something a rule can assume.
     `all`: every distinct value, mentions only with `include_mentions`."""
     if not cands:
         return Decision(NO_MATCH, reason="no match")
@@ -523,13 +520,11 @@ def decide(rule: Rule, cands: list[Candidate]) -> Decision:
         return Decision(FOUND, values=vals, reason="all values", evidence=use)
 
     own = [c for c in cands if not c.negated]
-    steps: list[tuple[str, list[Candidate]]] = [("labelled", [c for c in own if c.labelled])]
+    steps: list[tuple[str, list[Candidate]]] = []
+    if rule.label_mode != LABEL_OFF:
+        steps.append(("labelled", [c for c in own if c.labelled]))
     if rule.label_mode != LABEL_REQUIRED:
         steps.append(("in the title", [c for c in own if c.source == SRC_TITLE]))
-        first = _first_page([c for c in own if c.source != SRC_TITLE])
-        if first is not None:
-            steps.append((f"page {first}", [c for c in own if c.page == first]))
-    if rule.label_mode == LABEL_OFF:
         steps.append(("only value", own))
     for why, group in steps:
         vals = _distinct(group)
