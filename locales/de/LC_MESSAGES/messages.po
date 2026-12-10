@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-10 13:27+0100\n"
+"POT-Creation-Date: 2026-12-10 14:12+0100\n"
 "PO-Revision-Date: 2026-07-18 19:48+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -102,7 +102,7 @@ msgstr "Dienst gespeichert."
 #: app_ui/ai_models_settings.py:173 app_ui/ai_models_settings.py:369
 #: app_ui/ai_models_settings.py:416 app_ui/benchmark_case_dialog.py:161
 #: app_ui/compose_dialogs.py:319 app_ui/document_dialog.py:1024
-#: app_ui/field_rules_settings.py:204 app_ui/field_rules_settings.py:373
+#: app_ui/field_rules_settings.py:231 app_ui/field_rules_settings.py:441
 #: app_ui/memory_save.py:144 app_ui/pages/admin.py:380
 #: app_ui/pages/admin.py:404 app_ui/pages/admin.py:423
 #: app_ui/pages/admin.py:506 app_ui/pages/admin.py:564
@@ -823,7 +823,7 @@ msgstr "Keine Duplikate – dieses Paar ausblenden"
 msgid "{i} of {n}"
 msgstr "{i} von {n}"
 
-#: app_ui/doc_find.py:216 app_ui/field_rules_settings.py:42
+#: app_ui/doc_find.py:216 app_ui/field_rules_settings.py:69
 msgid "No match"
 msgstr "Kein Treffer"
 
@@ -1334,121 +1334,121 @@ msgstr "Konnte nicht gespeichert werden: {err}"
 msgid "Saved to dossier."
 msgstr "Im Dossier gespeichert."
 
-#: app_ui/field_rules_settings.py:34
+#: app_ui/field_rules_settings.py:61
 msgid "Would write"
 msgstr "Wird geschrieben"
 
-#: app_ui/field_rules_settings.py:35
+#: app_ui/field_rules_settings.py:62
 msgid "Would change"
 msgstr "Wird geändert"
 
-#: app_ui/field_rules_settings.py:36
+#: app_ui/field_rules_settings.py:63
 msgid "Would clear"
 msgstr "Wird geleert"
 
-#: app_ui/field_rules_settings.py:37
+#: app_ui/field_rules_settings.py:64
 msgid "Unchanged"
 msgstr "Unverändert"
 
-#: app_ui/field_rules_settings.py:38
+#: app_ui/field_rules_settings.py:65
 msgid "Ambiguous — left empty"
 msgstr "Nicht eindeutig — bleibt leer"
 
-#: app_ui/field_rules_settings.py:39
+#: app_ui/field_rules_settings.py:66
 msgid "Set by hand — left alone"
 msgstr "Von Hand gesetzt — bleibt unberührt"
 
-#: app_ui/field_rules_settings.py:40
+#: app_ui/field_rules_settings.py:67
 msgid "Removed by hand — not written again"
 msgstr "Von Hand entfernt — wird nicht wieder geschrieben"
 
-#: app_ui/field_rules_settings.py:41
+#: app_ui/field_rules_settings.py:68
 msgid "Does not fit the field"
 msgstr "Passt nicht ins Feld"
 
-#: app_ui/field_rules_settings.py:43
+#: app_ui/field_rules_settings.py:70
 msgid "No write permission"
 msgstr "Keine Schreibberechtigung"
 
-#: app_ui/field_rules_settings.py:44
+#: app_ui/field_rules_settings.py:71
 msgid "Not analysed yet"
 msgstr "Noch nicht analysiert"
 
-#: app_ui/field_rules_settings.py:53
+#: app_ui/field_rules_settings.py:80
 msgid "several values next to a label"
 msgstr "mehrere Werte neben einer Bezeichnung"
 
-#: app_ui/field_rules_settings.py:55
+#: app_ui/field_rules_settings.py:82
 msgid "several values in the title"
 msgstr "mehrere Werte im Titel"
 
-#: app_ui/field_rules_settings.py:56
+#: app_ui/field_rules_settings.py:83
 msgid "several values in the document"
 msgstr "mehrere Werte im Dokument"
 
-#: app_ui/field_rules_settings.py:60 app_ui/pages/chat.py:291
+#: app_ui/field_rules_settings.py:87 app_ui/pages/chat.py:291
 #, python-brace-format
 msgid "p. {n}"
 msgstr "S. {n}"
 
-#: app_ui/field_rules_settings.py:61
+#: app_ui/field_rules_settings.py:88
 #, python-brace-format
 msgid "after “{label}”"
 msgstr "nach „{label}“"
 
-#: app_ui/field_rules_settings.py:62
+#: app_ui/field_rules_settings.py:89
 msgid "labelled"
 msgstr "mit Bezeichnung"
 
-#: app_ui/field_rules_settings.py:64
+#: app_ui/field_rules_settings.py:91
 msgid "in the title"
 msgstr "im Titel"
 
-#: app_ui/field_rules_settings.py:66
+#: app_ui/field_rules_settings.py:93
 msgid "only value in the document"
 msgstr "einziger Wert im Dokument"
 
-#: app_ui/field_rules_settings.py:67
+#: app_ui/field_rules_settings.py:94
 msgid "every value"
 msgstr "alle Werte"
 
-#: app_ui/field_rules_settings.py:68
+#: app_ui/field_rules_settings.py:95
 msgid "pattern not found"
 msgstr "Muster nicht gefunden"
 
-#: app_ui/field_rules_settings.py:69
+#: app_ui/field_rules_settings.py:96
 msgid "found, but never next to a label"
 msgstr "gefunden, aber nie neben einer Bezeichnung"
 
-#: app_ui/field_rules_settings.py:70
+#: app_ui/field_rules_settings.py:97
 msgid "only mentions (after a not-after word)"
 msgstr "nur Erwähnungen (nach einem Ausschlusswort)"
 
-#: app_ui/field_rules_settings.py:71
+#: app_ui/field_rules_settings.py:98
 msgid "outside the rule's scope"
 msgstr "außerhalb des Geltungsbereichs der Regel"
 
-#: app_ui/field_rules_settings.py:72
+#: app_ui/field_rules_settings.py:99
 msgid "set by hand"
 msgstr "von Hand gesetzt"
 
-#: app_ui/field_rules_settings.py:73
+#: app_ui/field_rules_settings.py:100
 msgid "removed by hand"
 msgstr "von Hand entfernt"
 
-#: app_ui/field_rules_settings.py:74
+#: app_ui/field_rules_settings.py:101
 msgid "not analysed yet"
 msgstr "noch nicht analysiert"
 
-#: app_ui/field_rules_settings.py:75
+#: app_ui/field_rules_settings.py:102
 msgid "no write permission"
 msgstr "keine Schreibberechtigung"
 
-#: app_ui/field_rules_settings.py:82
+#: app_ui/field_rules_settings.py:109
 msgid "Field rules"
 msgstr "Feldregeln"
 
-#: app_ui/field_rules_settings.py:84
+#: app_ui/field_rules_settings.py:111
 msgid ""
 "Fill a Paperless custom field from what the analysis found — a report "
 "number, an order number, a date. Code finds the value by its shape and "
@@ -1461,88 +1461,88 @@ msgstr ""
 "wird gefragt. Einen Wert, den du in Paperless gesetzt oder entfernt hast,"
 " ändert die Regel nie."
 
-#: app_ui/field_rules_settings.py:130
+#: app_ui/field_rules_settings.py:157
 #, python-brace-format
 msgid "Applying field rules … {done} of {total}"
 msgstr "Feldregeln werden angewendet … {done} von {total}"
 
-#: app_ui/field_rules_settings.py:132 app_ui/pages/admin.py:254
+#: app_ui/field_rules_settings.py:159 app_ui/pages/admin.py:254
 #: app_ui/pages/admin.py:295 app_ui/pages/benchmark.py:988
 #: app_ui/pages/experts.py:618 app_ui/proactive_settings.py:479
 #: app_ui/title_rename_settings.py:263
 msgid "Stop"
 msgstr "Stop"
 
-#: app_ui/field_rules_settings.py:134
+#: app_ui/field_rules_settings.py:161
 #, python-brace-format
 msgid "Last run failed: {e}"
 msgstr "Letzter Lauf fehlgeschlagen: {e}"
 
-#: app_ui/field_rules_settings.py:135
+#: app_ui/field_rules_settings.py:162
 #, python-brace-format
 msgid "Last run: {n} value(s) written."
 msgstr "Letzter Lauf: {n} Wert(e) geschrieben."
 
-#: app_ui/field_rules_settings.py:139
+#: app_ui/field_rules_settings.py:166
 msgid "No rules yet."
 msgstr "Noch keine Regeln."
 
-#: app_ui/field_rules_settings.py:149
+#: app_ui/field_rules_settings.py:176
 msgid "active"
 msgstr "aktiv"
 
-#: app_ui/field_rules_settings.py:149
+#: app_ui/field_rules_settings.py:176
 msgid "paused"
 msgstr "pausiert"
 
-#: app_ui/field_rules_settings.py:149
+#: app_ui/field_rules_settings.py:176
 msgid "draft"
 msgstr "Entwurf"
 
-#: app_ui/field_rules_settings.py:154 app_ui/pages/admin.py:249
+#: app_ui/field_rules_settings.py:181 app_ui/pages/admin.py:249
 #: app_ui/pages/chat.py:4874 app_ui/pages/chat.py:4916
 msgid "Edit"
 msgstr "Bearbeiten"
 
-#: app_ui/field_rules_settings.py:156
+#: app_ui/field_rules_settings.py:183
 msgid "Rescan now"
 msgstr "Jetzt neu prüfen"
 
-#: app_ui/field_rules_settings.py:157
+#: app_ui/field_rules_settings.py:184
 msgid "Pause"
 msgstr "Pausieren"
 
-#: app_ui/field_rules_settings.py:159
+#: app_ui/field_rules_settings.py:186
 msgid "Activate"
 msgstr "Aktivieren"
 
-#: app_ui/field_rules_settings.py:160
+#: app_ui/field_rules_settings.py:187
 msgid "Fill removed values again"
 msgstr "Entfernte Werte wieder füllen"
 
-#: app_ui/field_rules_settings.py:161
+#: app_ui/field_rules_settings.py:188
 msgid "Delete…"
 msgstr "Löschen …"
 
-#: app_ui/field_rules_settings.py:163
+#: app_ui/field_rules_settings.py:190
 msgid "New rule"
 msgstr "Neue Regel"
 
-#: app_ui/field_rules_settings.py:165 app_ui/pages/findings.py:2401
+#: app_ui/field_rules_settings.py:192 app_ui/pages/findings.py:2401
 msgid "Rescan all"
 msgstr "Alle neu erstellen"
 
-#: app_ui/field_rules_settings.py:189
+#: app_ui/field_rules_settings.py:216
 #, python-brace-format
 msgid "{n} document(s) will be filled again."
 msgstr "{n} Dokument(e) werden wieder gefüllt."
 
-#: app_ui/field_rules_settings.py:197
+#: app_ui/field_rules_settings.py:224
 #, python-brace-format
 msgid "Delete the rule for “{f}”?"
 msgstr "Regel für „{f}“ löschen?"
 
-#: app_ui/field_rules_settings.py:200
+#: app_ui/field_rules_settings.py:227
 msgid ""
 "The values it wrote can stay in Paperless as ordinary values, or be "
 "removed. A value you changed by hand stays either way."
@@ -1551,40 +1551,44 @@ msgstr ""
 "oder entfernt werden. Einen Wert, den du von Hand geändert hast, behält "
 "Paperless in jedem Fall."
 
-#: app_ui/field_rules_settings.py:205
+#: app_ui/field_rules_settings.py:232
 msgid "Remove its values"
 msgstr "Werte entfernen"
 
-#: app_ui/field_rules_settings.py:206
+#: app_ui/field_rules_settings.py:233
 msgid "Keep the values"
 msgstr "Werte behalten"
 
-#: app_ui/field_rules_settings.py:214
+#: app_ui/field_rules_settings.py:241
 #, python-brace-format
 msgid "{n} value(s) removed."
 msgstr "{n} Wert(e) entfernt."
 
-#: app_ui/field_rules_settings.py:274
+#: app_ui/field_rules_settings.py:301
 #, python-brace-format
 msgid "Paperless could not be reached: {e}"
 msgstr "Paperless ist nicht erreichbar: {e}"
 
-#: app_ui/field_rules_settings.py:294
+#: app_ui/field_rules_settings.py:326
 msgid "Edit field rule"
 msgstr "Feldregel bearbeiten"
 
-#: app_ui/field_rules_settings.py:294
+#: app_ui/field_rules_settings.py:326
 msgid "New field rule"
 msgstr "Neue Feldregel"
 
-#: app_ui/field_rules_settings.py:297 app_ui/pages/dashboard.py:1179
+#: app_ui/field_rules_settings.py:329 app_ui/pages/dashboard.py:1179
 #: app_ui/pages/dashboard.py:1206 app_ui/pages/findings.py:372
 #: app_ui/title_rename_settings.py:231 app_ui/title_rename_settings.py:266
 #: app_ui/title_rename_settings.py:268 werkbank/v2/ui/board.py:139
 msgid "Close"
 msgstr "Schließen"
 
-#: app_ui/field_rules_settings.py:302
+#: app_ui/field_rules_settings.py:334
+msgid "Which field?"
+msgstr "Welches Feld?"
+
+#: app_ui/field_rules_settings.py:337
 msgid ""
 "No custom field you can see in Paperless can be filled. Create one in "
 "Paperless-ngx (Custom fields) first."
@@ -1592,11 +1596,11 @@ msgstr ""
 "Kein für dich sichtbares Zusatzfeld in Paperless lässt sich füllen. Lege "
 "zuerst eines in Paperless-ngx an (Benutzerdefinierte Felder)."
 
-#: app_ui/field_rules_settings.py:308
+#: app_ui/field_rules_settings.py:343
 msgid "Custom field"
 msgstr "Zusatzfeld"
 
-#: app_ui/field_rules_settings.py:310
+#: app_ui/field_rules_settings.py:344
 msgid ""
 "Only existing fields — create a field in Paperless-ngx. One rule per "
 "field."
@@ -1604,161 +1608,261 @@ msgstr ""
 "Nur vorhandene Felder — Felder legst du in Paperless-ngx an. Eine Regel "
 "pro Feld."
 
-#: app_ui/field_rules_settings.py:313
-msgid "Examples, one per line"
-msgstr "Beispiele, eines pro Zeile"
-
-#: app_ui/field_rules_settings.py:316
-msgid "Pattern as a regular expression (experts)"
-msgstr "Muster als regulärer Ausdruck (für Fortgeschrittene)"
-
-#: app_ui/field_rules_settings.py:317
-msgid "Regular expression — replaces the pattern above when filled"
-msgstr "Regulärer Ausdruck — ersetzt, wenn ausgefüllt, das Muster oben"
-
-#: app_ui/field_rules_settings.py:321
-msgid "A group named “value” is what is written; otherwise the whole match."
-msgstr "Geschrieben wird eine Gruppe namens „value“, sonst der ganze Treffer."
-
-#: app_ui/field_rules_settings.py:323
-msgid "Write the value as the page spells it"
-msgstr "Wert so schreiben, wie er auf der Seite steht"
-
-#: app_ui/field_rules_settings.py:327
-msgid "Labels — words before the value, one per line"
-msgstr "Bezeichnungen — Wörter vor dem Wert, eine pro Zeile"
-
-#: app_ui/field_rules_settings.py:330
-msgid "Not after — words that make it a mention"
-msgstr "Nicht nach — Wörter, die ihn zur Erwähnung machen"
-
-#: app_ui/field_rules_settings.py:334
-msgid ""
-"Case, spaces and dots do not matter. * stands for any letters (“*nummer” "
-"= “Versuchsnummer”). Not-after words: “see”, “reference”, “replaces”."
-msgstr ""
-"Groß-/Kleinschreibung, Leerzeichen und Punkte spielen keine Rolle. * "
-"steht für beliebige Buchstaben („*nummer“ = „Versuchsnummer“). "
-"Ausschlusswörter etwa: „siehe“, „Bezug“, „ersetzt“."
-
-#: app_ui/field_rules_settings.py:339
-msgid "Only values next to a label"
-msgstr "Nur Werte neben einer Bezeichnung"
-
-#: app_ui/field_rules_settings.py:340
-msgid "Labelled first; else the title, else the only value"
-msgstr "Zuerst mit Bezeichnung; sonst der Titel, sonst der einzige Wert"
-
-#: app_ui/field_rules_settings.py:341
-msgid "Pattern alone is enough"
-msgstr "Das Muster allein genügt"
-
-#: app_ui/field_rules_settings.py:342
-msgid "Label"
-msgstr "Bezeichnung"
-
-#: app_ui/field_rules_settings.py:344
-msgid "The document's own value"
-msgstr "Der eigene Wert des Dokuments"
-
-#: app_ui/field_rules_settings.py:345
-msgid "Every value, comma-separated"
-msgstr "Alle Werte, durch Komma getrennt"
-
-#: app_ui/field_rules_settings.py:346
-msgid "Takes"
-msgstr "Übernimmt"
+#: app_ui/field_rules_settings.py:347
+msgid "What does a value look like?"
+msgstr "Wie sieht ein Wert aus?"
 
 #: app_ui/field_rules_settings.py:348
+msgid "Examples"
+msgstr "Beispiele"
+
+#: app_ui/field_rules_settings.py:350
+msgid ""
+"Type a value as it appears in your documents and press Enter. Add every "
+"spelling that should be found — with and without a suffix, “26” and "
+"“2026” — the rule finds exactly the shapes your examples show."
+msgstr ""
+"Einen Wert so eintippen, wie er in den Dokumenten steht, und Enter "
+"drücken. Jede Schreibweise ergänzen, die gefunden werden soll — mit und "
+"ohne Zusatz, „26“ und „2026“ — die Regel findet genau die Formen, die die"
+" Beispiele zeigen."
+
+#: app_ui/field_rules_settings.py:355
+msgid "Recognised:"
+msgstr "Erkannt:"
+
+#: app_ui/field_rules_settings.py:359
+msgid "Written as:"
+msgstr "Geschrieben als:"
+
+#: app_ui/field_rules_settings.py:363
+msgid "unified"
+msgstr "einheitlich"
+
+#: app_ui/field_rules_settings.py:363
+msgid "as on the page"
+msgstr "wie im Dokument"
+
+#: app_ui/field_rules_settings.py:366
+msgid ""
+"Unified: spaces and separators as in your first example, a year with four"
+" digits — one spelling, so Paperless finds every document by it."
+msgstr ""
+"Einheitlich: Leerzeichen und Trennzeichen wie im ersten Beispiel, ein "
+"Jahr vierstellig — eine Schreibweise, damit Paperless jedes Dokument "
+"darüber findet."
+
+#: app_ui/field_rules_settings.py:371
+msgid "How is the document's own value recognised?"
+msgstr "Woran erkennt man den eigenen Wert des Dokuments?"
+
+#: app_ui/field_rules_settings.py:372
+msgid "Words before the value"
+msgstr "Wörter vor dem Wert"
+
+#: app_ui/field_rules_settings.py:374
+msgid ""
+"The label printed next to the value, e.g. “Report No.”. Case, spaces and "
+"dots do not matter; * stands for any letters (“*number”)."
+msgstr ""
+"Die Bezeichnung, die neben dem Wert steht, z. B. „Versuchsbericht Nr.“. "
+"Groß-/Kleinschreibung, Leerzeichen und Punkte spielen keine Rolle; * "
+"steht für beliebige Buchstaben („*nummer“)."
+
+#: app_ui/field_rules_settings.py:378
+msgid "Prefer these words"
+msgstr "Diese Wörter bevorzugen"
+
+#: app_ui/field_rules_settings.py:379
+msgid "Only next to these words"
+msgstr "Nur neben diesen Wörtern"
+
+#: app_ui/field_rules_settings.py:380
+msgid "The pattern is enough"
+msgstr "Das Muster genügt"
+
+#: app_ui/field_rules_settings.py:383
+msgid "Not when after"
+msgstr "Nicht, wenn nach"
+
+#: app_ui/field_rules_settings.py:385
+msgid ""
+"Words that make a value a mention of another document, e.g. “see”, "
+"“previous reports”, “replaces”."
+msgstr ""
+"Wörter, die einen Wert zur Erwähnung eines anderen Dokuments machen, z. "
+"B. „siehe“, „Vorausgegangene Berichte“, „ersetzt“."
+
+#: app_ui/field_rules_settings.py:390
+msgid "More: several values, some documents only, regular expression"
+msgstr "Mehr: mehrere Werte, nur einige Dokumente, regulärer Ausdruck"
+
+#: app_ui/field_rules_settings.py:393
+msgid "Values per document"
+msgstr "Werte pro Dokument"
+
+#: app_ui/field_rules_settings.py:395
+msgid "One: the document's own value"
+msgstr "Einer: der eigene Wert des Dokuments"
+
+#: app_ui/field_rules_settings.py:396
+msgid "All of them, comma-separated"
+msgstr "Alle, durch Kommas getrennt"
+
+#: app_ui/field_rules_settings.py:398
 msgid "Include mentions"
 msgstr "Erwähnungen mitnehmen"
 
-#: app_ui/field_rules_settings.py:350
+#: app_ui/field_rules_settings.py:401
+msgid ""
+"“All of them” fills a text field with every value found — e.g. a field "
+"“Related reports”. With “Include mentions”, values after a not-when-after"
+" word count too."
+msgstr ""
+"„Alle“ füllt ein Textfeld mit jedem gefundenen Wert — z. B. ein Feld "
+"„Zugehörige Berichte“. Mit „Erwähnungen einbeziehen“ zählen auch Werte "
+"nach einem Nicht-wenn-nach-Wort."
+
+#: app_ui/field_rules_settings.py:405
 msgid "Only for some documents"
 msgstr "Nur für bestimmte Dokumente"
 
-#: app_ui/field_rules_settings.py:354 app_ui/pages/experts.py:401
+#: app_ui/field_rules_settings.py:410 app_ui/pages/experts.py:401
 #: app_ui/pages/experts.py:698
 msgid "Document types"
 msgstr "Dokumenttypen"
 
-#: app_ui/field_rules_settings.py:357 app_ui/pages/experts.py:400
+#: app_ui/field_rules_settings.py:414 app_ui/pages/experts.py:400
 #: app_ui/pages/experts.py:698
 msgid "Correspondents"
 msgstr "Korrespondenten"
 
-#: app_ui/field_rules_settings.py:361
+#: app_ui/field_rules_settings.py:418
 msgid "Tags (any of)"
 msgstr "Tags (einer davon)"
 
-#: app_ui/field_rules_settings.py:365
+#: app_ui/field_rules_settings.py:420
+msgid "Empty: all your documents. The rule does not look at any other document."
+msgstr ""
+"Leer: alle deine Dokumente. Andere Dokumente sieht sich die Regel nicht "
+"an."
+
+#: app_ui/field_rules_settings.py:421
+msgid "Regular expression"
+msgstr "Regulärer Ausdruck"
+
+#: app_ui/field_rules_settings.py:423
+msgid "Replaces the recognised pattern when filled"
+msgstr "Ersetzt das erkannte Muster, wenn ausgefüllt"
+
+#: app_ui/field_rules_settings.py:426
+msgid "A group named “value” is what is written; otherwise the whole match."
+msgstr "Geschrieben wird eine Gruppe namens „value“, sonst der ganze Treffer."
+
+#: app_ui/field_rules_settings.py:432
 msgid "Preview on your documents"
 msgstr "Vorschau auf deine Dokumente"
 
-#: app_ui/field_rules_settings.py:374
+#: app_ui/field_rules_settings.py:442
 msgid "Save as draft"
 msgstr "Als Entwurf speichern"
 
-#: app_ui/field_rules_settings.py:375
+#: app_ui/field_rules_settings.py:443
 msgid "Save and apply"
 msgstr "Speichern und anwenden"
 
-#: app_ui/field_rules_settings.py:400
+#: app_ui/field_rules_settings.py:447
+msgid ""
+"A value after these words first; else a value in the title; else the "
+"document's only value."
+msgstr ""
+"Zuerst ein Wert nach diesen Wörtern; sonst ein Wert im Titel; sonst der "
+"einzige Wert des Dokuments."
+
+#: app_ui/field_rules_settings.py:449
+msgid "Values without these words in front are never taken."
+msgstr "Werte ohne diese Wörter davor werden nie übernommen."
+
+#: app_ui/field_rules_settings.py:450
+msgid "A value in the title; else the document's only value."
+msgstr "Ein Wert im Titel; sonst der einzige Wert des Dokuments."
+
+#: app_ui/field_rules_settings.py:475
 #, python-brace-format
 msgid "Pattern: {e}"
 msgstr "Muster: {e}"
 
-#: app_ui/field_rules_settings.py:401
+#: app_ui/field_rules_settings.py:476
 msgid "Type at least one example."
 msgstr "Gib mindestens ein Beispiel ein."
 
-#: app_ui/field_rules_settings.py:405
+#: app_ui/field_rules_settings.py:480
 #, python-brace-format
 msgid "These examples do not match: {x}"
 msgstr "Diese Beispiele passen nicht: {x}"
 
-#: app_ui/field_rules_settings.py:408
-msgid "“Only values next to a label” needs at least one label."
-msgstr "„Nur Werte neben einer Bezeichnung“ braucht mindestens eine Bezeichnung."
+#: app_ui/field_rules_settings.py:483
+msgid "“Only next to these words” needs at least one word."
+msgstr "„Nur neben diesen Wörtern“ braucht mindestens ein Wort."
 
-#: app_ui/field_rules_settings.py:411
+#: app_ui/field_rules_settings.py:486
 msgid "Several values only fit a text field."
 msgstr "Mehrere Werte passen nur in ein Textfeld."
 
-#: app_ui/field_rules_settings.py:419
+#: app_ui/field_rules_settings.py:494
 msgid "letters"
 msgstr "Buchstaben"
 
-#: app_ui/field_rules_settings.py:419
+#: app_ui/field_rules_settings.py:494
 msgid "digits"
 msgstr "Ziffern"
 
-#: app_ui/field_rules_settings.py:419
+#: app_ui/field_rules_settings.py:494
 msgid "year"
 msgstr "Jahr"
 
-#: app_ui/field_rules_settings.py:420
+#: app_ui/field_rules_settings.py:495
 msgid "space"
 msgstr "Leerzeichen"
 
-#: app_ui/field_rules_settings.py:426
-msgid "year (written with 4 digits)"
-msgstr "Jahr (vierstellig geschrieben)"
+#: app_ui/field_rules_settings.py:501
+msgid "year (26 or 2026)"
+msgstr "Jahr (26 oder 2026)"
 
-#: app_ui/field_rules_settings.py:449
+#: app_ui/field_rules_settings.py:529
 msgid "Pick a field to see the preview."
 msgstr "Wähle ein Feld, um die Vorschau zu sehen."
 
-#: app_ui/field_rules_settings.py:496
+#: app_ui/field_rules_settings.py:566
+#, python-brace-format
+msgid "{n} will be filled"
+msgstr "{n} werden gefüllt"
+
+#: app_ui/field_rules_settings.py:567
+#, python-brace-format
+msgid "{n} need a look"
+msgstr "{n} brauchen einen Blick"
+
+#: app_ui/field_rules_settings.py:568
+#, python-brace-format
+msgid "{n} set by hand"
+msgstr "{n} von Hand gesetzt"
+
+#: app_ui/field_rules_settings.py:569
+#, python-brace-format
+msgid "{n} without a value"
+msgstr "{n} ohne Wert"
+
+#: app_ui/field_rules_settings.py:604
 #, python-brace-format
 msgid "… and {n} more"
 msgstr "… und {n} weitere"
 
-#: app_ui/field_rules_settings.py:530
+#: app_ui/field_rules_settings.py:654
 msgid "Pick a field."
 msgstr "Wähle ein Feld."
 
-#: app_ui/field_rules_settings.py:536
+#: app_ui/field_rules_settings.py:660
 msgid "There is already a rule for this field."
 msgstr "Für dieses Feld gibt es schon eine Regel."
 
@@ -10830,4 +10934,37 @@ msgstr "nicht erfüllt"
 #~ "Gib eine Bezeichnung an — oder "
 #~ "wähle unter „Bezeichnung“ „Das Muster "
 #~ "allein genügt“."
+
+#~ msgid "Examples, one per line"
+#~ msgstr "Beispiele, eines pro Zeile"
+
+#~ msgid "Write the value as the page spells it"
+#~ msgstr "Wert so schreiben, wie er auf der Seite steht"
+
+#~ msgid "Not after — words that make it a mention"
+#~ msgstr "Nicht nach — Wörter, die ihn zur Erwähnung machen"
+
+#~ msgid ""
+#~ "Case, spaces and dots do not "
+#~ "matter. * stands for any letters "
+#~ "(“*nummer” = “Versuchsnummer”). Not-after "
+#~ "words: “see”, “reference”, “replaces”."
+#~ msgstr ""
+#~ "Groß-/Kleinschreibung, Leerzeichen und Punkte "
+#~ "spielen keine Rolle. * steht für "
+#~ "beliebige Buchstaben („*nummer“ = "
+#~ "„Versuchsnummer“). Ausschlusswörter etwa: „siehe“,"
+#~ " „Bezug“, „ersetzt“."
+
+#~ msgid "Only values next to a label"
+#~ msgstr "Nur Werte neben einer Bezeichnung"
+
+#~ msgid "Label"
+#~ msgstr "Bezeichnung"
+
+#~ msgid "Takes"
+#~ msgstr "Übernimmt"
+
+#~ msgid "year (written with 4 digits)"
+#~ msgstr "Jahr (vierstellig geschrieben)"
 
