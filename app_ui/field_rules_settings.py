@@ -48,6 +48,12 @@ def _outcome_labels(_) -> dict[str, str]:
 def _reason(_, plan: ff.Plan) -> str:
     """Where the value was found, in words."""
     r = plan.reason or ""
+    if plan.action == ff.AMBIGUOUS:
+        if r == "labelled":
+            return _("several values next to a label")
+        if r == "in the title":
+            return _("several values in the title")
+        return _("several values in the document")
     if r == "labelled":
         ev = next((c for c in plan.evidence if c.labelled), None)
         if ev is not None:
@@ -56,8 +62,6 @@ def _reason(_, plan: ff.Plan) -> str:
         return _("labelled")
     if r == "in the title":
         return _("in the title")
-    if r.startswith("page "):
-        return _("only value on p. {n}").format(n=r[5:])
     return {
         "only value": _("only value in the document"),
         "all values": _("every value"),
@@ -84,6 +88,37 @@ def field_rules_setting(username: str, token: str) -> None:
     )).classes("text-xs w-full").style("color:var(--c-text-muted)")
 
     page_client = ui.context.client
+    # A document from the preview opens in the document dialog on top of the
+    # rule editor — a new tab or a navigation lost the half-built rule.
+    from app_ui.document_dialog import create_document_dialog
+
+    open_document, _doc_dlg = create_document_dialog(client_fn=lambda: _client(token))
+    _docs_by_id: dict[int, object] = {}
+
+    async def _open_doc(e) -> None:
+        from models.result_document import DocumentResult
+
+        try:
+            doc_id = int(e.args)
+        except (TypeError, ValueError):
+            return
+        doc = _docs_by_id.get(doc_id)
+        if doc is None:
+            try:
+                found = await _client(token).list_documents(ids=[doc_id])
+            except Exception:  # noqa: BLE001
+                found = []
+            if not found:
+                return
+            doc = found[0]
+        await open_document(DocumentResult(document=doc))
+
+    ui.on("pb_fr_doc", _open_doc)
+    ui.add_body_html(
+        "<script>(function(){if(window.__pbFrDoc)return;window.__pbFrDoc=1;"
+        "document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('[data-fr-doc]');"
+        "if(!a)return;e.preventDefault();emitEvent('pb_fr_doc',a.dataset.frDoc);});})();</script>"
+    )
 
     @ui.refreshable
     def rule_list() -> None:
@@ -182,7 +217,7 @@ def field_rules_setting(username: str, token: str) -> None:
 
     async def open_editor(rule: fr.Rule | None, prefill: dict | None = None) -> None:
         await _editor(username, token, rule, prefill, page_client, on_saved=lambda: (
-            setattr(_watch, "was", True), rule_list.refresh()))
+            setattr(_watch, "was", True), rule_list.refresh()), docs_by_id=_docs_by_id)
 
     # "Make a field rule" from a reference (Library, browser): ?rule_from=<value>
     try:
@@ -227,7 +262,7 @@ def prefill_from_reference(value: str) -> dict:
 
 
 async def _editor(username: str, token: str, rule: fr.Rule | None, prefill: dict | None,
-                  page_client, on_saved) -> None:
+                  page_client, on_saved, docs_by_id: dict | None = None) -> None:
     _ = get_translator()
     client = _client(token)
     try:
@@ -238,6 +273,9 @@ async def _editor(username: str, token: str, rule: fr.Rule | None, prefill: dict
     except Exception as exc:  # noqa: BLE001
         ui.notify(_("Paperless could not be reached: {e}").format(e=exc), type="negative")
         return
+    if docs_by_id is not None:
+        docs_by_id.clear()
+        docs_by_id.update({d.id: d for d in docs})
     taken = {r.field_id for r in ff.rules(username) if not rule or r.id != rule.id}
     fillable = {fid: d for fid, d in defs.items() if d.data_type in fr.FILLABLE}
     r = fr.Rule.from_dict(rule.to_dict()) if rule else fr.Rule()
@@ -247,12 +285,16 @@ async def _editor(username: str, token: str, rule: fr.Rule | None, prefill: dict
     outcome_labels = _outcome_labels(_)
     st: dict = {"preview": None, "error": "", "busy": False, "pending": False}
 
-    with page_client.content, ui.dialog() as dlg, ui.card().style(
+    # Persistent: a click beside it must not throw away a rule half written.
+    with page_client.content, ui.dialog().props("persistent") as dlg, ui.card().style(
         "background:var(--c-surface); width:min(96vw,980px); max-width:980px; height:min(92vh,1000px);"
         "display:flex; flex-direction:column; overflow:hidden"
     ):
-        ui.label(_("Edit field rule") if rule else _("New field rule")).classes(
-            "text-base font-semibold").style("color:var(--c-text)")
+        with ui.row().classes("w-full items-center no-wrap"):
+            ui.label(_("Edit field rule") if rule else _("New field rule")).classes(
+                "text-base font-semibold flex-1").style("color:var(--c-text)")
+            ui.button(icon="close", on_click=lambda: dlg.submit(None)).props(
+                "flat dense round size=sm").tooltip(_("Close"))
         with ui.scroll_area().classes("pb-fr-scroll").style("flex:1; min-height:0; width:100%"):
             with ui.column().classes("w-full gap-3"):
                 if not fillable:
@@ -295,7 +337,7 @@ async def _editor(username: str, token: str, rule: fr.Rule | None, prefill: dict
 
                 mode_sel = ui.select({
                     fr.LABEL_REQUIRED: _("Only values next to a label"),
-                    fr.LABEL_PREFERRED: _("Labelled first; else the title, else the first page"),
+                    fr.LABEL_PREFERRED: _("Labelled first; else the title, else the only value"),
                     fr.LABEL_OFF: _("Pattern alone is enough"),
                 }, value=r.label_mode, label=_("Label")).props("outlined dense").classes("w-full")
                 with ui.row().classes("w-full items-center gap-3"):
@@ -446,7 +488,7 @@ async def _editor(username: str, token: str, rule: fr.Rule | None, prefill: dict
                         else:
                             val = p.new_display
                         rows.append(
-                            f'<div class="r"><div class="t"><a href="/browser?open={p.doc_id}" target="_blank">'
+                            f'<div class="r"><div class="t"><a href="#" data-fr-doc="{p.doc_id}">'
                             f'#{p.doc_id}</a> {html.escape(p.title[:90])}</div>'
                             f'<div class="v">{html.escape(val)}</div>'
                             f'<div class="w">{html.escape(_reason(_, p))}</div></div>')

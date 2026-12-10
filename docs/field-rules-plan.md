@@ -147,7 +147,7 @@ typed by hand it is new information.
 | **Pattern** | The shape of a value: built from examples, editable as tokens (below) |
 | **Labels** | Words that mark the value as *this* field ("Versuchs-Nr.", "Prüfbericht Nr.", "Test No.") — optional |
 | **Not after** | Words that mark a match as a *mention*, not the document's own value ("siehe", "Bezug", "Vorgänger", "replaces") — optional |
-| **Label mode** | `required` (only labelled matches count), `preferred` (labelled first, unlabelled as fallback), `off` (pattern only) |
+| **Label mode** | `required` (only labelled matches count), `preferred` (default: labelled first, then the title, then the document's only value), `off` (pattern only: the title, then the only value) |
 | **Takes** | `own` (one value: the document's own) or `all` (every distinct value; string/longtext fields only, joined by ", ") |
 | **Canonical form** | How a found value is written (below) |
 | **Scope** | Optional: document types / tags / correspondents, with expert-scope semantics (`Scope`, any-of within, AND across). Empty = every document the user can edit |
@@ -209,13 +209,14 @@ precise, and each works alone where the other is enough (label mode).
 
 In order, first step that gives exactly one distinct canonical value wins:
 
-1. Labelled, not negated candidates.
+1. (label mode `required`/`preferred`) Labelled, not negated candidates.
 2. (label mode `preferred`/`off`) Not negated candidates that are in the title.
-3. (label mode `preferred`/`off`) Not negated candidates on page 1.
-4. (label mode `off`) The only distinct not negated value in the document.
+3. (label mode `preferred`/`off`) The only distinct not negated value in the document.
 
 More than one value at a step → **ambiguous**: nothing written, the preview lists
-the competitors and where each was found. No value anywhere → **no match**.
+the competitors and where each was found. No value anywhere → **no match**. No step
+assumes where on a page or on which page a document prints its own value (an earlier
+"first page" step was removed, 2026-12-10: not universal).
 
 `all` writes every distinct not negated value (negated ones too if the user ticks
 "include mentions" — e.g. a "Bezug" field that *should* hold the cited reports).
