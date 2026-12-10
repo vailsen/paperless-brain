@@ -121,7 +121,7 @@ def test_required_label_ignores_unlabelled_values():
     assert fr.decide(r, fr.candidates(r, sc)).values == ["VS 2026/1"]
 
 
-def test_title_beats_first_page():
+def test_title_beats_other_values():
     sc = {"pages": [{"page_number": 1, "page_text": "VS 2026/1 und VS 2026/2"}]}
     r = _rule(label_mode=fr.LABEL_PREFERRED)
     d = fr.decide(r, fr.candidates(r, sc, title="VS 2026/2 Ergebnis"))
@@ -274,22 +274,29 @@ def test_one_number_never_splits_into_two_slots():
     assert [fr.canonical(p, m) for m in rx.finditer("St.-Nr. 35813/60237")] == ["35813 60237"]
 
 
-def test_labels_are_required_by_default():
-    assert fr.Rule().label_mode == fr.LABEL_REQUIRED
+def test_labels_are_preferred_by_default_and_no_page_counts():
+    """Labelled first, then the title, then the only value — no step that
+    prefers a page (a "first page" step was not universal)."""
+    assert fr.Rule().label_mode == fr.LABEL_PREFERRED
+    sc = {"pages": [{"page_number": 1, "page_text": "VS 2026/1"},
+                    {"page_number": 2, "page_text": "VS 2026/2"}]}
+    r = _rule()
+    d = fr.decide(r, fr.candidates(r, sc))
+    assert (d.outcome, d.reason) == (fr.AMBIGUOUS, "only value")
 
 
 
 def test_examples_define_the_shape():
     """One example "VS26/111-E" matches only that shape: the suffix is
-    required and no year slot is guessed. Labels being required, the cited
-    "-E" reports (not after the label) are no candidates for the own value."""
+    required and no year slot is guessed. Nothing after the label then: the
+    two cited "-E" reports are two values — ambiguous, nothing written."""
     p = fr.pattern_from_examples(["VS26/111-E"])
     assert not p.tail
     sc = {"pages": [{"page_number": 1, "page_text": (
         "Versuchsbericht Nr. VS 2026/230\n\n"
         "Vorausgegangene Berichte: VS 26/83-E, VS 26/179-E")}]}
     r = fr.Rule(field_id=1, examples=["VS26/111-E"], labels=["Versuchsbericht Nr."], pattern=p)
-    assert fr.decide(r, fr.candidates(r, sc)).outcome == fr.NO_MATCH
+    assert fr.decide(r, fr.candidates(r, sc)).outcome == fr.AMBIGUOUS
     r.examples = ["VS26/111-E", "VS 2026/111"]
     r.pattern = fr.pattern_from_examples(r.examples)
     assert fr.decide(r, fr.candidates(r, sc)).values == ["VS2026/230"]

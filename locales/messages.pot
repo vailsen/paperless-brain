@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-10 13:10+0100\n"
+"POT-Creation-Date: 2026-12-10 13:27+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -99,7 +99,7 @@ msgstr ""
 #: app_ui/ai_models_settings.py:173 app_ui/ai_models_settings.py:369
 #: app_ui/ai_models_settings.py:416 app_ui/benchmark_case_dialog.py:161
 #: app_ui/compose_dialogs.py:319 app_ui/document_dialog.py:1024
-#: app_ui/field_rules_settings.py:208 app_ui/field_rules_settings.py:377
+#: app_ui/field_rules_settings.py:204 app_ui/field_rules_settings.py:373
 #: app_ui/memory_save.py:144 app_ui/pages/admin.py:380
 #: app_ui/pages/admin.py:404 app_ui/pages/admin.py:423
 #: app_ui/pages/admin.py:506 app_ui/pages/admin.py:564
@@ -1313,86 +1313,76 @@ msgid "several values next to a label"
 msgstr ""
 
 #: app_ui/field_rules_settings.py:55
-#, python-brace-format
-msgid "several values on p. {n}, none next to a label"
-msgstr ""
-
-#: app_ui/field_rules_settings.py:57
 msgid "several values in the title"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:58
+#: app_ui/field_rules_settings.py:56
 msgid "several values in the document"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:62 app_ui/pages/chat.py:291
+#: app_ui/field_rules_settings.py:60 app_ui/pages/chat.py:291
 #, python-brace-format
 msgid "p. {n}"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:63
+#: app_ui/field_rules_settings.py:61
 #, python-brace-format
 msgid "after “{label}”"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:64
+#: app_ui/field_rules_settings.py:62
 msgid "labelled"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:66
+#: app_ui/field_rules_settings.py:64
 msgid "in the title"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:68
-#, python-brace-format
-msgid "only value on p. {n}"
-msgstr ""
-
-#: app_ui/field_rules_settings.py:70
+#: app_ui/field_rules_settings.py:66
 msgid "only value in the document"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:71
+#: app_ui/field_rules_settings.py:67
 msgid "every value"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:72
+#: app_ui/field_rules_settings.py:68
 msgid "pattern not found"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:73
+#: app_ui/field_rules_settings.py:69
 msgid "found, but never next to a label"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:74
+#: app_ui/field_rules_settings.py:70
 msgid "only mentions (after a not-after word)"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:75
+#: app_ui/field_rules_settings.py:71
 msgid "outside the rule's scope"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:76
+#: app_ui/field_rules_settings.py:72
 msgid "set by hand"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:77
+#: app_ui/field_rules_settings.py:73
 msgid "removed by hand"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:78
+#: app_ui/field_rules_settings.py:74
 msgid "not analysed yet"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:79
+#: app_ui/field_rules_settings.py:75
 msgid "no write permission"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:86
+#: app_ui/field_rules_settings.py:82
 msgid "Field rules"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:88
+#: app_ui/field_rules_settings.py:84
 msgid ""
 "Fill a Paperless custom field from what the analysis found — a report "
 "number, an order number, a date. Code finds the value by its shape and "
@@ -1400,294 +1390,294 @@ msgid ""
 " Paperless is never changed."
 msgstr ""
 
-#: app_ui/field_rules_settings.py:134
+#: app_ui/field_rules_settings.py:130
 #, python-brace-format
 msgid "Applying field rules … {done} of {total}"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:136 app_ui/pages/admin.py:254
+#: app_ui/field_rules_settings.py:132 app_ui/pages/admin.py:254
 #: app_ui/pages/admin.py:295 app_ui/pages/benchmark.py:988
 #: app_ui/pages/experts.py:618 app_ui/proactive_settings.py:479
 #: app_ui/title_rename_settings.py:263
 msgid "Stop"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:138
+#: app_ui/field_rules_settings.py:134
 #, python-brace-format
 msgid "Last run failed: {e}"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:139
+#: app_ui/field_rules_settings.py:135
 #, python-brace-format
 msgid "Last run: {n} value(s) written."
 msgstr ""
 
-#: app_ui/field_rules_settings.py:143
+#: app_ui/field_rules_settings.py:139
 msgid "No rules yet."
 msgstr ""
 
-#: app_ui/field_rules_settings.py:153
+#: app_ui/field_rules_settings.py:149
 msgid "active"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:153
+#: app_ui/field_rules_settings.py:149
 msgid "paused"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:153
+#: app_ui/field_rules_settings.py:149
 msgid "draft"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:158 app_ui/pages/admin.py:249
+#: app_ui/field_rules_settings.py:154 app_ui/pages/admin.py:249
 #: app_ui/pages/chat.py:4874 app_ui/pages/chat.py:4916
 msgid "Edit"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:160
+#: app_ui/field_rules_settings.py:156
 msgid "Rescan now"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:161
+#: app_ui/field_rules_settings.py:157
 msgid "Pause"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:163
+#: app_ui/field_rules_settings.py:159
 msgid "Activate"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:164
+#: app_ui/field_rules_settings.py:160
 msgid "Fill removed values again"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:165
+#: app_ui/field_rules_settings.py:161
 msgid "Delete…"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:167
+#: app_ui/field_rules_settings.py:163
 msgid "New rule"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:169 app_ui/pages/findings.py:2401
+#: app_ui/field_rules_settings.py:165 app_ui/pages/findings.py:2401
 msgid "Rescan all"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:193
+#: app_ui/field_rules_settings.py:189
 #, python-brace-format
 msgid "{n} document(s) will be filled again."
 msgstr ""
 
-#: app_ui/field_rules_settings.py:201
+#: app_ui/field_rules_settings.py:197
 #, python-brace-format
 msgid "Delete the rule for “{f}”?"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:204
+#: app_ui/field_rules_settings.py:200
 msgid ""
 "The values it wrote can stay in Paperless as ordinary values, or be "
 "removed. A value you changed by hand stays either way."
 msgstr ""
 
-#: app_ui/field_rules_settings.py:209
+#: app_ui/field_rules_settings.py:205
 msgid "Remove its values"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:210
+#: app_ui/field_rules_settings.py:206
 msgid "Keep the values"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:218
+#: app_ui/field_rules_settings.py:214
 #, python-brace-format
 msgid "{n} value(s) removed."
 msgstr ""
 
-#: app_ui/field_rules_settings.py:278
+#: app_ui/field_rules_settings.py:274
 #, python-brace-format
 msgid "Paperless could not be reached: {e}"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:298
+#: app_ui/field_rules_settings.py:294
 msgid "Edit field rule"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:298
+#: app_ui/field_rules_settings.py:294
 msgid "New field rule"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:301 app_ui/pages/dashboard.py:1179
+#: app_ui/field_rules_settings.py:297 app_ui/pages/dashboard.py:1179
 #: app_ui/pages/dashboard.py:1206 app_ui/pages/findings.py:372
 #: app_ui/title_rename_settings.py:231 app_ui/title_rename_settings.py:266
 #: app_ui/title_rename_settings.py:268 werkbank/v2/ui/board.py:139
 msgid "Close"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:306
+#: app_ui/field_rules_settings.py:302
 msgid ""
 "No custom field you can see in Paperless can be filled. Create one in "
 "Paperless-ngx (Custom fields) first."
 msgstr ""
 
-#: app_ui/field_rules_settings.py:312
+#: app_ui/field_rules_settings.py:308
 msgid "Custom field"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:314
+#: app_ui/field_rules_settings.py:310
 msgid ""
 "Only existing fields — create a field in Paperless-ngx. One rule per "
 "field."
 msgstr ""
 
-#: app_ui/field_rules_settings.py:317
+#: app_ui/field_rules_settings.py:313
 msgid "Examples, one per line"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:320
+#: app_ui/field_rules_settings.py:316
 msgid "Pattern as a regular expression (experts)"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:321
+#: app_ui/field_rules_settings.py:317
 msgid "Regular expression — replaces the pattern above when filled"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:325
+#: app_ui/field_rules_settings.py:321
 msgid "A group named “value” is what is written; otherwise the whole match."
 msgstr ""
 
-#: app_ui/field_rules_settings.py:327
+#: app_ui/field_rules_settings.py:323
 msgid "Write the value as the page spells it"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:331
+#: app_ui/field_rules_settings.py:327
 msgid "Labels — words before the value, one per line"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:334
+#: app_ui/field_rules_settings.py:330
 msgid "Not after — words that make it a mention"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:338
+#: app_ui/field_rules_settings.py:334
 msgid ""
 "Case, spaces and dots do not matter. * stands for any letters (“*nummer” "
 "= “Versuchsnummer”). Not-after words: “see”, “reference”, “replaces”."
 msgstr ""
 
-#: app_ui/field_rules_settings.py:343
+#: app_ui/field_rules_settings.py:339
 msgid "Only values next to a label"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:344
-msgid "Labelled first; else the title, else the first page"
+#: app_ui/field_rules_settings.py:340
+msgid "Labelled first; else the title, else the only value"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:345
+#: app_ui/field_rules_settings.py:341
 msgid "Pattern alone is enough"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:346
+#: app_ui/field_rules_settings.py:342
 msgid "Label"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:348
+#: app_ui/field_rules_settings.py:344
 msgid "The document's own value"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:349
+#: app_ui/field_rules_settings.py:345
 msgid "Every value, comma-separated"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:350
+#: app_ui/field_rules_settings.py:346
 msgid "Takes"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:352
+#: app_ui/field_rules_settings.py:348
 msgid "Include mentions"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:354
+#: app_ui/field_rules_settings.py:350
 msgid "Only for some documents"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:358 app_ui/pages/experts.py:401
+#: app_ui/field_rules_settings.py:354 app_ui/pages/experts.py:401
 #: app_ui/pages/experts.py:698
 msgid "Document types"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:361 app_ui/pages/experts.py:400
+#: app_ui/field_rules_settings.py:357 app_ui/pages/experts.py:400
 #: app_ui/pages/experts.py:698
 msgid "Correspondents"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:365
+#: app_ui/field_rules_settings.py:361
 msgid "Tags (any of)"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:369
+#: app_ui/field_rules_settings.py:365
 msgid "Preview on your documents"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:378
+#: app_ui/field_rules_settings.py:374
 msgid "Save as draft"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:379
+#: app_ui/field_rules_settings.py:375
 msgid "Save and apply"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:404
+#: app_ui/field_rules_settings.py:400
 #, python-brace-format
 msgid "Pattern: {e}"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:405
+#: app_ui/field_rules_settings.py:401
 msgid "Type at least one example."
 msgstr ""
 
-#: app_ui/field_rules_settings.py:409
+#: app_ui/field_rules_settings.py:405
 #, python-brace-format
 msgid "These examples do not match: {x}"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:412
-msgid "Add a label — or choose “Pattern alone is enough” under Label."
+#: app_ui/field_rules_settings.py:408
+msgid "“Only values next to a label” needs at least one label."
 msgstr ""
 
-#: app_ui/field_rules_settings.py:415
+#: app_ui/field_rules_settings.py:411
 msgid "Several values only fit a text field."
 msgstr ""
 
-#: app_ui/field_rules_settings.py:423
+#: app_ui/field_rules_settings.py:419
 msgid "letters"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:423
+#: app_ui/field_rules_settings.py:419
 msgid "digits"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:423
+#: app_ui/field_rules_settings.py:419
 msgid "year"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:424
+#: app_ui/field_rules_settings.py:420
 msgid "space"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:430
+#: app_ui/field_rules_settings.py:426
 msgid "year (written with 4 digits)"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:453
+#: app_ui/field_rules_settings.py:449
 msgid "Pick a field to see the preview."
 msgstr ""
 
-#: app_ui/field_rules_settings.py:500
+#: app_ui/field_rules_settings.py:496
 #, python-brace-format
 msgid "… and {n} more"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:534
+#: app_ui/field_rules_settings.py:530
 msgid "Pick a field."
 msgstr ""
 
-#: app_ui/field_rules_settings.py:540
+#: app_ui/field_rules_settings.py:536
 msgid "There is already a rule for this field."
 msgstr ""
 
