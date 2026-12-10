@@ -60,6 +60,7 @@ def proactive_on(tmp_path, monkeypatch):
     from services import gpu_yield
 
     monkeypatch.setattr(gpu_yield, "app_busy", lambda now=None: False)
+    monkeypatch.setattr(gpu_yield, "paused", lambda now=None: None)
     cfg.proactive_settings.cache_clear()
     clock.reset()
     yield tmp_path / "proactive.db"

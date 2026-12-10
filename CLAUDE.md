@@ -636,6 +636,8 @@ The proactive gate (`proactive/gate.py`) decides by `/proxy/status`: with `may_w
 
 `services/gpu_yield.py` is *not* power logic: the app stamps its inference requests (`touch()`, only in the app process) into `data/activity_state.json`; the worker starts no LLM job while `app_busy()` (within `APP_YIELD_S`). `chat_touch`/`chat_busy` are process-local (Werkbank runs, embedding syncs wait for a chatting user). The worker calls `set_role("worker")` at start.
 
+**"Pause background work"** (dashboard, under the model host's compute lines, `app_ui/background_pause.py`; only with proactive on): any user pauses the worker's model jobs for 1 h, 3 h or until 07:00 (`gpu_yield.pause` / `paused`, same file). One model host, so one user's pause is everyone's; every dashboard shows who and "Resume now". While it holds the worker claims no LLM job, local or cloud; jobs without a model (reminders, polls) still run, the job already running finishes, and a pause past its end is simply over. It does not stop a sync, a chat or a Werkbank run the app is doing.
+
 ### Compute status
 
 `services/inference_activity.py`, shown by `app_ui/inference_status.py` on the dashboard.

@@ -537,6 +537,48 @@ def test_worker_leaves_llm_jobs_queued_while_the_app_is_busy(proactive_on, monke
     assert asyncio.run(w._local_ok()) is True
 
 
+def test_a_pause_holds_until_its_end_and_resume_clears_it(activity_file):
+    from services import gpu_yield
+
+    t = datetime(2026, 12, 10, 19, 0)
+    gpu_yield.pause(t + timedelta(hours=1), by="alice")
+    assert gpu_yield.paused(t) == (t + timedelta(hours=1), "alice")
+    assert gpu_yield.paused(t + timedelta(hours=1)) is None   # over on its own
+    gpu_yield.pause(None)
+    assert gpu_yield.paused(t) is None
+    gpu_yield.touch()                                         # the file keeps both keys apart
+    assert gpu_yield.paused(t) is None
+
+
+def test_a_pause_keeps_every_llm_job_queued_but_not_reminders(proactive_on, monkeypatch):
+    from proactive import jobs
+    from proactive.worker import Worker
+    from services import gpu_yield
+
+    class Open:
+        woke_host = False
+
+        async def local_ready(self, may_wake=True):
+            return True
+
+    ran: list[str] = []
+    for kind, llm in (("pb_test_llm", True), ("pb_test_plain", False)):
+        async def run(job, k=kind):
+            ran.append(k)
+
+        monkeypatch.setitem(jobs._HANDLERS, kind, jobs._Registered(run, llm))
+    jobs.enqueue("pb_test_llm", "", {}, needs_llm=True)
+    jobs.enqueue("pb_test_plain", "", {})
+    monkeypatch.setattr(gpu_yield, "paused", lambda now=None: (datetime.now(), "bob"))
+    w = Worker(gate=Open())
+    asyncio.run(w.tick_once())
+    assert ran == ["pb_test_plain"]
+    assert jobs.pending_count(needs_llm=True) == 1
+    monkeypatch.setattr(gpu_yield, "paused", lambda now=None: None)
+    asyncio.run(w.tick_once())
+    assert ran == ["pb_test_plain", "pb_test_llm"]
+
+
 def test_analyse_now_works_outside_any_window_and_stops_at_the_count(proactive_on, monkeypatch):
     from proactive.tasks import sweep
     from proactive.worker import Worker
@@ -820,3 +862,15 @@ def test_the_apps_requests_carry_no_proxy_headers(monkeypatch):
     with model_host.no_wake():
         assert model_host.headers() == {"X-No-Wake": "1"}
     assert model_host.headers() == {}
+
+
+def test_until_tomorrow_morning_is_the_next_seven_oclock():
+    from app_ui.background_pause import _when, next_morning
+
+    evening = datetime(2026, 12, 10, 19, 40)
+    night = datetime(2026, 12, 11, 2, 15)
+    assert next_morning(evening) == datetime(2026, 12, 11, 7, 0)
+    assert next_morning(night) == datetime(2026, 12, 11, 7, 0)       # still ahead today
+    tr = lambda s: s  # noqa: E731
+    assert _when(tr, next_morning(evening), evening) == "tomorrow 07:00"
+    assert _when(tr, next_morning(night), night) == "07:00"

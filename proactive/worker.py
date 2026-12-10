@@ -49,6 +49,7 @@ class Worker:
         self.current_model = ""
         self.model_swaps = 0
         self._yielding = False
+        self._paused = False
         self._may_wake = True  # set per job: may its requests wake a sleeping host
 
     # ── lifecycle ────────────────────────────────────────────────────────────
@@ -109,9 +110,12 @@ class Worker:
             # above all — never a reason to wake the host.
             outside = frozenset() if in_window else windows.WINDOWED_KINDS
             self._may_wake = in_window
+            # A user paused background work: no model job, local or cloud,
+            # until the pause ends. Jobs stay queued; reminders still run.
+            paused = self._pause_holds()
             job = jobs.claim_next(
-                llm_ok=await self._local_ok(in_window, outside),
-                cloud_ok=True,  # resolution never yields a cloud model unless allowed
+                llm_ok=False if paused else await self._local_ok(in_window, outside),
+                cloud_ok=not paused,  # resolution never yields a cloud model unless allowed
                 prefer_model=self.current_model,
                 exclude_kinds=outside,
             )
@@ -144,6 +148,17 @@ class Worker:
             if start:
                 windows.close(start, "window_end")
             log.info("%s: doc %s dropped — its window has ended", job.user, job.payload.get("doc_id"))
+
+    def _pause_holds(self) -> bool:
+        from services import gpu_yield
+
+        p = gpu_yield.paused()
+        if p and not self._paused:
+            log.info("background work paused until %s (by %s) — LLM jobs wait", p[0], p[1] or "?")
+        elif self._paused and not p:
+            log.info("background pause over")
+        self._paused = bool(p)
+        return self._paused
 
     async def _local_ok(self, in_window: bool = True, outside=frozenset()) -> bool:
         """Ask the gate only when a local LLM job is actually due — the gate may
