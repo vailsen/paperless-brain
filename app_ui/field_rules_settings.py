@@ -51,8 +51,6 @@ def _reason(_, plan: ff.Plan) -> str:
     if plan.action == ff.AMBIGUOUS:
         if r == "labelled":
             return _("several values next to a label")
-        if r.startswith("page "):
-            return _("several values on p. {n}, none next to a label").format(n=r[5:])
         if r == "in the title":
             return _("several values in the title")
         return _("several values in the document")
@@ -64,8 +62,6 @@ def _reason(_, plan: ff.Plan) -> str:
         return _("labelled")
     if r == "in the title":
         return _("in the title")
-    if r.startswith("page "):
-        return _("only value on p. {n}").format(n=r[5:])
     return {
         "only value": _("only value in the document"),
         "all values": _("every value"),
@@ -341,7 +337,7 @@ async def _editor(username: str, token: str, rule: fr.Rule | None, prefill: dict
 
                 mode_sel = ui.select({
                     fr.LABEL_REQUIRED: _("Only values next to a label"),
-                    fr.LABEL_PREFERRED: _("Labelled first; else the title, else the first page"),
+                    fr.LABEL_PREFERRED: _("Labelled first; else the title, else the only value"),
                     fr.LABEL_OFF: _("Pattern alone is enough"),
                 }, value=r.label_mode, label=_("Label")).props("outlined dense").classes("w-full")
                 with ui.row().classes("w-full items-center gap-3"):
@@ -387,7 +383,7 @@ async def _editor(username: str, token: str, rule: fr.Rule | None, prefill: dict
         r.examples = _lines(ex_in.value)
         r.labels = _lines(lab_in.value)
         r.not_after = _lines(neg_in.value)
-        r.label_mode = mode_sel.value or fr.LABEL_REQUIRED
+        r.label_mode = mode_sel.value or fr.LABEL_PREFERRED
         r.takes = takes_sel.value or fr.TAKES_OWN
         r.include_mentions = bool(mentions.value)
         r.as_found = bool(as_found.value)
@@ -409,7 +405,7 @@ async def _editor(username: str, token: str, rule: fr.Rule | None, prefill: dict
             st["error"] = _("These examples do not match: {x}").format(x=", ".join(missed))
             return None
         if r.label_mode == fr.LABEL_REQUIRED and not r.labels:
-            st["error"] = _("Add a label — or choose “Pattern alone is enough” under Label.")
+            st["error"] = _("“Only values next to a label” needs at least one label.")
             return None
         if r.takes == fr.TAKES_ALL and r.field_id in fillable and fillable[r.field_id].data_type not in fr.MULTI:
             st["error"] = _("Several values only fit a text field.")
