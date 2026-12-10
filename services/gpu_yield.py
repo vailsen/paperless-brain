@@ -9,6 +9,9 @@ decides who goes first on a shared local model:
   shared file, `data/activity_state.json`. The worker reads it (`app_busy`)
   and starts no LLM job while the app made a request within `APP_YIELD_S`.
   A file, not module globals: the app and the worker are two processes.
+- `pause` / `paused`: a user's "pause background work until …" (dashboard),
+  in the same file. While it holds, the worker claims no LLM job at all —
+  local or cloud; jobs without a model (reminders) still run.
 - `chat_touch` / `chat_busy` are process-local: what waits on a user's chat
   (a proactive Werkbank run, an embedding sync) runs in the app too.
 """
@@ -104,6 +107,30 @@ def app_busy(now: datetime | None = None) -> bool:
     except ValueError:
         return False
     return last is not None and ((now or datetime.now()) - last).total_seconds() < APP_YIELD_S
+
+
+def pause(until: datetime | None, by: str = "") -> None:
+    """A user paused the worker's model jobs until `until` (local time);
+    None resumes. Shared by every user — they share one model host. Jobs stay
+    queued; the one running finishes."""
+    _update(
+        background_paused_until=until.isoformat(timespec="minutes") if until else None,
+        background_paused_by=by if until else None,
+    )
+
+
+def paused(now: datetime | None = None) -> tuple[datetime, str] | None:
+    """(until, who) while the pause holds, else None. A pause past its end is
+    simply over — nothing has to clear it."""
+    data = _read()
+    raw = data.get("background_paused_until")
+    try:
+        until = datetime.fromisoformat(raw) if raw else None
+    except ValueError:
+        return None
+    if until is None or until <= (now or datetime.now()):
+        return None
+    return until, data.get("background_paused_by") or ""
 
 
 #: Monotonic time of the last chat request in this process (`chat_touch`).
