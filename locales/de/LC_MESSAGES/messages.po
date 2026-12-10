@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-10 15:44+0100\n"
+"POT-Creation-Date: 2026-12-10 19:58+0100\n"
 "PO-Revision-Date: 2026-07-18 19:48+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -115,7 +115,7 @@ msgstr "Dienst gespeichert."
 #: app_ui/pages/chat.py:2361 app_ui/pages/chat.py:2390
 #: app_ui/pages/chat.py:2571 app_ui/pages/chat.py:4570
 #: app_ui/pages/chat.py:4968 app_ui/pages/chat.py:5074
-#: app_ui/pages/dashboard.py:1110 app_ui/pages/dashboard.py:1315
+#: app_ui/pages/dashboard.py:1119 app_ui/pages/dashboard.py:1324
 #: app_ui/pages/experts.py:878 app_ui/pages/experts.py:898
 #: app_ui/pages/experts.py:919 app_ui/pages/findings.py:1641
 #: app_ui/pages/findings.py:1701 app_ui/pages/findings.py:1988
@@ -435,6 +435,45 @@ msgstr ""
 ">Anthropic-kompatibel</b>: Anthropic-API (leere Basis-URL), MiniMax und "
 "andere Anbieter mit Anthropic-kompatiblem Endpunkt."
 
+#: app_ui/background_pause.py:29
+#, python-brace-format
+msgid "tomorrow {time}"
+msgstr "morgen {time}"
+
+#: app_ui/background_pause.py:50
+#, python-brace-format
+msgid "Background work paused until {time}"
+msgstr "Hintergrundarbeit pausiert bis {time}"
+
+#: app_ui/background_pause.py:55
+msgid "Resume now"
+msgstr "Jetzt fortsetzen"
+
+#: app_ui/background_pause.py:58
+msgid "Pause background work"
+msgstr "Hintergrundarbeit pausieren"
+
+#: app_ui/background_pause.py:61
+msgid ""
+"Proactive checks wait and use no model; the job running now finishes. "
+"Applies to all users."
+msgstr ""
+"Proaktive Prüfungen warten und nutzen kein Modell; der laufende Auftrag "
+"wird noch beendet. Gilt für alle Nutzer."
+
+#: app_ui/background_pause.py:64
+msgid "For 1 hour"
+msgstr "Für 1 Stunde"
+
+#: app_ui/background_pause.py:66
+msgid "For 3 hours"
+msgstr "Für 3 Stunden"
+
+#: app_ui/background_pause.py:69
+#, python-brace-format
+msgid "Until {time}"
+msgstr "Bis {time}"
+
 #: app_ui/benchmark_case_dialog.py:87
 msgid "New benchmark test"
 msgstr "Neuer Benchmark-Test"
@@ -679,7 +718,7 @@ msgstr "Grußformel"
 
 #: app_ui/compose_dialogs.py:309 app_ui/pages/chat.py:1127
 #: app_ui/pages/chat.py:1247 app_ui/pages/chat.py:4961
-#: app_ui/pages/chat.py:5070 app_ui/pages/dashboard.py:1310
+#: app_ui/pages/chat.py:5070 app_ui/pages/dashboard.py:1319
 #: app_ui/pages/settings.py:317 app_ui/similar_dialog.py:124
 #, python-brace-format
 msgid "Error: {err}"
@@ -996,7 +1035,7 @@ msgstr "Kein extrahierter Text verfügbar."
 msgid "Actions"
 msgstr "Aktionen"
 
-#: app_ui/document_dialog.py:667 app_ui/pages/dashboard.py:1769
+#: app_ui/document_dialog.py:667 app_ui/pages/dashboard.py:1778
 msgid "Description"
 msgstr "Beschreibung"
 
@@ -1005,7 +1044,7 @@ msgstr "Beschreibung"
 msgid "Deadline"
 msgstr "Frist"
 
-#: app_ui/document_dialog.py:681 app_ui/pages/dashboard.py:1725
+#: app_ui/document_dialog.py:681 app_ui/pages/dashboard.py:1734
 msgid "Certain"
 msgstr "Sicher"
 
@@ -1589,8 +1628,8 @@ msgstr "Feldregel bearbeiten"
 msgid "New field rule"
 msgstr "Neue Feldregel"
 
-#: app_ui/field_rules_settings.py:340 app_ui/pages/dashboard.py:1179
-#: app_ui/pages/dashboard.py:1206 app_ui/pages/findings.py:372
+#: app_ui/field_rules_settings.py:340 app_ui/pages/dashboard.py:1188
+#: app_ui/pages/dashboard.py:1215 app_ui/pages/findings.py:372
 #: app_ui/title_rename_settings.py:231 app_ui/title_rename_settings.py:266
 #: app_ui/title_rename_settings.py:268 werkbank/v2/ui/board.py:139
 msgid "Close"
@@ -3749,7 +3788,7 @@ msgstr "Kopieren"
 msgid "{chars} characters · {tok} tokens (estimate)"
 msgstr "{chars} Zeichen · {tok} Tokens (geschätzt)"
 
-#: app_ui/pages/dashboard.py:1203 app_ui/tool_trace.py:592
+#: app_ui/pages/dashboard.py:1212 app_ui/tool_trace.py:592
 #: app_ui/tool_trace.py:635 app_ui/tool_trace.py:671
 msgid "(empty)"
 msgstr "(leer)"
@@ -4758,7 +4797,7 @@ msgstr ""
 msgid "{m} models × {k} settings = {r} runs of {n} tests ({t})"
 msgstr "{m} Modelle × {k} Einstellungen = {r} Läufe mit je {n} Tests ({t})"
 
-#: app_ui/pages/benchmark.py:913 app_ui/pages/dashboard.py:1120
+#: app_ui/pages/benchmark.py:913 app_ui/pages/dashboard.py:1129
 #: werkbank/v2/ui/brief_dialog.py:159
 msgid "Start"
 msgstr "Starten"
@@ -5751,7 +5790,7 @@ msgstr "Gruppiert"
 msgid "Group by"
 msgstr "Gruppieren nach"
 
-#: app_ui/pages/browser.py:720 app_ui/pages/dashboard.py:709
+#: app_ui/pages/browser.py:720 app_ui/pages/dashboard.py:717
 #, python-brace-format
 msgid "Could not load the document list: {err}"
 msgstr "Die Dokumentliste konnte nicht geladen werden: {err}"
@@ -5826,7 +5865,7 @@ msgstr "Der Modell-Rechner {host} ist nicht erreichbar. Ist er eingeschaltet?"
 msgid "The model stopped answering — no response for several minutes."
 msgstr "Das Modell antwortet nicht mehr — seit mehreren Minuten keine Antwort."
 
-#: app_ui/pages/chat.py:1151 app_ui/pages/dashboard.py:592
+#: app_ui/pages/chat.py:1151 app_ui/pages/dashboard.py:600
 #: app_ui/pages/experts.py:128 app_ui/pages/settings.py:868
 msgid "Calendar"
 msgstr "Kalender"
@@ -6441,7 +6480,7 @@ msgstr "Die Quelle konnte nicht geladen werden: {e}"
 msgid "Cc"
 msgstr "Cc"
 
-#: app_ui/pages/chat.py:3867 app_ui/pages/dashboard.py:1767
+#: app_ui/pages/chat.py:3867 app_ui/pages/dashboard.py:1776
 #: proactive/deadlines.py:51
 msgid "Date"
 msgstr "Datum"
@@ -6856,7 +6895,7 @@ msgstr "Prüfen"
 msgid "Loading..."
 msgstr "Lade..."
 
-#: app_ui/pages/dashboard.py:444 app_ui/pages/dashboard.py:1074
+#: app_ui/pages/dashboard.py:444 app_ui/pages/dashboard.py:1083
 #, python-brace-format
 msgid "Last sync: {ts}"
 msgstr "Letzter Sync: {ts}"
@@ -6869,7 +6908,7 @@ msgstr "Paperless jetzt synchronisieren"
 msgid "Stop the sync after the current document"
 msgstr "Sync nach dem aktuellen Dokument stoppen"
 
-#: app_ui/pages/dashboard.py:473 app_ui/pages/dashboard.py:778
+#: app_ui/pages/dashboard.py:473 app_ui/pages/dashboard.py:786
 msgid "Sync log"
 msgstr "Sync-Protokoll"
 
@@ -6905,78 +6944,78 @@ msgstr "Whisper (Transkription)"
 msgid "Proactive worker"
 msgstr "Proaktiver Worker"
 
-#: app_ui/pages/dashboard.py:566
+#: app_ui/pages/dashboard.py:574
 msgid "Optional services"
 msgstr "Optionale Dienste"
 
-#: app_ui/pages/dashboard.py:583 app_ui/pages/settings.py:791
+#: app_ui/pages/dashboard.py:591 app_ui/pages/settings.py:791
 msgid "Email (IMAP)"
 msgstr "E-Mail (IMAP)"
 
-#: app_ui/pages/dashboard.py:601
+#: app_ui/pages/dashboard.py:609
 msgid "Deadlines"
 msgstr "Fristen"
 
-#: app_ui/pages/dashboard.py:627
+#: app_ui/pages/dashboard.py:635
 msgid "Calendar & deadlines"
 msgstr "Kalender & Fristen"
 
-#: app_ui/pages/dashboard.py:695
+#: app_ui/pages/dashboard.py:703
 msgid "No longer in Paperless."
 msgstr "Nicht mehr in Paperless."
 
-#: app_ui/pages/dashboard.py:819
+#: app_ui/pages/dashboard.py:827
 #, python-brace-format
 msgid "⚠ {n} docs with outdated prompt version (current v{v})"
 msgstr "⚠ {n} Dok. mit alter Prompt-Version (aktuell v{v})"
 
-#: app_ui/pages/dashboard.py:831
+#: app_ui/pages/dashboard.py:839
 msgid "Sync already running…"
 msgstr "Sync läuft bereits…"
 
-#: app_ui/pages/dashboard.py:906
+#: app_ui/pages/dashboard.py:914
 #, python-brace-format
 msgid "✓ #{id} imported"
 msgstr "✓ #{id} eingespielt"
 
-#: app_ui/pages/dashboard.py:909
+#: app_ui/pages/dashboard.py:917
 #, python-brace-format
 msgid "✗ #{id} error"
 msgstr "✗ #{id} Fehler"
 
-#: app_ui/pages/dashboard.py:919
+#: app_ui/pages/dashboard.py:927
 #, python-brace-format
 msgid "#{id} removed"
 msgstr "#{id} entfernt"
 
-#: app_ui/pages/dashboard.py:1055
+#: app_ui/pages/dashboard.py:1064
 msgid "Sync stopped"
 msgstr "Sync gestoppt"
 
-#: app_ui/pages/dashboard.py:1058
+#: app_ui/pages/dashboard.py:1067
 msgid "Sync complete"
 msgstr "Sync abgeschlossen"
 
-#: app_ui/pages/dashboard.py:1065
+#: app_ui/pages/dashboard.py:1074
 #, python-brace-format
 msgid "{new} new, {removed} removed"
 msgstr "{new} neu, {removed} entfernt"
 
-#: app_ui/pages/dashboard.py:1079 app_ui/pages/dashboard.py:1370
+#: app_ui/pages/dashboard.py:1088 app_ui/pages/dashboard.py:1379
 #, python-brace-format, python-format
 msgid "{pct} % indexed in ChromaDB"
 msgstr "{pct} % in ChromaDB indexiert"
 
-#: app_ui/pages/dashboard.py:1084
+#: app_ui/pages/dashboard.py:1093
 #, python-brace-format
 msgid "Sync error: {err}"
 msgstr "Sync Fehler: {err}"
 
-#: app_ui/pages/dashboard.py:1098
+#: app_ui/pages/dashboard.py:1107
 msgid "Sync"
 msgstr "Synchronisieren"
 
-#: app_ui/pages/dashboard.py:1101
+#: app_ui/pages/dashboard.py:1110
 msgid ""
 "New documents are always ingested. Additionally, outdated documents (old "
 "prompt version) are re-ingested — up to how many? Empty = all. Large "
@@ -6986,15 +7025,15 @@ msgstr ""
 "Dokumente (alte Prompt-Version) neu eingelesen — wie viele maximal? Leer "
 "= alle. Große Zahlen können lange dauern."
 
-#: app_ui/pages/dashboard.py:1105
+#: app_ui/pages/dashboard.py:1114
 msgid "Max. re-ingests (empty = all)"
 msgstr "Max. Neu-Einlesungen (leer = alle)"
 
-#: app_ui/pages/dashboard.py:1134
+#: app_ui/pages/dashboard.py:1143
 msgid "Stopping after the current document…"
 msgstr "Stoppe nach dem aktuellen Dokument…"
 
-#: app_ui/pages/dashboard.py:1151
+#: app_ui/pages/dashboard.py:1160
 msgid ""
 "No model configured for dreaming. Please set one in Settings > Memory "
 "maintenance."
@@ -7002,188 +7041,188 @@ msgstr ""
 "Kein Modell für Träumen konfiguriert. Bitte in Einstellungen > "
 "Gedächtnis-Pflege einstellen."
 
-#: app_ui/pages/dashboard.py:1160
+#: app_ui/pages/dashboard.py:1169
 msgid "No memory entries available."
 msgstr "Keine Gedächtniseinträge vorhanden."
 
-#: app_ui/pages/dashboard.py:1173
+#: app_ui/pages/dashboard.py:1182
 msgid "Error during memory analysis"
 msgstr "Fehler bei Gedächtnis-Analyse"
 
-#: app_ui/pages/dashboard.py:1194
+#: app_ui/pages/dashboard.py:1203
 msgid "Memory analysis"
 msgstr "Gedächtnis-Analyse"
 
-#: app_ui/pages/dashboard.py:1197
+#: app_ui/pages/dashboard.py:1206
 msgid "No actions suggested."
 msgstr "Keine Maßnahmen vorgeschlagen."
 
-#: app_ui/pages/dashboard.py:1200
+#: app_ui/pages/dashboard.py:1209
 msgid "LLM response (debug)"
 msgstr "LLM-Antwort (Debug)"
 
-#: app_ui/pages/dashboard.py:1221
+#: app_ui/pages/dashboard.py:1230
 msgid "Memory cleanup"
 msgstr "Gedächtnis-Bereinigung"
 
-#: app_ui/pages/dashboard.py:1225
+#: app_ui/pages/dashboard.py:1234
 #, python-brace-format
 msgid "{n} actions suggested — deselect to skip"
 msgstr "{n} Maßnahmen vorgeschlagen — abwählen um zu überspringen"
 
-#: app_ui/pages/dashboard.py:1245
+#: app_ui/pages/dashboard.py:1254
 msgid "🗑 Delete"
 msgstr "🗑 Löschen"
 
-#: app_ui/pages/dashboard.py:1246
+#: app_ui/pages/dashboard.py:1255
 msgid "✏️ Update"
 msgstr "✏️ Aktualisieren"
 
-#: app_ui/pages/dashboard.py:1248
+#: app_ui/pages/dashboard.py:1257
 msgid "🏷️ Update tags"
 msgstr "🏷️ Tags aktualisieren"
 
-#: app_ui/pages/dashboard.py:1266
+#: app_ui/pages/dashboard.py:1275
 #, python-brace-format
 msgid "Current: {text}"
 msgstr "Aktuell: {text}"
 
-#: app_ui/pages/dashboard.py:1273
+#: app_ui/pages/dashboard.py:1282
 #, python-brace-format
 msgid "New: {text}"
 msgstr "Neu: {text}"
 
-#: app_ui/pages/dashboard.py:1284
+#: app_ui/pages/dashboard.py:1293
 #, python-brace-format
 msgid "Tags old: {tags}"
 msgstr "Tags alt: {tags}"
 
-#: app_ui/pages/dashboard.py:1287
+#: app_ui/pages/dashboard.py:1296
 #, python-brace-format
 msgid "Tags new: {tags}"
 msgstr "Tags neu: {tags}"
 
-#: app_ui/pages/dashboard.py:1296
+#: app_ui/pages/dashboard.py:1305
 msgid "No actions selected."
 msgstr "Keine Maßnahmen ausgewählt."
 
-#: app_ui/pages/dashboard.py:1304
+#: app_ui/pages/dashboard.py:1313
 #, python-brace-format
 msgid "Cleanup complete: {d} deleted, {u} updated."
 msgstr "Bereinigung abgeschlossen: {d} gelöscht, {u} aktualisiert."
 
-#: app_ui/pages/dashboard.py:1319
+#: app_ui/pages/dashboard.py:1328
 msgid "Run selected"
 msgstr "Ausgewählte ausführen"
 
-#: app_ui/pages/dashboard.py:1354 app_ui/pages/dashboard.py:1381
-#: app_ui/pages/dashboard.py:1385
+#: app_ui/pages/dashboard.py:1363 app_ui/pages/dashboard.py:1390
+#: app_ui/pages/dashboard.py:1394
 msgid "Offline"
 msgstr "Offline"
 
-#: app_ui/pages/dashboard.py:1355
+#: app_ui/pages/dashboard.py:1364
 msgid "Asleep — wakes on request"
 msgstr "Schläft — wacht bei Bedarf auf"
 
-#: app_ui/pages/dashboard.py:1355
+#: app_ui/pages/dashboard.py:1364
 msgid "Waking up…"
 msgstr "Weckt auf…"
 
-#: app_ui/pages/dashboard.py:1356
+#: app_ui/pages/dashboard.py:1365
 msgid "Shutting down…"
 msgstr "Fährt herunter…"
 
-#: app_ui/pages/dashboard.py:1373
+#: app_ui/pages/dashboard.py:1382
 msgid "Paperless not reachable"
 msgstr "Paperless nicht erreichbar"
 
-#: app_ui/pages/dashboard.py:1377
+#: app_ui/pages/dashboard.py:1386
 msgid "Running"
 msgstr "Läuft"
 
-#: app_ui/pages/dashboard.py:1377
+#: app_ui/pages/dashboard.py:1386
 msgid "No sign of life"
 msgstr "Kein Lebenszeichen"
 
-#: app_ui/pages/dashboard.py:1385
+#: app_ui/pages/dashboard.py:1394
 msgid "Online"
 msgstr "Online"
 
-#: app_ui/pages/dashboard.py:1388
+#: app_ui/pages/dashboard.py:1397
 #, python-brace-format
 msgid "{n} docs"
 msgstr "{n} Docs"
 
-#: app_ui/pages/dashboard.py:1388
+#: app_ui/pages/dashboard.py:1397
 msgid "Error"
 msgstr "Fehler"
 
-#: app_ui/pages/dashboard.py:1409
+#: app_ui/pages/dashboard.py:1418
 #, python-brace-format
 msgid "{up} of {n} online"
 msgstr "{up} von {n} online"
 
-#: app_ui/pages/dashboard.py:1474 app_ui/pages/dashboard.py:1476
-#: app_ui/pages/dashboard.py:1489
+#: app_ui/pages/dashboard.py:1483 app_ui/pages/dashboard.py:1485
+#: app_ui/pages/dashboard.py:1498
 msgid "Not configured"
 msgstr "Nicht konfiguriert"
 
-#: app_ui/pages/dashboard.py:1485
+#: app_ui/pages/dashboard.py:1494
 #, python-brace-format
 msgid "iCal ({n} calendars)"
 msgstr "iCal ({n} Kalender)"
 
-#: app_ui/pages/dashboard.py:1560
+#: app_ui/pages/dashboard.py:1569
 msgid "upcoming"
 msgstr "bevorstehend"
 
-#: app_ui/pages/dashboard.py:1562
+#: app_ui/pages/dashboard.py:1571
 #, python-brace-format
 msgid "{n} overdue"
 msgstr "{n} überfällig"
 
-#: app_ui/pages/dashboard.py:1564
+#: app_ui/pages/dashboard.py:1573
 msgid "Show overdue deadlines only"
 msgstr "Nur überfällige Fristen anzeigen"
 
-#: app_ui/pages/dashboard.py:1663
+#: app_ui/pages/dashboard.py:1672
 msgid "No deadlines found."
 msgstr "Keine Fristen gefunden."
 
-#: app_ui/pages/dashboard.py:1674
+#: app_ui/pages/dashboard.py:1683
 msgid "Overdue only"
 msgstr "Nur überfällige"
 
-#: app_ui/pages/dashboard.py:1677 app_ui/pages/findings.py:2168
+#: app_ui/pages/dashboard.py:1686 app_ui/pages/findings.py:2168
 msgid "Show all"
 msgstr "Alle anzeigen"
 
-#: app_ui/pages/dashboard.py:1689
+#: app_ui/pages/dashboard.py:1698
 #, python-brace-format
 msgid "{n} hidden"
 msgstr "{n} ausgeblendet"
 
-#: app_ui/pages/dashboard.py:1692
+#: app_ui/pages/dashboard.py:1701
 msgid "Show"
 msgstr "Einblenden"
 
-#: app_ui/pages/dashboard.py:1692 app_ui/pages/dashboard.py:1742
+#: app_ui/pages/dashboard.py:1701 app_ui/pages/dashboard.py:1751
 msgid "Hide"
 msgstr "Ausblenden"
 
-#: app_ui/pages/dashboard.py:1725
+#: app_ui/pages/dashboard.py:1734
 msgid "Uncertain"
 msgstr "Unsicher"
 
-#: app_ui/pages/dashboard.py:1742
+#: app_ui/pages/dashboard.py:1751
 msgid "Show again"
 msgstr "Wieder anzeigen"
 
-#: app_ui/pages/dashboard.py:1770
+#: app_ui/pages/dashboard.py:1779
 msgid "Doc"
 msgstr "Dok"
 
-#: app_ui/pages/dashboard.py:1799
+#: app_ui/pages/dashboard.py:1808
 #, python-brace-format
 msgid "Page {page} / {total}  ·  {count} entries"
 msgstr "Seite {page} / {total}  ·  {count} Einträge"
