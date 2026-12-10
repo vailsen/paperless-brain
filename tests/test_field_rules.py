@@ -98,7 +98,8 @@ def test_labelled_value_wins_and_mentions_are_not_own():
 
 
 def test_all_takes_every_value_but_mentions():
-    r = _rule(labels=["Versuchs-Nr."], not_after=["siehe", "Bezug"], takes=fr.TAKES_ALL)
+    r = _rule(labels=["Versuchs-Nr."], not_after=["siehe", "Bezug"], takes=fr.TAKES_ALL,
+              label_mode=fr.LABEL_OFF)
     d = fr.decide(r, fr.candidates(r, SIDECAR))
     assert d.values == ["VS 2026/199", "VS 2025/147"]  # the table row is not after a not-after word
     r.include_mentions = True
@@ -122,7 +123,7 @@ def test_required_label_ignores_unlabelled_values():
 
 def test_title_beats_first_page():
     sc = {"pages": [{"page_number": 1, "page_text": "VS 2026/1 und VS 2026/2"}]}
-    r = _rule()
+    r = _rule(label_mode=fr.LABEL_PREFERRED)
     d = fr.decide(r, fr.candidates(r, sc, title="VS 2026/2 Ergebnis"))
     assert (d.values, d.reason) == (["VS 2026/2"], "in the title")
 
@@ -271,3 +272,24 @@ def test_one_number_never_splits_into_two_slots():
     rx = fr.compile_pattern(p)
     assert [m.group(0) for m in rx.finditer("2026_03_31_Bericht")] == []
     assert [fr.canonical(p, m) for m in rx.finditer("St.-Nr. 35813/60237")] == ["35813 60237"]
+
+
+def test_labels_are_required_by_default():
+    assert fr.Rule().label_mode == fr.LABEL_REQUIRED
+
+
+
+def test_examples_define_the_shape():
+    """One example "VS26/111-E" matches only that shape: the suffix is
+    required and no year slot is guessed. Labels being required, the cited
+    "-E" reports (not after the label) are no candidates for the own value."""
+    p = fr.pattern_from_examples(["VS26/111-E"])
+    assert not p.tail
+    sc = {"pages": [{"page_number": 1, "page_text": (
+        "Versuchsbericht Nr. VS 2026/230\n\n"
+        "Vorausgegangene Berichte: VS 26/83-E, VS 26/179-E")}]}
+    r = fr.Rule(field_id=1, examples=["VS26/111-E"], labels=["Versuchsbericht Nr."], pattern=p)
+    assert fr.decide(r, fr.candidates(r, sc)).outcome == fr.NO_MATCH
+    r.examples = ["VS26/111-E", "VS 2026/111"]
+    r.pattern = fr.pattern_from_examples(r.examples)
+    assert fr.decide(r, fr.candidates(r, sc)).values == ["VS2026/230"]

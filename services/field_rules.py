@@ -88,7 +88,9 @@ class Rule:
     pattern: Pattern = field(default_factory=Pattern)
     labels: list[str] = field(default_factory=list)
     not_after: list[str] = field(default_factory=list)
-    label_mode: str = LABEL_PREFERRED
+    # Labels given = labels count: a fallback to "any value on page 1" found
+    # the reports a test report cites, not its own number.
+    label_mode: str = LABEL_REQUIRED
     takes: str = TAKES_OWN
     include_mentions: bool = False
     #: Write the value as the page spells it instead of the canonical form.

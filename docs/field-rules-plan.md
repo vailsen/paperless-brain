@@ -147,7 +147,7 @@ typed by hand it is new information.
 | **Pattern** | The shape of a value: built from examples, editable as tokens (below) |
 | **Labels** | Words that mark the value as *this* field ("Versuchs-Nr.", "Prüfbericht Nr.", "Test No.") — optional |
 | **Not after** | Words that mark a match as a *mention*, not the document's own value ("siehe", "Bezug", "Vorgänger", "replaces") — optional |
-| **Label mode** | `required` (only labelled matches count), `preferred` (labelled first, unlabelled as fallback), `off` (pattern only) |
+| **Label mode** | `required` (only labelled matches count — the default: labels typed are labels meant), `preferred` (labelled first, unlabelled as fallback), `off` (pattern only) |
 | **Takes** | `own` (one value: the document's own) or `all` (every distinct value; string/longtext fields only, joined by ", ") |
 | **Canonical form** | How a found value is written (below) |
 | **Scope** | Optional: document types / tags / correspondents, with expert-scope semantics (`Scope`, any-of within, AND across). Empty = every document the user can edit |
