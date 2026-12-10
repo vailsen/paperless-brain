@@ -351,7 +351,8 @@ IMAP and CalDAV credentials per user stored via `services/credential_store.py`, 
   renamed or no longer renameable — so a sync stopped before its rename step leaves its documents
   to the next sync. The rest of the archive is renamed solely through the Settings backfill,
   which always starts with a dry run.
-- **A document is renamed once.** The record (`data/title_renames.json`: old title, new title,
+- **A document is renamed once** (by the template; a field rule's own rename is the
+  exception, see *Custom fields and field rules*). The record (`data/title_renames.json`: old title, new title,
   cached model answer) lives outside the sidecar folder — re-ingest rewrites sidecars, and other
   scanners read every `.json` there. A renamed document is never touched again, so a later hand
   edit stays.
@@ -910,6 +911,17 @@ matching), `services/field_rules.py` (the rule engine, pure), `pipelines/field_f
   hidden, no expert scope or source tag). Saving an active rule rescans every document the
   user can see; a sync runs the catch-up (`catch_up_after_sync`: changed sidecars or rule
   revisions only; other users through their background grant).
+- **A rule may say where the value is printed** (`Rule.region`: page, from–to % of the
+  height): checked on the PDF's own text layer (`field_rules.region_filter`, positions from
+  the rule's pattern over `citations.pdf_words`, `word_spans` as fallback), never guessed —
+  no text layer or value not found there = not taken; the title is not looked at.
+- **A rule may rename the documents it fills** (`Rule.rename`, template with `{value}`,
+  default off, prefilled with the general template). Only while the title is still one
+  PaperlessBrain or Paperless set (the rule's last title in `titles`, the template rename's
+  `done`, the file name) — a title typed by hand is never renamed. It renames again when the
+  value changes (the one exception to "renamed once"), shares the template rename's
+  description cache and records the title in its `done`, so the template rename leaves the
+  document alone.
 - **Field rules are an app write path, like AI titles and the text write-back — not
   proactive.** The proactive system's "read-only on Paperless" stays; the worker never
   runs a rule.

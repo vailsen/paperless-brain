@@ -409,3 +409,23 @@ in the document dialog; expert scope by field; chunk header (with eval).
   preview is a column beside the form, with a summary (filled / need a look / by hand /
   without a value).
 
+### Where on the page, and renaming (2026-12-10)
+
+- **Region** (`Rule.region` = `{page: n | 0 any | -1 last, top: %, bottom: %}`): the
+  candidates are located on the PDF's text layer of their page (producer text, or the OCR
+  layer of a scan's archive PDF), via the rule's own pattern over the words (every
+  occurrence) and `fact_check.word_spans` as fallback. Only candidates whose centre lies in
+  the band count; then the usual steps decide. Position not found → not taken ("position
+  not found"); the title is never a candidate with a region. The PDFs are fetched with the
+  user's token through `doc_image_service.fetch_source` (access check + cache), only for
+  documents with a candidate on the band's page. Checked on #957: band 0–33 % of page 1
+  gives "VS 2026/230"; the cited reports sit at 46 %.
+- **Rename** (`Rule.rename`, `rename_template`, `{value}` plus the general placeholders):
+  off by default, prefilled with the general template. Planned per document
+  (`Plan.title_action`: rename / same / manual) and applied after the value is written.
+  The title is the rule's to change only while it is the rule's last title (`titles`),
+  the template rename's (`title_renames.json` `done`) or the file name; otherwise
+  "title set by hand". `{description}` comes from the template rename's cache, the model
+  is asked only on apply when nothing is cached. The new title is recorded in `done`, so
+  the template rename never overwrites it.
+
