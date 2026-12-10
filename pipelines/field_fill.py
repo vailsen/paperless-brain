@@ -11,6 +11,9 @@ One file per user, `data/field_rules/<user>.json`:
 - ``scanned``: ``{rule id: {doc id: [rev, sidecar mtime]}}`` — what the
   catch-up after a sync may skip: a document is looked at again when the rule
   changed or the document was ingested again.
+- ``titles``: ``{doc id: {from, to, rule, at}}`` — the title a rule's rename
+  set. Like a value, the title is the rule's only while Paperless still holds
+  exactly this one; a title edited by hand is never renamed again.
 
 Not in the sidecar: a re-ingest rewrites it (the reason `title_renames.json`
 lives outside too). Always written with the rule owner's own token, never the
@@ -56,7 +59,7 @@ def load(user: str) -> dict:
             data = json.load(f)
     except (OSError, json.JSONDecodeError):
         data = {}
-    for k in ("fills", "cleared", "scanned"):
+    for k in ("fills", "cleared", "scanned", "titles"):
         data.setdefault(k, {})
     data.setdefault("rules", [])
     return data
@@ -181,6 +184,10 @@ MANUAL, REMOVED, AMBIGUOUS, NO_MATCH = "manual", "removed", "ambiguous", "no_mat
 UNFIT, READ_ONLY, NO_SIDECAR = "unfit", "read_only", "no_sidecar"
 #: Outcomes that change Paperless.
 WRITES = (WRITE, CHANGE, CLEAR)
+#: What a rule's rename would do to the title.
+TITLE_RENAME, TITLE_SAME, TITLE_MANUAL, TITLE_NONE = "rename", "same", "manual", ""
+#: Shown in a preview title while the model's description is not cached yet.
+DESCRIPTION_LATER = "‹description›"
 
 
 @dataclass
@@ -196,6 +203,8 @@ class Plan:
     reason: str = ""
     evidence: list = field(default_factory=list)  # [Candidate]
     competitors: list[str] = field(default_factory=list)
+    title_action: str = TITLE_NONE
+    new_title: str = ""
 
 
 def _current(doc, field_id: int) -> object:
@@ -205,7 +214,77 @@ def _current(doc, field_id: int) -> object:
     return None
 
 
-def plan_document(rule: fr.Rule, doc, sidecar: dict | None, fdef, data: dict) -> Plan:
+def _page_count(doc, sidecar: dict | None) -> int:
+    return len((sidecar or {}).get("pages") or []) or int(getattr(doc, "page_count", 0) or 0)
+
+
+def _title_ours(doc, data: dict, titles_done: dict) -> bool:
+    """Whether a rule may (re)name the document: its title is still the one
+    a rule set, the template rename set, or Paperless gave it from the file
+    name. Anything else was typed by someone."""
+    title = doc.title or ""
+    rec = (data.get("titles") or {}).get(str(doc.id))
+    if rec is not None:
+        return rec.get("to") == title
+    done = titles_done.get(str(doc.id))
+    if done is not None:
+        return done.get("to") == title
+    stem = Path(getattr(doc, "original_file_name", "") or "").stem
+    return bool(stem) and title == stem
+
+
+def needs_description(rule: fr.Rule) -> bool:
+    return "{description}" in (rule.rename_template or "")
+
+
+def rule_title(rule: fr.Rule, doc, value: str, described: dict | None) -> str:
+    """The title the rule's template gives this document ({value} = the
+    value written). "" when the template needs the model's description and
+    it has none worth using."""
+    from pipelines import title_rename as tr
+
+    doc_type, subject = tr.title_parts(doc, described)
+    if needs_description(rule) and not subject:
+        return ""
+    return tr.render_title(rule.rename_template, created=getattr(doc, "created", None),
+                           doc_type=doc_type, description=subject,
+                           correspondent=getattr(doc, "correspondent", None) or "",
+                           extra={"value": value})
+
+
+def _plan_title(plan: Plan, rule: fr.Rule, doc, data: dict, titles_done: dict,
+                described: dict) -> None:
+    if not (rule.rename and (rule.rename_template or "").strip()):
+        return
+    if plan.action not in (WRITE, CHANGE, SAME) or not plan.new_display:
+        return
+    if not _title_ours(doc, data, titles_done):
+        plan.title_action = TITLE_MANUAL
+        return
+    entry = described.get(str(doc.id))
+    if needs_description(rule) and entry is None:
+        entry = {"subject": DESCRIPTION_LATER, "doc_type": ""}
+    title = rule_title(rule, doc, plan.new_display, entry)
+    if not title:
+        return
+    plan.new_title = title
+    plan.title_action = TITLE_SAME if title == (doc.title or "") else TITLE_RENAME
+
+
+def plan_document(rule: fr.Rule, doc, sidecar: dict | None, fdef, data: dict, *,
+                  words: dict[int, list] | None = None, titles_done: dict | None = None,
+                  described: dict | None = None) -> Plan:
+    """The value plan (below) and, with the rule's rename on, the title.
+
+    `words`: the PDF text layer of the pages the rule's region looks at
+    (`page_words`); `titles_done` / `described`: the template rename's record."""
+    plan = _plan_value(rule, doc, sidecar, fdef, data, words)
+    _plan_title(plan, rule, doc, data, titles_done or {}, described or {})
+    return plan
+
+
+def _plan_value(rule: fr.Rule, doc, sidecar: dict | None, fdef, data: dict,
+                words: dict[int, list] | None) -> Plan:
     """What the rule would do to this document — the write table of the plan:
 
     | Paperless now | record          | action                          |
@@ -237,7 +316,13 @@ def plan_document(rule: fr.Rule, doc, sidecar: dict | None, fdef, data: dict) ->
             return Plan(action=SAME, new=current, reason="not analysed yet", **base)
         return Plan(action=NO_SIDECAR, reason="not analysed yet", **base)
     else:
-        decision = fr.decide(rule, fr.candidates(rule, sidecar, title=doc.title or ""))
+        cands = fr.candidates(rule, sidecar, title=doc.title or "")
+        why = ""
+        if fr.has_region(rule):
+            cands, why = fr.region_filter(rule, cands, words or {}, _page_count(doc, sidecar))
+        decision = fr.decide(rule, cands)
+        if why and decision.outcome == fr.NO_MATCH:
+            decision.reason = why
 
     if decision.outcome != fr.FOUND:
         action = CLEAR if ours else (AMBIGUOUS if decision.outcome == fr.AMBIGUOUS else NO_MATCH)
@@ -281,6 +366,7 @@ def _load_sidecar(doc_id: int) -> dict | None:
 class Result:
     plans: list[Plan] = field(default_factory=list)
     written: int = 0
+    renamed: int = 0
     failed: int = 0
     errors: list[str] = field(default_factory=list)
 
@@ -291,14 +377,69 @@ class Result:
         return out
 
 
-async def preview(user: str, rule: fr.Rule, docs: list, fdef, *, sidecar_fn=None) -> Result:
+def _token(client) -> str:
+    auth = (getattr(client, "headers", None) or {}).get("Authorization", "")
+    return auth.split(" ", 1)[1] if " " in auth else ""
+
+
+async def page_words(rule: fr.Rule, doc, sidecar: dict | None, token: str) -> dict[int, list]:
+    """The PDF text layer of the pages where the rule's region could hold a
+    value — only when the rule has a region and the sidecar a candidate
+    there. Fetched with the user's own token (the page renders' access check
+    and cache)."""
+    if not (token and sidecar and fr.has_region(rule) and rule.in_scope(doc)):
+        return {}
+    page = fr.region_page(rule, _page_count(doc, sidecar))
+    pages = sorted({c.page for c in fr.candidates(rule, sidecar)
+                    if c.page and (page is None or c.page == page)})
+    if not pages:
+        return {}
+    from services import citations, doc_image_service
+
+    try:
+        src = await doc_image_service.fetch_source(doc.id, token)
+    except Exception:  # noqa: BLE001
+        return {}
+    if not src or not src[1]:
+        return {}
+    pdf = src[1]
+
+    def read() -> dict[int, list]:
+        with doc_image_service.pdfium_lock:
+            return {p: citations.pdf_words(pdf, p) for p in pages}
+
+    try:
+        return await asyncio.to_thread(read)
+    except Exception:  # noqa: BLE001
+        return {}
+
+
+def _rename_records() -> tuple[dict, dict]:
+    """The template rename's (done, described) — read once per run."""
+    from pipelines import title_rename as tr
+
+    try:
+        st = tr.load_state(tr.default_state_path())
+    except Exception:  # noqa: BLE001
+        return {}, {}
+    described = {k: v for k, v in st["described"].items() if v.get("v") == tr.DESCRIPTION_VERSION}
+    return st["done"], described
+
+
+async def preview(user: str, rule: fr.Rule, docs: list, fdef, *, sidecar_fn=None,
+                  token: str = "") -> Result:
     """What saving `rule` would do — nothing is written. `docs` is the user's
-    catalogue (`list_catalogue`, with fields and write permission)."""
+    catalogue (`list_catalogue`, with fields and write permission). With a
+    region, `token` reads the PDFs' text layer (cached after the first time)."""
     data = load(user)
     sidecar_fn = sidecar_fn or _load_sidecar
+    done, described = _rename_records() if rule.rename else ({}, {})
     res = Result()
     for i, doc in enumerate(docs):
-        res.plans.append(plan_document(rule, doc, sidecar_fn(doc.id), fdef, data))
+        sc = sidecar_fn(doc.id)
+        words = await page_words(rule, doc, sc, token) if fr.has_region(rule) else None
+        res.plans.append(plan_document(rule, doc, sc, fdef, data, words=words,
+                                       titles_done=done, described=described))
         if i % 200 == 199:
             await asyncio.sleep(0)  # a big archive must not freeze the event loop
     return res
@@ -342,16 +483,27 @@ async def apply(
             work.append((rule, doc, mt))
     total = len(work)
     done_scans: dict[str, dict[str, list]] = {}
+    token = _token(client)
+    titles_done, described = _rename_records()
+    describer: dict = {}
     for n, (rule, doc, mt) in enumerate(work, 1):
         if should_stop is not None and should_stop():
             break
         fdef = defs[rule.field_id]
-        plan = plan_document(rule, doc, _load_sidecar(doc.id), fdef, data)
+        sc = _load_sidecar(doc.id)
+        words = await page_words(rule, doc, sc, token) if fr.has_region(rule) else None
+        plan = plan_document(rule, doc, sc, fdef, data, words=words,
+                             titles_done=titles_done, described=described)
         res.plans.append(plan)
+        ok = True
         if plan.action in WRITES:
             ok = await _write(user, client, rule, plan, fdef, res, log)
             if ok:
                 data = load(user)
+        if ok and plan.title_action == TITLE_RENAME:
+            if await _rename(user, client, rule, doc, sc, plan, described, describer, res, log):
+                data = load(user)
+                titles_done, described = _rename_records()
         elif plan.action == REMOVED and str(rule.field_id) in (data["fills"].get(str(doc.id)) or {}):
             await _tombstone(user, doc.id, rule.field_id)
             data = load(user)
@@ -419,6 +571,54 @@ async def _write(user: str, client, rule: fr.Rule, plan: Plan, fdef, res: Result
     res.written += 1
     if log:
         log(f"  ✓ #{plan.doc_id}: {plan.action} {plan.new_display}")
+    return True
+
+
+async def _rename(user: str, client, rule: fr.Rule, doc, sidecar, plan: Plan, described: dict,
+                  describer: dict, res: Result, log) -> bool:
+    """Set the title the rule's template gives. The model is asked for the
+    description only now, and only when the template has one and nothing is
+    cached (the template rename's cache, shared)."""
+    from pipelines import title_rename as tr
+
+    entry = described.get(str(doc.id))
+    if needs_description(rule) and entry is None:
+        try:
+            if "fn" not in describer:
+                from services.vision import build_vision_client
+
+                describer["fn"] = build_vision_client(user, _token(client)).describe_for_title
+            entry = await tr.describe_document(doc.id, sidecar, describer["fn"])
+        except Exception as exc:  # noqa: BLE001
+            res.errors.append(f"#{doc.id}: description failed: {exc}")
+            return False
+        if entry is None:
+            return False
+    title = rule_title(rule, doc, plan.new_display, entry)
+    old = doc.title or ""
+    if not title or title == old:
+        return False
+    try:
+        await client.update_document_title(doc.id, title)
+    except Exception as exc:  # noqa: BLE001
+        res.failed += 1
+        res.errors.append(f"#{doc.id}: rename failed: {exc}")
+        return False
+
+    def fn(data: dict) -> None:
+        data["titles"][str(doc.id)] = {"from": old, "to": title, "rule": rule.id, "at": _now()}
+
+    await _update(user, fn)
+    await tr.mark_done(doc.id, old, title)
+    try:
+        from pipelines.rechunk import after_rename
+
+        await after_rename(doc.id, title)
+    except Exception:  # noqa: BLE001 — the chunk header catches up on the next rebuild
+        pass
+    res.renamed += 1
+    if log:
+        log(f"  ✓ #{doc.id}: {old} → {title}")
     return True
 
 
@@ -518,7 +718,8 @@ def start(user: str, client, *, only_changed: bool = False, rule_ids: list[str] 
             new.running = False
             if new.result is not None:
                 c = new.result.counts()
-                print(f"[field-rules] {user}: {new.result.written} written, {c}", flush=True)
+                print(f"[field-rules] {user}: {new.result.written} written, "
+                      f"{new.result.renamed} renamed, {c}", flush=True)
 
     new.task = asyncio.ensure_future(run())
     return new

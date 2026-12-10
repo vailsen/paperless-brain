@@ -95,8 +95,11 @@ def render_title(
     doc_type: str = "",
     description: str = "",
     correspondent: str = "",
+    extra: dict[str, str] | None = None,
 ) -> str:
     """Fill the template. An empty value takes one separator with it.
+
+    `extra`: more placeholders — a field rule's `{value}`.
 
     `{year}_{month}_{day}_{doc_type}_{description}_{correspondent}` for a
     document without a correspondent gives `2026_10_17_Invoice_CPU`, not
@@ -111,6 +114,8 @@ def render_title(
         "description": clean_value(description),
         "correspondent": clean_value(correspondent),
     }
+    for k, v in (extra or {}).items():
+        values[k] = clean_value(v)
 
     def _fill(match: re.Match) -> str:
         key = match.group(1)
@@ -275,6 +280,52 @@ async def pending_documents(
     return sorted(pending, key=lambda d: d.id)
 
 
+def title_parts(doc, cached: dict | None) -> tuple[str, str]:
+    """(doc_type, description) for the template from the model's cached
+    answer. The user's own Paperless type is kept as written; the model's is
+    compacted like the description."""
+    cached = cached or {}
+    doc_type = doc.document_type or compact_description(cached.get("doc_type"), 2)
+    subject = compact_description(
+        cached.get("subject"),
+        exclude=f"{doc_type} {doc.correspondent or ''}",
+    )
+    return doc_type, subject
+
+
+def cached_description(doc_id: int, path: Path | None = None) -> dict | None:
+    """The model's answer for this document under the current prompt, if any."""
+    c = load_state(path or default_state_path())["described"].get(str(doc_id))
+    return c if c is not None and c.get("v") == DESCRIPTION_VERSION else None
+
+
+async def describe_document(doc_id: int, sidecar: dict | None, describe: Describer,
+                            path: Path | None = None) -> dict | None:
+    """The model's answer, asked once and cached — the same cache the
+    template rename uses, so neither asks twice."""
+    path = path or default_state_path()
+    cached = cached_description(doc_id, path)
+    if cached is not None:
+        return cached
+    summary = (sidecar or {}).get("full_summary_summarized") or (sidecar or {}).get("full_summary") or ""
+    if not summary.strip():
+        return None
+    ai_type, subject = await describe(summary)
+    cached = {"doc_type": ai_type, "subject": subject, "v": DESCRIPTION_VERSION}
+    await _record(path, "described", doc_id, cached)
+    return cached
+
+
+async def mark_done(doc_id: int, old_title: str, new_title: str, path: Path | None = None) -> None:
+    """A title set by something else (a field rule's rename): the template
+    rename leaves the document alone from now on."""
+    path = path or default_state_path()
+    await _record(path, "done", doc_id, {
+        "from": old_title, "to": new_title, "at": datetime.now(timezone.utc).isoformat(),
+    })
+    await _unqueue(path, [doc_id])
+
+
 async def iter_plans(
     documents: list,
     sidecar_service: SidecarService,
@@ -316,13 +367,7 @@ async def iter_plans(
                 continue
             cached = {"doc_type": ai_type, "subject": subject, "v": DESCRIPTION_VERSION}
             await _record(path, "described", doc.id, cached)
-        # The user's own Paperless type is kept as written; the model's is
-        # compacted like the description.
-        doc_type = doc.document_type or compact_description(cached.get("doc_type"), 2)
-        subject = compact_description(
-            cached.get("subject"),
-            exclude=f"{doc_type} {doc.correspondent or ''}",
-        )
+        doc_type, subject = title_parts(doc, cached)
         if not subject:
             # A title without its subject is worse than the one it would
             # replace. Not cached as done, so a later run can try again.

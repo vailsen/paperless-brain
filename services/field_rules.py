@@ -96,6 +96,13 @@ class Rule:
     #: {"document_types": [ids], "tags": [ids], "correspondents": [ids]} — any-of
     #: within, AND across; empty = every document.
     scope: dict = field(default_factory=dict)
+    #: Where the value is printed: {"page": n (0 any, -1 last), "top": %,
+    #: "bottom": %} from the top of the page. Empty = anywhere.
+    region: dict = field(default_factory=dict)
+    #: Rename the documents the rule fills, from `rename_template` ({value}
+    #: = the value written).
+    rename: bool = False
+    rename_template: str = ""
     state: str = DRAFT
     rev: int = 1
 
@@ -491,6 +498,104 @@ class Decision:
     @property
     def value(self) -> str:
         return ", ".join(self.values)
+
+
+# ── Where on the page ────────────────────────────────────────────────────────
+#
+# A band of a page ("page 1, 0–33 % from the top") is checked on the PDF's own
+# text layer — the producer's, or the OCR layer Paperless put into a scan's
+# archive PDF. The sidecar's text has no positions. A value whose position is
+# not found is not taken: a band is the user's statement of where the value
+# is, and a guess would break it.
+
+REGION_ANY = 0
+REGION_LAST = -1
+
+
+def has_region(rule: Rule) -> bool:
+    r = rule.region or {}
+    return bool(r) and (int(r.get("page") or 0) != REGION_ANY or float(r.get("top") or 0) > 0
+                        or float(r.get("bottom") if r.get("bottom") is not None else 100) < 100)
+
+
+def region_page(rule: Rule, page_count: int) -> int | None:
+    """The one page the band is on, or None for every page."""
+    n = int((rule.region or {}).get("page") or 0)
+    if n == REGION_LAST:
+        return page_count or None
+    return n if n > 0 else None
+
+
+def in_band(rule: Rule, y: float) -> bool:
+    r = rule.region or {}
+    top = float(r.get("top") or 0) / 100
+    bottom = float(r.get("bottom") if r.get("bottom") is not None else 100) / 100
+    return top - 1e-9 <= y <= bottom + 1e-9
+
+
+def positions(rule: Rule, words: list) -> dict[str, list[float]]:
+    """Every value of the rule's pattern on one page's text layer → the
+    heights (centre, fraction of the page) where it is printed. `words`: the
+    layer in reading order, each with `.text` and `.box` (x, y, w, h)."""
+    joined, starts = "", []
+    for w in words:
+        starts.append(len(joined))
+        joined += w.text + " "
+    out: dict[str, list[float]] = {}
+    try:
+        rx = compile_pattern(rule.pattern)
+    except re.error:
+        return out
+    for m in rx.finditer(joined):
+        s, e = m.span()
+        idx = [i for i, st in enumerate(starts) if st < e and st + len(words[i].text) > s]
+        if not idx:
+            continue
+        b = words[idx[0]].box
+        out.setdefault(_key(canonical(rule.pattern, m, as_found=rule.as_found)), []).append(
+            b[1] + b[3] / 2)
+    return out
+
+
+def _fallback_y(raw: str, words: list) -> float | None:
+    """The OCR layer spells a value another way than the vision text did:
+    the citations' forgiving lookup, first occurrence."""
+    from services.fact_check import word_spans
+
+    idx = word_spans(raw, [w.text for w in words])
+    if not idx:
+        return None
+    b = words[idx[0]].box
+    return b[1] + b[3] / 2
+
+
+def region_filter(rule: Rule, cands: list[Candidate], words_by_page: dict[int, list],
+                  page_count: int) -> tuple[list[Candidate], str]:
+    """The candidates printed inside the band, and why none is when none is:
+    "not in the region" or "position not found"."""
+    page = region_page(rule, page_count)
+    kept: list[Candidate] = []
+    unknown = False
+    cache: dict[int, dict[str, list[float]]] = {}
+    for c in cands:
+        if c.source == SRC_TITLE or not c.page or (page is not None and c.page != page):
+            continue
+        words = words_by_page.get(c.page)
+        if not words:
+            unknown = True
+            continue
+        if c.page not in cache:
+            cache[c.page] = positions(rule, words)
+        ys = cache[c.page].get(_key(c.value))
+        if not ys:
+            y = _fallback_y(c.raw, words)
+            ys = [y] if y is not None else []
+        if not ys:
+            unknown = True
+        elif any(in_band(rule, y) for y in ys):
+            kept.append(c)
+    why = "" if kept else ("position not found" if unknown else "not in the region")
+    return kept, why
 
 
 def _key(v: str) -> str:

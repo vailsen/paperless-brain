@@ -100,7 +100,17 @@ def _reason(_, plan: ff.Plan) -> str:
         "removed by hand": _("removed by hand"),
         "not analysed yet": _("not analysed yet"),
         "no write permission": _("no write permission"),
+        "not in the region": _("not in the chosen area of the page"),
+        "position not found": _("position not found on the page (no text layer?)"),
     }.get(r, r)
+
+
+def _title_line(_, plan: ff.Plan) -> str:
+    if plan.title_action == ff.TITLE_RENAME:
+        return "→ " + plan.new_title
+    if plan.title_action == ff.TITLE_MANUAL:
+        return _("title set by hand — not renamed")
+    return ""
 
 
 def field_rules_setting(username: str, token: str) -> None:
@@ -159,7 +169,8 @@ def field_rules_setting(username: str, token: str) -> None:
                 ui.button(_("Stop"), on_click=lambda: (setattr(j, "stop", True))).props("flat dense size=sm")
         elif j.result is not None or j.error:
             msg = (_("Last run failed: {e}").format(e=j.error) if j.error else
-                   _("Last run: {n} value(s) written.").format(n=j.result.written))
+                   _("Last run: {n} value(s) written, {m} document(s) renamed.").format(
+                       n=j.result.written, m=j.result.renamed))
             ui.label(msg).classes("text-xs w-full").style(
                 "color:var(--c-warn)" if j.error else "color:var(--c-text-muted)")
         if not rules:
@@ -386,6 +397,47 @@ async def _editor(username: str, token: str, rule: fr.Rule | None, prefill: dict
                         "“previous reports”, “replaces”."
                     ))
 
+                    # ── 4 Where on the page ────────────────────────────────
+                    _step(4, _("Where is it printed? (optional)"))
+                    reg = r.region or {}
+                    page_opts = {0: _("Any page"), **{n: _("Page {n}").format(n=n) for n in range(1, 6)},
+                                 -1: _("Last page")}
+                    cur_page = int(reg.get("page") or 0)
+                    if cur_page not in page_opts:
+                        page_opts[cur_page] = _("Page {n}").format(n=cur_page)
+                    with ui.row().classes("w-full items-center gap-4 no-wrap"):
+                        page_sel = ui.select(page_opts, value=cur_page).props("outlined dense").style(
+                            "min-width:130px")
+                        band = ui.range(min=0, max=100, step=1, value={
+                            "min": int(reg.get("top") or 0),
+                            "max": int(reg.get("bottom") if reg.get("bottom") is not None else 100),
+                        }).props("snap").classes("flex-1 min-w-0 pb-fr-band")
+                    band_lbl = ui.label("").classes("text-xs w-full").style("color:var(--c-text-2)")
+                    _hint(_(
+                        "From … to … % of the page's height, from the top. Checked on the PDF's own "
+                        "text (a scan's OCR layer): a value whose position is not found there is not "
+                        "taken, and the title is not looked at. The first preview reads the PDFs and "
+                        "takes a while."
+                    ))
+
+                    # ── 5 Rename ───────────────────────────────────────────
+                    _step(5, _("Rename the documents? (optional)"))
+                    rename_cb = ui.checkbox(_("Rename the documents this rule fills"),
+                                            value=bool(r.rename)).classes("text-sm")
+                    from pipelines.title_rename import DEFAULT_TEMPLATE
+                    from services.user_prefs import get_pref
+
+                    general = (get_pref("rename_title_template", DEFAULT_TEMPLATE) or "").strip() \
+                        or DEFAULT_TEMPLATE
+                    tpl_in = ui.input(_("Name template"), value=r.rename_template or general).props(
+                        "outlined dense").classes("w-full").style("font-family:ui-monospace,monospace")
+                    tpl_note = ui.label("").classes("text-xs w-full").style("color:var(--c-text-2)")
+                    _hint(_(
+                        "Prefilled with your general template. Only the documents the rule fills are "
+                        "renamed, and again whenever their value changes; the rest keep the general "
+                        "rename. A title you typed yourself is never changed."
+                    ))
+
                     # ── More ───────────────────────────────────────────────
                     with ui.expansion(_("More: several values, some documents only, regular expression")).classes(
                             "w-full text-sm pb-fr-more"):
@@ -462,6 +514,12 @@ async def _editor(username: str, token: str, rule: fr.Rule | None, prefill: dict
         r.takes = takes_sel.value or fr.TAKES_OWN
         r.include_mentions = bool(mentions.value)
         r.as_found = bool(spell.value)
+        bv = band.value or {}
+        region = {"page": int(page_sel.value or 0), "top": int(bv.get("min", 0)),
+                  "bottom": int(bv.get("max", 100))}
+        r.region = region if fr.has_region(fr.Rule(region=region)) else {}
+        r.rename = bool(rename_cb.value)
+        r.rename_template = (tpl_in.value or "").strip()
         r.scope = {k: [int(x) for x in (v or [])] for k, v in (
             ("document_types", types_sel.value), ("correspondents", corr_sel.value), ("tags", tags_sel.value))
             if v}
@@ -481,6 +539,9 @@ async def _editor(username: str, token: str, rule: fr.Rule | None, prefill: dict
             return None
         if r.label_mode == fr.LABEL_REQUIRED and not r.labels:
             st["error"] = _("“Only next to these words” needs at least one word.")
+            return None
+        if r.rename and not r.rename_template:
+            st["error"] = _("Renaming needs a name template.")
             return None
         if r.takes == fr.TAKES_ALL and r.field_id in fillable and fillable[r.field_id].data_type not in fr.MULTI:
             st["error"] = _("Several values only fit a text field.")
@@ -520,6 +581,7 @@ async def _editor(username: str, token: str, rule: fr.Rule | None, prefill: dict
         mode_hint.set_text(mode_hints.get(mode_sel.value or fr.LABEL_PREFERRED, ""))
         chips.set_content(_chips_html(r.pattern) if r.pattern.slots or r.pattern.regex else "")
         written.set_text(_sample(cur))
+        _sync_steps()
         save_btn.set_enabled(cur is not None and bool(r.field_id))
         prev_box.clear()
         summary.clear()
@@ -532,7 +594,7 @@ async def _editor(username: str, token: str, rule: fr.Rule | None, prefill: dict
         st["busy"] = True
         spin.set_visibility(True)
         try:
-            res = await ff.preview(username, cur, docs, fillable[cur.field_id])
+            res = await ff.preview(username, cur, docs, fillable[cur.field_id], token=token)
         finally:
             st["busy"] = False
             spin.set_visibility(False)
@@ -544,6 +606,24 @@ async def _editor(username: str, token: str, rule: fr.Rule | None, prefill: dict
         if st["pending"]:
             st["pending"] = False
             await _run_preview()
+
+    def _sync_steps() -> None:
+        bv = band.value or {}
+        pg = page_opts.get(int(page_sel.value or 0), "")
+        if fr.has_region(r):
+            band_lbl.set_text(_("{page}, {a} – {b} % from the top").format(
+                page=pg, a=int(bv.get("min", 0)), b=int(bv.get("max", 100))))
+        else:
+            band_lbl.set_text(_("Anywhere in the document"))
+        tpl_in.set_visibility(bool(rename_cb.value))
+        tpl_note.set_visibility(bool(rename_cb.value))
+        sample = written.text or "VS 2026/230"
+        if "{value}" in (tpl_in.value or ""):
+            tpl_note.set_text(_("{{value}} is the value written into the field — here: {v}").format(v=sample))
+        else:
+            tpl_note.set_text(_(
+                "Add {{value}} where the value written into the field should go — here: {v}"
+            ).format(v=sample))
 
     def _sample(cur: fr.Rule | None) -> str:
         """The first example as the field would get it."""
@@ -567,8 +647,12 @@ async def _editor(username: str, token: str, rule: fr.Rule | None, prefill: dict
                 ((ff.AMBIGUOUS, ff.UNFIT), "warning", _("{n} need a look"), True),
                 ((ff.MANUAL, ff.REMOVED), "front_hand", _("{n} set by hand"), False),
                 ((ff.NO_MATCH,), "remove", _("{n} without a value"), False),
+                (("title:rename",), "drive_file_rename_outline", _("{n} renamed"), False),
             ):
-                n = sum(counts.get(k, 0) for k in keys)
+                if keys == ("title:rename",):
+                    n = sum(1 for p in res.plans if p.title_action == ff.TITLE_RENAME)
+                else:
+                    n = sum(counts.get(k, 0) for k in keys)
                 if not n:
                     continue
                 with ui.row().classes("items-center gap-1 no-wrap"):
@@ -595,9 +679,11 @@ async def _editor(username: str, token: str, rule: fr.Rule | None, prefill: dict
                                 val += f"  ({p.new_display})"
                         else:
                             val = p.new_display
+                        tl = _title_line(_, p)
+                        tl_html = f'<div class="nt">{html.escape(tl)}</div>' if tl else ""
                         rows.append(
                             f'<div class="r"><div class="t"><a href="#" data-fr-doc="{p.doc_id}">'
-                            f'#{p.doc_id}</a> {html.escape(p.title[:90])}</div>'
+                            f'#{p.doc_id}</a> {html.escape(p.title[:90])}{tl_html}</div>'
                             f'<div class="v">{html.escape(val)}</div>'
                             f'<div class="w">{html.escape(_reason(_, p))}</div></div>')
                     more = (f'<div class="w">'
@@ -626,6 +712,8 @@ async def _editor(username: str, token: str, rule: fr.Rule | None, prefill: dict
                ".pb-fr-prev .t{color:var(--c-text);overflow-wrap:anywhere}"
                ".pb-fr-prev .v{font-family:ui-monospace,monospace;color:var(--c-text);overflow-wrap:anywhere}"
                ".pb-fr-prev .w{color:var(--c-text-muted)}"
+               ".pb-fr-prev .nt{font-family:ui-monospace,monospace;color:var(--c-text-2);margin-top:2px}"
+               ".pb-fr-band{padding:0 10px}"
                ".pb-fr-prev a{color:var(--c-accent-text)}")
 
     deb: dict = {"t": None}
@@ -637,6 +725,7 @@ async def _editor(username: str, token: str, rule: fr.Rule | None, prefill: dict
             deb["t"] = ui.timer(0.6, _run_preview, once=True)
 
     for el in (field_sel, ex_in, rx_in, spell, lab_in, neg_in, mode_sel, takes_sel, mentions,
+               page_sel, band, rename_cb, tpl_in,
                types_sel, corr_sel, tags_sel):
         el.on_value_change(_changed)
 

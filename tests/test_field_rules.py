@@ -309,3 +309,101 @@ def test_a_year_needs_both_spellings_in_the_examples():
     assert [m.group(0) for m in rx.finditer("VS 26/83 und VS 2026/84")] == ["VS 2026/84"]
     both = fr.pattern_from_examples(["VS 2026/111", "VS 26/111"])
     assert both.slots[1].kind == "year"
+
+
+# ── Where on the page ─────────────────────────────────────────────────────────
+
+SC_957 = {"pages": [{"page_number": 1, "page_text": (
+    "Versuchsbericht Nr. VS 2026/230\n\nVorausgegangene Berichte: VS 26/83-E, VS 26/204")}]}
+
+
+def _w(text, y):
+    return SimpleNamespace(text=text, box=(0.1, y, 0.05, 0.01))
+
+
+# The OCR layer of #957 p. 1: the own number high up, the cited ones at 46 %.
+WORDS_957 = {1: [_w("Versuchsbericht", 0.11), _w("Nr.", 0.11), _w("VS", 0.115), _w("2026/230", 0.115),
+                 _w("Vorausgegangene", 0.46), _w("Berichte:", 0.46), _w("VS", 0.462), _w("26/83-E,", 0.462),
+                 _w("VS", 0.462), _w("26/204", 0.462)]}
+
+
+def _band(**kw):
+    return _rule(examples=["VS 2026/111", "VS 26/111-E"], label_mode=fr.LABEL_OFF,
+                 region={"page": 1, "top": 0, "bottom": 33}, **kw)
+
+
+def test_a_band_takes_only_what_is_printed_inside_it():
+    r = _band()
+    cands, why = fr.region_filter(r, fr.candidates(r, SC_957), WORDS_957, 1)
+    d = fr.decide(r, cands)
+    assert (d.outcome, d.values) == (fr.FOUND, ["VS 2026/230"])
+    # Without the band the three values are ambiguous.
+    r.region = {}
+    assert fr.decide(r, fr.candidates(r, SC_957)).outcome == fr.AMBIGUOUS
+
+
+def test_a_band_without_a_text_layer_takes_nothing():
+    r = _band()
+    p = ff.plan_document(r, _doc(), SC_957, _def("string"),
+                         {"fills": {}, "cleared": {}, "scanned": {}}, words={})
+    assert (p.action, p.reason) == (ff.NO_MATCH, "position not found")
+    r.region = {"page": 1, "top": 60, "bottom": 100}
+    p = ff.plan_document(r, _doc(), SC_957, _def("string"),
+                         {"fills": {}, "cleared": {}, "scanned": {}}, words=WORDS_957)
+    assert (p.action, p.reason) == (ff.NO_MATCH, "not in the region")
+
+
+def test_an_empty_region_is_no_region():
+    assert not fr.has_region(_rule(region={"page": 0, "top": 0, "bottom": 100}))
+    assert fr.has_region(_rule(region={"page": -1}))
+    assert fr.region_page(_rule(region={"page": -1}), 4) == 4
+
+
+# ── Renaming by a rule ────────────────────────────────────────────────────────
+
+
+def _rdoc(title="Bericht", original="Bericht.pdf"):
+    d = _doc()
+    d.title, d.original_file_name = title, original
+    d.created, d.document_type, d.correspondent = datetime(2026, 11, 13), "Versuchsbericht", "ARGO"
+    return d
+
+
+def _rplan(doc, data=None, done=None, described=None, template="{year}_{value}_{correspondent}"):
+    r = _rule(labels=["Versuchs-Nr."], rename=True, rename_template=template)
+    data = data or {"fills": {}, "cleared": {}, "scanned": {}, "titles": {}}
+    return ff.plan_document(r, doc, SC_ONE, _def("string"), data,
+                            titles_done=done or {}, described=described or {})
+
+
+def test_a_rule_renames_with_its_value():
+    p = _rplan(_rdoc())
+    assert (p.title_action, p.new_title) == (ff.TITLE_RENAME, "2026_VS 2026 9_ARGO")
+
+
+def test_a_title_typed_by_hand_is_never_renamed():
+    assert _rplan(_rdoc(title="Mein Titel")).title_action == ff.TITLE_MANUAL
+    # The template rename's title and the rule's own last title are not by hand.
+    done = {"5": {"to": "2026_Versuchsbericht_Balg"}}
+    assert _rplan(_rdoc(title="2026_Versuchsbericht_Balg"), done=done).title_action == ff.TITLE_RENAME
+    data = {"fills": {}, "cleared": {}, "scanned": {}, "titles": {"5": {"to": "alt"}}}
+    assert _rplan(_rdoc(title="alt"), data=data).title_action == ff.TITLE_RENAME
+    assert _rplan(_rdoc(title="geändert"), data=data).title_action == ff.TITLE_MANUAL
+
+
+def test_a_rename_waits_for_the_description_in_the_preview():
+    p = _rplan(_rdoc(), template="{value}_{description}")
+    assert p.new_title == f"VS 2026 9_{ff.DESCRIPTION_LATER}"
+    from pipelines import title_rename as tr
+
+    p = _rplan(_rdoc(), template="{value}_{description}",
+               described={"5": {"subject": "Balg Öleinlagerung", "doc_type": "", "v": tr.DESCRIPTION_VERSION}})
+    assert p.new_title == "VS 2026 9_Balg_Öleinlagerung"
+
+
+def test_no_rename_without_a_value_or_when_off():
+    p = _rplan(_rdoc(), template="")
+    assert p.title_action == ff.TITLE_NONE
+    r = _rule(labels=["Versuchs-Nr."], rename=False, rename_template="{value}")
+    p = ff.plan_document(r, _rdoc(), SC_ONE, _def("string"), {"fills": {}, "cleared": {}, "scanned": {}})
+    assert p.title_action == ff.TITLE_NONE
