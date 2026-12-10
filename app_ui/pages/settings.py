@@ -570,6 +570,9 @@ async def settings_page(s: str = "") -> None:
             from app_ui.title_rename_settings import title_rename_setting
 
             title_rename_setting(username, token)
+            from app_ui.field_rules_settings import field_rules_setting
+
+            field_rules_setting(username, token)
 
         # ── Sprachmemos / voice memos ─────────────────────────────────────────
         with _card("voice"):

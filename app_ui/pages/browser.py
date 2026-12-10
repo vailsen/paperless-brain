@@ -99,6 +99,8 @@ html, body { overflow: hidden !important; }
 .pbf-mode{display:flex;gap:4px;padding:0 14px 6px;font-size:.72rem;color:var(--c-text-muted);align-items:center}
 .pbf-mode a{cursor:pointer;padding:1px 6px;border-radius:4px;border:1px solid var(--c-border)}
 .pbf-mode a.on{color:var(--c-text);border-color:var(--c-accent)}
+.pbf-rule{padding:0 14px 6px;font-size:.72rem}
+.pbf-rule a{color:var(--c-accent-text);text-decoration:underline}
 .pbf-hint{padding:8px 14px;font-size:.72rem;color:var(--c-text-muted)}
 .pbf-head{display:none}
 .pbf-done{cursor:pointer;color:var(--c-accent-text);font-weight:600;font-size:.85rem;padding:4px 6px}
@@ -325,6 +327,8 @@ async def browser():
             return {"actions": _("Action required"), "pinned": _("Pinned")}.get(v, v)
         if facet == fx.REF_FACET:
             return ref_names.get(v, v)
+        if facet.startswith(fx.FIELD_PREFIX) and v in ("yes", "no"):
+            return _("yes") if v == "yes" else _("no")
         if facet == "created" and len(v) == 7:
             from i18n import month_name
             from services.user_prefs import get_pref as _gp
@@ -356,7 +360,9 @@ async def browser():
                   f'<span class="pbb-count">{html.escape(_("{n} documents").format(n=len(_filtered())))}</span>'
                   f'<a class="pbf-done" onclick="pbbFacets(false)">{html.escape(_("Done"))}</a></div>'),
                  '<div class="pbf">']
-        order = ("tags", "correspondent", "document_type", fx.REF_FACET, "owner", "created",
+        field_names = fx.field_facets(st["docs"] or [])
+        titles.update(field_names)
+        order = ("tags", "correspondent", "document_type", fx.REF_FACET, *field_names, "owner", "created",
                  fx.ADDED_FACET, fx.FLAG_FACET)
         for facet in order:
             c = counts.get(facet, {})
@@ -374,6 +380,10 @@ async def browser():
                 vals = list(fx.ADDED_PRESETS)
             elif facet == fx.FLAG_FACET:
                 vals = ["actions", "pinned"]
+            elif facet in field_names:
+                # A custom field: its values over the whole catalogue, most used first.
+                fv_all = {v for d in st["docs"] or [] for v in fx.values_of(d, facet)}
+                vals = sorted(fv_all, key=lambda v: (v == fx.NONE, -c.get(v, 0), v.casefold()))
             elif facet != fx.REF_FACET:
                 vals = sorted(all_vals[facet], key=lambda v: (-c.get(v, 0), v == fx.NONE, v.casefold()))
             if facet == "owner" and len(vals) < 2:
@@ -388,6 +398,14 @@ async def browser():
                 parts.append(f'<div class="pbf-mode">{html.escape(_("Match"))}'
                              f'<a data-all="0" class="{"" if F.tags_all else "on"}">{html.escape(_("any"))}</a>'
                              f'<a data-all="1" class="{"on" if F.tags_all else ""}">{html.escape(_("all"))}</a></div>')
+            if facet == fx.REF_FACET:
+                inc = [v for v, sgn in F.sel.get(facet, {}).items() if sgn > 0]
+                if len(inc) == 1:
+                    from urllib.parse import quote as _q
+
+                    parts.append(
+                        f'<div class="pbf-rule"><a href="/settings?s=docs&rule_from={_q(inc[0])}">'
+                        f'{html.escape(_("Make a field rule from this reference"))}</a></div>')
             parts.append('<div class="pbf-vals">')
             if len(vals) > 12:
                 parts.append(f'<input class="pbf-q" placeholder="{html.escape(_("Filter …"))}">')

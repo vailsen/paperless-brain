@@ -537,6 +537,21 @@ def render_document_body(
                                             # the user came to see everything.
                                             for _tag in sorted(doc.tags):
                                                 tag_chip(_tag)
+                                    # Paperless custom fields — Paperless data,
+                                    # so with the metadata, never in the tag row.
+                                    for _fv in doc.custom_fields:
+                                        if _fv.empty:
+                                            continue
+                                        with ui.row().classes("items-baseline gap-2 no-wrap min-w-0 w-full"):
+                                            ui.icon("short_text", size="xs").classes("text-gray-400 self-center")
+                                            ui.label(_fv.name).classes("text-xs text-gray-500 shrink-0")
+                                            _shown = (
+                                                (_("yes") if _fv.display == "yes" else _("no"))
+                                                if _fv.data_type == "boolean" else _fv.display
+                                            )
+                                            ui.label(_shown).classes(
+                                                "text-sm text-gray-300 min-w-0"
+                                            ).style("overflow-wrap:anywhere")
                                 # Tap: every page full screen, with its own pinch zoom.
                                 with ui.element("div").classes("dl-thumb").on(
                                     "click",
