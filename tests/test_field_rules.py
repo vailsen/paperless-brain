@@ -61,7 +61,7 @@ def test_an_invoice_number_and_a_date_are_patterns_too():
     inv = fr.pattern_from_examples(["RE-2024-0815", "RE 2024 0816"])
     rx = fr.compile_pattern(inv)
     assert [fr.canonical(inv, m) for m in rx.finditer("Rechnung RE2024-0817")] == ["RE-2024-0817"]
-    d = fr.pattern_from_examples(["14.03.2026"])
+    d = fr.pattern_from_examples(["14.03.2026", "4.3.2026"])
     rx = fr.compile_pattern(d)
     assert [m.group(0) for m in rx.finditer("Prüfdatum: 4.3.2026")] == ["4.3.2026"]
 
@@ -300,3 +300,12 @@ def test_examples_define_the_shape():
     r.examples = ["VS26/111-E", "VS 2026/111"]
     r.pattern = fr.pattern_from_examples(r.examples)
     assert fr.decide(r, fr.candidates(r, sc)).values == ["VS2026/230"]
+
+
+def test_a_year_needs_both_spellings_in_the_examples():
+    one = fr.pattern_from_examples(["VS 2026/111"])
+    assert [s.kind for s in one.slots] == ["lit", "digits", "digits"]
+    rx = fr.compile_pattern(one)
+    assert [m.group(0) for m in rx.finditer("VS 26/83 und VS 2026/84")] == ["VS 2026/84"]
+    both = fr.pattern_from_examples(["VS 2026/111", "VS 26/111"])
+    assert both.slots[1].kind == "year"
