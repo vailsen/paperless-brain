@@ -70,8 +70,8 @@ def _title_rename_entries(doc_id: int) -> dict:
 
 
 def _field_rule_entries(doc_id: int) -> dict:
-    """Per user: what field rules wrote to this document, what the user removed,
-    and under which rule revisions it was scanned."""
+    """Per user: what field rules wrote to this document (values and title),
+    what the user removed, and under which rule revisions it was scanned."""
     from pipelines import field_fill
 
     out: dict = {}
@@ -84,7 +84,8 @@ def _field_rule_entries(doc_id: int) -> dict:
             data = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             continue
-        entry = {k: data.get(k, {}).get(key) for k in ("fills", "cleared") if key in data.get(k, {})}
+        entry = {k: data.get(k, {}).get(key) for k in ("fills", "cleared", "titles")
+                 if key in data.get(k, {})}
         scans = {rid: docs[key] for rid, docs in (data.get("scanned") or {}).items() if key in docs}
         if scans:
             entry["scanned"] = scans
