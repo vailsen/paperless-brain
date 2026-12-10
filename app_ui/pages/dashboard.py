@@ -1030,6 +1030,20 @@ window.__toggleHideAction = function(key) {{
                 except Exception as exc:
                     _log(f"  ✗ Renaming failed: {exc}")
 
+            # Field rules: every user with active rules gets the documents this
+            # sync read (the syncing user with their own token, the others
+            # through their background grant). A background job — no model.
+            if not _stopped():
+                try:
+                    from pipelines.field_fill import catch_up_after_sync, user_client
+                    from services.session_auth import get_session_token
+                    from services.user_prefs import _username
+
+                    _tok = get_session_token()
+                    await catch_up_after_sync(_username() or None, user_client(_tok) if _tok else None)
+                except Exception as exc:  # noqa: BLE001
+                    _log(f"  ✗ Field rules: {exc}")
+
             sidecar_service.create_index_file()
             cross_ref_index.rebuild(
                 str(settings.app_path / settings.extraction_sidecar_path)

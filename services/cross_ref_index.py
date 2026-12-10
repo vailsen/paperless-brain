@@ -328,6 +328,31 @@ class CrossRefIndex:
             return set()
         return {d for d, _t in self._index.get(_normalise(value), set())}
 
+    def entries_for(self, key: str) -> list[dict]:
+        """Every raw reference whose value has this key (`_normalise`), each
+        with its document: the spellings and labels one reference has across
+        the archive (a field rule drafted from it starts from these)."""
+        out = []
+        for doc_id in sorted({d for d, _t in self._index.get(key, set())}):
+            for ref in self._doc_refs.get(doc_id, []):
+                if _normalise(str(ref.get("value") or "")) == key:
+                    out.append({**ref, "doc_id": doc_id})
+        return out
+
+    def values_with_type(self, type_label: str, limit: int = 8) -> list[str]:
+        """Other values filed under this label (normalised), most used first —
+        more examples of a reference's shape."""
+        want = _normalise_type(type_label)
+        counts: dict[str, list] = {}
+        for refs in self._doc_refs.values():
+            for ref in refs:
+                if _normalise_type(ref.get("type", "")) == want:
+                    v = str(ref.get("value") or "").strip()
+                    if v:
+                        counts.setdefault(_normalise(v), [v, 0])[1] += 1
+        ranked = sorted(counts.values(), key=lambda vc: -vc[1])
+        return [v for v, _n in ranked[:limit]]
+
     def refs_of(self, doc_id: int) -> list[dict]:
         """The raw cross-references of one document (a copy)."""
         return list(self._doc_refs.get(doc_id, []))

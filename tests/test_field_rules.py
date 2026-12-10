@@ -1,0 +1,273 @@
+"""Custom fields and field rules (docs/field-rules-plan.md)."""
+
+from __future__ import annotations
+
+from datetime import datetime
+from types import SimpleNamespace
+
+import pytest
+
+from models.custom_field import FieldValue
+from pipelines import field_fill as ff
+from services import custom_fields as cf
+from services import field_rules as fr
+
+VS_EXAMPLES = ["VS 2026/111", "VS2026/111", "VS26/111", "VS 2026/111-E"]
+
+
+def _rule(**kw) -> fr.Rule:
+    r = fr.Rule(field_id=1, field_name="Versuchs-Nr.", examples=kw.pop("examples", VS_EXAMPLES), **kw)
+    r.pattern = fr.pattern_from_examples(r.examples)
+    return r
+
+
+def _find(rule: fr.Rule, text: str) -> list[str]:
+    rx = fr.compile_pattern(rule.pattern)
+    return [fr.canonical(rule.pattern, m) for m in rx.finditer(text)]
+
+
+# ── Patterns ──────────────────────────────────────────────────────────────────
+
+
+def test_every_spelling_is_one_canonical_value():
+    r = _rule()
+    assert _find(r, "VS 2026/111 VS2026/111 vs 26/111") == ["VS 2026/111"] * 3
+
+
+def test_suffix_is_part_of_the_value():
+    r = _rule()
+    assert _find(r, "Bericht VS 2026/111-E (englisch)") == ["VS 2026/111-E"]
+    assert _find(r, "vs26/16-e") == ["VS 2026/16-E"]
+
+
+def test_never_inside_a_longer_word_or_number():
+    r = _rule()
+    assert _find(r, "ABVS 2026/111 und VS 2026/1112345") == []
+
+
+def test_year_slot_is_found_and_written_with_four_digits():
+    p = fr.pattern_from_examples(["VS 2026/111", "VS26/12"])
+    assert [s.kind for s in p.slots] == ["lit", "year", "digits"]
+    assert fr._year4("26") == "2026"
+    assert fr._year4("98") == "1998"
+
+
+def test_examples_of_different_shapes_are_refused():
+    with pytest.raises(ValueError):
+        fr.pattern_from_examples(["VS 2026/111", "2026/111 VS"])
+
+
+def test_an_invoice_number_and_a_date_are_patterns_too():
+    inv = fr.pattern_from_examples(["RE-2024-0815", "RE 2024 0816"])
+    rx = fr.compile_pattern(inv)
+    assert [fr.canonical(inv, m) for m in rx.finditer("Rechnung RE2024-0817")] == ["RE-2024-0817"]
+    d = fr.pattern_from_examples(["14.03.2026"])
+    rx = fr.compile_pattern(d)
+    assert [m.group(0) for m in rx.finditer("Prüfdatum: 4.3.2026")] == ["4.3.2026"]
+
+
+def test_expert_regex_with_a_value_group():
+    p = fr.Pattern(regex=r"Kunde\s*(?P<value>K\d{5})")
+    rx = fr.compile_pattern(p)
+    m = next(rx.finditer("Kunde K12345"))
+    assert fr.canonical(p, m) == "K12345"
+
+
+# ── Candidates and the decision ───────────────────────────────────────────────
+
+SIDECAR = {
+    "pages": [
+        {"page_number": 1, "page_text": "Prüfbericht Nr. VS26/199\nBezug: VS 2025/147\nKunde X"},
+        {"page_number": 2, "page_text": "Versuchs-Nr.\nVS 2026/199\nsiehe VS 2025/158"},
+    ],
+    "tables": [{"page_number": 2, "rows": [{"Versuch": "VS 25/147", "Ergebnis": "ok"}]}],
+    "cross_refs": [{"type": "Prüfnummer", "value": "VS 2026/199"}],
+}
+
+
+def test_labelled_value_wins_and_mentions_are_not_own():
+    r = _rule(labels=["Versuchs-Nr.", "Prüfbericht*"], not_after=["siehe", "Bezug"])
+    cands = fr.candidates(r, SIDECAR, title="Bericht VS 2026/199")
+    by_value = {(c.value, c.source): c for c in cands}
+    assert by_value[("VS 2025/147", "text")].negated
+    assert by_value[("VS 2025/158", "text")].negated
+    # label on the line above, form layout
+    assert any(c.labelled and c.page == 2 and c.label == "Versuchs-Nr." for c in cands)
+    d = fr.decide(r, cands)
+    assert (d.outcome, d.values, d.reason) == (fr.FOUND, ["VS 2026/199"], "labelled")
+
+
+def test_all_takes_every_value_but_mentions():
+    r = _rule(labels=["Versuchs-Nr."], not_after=["siehe", "Bezug"], takes=fr.TAKES_ALL)
+    d = fr.decide(r, fr.candidates(r, SIDECAR))
+    assert d.values == ["VS 2026/199", "VS 2025/147"]  # the table row is not after a not-after word
+    r.include_mentions = True
+    assert "VS 2025/158" in fr.decide(r, fr.candidates(r, SIDECAR)).values
+
+
+def test_two_values_at_one_step_is_ambiguous():
+    sc = {"pages": [{"page_number": 1, "page_text": "VS 2026/1 und VS 2026/2"}]}
+    r = _rule(label_mode=fr.LABEL_PREFERRED)
+    d = fr.decide(r, fr.candidates(r, sc))
+    assert d.outcome == fr.AMBIGUOUS and d.values == ["VS 2026/1", "VS 2026/2"]
+
+
+def test_required_label_ignores_unlabelled_values():
+    sc = {"pages": [{"page_number": 1, "page_text": "VS 2026/1"}]}
+    r = _rule(labels=["Versuchs-Nr."], label_mode=fr.LABEL_REQUIRED)
+    assert fr.decide(r, fr.candidates(r, sc)).outcome == fr.NO_MATCH
+    r.label_mode = fr.LABEL_PREFERRED
+    assert fr.decide(r, fr.candidates(r, sc)).values == ["VS 2026/1"]
+
+
+def test_title_beats_first_page():
+    sc = {"pages": [{"page_number": 1, "page_text": "VS 2026/1 und VS 2026/2"}]}
+    r = _rule()
+    d = fr.decide(r, fr.candidates(r, sc, title="VS 2026/2 Ergebnis"))
+    assert (d.values, d.reason) == (["VS 2026/2"], "in the title")
+
+
+def test_table_header_is_a_label():
+    sc = {"pages": [{"page_number": 1, "page_text": ""}],
+          "tables": [{"page_number": 1, "rows": [{"Versuchs-Nr.": "VS 26/7", "x": "1"}]}]}
+    r = _rule(labels=["Versuchs-Nr."], label_mode=fr.LABEL_REQUIRED)
+    assert fr.decide(r, fr.candidates(r, sc)).values == ["VS 2026/7"]
+
+
+# ── Field types ───────────────────────────────────────────────────────────────
+
+
+def _def(kind: str, **kw) -> cf.FieldDef:
+    return cf.FieldDef(id=1, name="F", data_type=kind, **kw)
+
+
+def test_values_fit_their_field_type():
+    assert fr.to_api("VS 2026/1", _def("string")) == "VS 2026/1"
+    assert fr.to_api("1.240,50 €", _def("monetary")) == "EUR1240.50"
+    assert fr.to_api("12", _def("integer")) == 12
+    assert fr.to_api("14.03.2026", _def("date")) == "2026-03-14"
+    assert fr.to_api("x", _def("boolean")) is True
+    sel = _def("select", options=(("a1", "Bestanden"), ("a2", "Ausfall")))
+    assert fr.to_api("bestanden", sel) == "a1"
+
+
+def test_unfit_values_are_refused_never_forced():
+    with pytest.raises(fr.Unfit):
+        fr.to_api("x" * 200, _def("string"))
+    with pytest.raises(fr.Unfit):
+        fr.to_api("1,5", _def("integer"))
+    with pytest.raises(fr.Unfit):
+        fr.to_api("Unbekannt", _def("select", options=(("a1", "Bestanden"),)))
+    with pytest.raises(fr.Unfit):
+        fr.to_api("03/04/2026", _def("date"))  # d/m or m/d: two readings
+
+
+# ── The write table ───────────────────────────────────────────────────────────
+
+
+def _doc(value=None, can_change=True, doc_id=5):
+    fields = [] if value is None else [FieldValue(field_id=1, name="F", value=value, display=str(value))]
+    return SimpleNamespace(id=doc_id, title="Bericht", custom_fields=fields, user_can_change=can_change,
+                           document_type_id=None, correspondent_id=None, tag_ids=[])
+
+
+SC_ONE = {"pages": [{"page_number": 1, "page_text": "Versuchs-Nr.: VS 2026/9"}]}
+
+
+def _plan(doc, data=None, sc=SC_ONE, **kw):
+    r = _rule(labels=["Versuchs-Nr."], **kw)
+    data = data or {"fills": {}, "cleared": {}, "scanned": {}}
+    return ff.plan_document(r, doc, sc, _def("string"), data)
+
+
+def test_empty_field_is_written():
+    p = _plan(_doc())
+    assert (p.action, p.new) == (ff.WRITE, "VS 2026/9")
+
+
+def test_value_set_by_hand_is_never_touched():
+    p = _plan(_doc("VS 2026/8"))
+    assert p.action == ff.MANUAL
+
+
+def test_our_value_may_change_or_clear():
+    data = {"fills": {"5": {"1": {"value": "VS 2026/8", "rule": "r"}}}, "cleared": {}, "scanned": {}}
+    assert _plan(_doc("VS 2026/8"), data).action == ff.CHANGE
+    assert _plan(_doc("VS 2026/8"), data, sc={"pages": [{"page_text": "nichts"}]}).action == ff.CLEAR
+    data["fills"]["5"]["1"]["value"] = "VS 2026/9"
+    assert _plan(_doc("VS 2026/9"), data).action == ff.SAME
+
+
+def test_value_the_user_removed_is_not_written_again():
+    data = {"fills": {"5": {"1": {"value": "VS 2026/9", "rule": "r"}}}, "cleared": {}, "scanned": {}}
+    assert _plan(_doc(None), data).action == ff.REMOVED
+    data = {"fills": {}, "cleared": {"5": {"1": "2026-12-10"}}, "scanned": {}}
+    assert _plan(_doc(None), data).action == ff.REMOVED
+
+
+def test_no_write_permission_and_out_of_scope():
+    assert _plan(_doc(can_change=False)).action == ff.READ_ONLY
+    p = _plan(_doc(), scope={"document_types": [99]})
+    assert p.action == ff.NO_MATCH and p.reason == "out of scope"
+
+
+# ── Custom fields in the app ──────────────────────────────────────────────────
+
+
+def test_definitions_and_display():
+    d = cf.parse_def({"id": 3, "name": "Ergebnis", "data_type": "select",
+                      "extra_data": {"select_options": [{"id": "x1", "label": "Bestanden"}]}})
+    assert cf.display(d, "x1") == "Bestanden"
+    m = cf.parse_def({"id": 4, "name": "Preis", "data_type": "monetary", "extra_data": {}})
+    assert cf.display(m, "EUR12.50") == "12.50 EUR"
+    old = cf.parse_def({"id": 5, "name": "Alt", "data_type": "select",
+                        "extra_data": {"select_options": ["a", "b"]}})
+    assert cf.display(old, 1) == "b"
+
+
+def test_values_of_skips_invisible_fields():
+    defs = {1: cf.parse_def({"id": 1, "name": "Versuchs-Nr.", "data_type": "string"})}
+    out = cf.values_of([{"field": 1, "value": "VS 2026/1"}, {"field": 9, "value": "geheim"}], defs)
+    assert [(f.name, f.display) for f in out] == [("Versuchs-Nr.", "VS 2026/1")]
+
+
+def test_field_value_matches_in_any_spelling():
+    doc = _doc("VS 2026/111")
+    doc.custom_fields[0].name = "Versuchs-Nr."
+    assert cf.matches(doc, "vs26/111")
+    assert cf.matches(doc, "2026/111")
+    assert not cf.matches(doc, "VS 2026/111-E")
+    assert cf.matches(doc, "", field_name="versuchs-nr.")
+    assert not cf.matches(doc, "VS 2026/111", field_name="Other")
+
+
+def test_browser_facet_and_quick_filter():
+    from app_ui import doc_facets as fx
+
+    doc = SimpleNamespace(
+        id=1, title="t", correspondent=None, document_type=None, tags=[], owner_name=None,
+        created=datetime(2026, 1, 1), added=datetime(2026, 1, 1),
+        custom_fields=[FieldValue(field_id=7, name="Versuchs-Nr.", data_type="string",
+                                  value="VS 2026/1", display="VS 2026/1")])
+    assert fx.field_facets([doc]) == {"field:7": "Versuchs-Nr."}
+    assert fx.values_of(doc, "field:7") == ["VS 2026/1"]
+    f = fx.Filters(text="vs26/1")
+    assert fx.matches(doc, f)
+    f = fx.Filters()
+    f.cycle("field:7", "VS 2026/1")
+    q = fx.to_query(f)
+    assert ("k", "7:VS 2026/1") in q
+
+    class P(dict):
+        def getlist(self, k):
+            return [v for kk, v in q if kk == k]
+
+    back, _x = fx.from_query(P())
+    assert back.sel == {"field:7": {"VS 2026/1": 1}}
+
+
+def test_one_number_never_splits_into_two_slots():
+    p = fr.pattern_from_examples(["30 439 29308", "35813/60237"])
+    rx = fr.compile_pattern(p)
+    assert [m.group(0) for m in rx.finditer("2026_03_31_Bericht")] == []
+    assert [fr.canonical(p, m) for m in rx.finditer("St.-Nr. 35813/60237")] == ["35813 60237"]

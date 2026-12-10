@@ -17,6 +17,7 @@ from urllib.parse import quote
 from nicegui import ui
 
 from i18n import get_translator
+from services import custom_fields
 
 _JS = """<script>
 if(!window.__pbQuick){window.__pbQuick=1;
@@ -98,6 +99,7 @@ async def _sources(user: str, token: str) -> dict:
 def _rows(src: dict, text: str, _) -> list[tuple[str, str, str, str]]:
     """(group, icon, label, target url)."""
     q = _fold(text.strip())
+    raw_q = text.strip()
     rows: list[tuple[int, str, str, str, str]] = []
 
     def add(group: str, icon: str, label: str, url: str, rank: int | None, sub: str = "") -> None:
@@ -112,9 +114,14 @@ def _rows(src: dict, text: str, _) -> list[tuple[str, str, str, str]]:
         n = 0
         for d in src["docs"]:
             r = _hit(q, d.title, d.correspondent or "", str(d.id))
+            sub = d.correspondent or ""
+            if r is None and custom_fields.matches(d, raw_q):
+                # A custom field's value in any spelling ("VS26/111" finds the
+                # report whose field says "VS 2026/111"): shown as the sub-line.
+                r = 1
+                sub = custom_fields.text_line(d, limit=2)
             if r is not None:
-                add(_("Documents"), "description", d.title or f"#{d.id}", f"/browser?open={d.id}", r,
-                    d.correspondent or "")
+                add(_("Documents"), "description", d.title or f"#{d.id}", f"/browser?open={d.id}", r, sub)
                 n += 1
                 if n >= 40:
                     break

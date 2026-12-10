@@ -14,6 +14,7 @@ What is in it (the PDF is not — Paperless has it):
 - ``ingest_hint.json``  its entry in `data/ingest_hints.json`, if any
 - ``title_rename.json`` its entries in `data/title_renames.json`, if any
 - ``action_review.json`` the deadline curator's verdicts on its actions, if any
+- ``field_rules.json``  per user: field values a rule wrote, removals, scans
 - ``cross_refs.json``   what the cross-reference index links it to
 - ``manifest.json``     versions and counts, so the first questions are answered
                         before anything is opened
@@ -68,6 +69,30 @@ def _title_rename_entries(doc_id: int) -> dict:
             if isinstance(entries, dict) and str(doc_id) in entries}
 
 
+def _field_rule_entries(doc_id: int) -> dict:
+    """Per user: what field rules wrote to this document, what the user removed,
+    and under which rule revisions it was scanned."""
+    from pipelines import field_fill
+
+    out: dict = {}
+    d = field_fill._dir()
+    if not d.is_dir():
+        return out
+    key = str(doc_id)
+    for path in sorted(d.glob("*.json")):
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        entry = {k: data.get(k, {}).get(key) for k in ("fills", "cleared") if key in data.get(k, {})}
+        scans = {rid: docs[key] for rid, docs in (data.get("scanned") or {}).items() if key in docs}
+        if scans:
+            entry["scanned"] = scans
+        if entry:
+            out[data.get("user") or path.stem] = entry
+    return out
+
+
 def _action_verdicts(extr_path: str, doc_id: int) -> dict:
     from services import action_review
 
@@ -103,6 +128,7 @@ async def build_bundle(doc_id: int) -> bytes:
     hint = (ingest_hints._load(ingest_hints.default_path()).get(str(doc_id)) or None)
     renames = _title_rename_entries(doc_id)
     verdicts = _action_verdicts(extr_path, doc_id)
+    field_rules = _field_rule_entries(doc_id)
     try:
         related = cross_ref_index.get_related(doc_id)
     except Exception:  # noqa: BLE001 — an index not built yet: nothing related
@@ -151,6 +177,8 @@ async def build_bundle(doc_id: int) -> bytes:
             put("title_rename.json", _json(renames))
         if verdicts:
             put("action_review.json", _json(verdicts))
+        if field_rules:
+            put("field_rules.json", _json(field_rules))
         if related:
             put("cross_refs.json", _json(related))
         zf.writestr("manifest.json", _json(manifest))

@@ -106,6 +106,14 @@ _IDS_REFRESHING: set[tuple[str, str]] = set()
 _IDS_TASKS: set[asyncio.Task] = set()  # keeps background refreshes referenced
 
 
+class FieldConflict(Exception):
+    """A custom field changed between reading and writing it."""
+
+    def __init__(self, doc_id: int, field_id: int, current: object):
+        super().__init__(f"document {doc_id}, field {field_id} changed meanwhile")
+        self.doc_id, self.field_id, self.current = doc_id, field_id, current
+
+
 class PaperlessClient:
     """Wraps the Paperless-ngx REST API."""
 
@@ -126,7 +134,13 @@ class PaperlessClient:
     LIST_FIELDS = (
         "id", "title", "correspondent", "document_type", "tags", "owner", "created",
         "added", "modified", "original_file_name", "mime_type", "page_count", "notes",
+        "custom_fields", "user_can_change",
     )
+
+    # Custom field definitions per token (field permissions are per user in
+    # Paperless), like the name maps — kept apart from them so the four-map
+    # tuple every caller unpacks stays as it is.
+    _SHARED_FIELD_DEFS: ClassVar[dict[str, tuple[float, dict]]] = {}
 
     def __init__(self, base_url: str, token: str):
         self.base_url = base_url.rstrip("/")
@@ -186,6 +200,76 @@ class PaperlessClient:
         self._maps_ts = now
         PaperlessClient._SHARED_MAPS[self._maps_key] = (now, maps)
         return maps
+
+    async def get_custom_fields(self) -> dict:
+        """``{field id: FieldDef}`` the token can see, cached like the name maps.
+
+        Never fails its caller: no definitions only means no fields shown — a
+        document list must not break over them."""
+        from services.custom_fields import parse_def
+
+        now = time.monotonic()
+        hit = PaperlessClient._SHARED_FIELD_DEFS.get(self._maps_key)
+        if hit is not None and now - hit[0] < self._MAP_TTL:
+            return hit[1]
+        try:
+            async with httpx.AsyncClient(headers=self.headers, timeout=30) as client:
+                resp = await client.get(f"{self.base_url}/api/custom_fields/", params={"page_size": 1000})
+            resp.raise_for_status()
+            defs = {}
+            for raw in resp.json().get("results", []):
+                d = parse_def(raw)
+                defs[d.id] = d
+        except Exception as exc:  # noqa: BLE001
+            if hit is not None:
+                PaperlessClient._SHARED_FIELD_DEFS[self._maps_key] = (now, hit[1])
+                return hit[1]
+            print(f"[paperless] custom field definitions failed ({type(exc).__name__}: {exc})", flush=True)
+            return {}
+        PaperlessClient._SHARED_FIELD_DEFS[self._maps_key] = (now, defs)
+        return defs
+
+    def invalidate_custom_fields(self) -> None:
+        PaperlessClient._SHARED_FIELD_DEFS.pop(self._maps_key, None)
+
+    async def update_custom_fields(
+        self, doc_id: int, changes: dict[int, object], expect: dict[int, object] | None = None,
+    ) -> list[dict]:
+        """Set custom field values on one document: ``{field id: value}``, a
+        value of ``...`` (Ellipsis) takes the field off the document.
+
+        Paperless' PATCH replaces the document's whole ``custom_fields`` list
+        (bulk_edit would not, but it runs as a background task — its result is
+        not readable right after), so the list is read immediately before and
+        merged. ``expect``: the values the caller decided on (None = empty or
+        absent); one that changed since raises `FieldConflict` and nothing is
+        written — a hand edit in between wins. Returns the list Paperless
+        stored."""
+        async with httpx.AsyncClient(headers=self.headers, timeout=60) as client:
+            cur = await client.get(
+                f"{self.base_url}/api/documents/{doc_id}/", params={"fields": "id,custom_fields"},
+            )
+            cur.raise_for_status()
+            merged: dict[int, object] = {
+                int(f["field"]): f.get("value") for f in cur.json().get("custom_fields") or []
+            }
+            for fid, want in (expect or {}).items():
+                have = merged.get(int(fid))
+                if (have in (None, "", [])) != (want in (None, "", [])) or (
+                    want not in (None, "", []) and str(have) != str(want)
+                ):
+                    raise FieldConflict(doc_id, int(fid), have)
+            for fid, value in changes.items():
+                if value is ...:
+                    merged.pop(int(fid), None)
+                else:
+                    merged[int(fid)] = value
+            resp = await client.patch(
+                f"{self.base_url}/api/documents/{doc_id}/",
+                json={"custom_fields": [{"field": f, "value": v} for f, v in merged.items()]},
+            )
+        resp.raise_for_status()
+        return resp.json().get("custom_fields") or []
 
     async def get_tag_colors(self) -> dict[str, str]:
         """Return ``{tag_name: hex_colour}`` for every tag, cached for 15 minutes.
@@ -295,6 +379,7 @@ class PaperlessClient:
         results = []
         # Fetch the (cached) metadata maps concurrently with the first docs page.
         maps_task = asyncio.create_task(self._fetch_maps())
+        defs_task = asyncio.create_task(self.get_custom_fields())
         async with httpx.AsyncClient(headers=self.headers) as client:
             docs_resp = await client.get(
                 f"{self.base_url}/api/documents/",
@@ -313,13 +398,14 @@ class PaperlessClient:
                     results.extend(response["results"])
 
         tag_map, corr_map, dt_map, user_map = await maps_task
+        defs = await defs_task
 
         if tags:
             tag_set = set(tags)
             results = [r for r in results if tag_set.issubset(r["tags"])]
 
         return [
-            self._parse_document(doc, tag_map, corr_map, dt_map, user_map)
+            self._parse_document(doc, tag_map, corr_map, dt_map, user_map, defs)
             for doc in results
         ]
 
@@ -330,6 +416,7 @@ class PaperlessClient:
         fetched in parallel instead of one after the other."""
         params = [("page_size", page_size), ("fields", ",".join(self.LIST_FIELDS))]
         maps_task = asyncio.create_task(self._fetch_maps())
+        defs_task = asyncio.create_task(self.get_custom_fields())
         async with httpx.AsyncClient(headers=self.headers, timeout=60) as client:
             first = await client.get(f"{self.base_url}/api/documents/", params=params + [("page", 1)])
             first.raise_for_status()
@@ -348,6 +435,7 @@ class PaperlessClient:
                 for chunk in await asyncio.gather(*(_page(n) for n in range(2, pages + 1))):
                     results.extend(chunk)
         tag_map, corr_map, dt_map, user_map = await maps_task
+        defs = await defs_task
         seen: set[int] = set()
         docs = []
         for raw in results:  # a document added between two pages may shift one
@@ -357,7 +445,7 @@ class PaperlessClient:
             raw.setdefault("notes", [])
             raw.setdefault("mime_type", "")
             raw.setdefault("original_file_name", "")
-            docs.append(self._parse_document(raw, tag_map, corr_map, dt_map, user_map))
+            docs.append(self._parse_document(raw, tag_map, corr_map, dt_map, user_map, defs))
         return docs
 
     async def readable_ids(self, ids: list[int], batch: int = 200) -> set[int]:
@@ -709,9 +797,13 @@ class PaperlessClient:
         corr_map: dict,
         dt_map: dict,
         user_map: dict | None = None,
+        field_defs: dict | None = None,
     ) -> PaperlessDocument:
         """Convert raw API dict into a typed PaperlessDocument."""
+        from services.custom_fields import values_of
+
         owner_id = raw.get("owner")
+        raw["custom_fields"] = values_of(raw.get("custom_fields"), field_defs or {})
         raw.update(
             {
                 "correspondent_id": raw.get("correspondent"),

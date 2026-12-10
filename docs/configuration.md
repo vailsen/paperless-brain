@@ -118,6 +118,25 @@ extracted page text always keeps the document's original language, whatever it
 is. Both are set in **Settings > Processing**, with the `.env` values as
 fallback.
 
+## Custom fields and field rules
+
+PaperlessBrain reads Paperless custom fields (the document dialog, the browser's
+filters and quick filter, Ctrl/Cmd+K, the chat's `search_exact` and document
+details). **Field rules** (Settings > Documents) fill a field from what the
+analysis found, per user, in code — see `docs/field-rules-plan.md`.
+
+- A rule only targets a field that already exists in Paperless and that your
+  user can see (Paperless has permissions per custom field). Create fields in
+  Paperless-ngx; one rule per field.
+- Values are written with your own Paperless token. A write changes the
+  document's `modified` date and can trigger a Paperless workflow with the
+  trigger "Document updated".
+- Tested against Paperless-ngx 2.x (API `custom_fields` on documents,
+  `/api/custom_fields/`). A select field needs its options in Paperless; a
+  value with no matching option is reported, never added.
+- After each sync, the rules of other users run only if they granted background
+  access (Settings > Proactive); otherwise at their next sync or "Rescan".
+
 ## Languages (i18n)
 
 UI ships in **English and German**; each user picks their language in Settings

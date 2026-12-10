@@ -3,6 +3,7 @@ from typing import Optional
 
 from pydantic import BaseModel
 
+from models.custom_field import FieldValue
 from models.paperless_note import PaperlessNote
 
 
@@ -27,6 +28,10 @@ class PaperlessDocument(BaseModel):
     correspondent_id: Optional[int] = None
     document_type_id: Optional[int] = None
     tag_ids: list[int] = []
+    # Paperless custom fields, definitions merged in (`services/custom_fields.py`).
+    custom_fields: list[FieldValue] = []
+    # Whether this token may edit the document (Paperless' `user_can_change`).
+    user_can_change: Optional[bool] = None
     # Server-side download URL, built from PAPERLESS_URL. Usable from the
     # backend only — handing it to a browser breaks behind a reverse proxy
     # (internal address, and no Paperless session on that origin). The UI
