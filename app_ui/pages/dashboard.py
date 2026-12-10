@@ -1037,10 +1037,11 @@ window.__toggleHideAction = function(key) {{
                 try:
                     from pipelines.field_fill import catch_up_after_sync, user_client
                     from services.session_auth import get_session_token
-                    from services.user_prefs import _username
-
+                    # `_username` is the page's user (a string). Importing
+                    # user_prefs._username here made the name local to the whole
+                    # of do_sync, and every sync died at its first line.
                     _tok = get_session_token()
-                    await catch_up_after_sync(_username() or None, user_client(_tok) if _tok else None)
+                    await catch_up_after_sync(_username or None, user_client(_tok) if _tok else None)
                 except Exception as exc:  # noqa: BLE001
                     _log(f"  ✗ Field rules: {exc}")
 
