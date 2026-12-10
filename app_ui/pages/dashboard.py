@@ -552,6 +552,14 @@ async def dashboard():
                                 with compute_box:
                                     compute_view()
                                 compute_box.set_visibility(False)
+                                from config.proactive import is_enabled as _proactive_on
+
+                                if _proactive_on():
+                                    from app_ui import background_pause
+
+                                    with ui.column().classes("w-full min-w-0 gap-0").style(
+                                            "padding-left:12px;margin-top:-4px;"):
+                                        background_pause.render(_, _username)
 
                         # Optional services + the user's integrations, folded: one
                         # line says how many answer, a red dot if one does not.
