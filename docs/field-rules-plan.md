@@ -395,3 +395,17 @@ in the document dialog; expert scope by field; chunk header (with eval).
   short), and the line that field rules are an app write path like titles, not
   proactive.
 - `docs/configuration.md`: Paperless version needed, the workflow note.
+
+### Form and year slot (2026-12-10)
+
+- **A year slot only when the examples show both spellings** ("26" and "2026" at the
+  same place). One "2026" may be a part number; a guessed year matched "34" and wrote
+  "2034". Inner number blocks keep the widths the examples show; only the last number
+  block (a running number) grows and shrinks.
+- **The editor asks three questions**: which field, what a value looks like (examples as
+  chips, the recognised slots, "Written as" with unified / as on the page), how the own
+  value is recognised (words before it, prefer / only / pattern enough, not-when-after).
+  Several values, scope and the regular expression sit under "More". On a wide screen the
+  preview is a column beside the form, with a summary (filled / need a look / by hand /
+  without a value).
+
