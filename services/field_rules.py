@@ -164,9 +164,11 @@ def _gap_spec(seen: list[str]) -> tuple[str, bool, str]:
 
 
 def _is_year(texts: list[str]) -> bool:
+    """A year slot only when the examples show both spellings ("26" and
+    "2026"): one "2026" may be a year or a part number, and a guessed year
+    would match "34" and write "2034"."""
     lens = {len(t) for t in texts}
-    return lens <= {2, 4} and any(len(t) == 4 and t[:2] in ("19", "20") for t in texts) and all(
-        len(t) == 2 or t[:2] in ("19", "20") for t in texts)
+    return lens == {2, 4} and all(len(t) == 2 or t[:2] in ("19", "20") for t in texts)
 
 
 def pattern_from_examples(examples: list[str]) -> Pattern:
@@ -185,6 +187,7 @@ def pattern_from_examples(examples: list[str]) -> Pattern:
         if [core[i][0] for i in range(n)] != kinds:
             raise ValueError("the examples do not share a shape")
     slots: list[Slot] = []
+    last_digits = max((i for i in range(n) if kinds[i] == "D"), default=-1)
     for i in range(n):
         texts = [core[i][1] for core, _g in parsed]
         gap, req, out = _gap_spec([g[i] for _c, g in parsed]) if i else ("", False, "")
@@ -196,6 +199,11 @@ def pattern_from_examples(examples: list[str]) -> Pattern:
                 slot = Slot("letters", min=min(lens), max=max(lens))
         elif i < n - 1 and _is_year(texts):
             slot = Slot("year", min=2, max=4)
+        elif i != last_digits:
+            # A number block keeps the widths the examples show ("2026" is
+            # four digits, not "26"); only the last one — a running number —
+            # grows and shrinks.
+            slot = Slot("digits", min=min(lens), max=max(lens))
         else:
             slot = Slot("digits", min=1, max=max(lens) + 1)
         slot.gap, slot.gap_required, slot.gap_out = gap, req, out
