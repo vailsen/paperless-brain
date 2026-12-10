@@ -1,6 +1,24 @@
 # Custom fields and field rules — plan
 
-Status: plan, nothing built (2026-12-10).
+Status: built (2026-12-10), Phases 0–5. What differs from the plan below:
+
+- **Phase 0 found** that `bulk_edit modify_custom_fields` runs as a background
+  task (its result is not readable right after), so writes are read-merge-PATCH
+  with an `expect` check (`PaperlessClient.update_custom_fields`, raising
+  `FieldConflict`). `custom_field_query` works (`exact`, `icontains`,
+  `exists`, no `iexact`), but the app filters in memory over the catalogue, where
+  values compare in every spelling.
+- **Field values are not in the cross-reference index** yet: `search_exact`'s
+  `text`, the browser's quick filter and the quick switcher read field values
+  directly, which covers finding a document by its value; linking documents by
+  a hand-typed field value is left for later.
+- **Fields on browser cards** (opt-in) are not built; the document dialog shows them.
+- **Pattern chips are shown, not edited**: the slots are inferred from the
+  examples (add an example to widen a slot) and an expert regex replaces them.
+- **"Make a field rule"** sits in the browser's reference filter (a Library
+  group's name opens the browser filtered to it, so it is one tap from there too).
+- Between two slots of the same kind (two digit runs) something must stand —
+  else "2026" matched as "202" + "6".
 
 Two parts, in this order:
 

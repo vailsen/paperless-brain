@@ -23,6 +23,7 @@ from models.result_document import DocumentResult
 from models.vault_note_result import VaultNoteResult
 from models.web_result import WebSearchResult
 from pipelines.search import search
+from services import custom_fields as _custom_fields
 from services.chunking import strip_context_prefix
 from services.citations import cite_ref, page_for, sidecar_page_texts, split_sentences
 from services.clients import chroma, cross_ref_index, paperless, sidecar_service
@@ -335,7 +336,7 @@ TOOL_DEFINITIONS: list[dict] = [
     {
         "name": "search_exact",
         "description": (
-            "Search by HARD criteria — tags, correspondent, document type, date range, or a literal identifier in the text (invoice/contract/file number, IBAN, license plate, phone number). Not a content search: that is 'search'. Parameters are AND-combined; set at least one. 'text' also matches the structured cross-references, so it finds every document sharing a reference."
+            "Search by HARD criteria — tags, correspondent, document type, date range, a custom field, or a literal identifier in the text (invoice/contract/file number, IBAN, license plate, phone number). Not a content search: that is 'search'. Parameters are AND-combined; set at least one. 'text' also matches the structured cross-references and custom field values, so it finds every document sharing a reference."
         ),
         "input_schema": {
             "type": "object",
@@ -369,6 +370,15 @@ TOOL_DEFINITIONS: list[dict] = [
                 "created_before": {
                     "type": "string",
                     "description": "Only documents before this date (YYYY-MM-DD)",
+                },
+                "field": {
+                    "type": "object",
+                    "description": "A Paperless custom field: {name, value}. Without value: documents that have the field filled. Value compared like 'text'.",
+                    "properties": {
+                        "name": {"type": "string"},
+                        "value": {"type": "string"},
+                    },
+                    "required": ["name"],
                 },
             },
         },
@@ -1396,6 +1406,9 @@ async def _tool_search(inputs: dict) -> tuple[str, list[DocumentResult]]:
         )
         if meta:
             lines.append(f"   {meta}")
+        fields_line = _custom_fields.text_line(doc, limit=3)
+        if fields_line:
+            lines.append(f"   Fields: {fields_line}")
         sc = sidecar_service.load_sidecar(doc.id)
         if sc:
             summary = sc.get("full_summary_summarized") or sc.get("full_summary")
@@ -1518,6 +1531,9 @@ async def _tool_find_similar_documents(inputs: dict) -> tuple[str, list[Document
         )
         if meta:
             lines.append(f"   {meta}")
+        fields_line = _custom_fields.text_line(doc, limit=3)
+        if fields_line:
+            lines.append(f"   Fields: {fields_line}")
         sc = sidecar_service.load_sidecar(doc.id)
         if sc:
             summary = sc.get("full_summary_summarized") or sc.get("full_summary")
@@ -1597,14 +1613,34 @@ async def _tool_search_exact(inputs: dict) -> tuple[str, list[DocumentResult]]:
     dtype_name = (inputs.get("document_type") or "").strip()
     created_after = (inputs.get("created_after") or "").strip()
     created_before = (inputs.get("created_before") or "").strip()
+    field_in = inputs.get("field") if isinstance(inputs.get("field"), dict) else {}
+    field_name = str(field_in.get("name") or "").strip()
+    field_value = str(field_in.get("value") or "").strip()
 
-    if not any([text, tag_names, corr_name, dtype_name, created_after, created_before]):
+    if not any([text, tag_names, corr_name, dtype_name, created_after, created_before, field_name]):
         return (
-            "No search criterion given (tags, correspondent, type, date or text).",
+            "No search criterion given (tags, correspondent, type, date, field or text).",
             [],
         )
 
     pl = _user_paperless()
+
+    field_defs: dict = {}
+    if field_name or text:
+        try:
+            field_defs = await pl.get_custom_fields()
+        except Exception:  # noqa: BLE001 — fields are an addition, never a failure
+            field_defs = {}
+    if field_name:
+        known = {d.name.casefold(): d.name for d in field_defs.values()}
+        if field_name.casefold() not in known:
+            names = ", ".join(sorted(known.values(), key=str.casefold)) or "none"
+            return (
+                f"Custom field '{field_name}' does not exist in Paperless. The search was not run.\n"
+                f"Existing custom fields: {names}.",
+                [],
+            )
+        field_name = known[field_name.casefold()]
 
     # ── Resolve metadata names → Paperless IDs in parallel ───────────────────
     unresolved: list[str] = []
@@ -1665,21 +1701,73 @@ async def _tool_search_exact(inputs: dict) -> tuple[str, list[DocumentResult]]:
     }
 
     where_doc = _build_where_document(text) if text else None
-    if text and not where_doc:
+    if text and not where_doc and not field_defs:
         return "Search text too short.", []
 
+    def _meta_ok(d) -> bool:
+        """The metadata filters, in memory — for documents found by a custom
+        field, which come from the catalogue, not from a filtered query."""
+        if corr_ids and d.correspondent_id not in corr_ids:
+            return False
+        if dtype_ids and d.document_type_id not in dtype_ids:
+            return False
+        if tag_ids:
+            have = set(d.tag_ids)
+            if tag_match == "all" and not set(tag_ids) <= have:
+                return False
+            if tag_match == "any" and not have & set(tag_ids):
+                return False
+        day = d.created.date().isoformat() if d.created else ""
+        if created_after and (not day or day <= created_after):
+            return False
+        if created_before and (not day or day >= created_before):
+            return False
+        return True
+
+    catalogue: list | None = None
+    if field_name or (text and field_defs):
+        try:
+            catalogue = await pl.list_catalogue()
+        except Exception:  # noqa: BLE001
+            catalogue = None
+    field_cands = None
+    if field_name:
+        if catalogue is None:
+            return "Error during analytical search: the document list could not be loaded.", []
+        field_cands = [
+            d for d in catalogue
+            if _custom_fields.matches(d, field_value, field_name=field_name) and _meta_ok(d)
+        ]
+        if not field_cands:
+            return "No documents match the criteria.", []
+
     try:
-        results = await search(
-            filters=filters,
-            semantic_query=text or None,
-            where_document=where_doc,
-            paperless_client=pl,
-        )
+        if text and not where_doc:
+            results = []  # too short for the text index; the fields below may still hold it
+        else:
+            results = await search(
+                filters=filters,
+                semantic_query=text or None,
+                where_document=where_doc,
+                paperless_client=pl,
+                candidates=field_cands,
+            )
     except Exception as e:
         return f"Error during analytical search: {e}", []
 
+    # ── Documents whose custom field holds the literal value ─────────────────
+    if text and catalogue is not None and field_cands is None:
+        have = {r.document.id for r in results}
+        for d in catalogue:
+            if d.id not in have and _meta_ok(d) and _custom_fields.matches(d, text):
+                results.append(DocumentResult(
+                    document=d, relevance_score=0.5,
+                    has_actions=sidecar_service.has_actions(d.id),
+                ))
+                have.add(d.id)
+
     # ── Fold in structured cross-reference matches for the literal value ─────
-    if text:
+    if text and field_cands is None:
         ref_ids: set[int] = set(cross_ref_index.find_by_value(text))
         for v in literal_variants(text):
             ref_ids |= cross_ref_index.find_by_value(v)
@@ -1715,6 +1803,8 @@ async def _tool_search_exact(inputs: dict) -> tuple[str, list[DocumentResult]]:
         crit.append(
             "Period " + "–".join(filter(None, [created_after, created_before]))
         )
+    if field_name:
+        crit.append(f"Field '{field_name}'" + (f" = '{field_value}'" if field_value else " filled"))
     header = "; ".join(crit) if crit else "criteria"
 
     lines = [f"Analytical search ({header}): {len(results)} document(s)\n"]
@@ -1724,7 +1814,8 @@ async def _tool_search_exact(inputs: dict) -> tuple[str, list[DocumentResult]]:
         doc = r.document
         lines.append(f"{i}. #{doc.id} — {doc.title}")
         meta = " | ".join(
-            filter(None, [doc.document_type, doc.correspondent, r.display_date])
+            filter(None, [doc.document_type, doc.correspondent, r.display_date,
+                          _custom_fields.text_line(doc, limit=3)])
         )
         if meta:
             lines.append(f"   {meta}")
@@ -1807,8 +1898,12 @@ async def _tool_get_document_details(inputs: dict) -> tuple[str, list[DocumentRe
         f"  Created: {doc.created.strftime('%d.%m.%Y') if doc.created else '—'}",
         f"  Page count: {doc.page_count or '—'}",
         f"  Owner: {doc.owner_name or '—'}",
-        "",
     ]
+    # Paperless custom fields: metadata, cited like the title, never as page text.
+    for fv in doc.custom_fields:
+        if not fv.empty and fv.display:
+            lines.append(f"  {fv.name}: {fv.display}")
+    lines.append("")
 
     # User notes from Paperless
     if doc.notes:

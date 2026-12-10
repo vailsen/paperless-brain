@@ -884,6 +884,36 @@ page `app_ui/pages/experts.py`.
   citations. Built from sidecar summaries, in the app, yields to chat; a
   restart loses a running study, nothing restarts on its own.
 
+## Custom fields and field rules
+
+`docs/field-rules-plan.md`. Code: `services/custom_fields.py` (definitions, display,
+matching), `services/field_rules.py` (the rule engine, pure), `pipelines/field_fill.py`
+(storage, write table, job), `app_ui/field_rules_settings.py` (Settings > Documents).
+
+- **Custom fields are Paperless data everywhere**: `PaperlessDocument.custom_fields`
+  (`FieldValue`, definition merged in; a field whose definition the token cannot see is
+  left out), the document dialog's metadata (never the tag row), the browser's facets
+  (`doc_facets.FIELD_PREFIX`, address key `k`) and quick filter, the quick switcher,
+  `get_document_details`, the search result lines, `search_exact` (`field`, and `text`
+  matches field values). Values compare in every spelling (`custom_fields.matches`).
+- **A field rule is a user's configuration, no model, no domain code.** Candidates from
+  page text, tables, cross-references and the title; a label next to the value marks it
+  as the field's, a not-after word as a mention. Two values at one step = ambiguous =
+  nothing written. Patterns come from examples (slots; a year slot is written with four
+  digits; a tail like "-E" is part of the value).
+- **A value is the rules' only while Paperless holds exactly what they wrote**
+  (`data/field_rules/<user>.json` `fills`). A value set by hand is never touched, a value
+  removed by hand is never written again (`cleared`). Writes read the document's fields
+  right before, merge, and refuse when the value changed meanwhile (`FieldConflict`) —
+  Paperless' PATCH replaces the whole list, and `bulk_edit` is asynchronous.
+- **Only existing fields, only the user's token** (`field_fill.user_client`: test documents
+  hidden, no expert scope or source tag). Saving an active rule rescans every document the
+  user can see; a sync runs the catch-up (`catch_up_after_sync`: changed sidecars or rule
+  revisions only; other users through their background grant).
+- **Field rules are an app write path, like AI titles and the text write-back — not
+  proactive.** The proactive system's "read-only on Paperless" stays; the worker never
+  runs a rule.
+
 ## Source tag and debug mode
 
 `services/source_tag.py`, `app_ui/source_tag_settings.py` (Settings > Documents);

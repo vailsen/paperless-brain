@@ -32,6 +32,27 @@ ADDED_FACET = "added"
 REF_FACET = "reference"
 ADDED_PRESETS = ("7d", "30d", "365d")
 NONE = ""  # the value of a document without a correspondent / type / owner
+#: A custom field's facet: "field:<field id>".
+FIELD_PREFIX = "field:"
+FACET_TYPES = ("string", "url", "select", "boolean", "date")
+
+
+def field_facet_value(fv) -> str:
+    """A field value as a facet value: a date counts by its year."""
+    if fv.data_type == "date":
+        return str(fv.value or "")[:4]
+    return fv.display
+
+
+def field_facets(docs: list) -> dict[str, str]:
+    """facet → field name, for every facetable field some document has filled,
+    in name order."""
+    out: dict[str, str] = {}
+    for d in docs:
+        for fv in getattr(d, "custom_fields", None) or []:
+            if fv.data_type in FACET_TYPES and not fv.empty:
+                out.setdefault(f"{FIELD_PREFIX}{fv.field_id}", fv.name)
+    return dict(sorted(out.items(), key=lambda kv: kv[1].casefold()))
 
 
 @dataclass
@@ -89,6 +110,14 @@ def values_of(doc, facet: str, flags: dict[int, set[str]] | None = None,
         return sorted((flags or {}).get(doc.id, set()))
     if facet == REF_FACET:
         return sorted((refs or {}).get(doc.id, set()))
+    if facet.startswith(FIELD_PREFIX):
+        try:
+            fid = int(facet[len(FIELD_PREFIX):])
+        except ValueError:
+            return []
+        vals = [field_facet_value(fv) for fv in getattr(doc, "custom_fields", None) or []
+                if fv.field_id == fid and not fv.empty]
+        return [v for v in vals if v] or [NONE]
     return []
 
 
@@ -120,7 +149,12 @@ def _text_ok(doc, text: str) -> bool:
     if t.startswith("#") and t[1:].isdigit():
         return doc.id == int(t[1:])
     hay = " ".join(str(x or "") for x in (doc.title, doc.correspondent, doc.document_type, doc.id)).lower()
-    return all(w in hay for w in t.split())
+    if all(w in hay for w in t.split()):
+        return True
+    # A custom field's value, in any spelling ("vs26/111" = "VS 2026/111").
+    from services.custom_fields import matches as _field_matches
+
+    return _field_matches(doc, text)
 
 
 def _added_ok(doc, preset: str, today: date) -> bool:
@@ -152,7 +186,10 @@ def counts(docs: list, f: Filters, *, flags=None, refs=None, today: date | None 
     """facet → Counter(value → documents), each facet counted with every
     filter applied except its own. References only when `refs` is given."""
     out: dict[str, Counter] = {}
-    for facet in (*DATA_FACETS, FLAG_FACET, *((REF_FACET,) if refs is not None else ())):
+    for facet in (*DATA_FACETS, FLAG_FACET, *((REF_FACET,) if refs is not None else ()),
+                  *field_facets(docs), *(k for k in f.sel if k.startswith(FIELD_PREFIX))):
+        if facet in out:
+            continue
         c: Counter = Counter()
         for d in docs:
             if matches(d, f, skip=facet, flags=flags, refs=refs, today=today):
@@ -186,6 +223,10 @@ def to_query(f: Filters, *, mode: str = "", q: str = "", view: str = "", sort: s
     for facet, key in _KEYS.items():
         for v, s in sorted(f.sel.get(facet, {}).items()):
             out.append((key, ("!" if s < 0 else "") + (v or "~")))
+    for facet in sorted(k for k in f.sel if k.startswith(FIELD_PREFIX)):
+        fid = facet[len(FIELD_PREFIX):]
+        for v, s in sorted(f.sel[facet].items()):
+            out.append(("k", ("!" if s < 0 else "") + f"{fid}:" + (v or "~")))
     if f.tags_all:
         out.append(("tall", "1"))
     if f.added:
@@ -206,6 +247,11 @@ def from_query(params) -> tuple[Filters, dict[str, str]]:
             neg = raw.startswith("!")
             v = raw[1:] if neg else raw
             f.sel.setdefault(facet, {})["" if v == "~" else v] = -1 if neg else 1
+    for raw in params.getlist("k"):
+        neg = raw.startswith("!")
+        fid, _sep, v = (raw[1:] if neg else raw).partition(":")
+        if fid.isdigit() and _sep:
+            f.sel.setdefault(f"{FIELD_PREFIX}{fid}", {})["" if v == "~" else v] = -1 if neg else 1
     f.tags_all = params.get("tall") == "1"
     f.added = params.get("a") if params.get("a") in ADDED_PRESETS else ""
     f.text = params.get("x") or ""
