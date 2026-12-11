@@ -296,6 +296,10 @@ async def _amain() -> int:
 
 
 def main() -> int:
+    from config.logfile import install
+    from config.settings import settings as _settings
+
+    install("worker", Path(_settings.app_path) / "data")  # survives a deploy
     _setup_logging()
     try:
         from config.proactive import proactive_settings
