@@ -336,8 +336,8 @@ async def _editor(username: str, token: str, rule: fr.Rule | None, prefill: dict
             nums.append(ui.label(str(n)).classes("pb-fr-num"))
             ui.label(question).classes("text-sm font-semibold").style("color:var(--c-text)")
 
-    def _hint(text: str) -> None:
-        ui.label(text).classes("text-xs w-full").style("color:var(--c-text-muted)")
+    def _hint(text: str):
+        return ui.label(text).classes("text-xs w-full").style("color:var(--c-text-muted)")
 
     # Persistent: a click beside it must not throw away a rule half written.
     with page_client.content, ui.dialog().props("persistent") as dlg, ui.card().classes("pb-fr-card"):
@@ -397,17 +397,32 @@ async def _editor(username: str, token: str, rule: fr.Rule | None, prefill: dict
                     extract_hint = ui.label("").classes("text-xs w-full").style("color:var(--c-text-muted)")
                     pat_box = ui.column().classes("w-full gap-2")
                     with pat_box:
+                        how_sel = ui.radio({"examples": _("From examples"),
+                                            "regex": _("Regular expression")},
+                                           value="regex" if r.pattern.regex else "examples").props(
+                            "dense inline").classes("text-sm")
                         ex_in = _chip_input(_("Examples"), r.examples)
                         _hint(_(
                             "Type a value as it appears in your documents and press Enter. Add every "
                             "spelling that should be found — with and without a suffix, “26” and "
                             "“2026” — the rule finds exactly the shapes your examples show."
                         ))
+                        rx_box = ui.column().classes("w-full gap-1")
+                        with rx_box:
+                            rx_in = ui.input(_("Regular expression"), value=r.pattern.regex).props(
+                                "outlined dense").classes("w-full").style(
+                                "font-family:ui-monospace,monospace")
+                            _hint(_(
+                                "Found anywhere in the text, never inside a longer word or number — "
+                                "no ^ or $ needed. A group named “value” is what is written; otherwise "
+                                "the whole match. The examples above are checked against it."
+                            ))
                         with ui.row().classes("w-full items-start gap-2 no-wrap"):
                             ui.label(_("Recognised:")).classes("text-xs shrink-0 pt-1").style(
                                 "color:var(--c-text-muted)")
                             chips = ui.html("").classes("flex-1 min-w-0")
-                        with ui.row().classes("w-full items-center gap-2"):
+                        spell_row = ui.row().classes("w-full items-center gap-2")
+                        with spell_row:
                             ui.label(_("Written as:")).classes("text-xs shrink-0").style(
                                 "color:var(--c-text-muted)")
                             written = ui.label("").classes("text-sm").style(
@@ -415,7 +430,7 @@ async def _editor(username: str, token: str, rule: fr.Rule | None, prefill: dict
                             ui.element("div").style("flex:1")
                             spell = ui.toggle({False: _("unified"), True: _("as on the page")},
                                               value=bool(r.as_found)).props("dense no-caps unelevated size=sm")
-                        _hint(_(
+                        spell_hint = _hint(_(
                             "Unified: spaces and separators as in your first example, a year with four "
                             "digits — one spelling, so Paperless finds every document by it."
                         ))
@@ -477,11 +492,12 @@ async def _editor(username: str, token: str, rule: fr.Rule | None, prefill: dict
                     _hint(_(
                         "Prefilled with your general template. Only the documents the rule fills are "
                         "renamed, and again whenever their value changes; the rest keep the general "
-                        "rename. A title you typed yourself is never changed."
+                        "rename. A title you typed yourself is never changed. In {value}, spaces, "
+                        "slashes and the like become “_” (VS 2026/7 → VS_2026_7)."
                     ))
 
                     # ── More ───────────────────────────────────────────────
-                    with ui.expansion(_("More: several values, regular expression")).classes(
+                    with ui.expansion(_("More: several values")).classes(
                             "w-full text-sm pb-fr-more"):
                         with ui.column().classes("w-full gap-2"):
                             ui.label(_("Values per document")).classes("text-xs font-semibold").style(
@@ -496,12 +512,6 @@ async def _editor(username: str, token: str, rule: fr.Rule | None, prefill: dict
                                 "“Related reports”. With “Include mentions”, values after a not-when-after "
                                 "word count too."
                             ))
-                            ui.label(_("Regular expression")).classes("text-xs font-semibold mt-2").style(
-                                "color:var(--c-text-2)")
-                            rx_in = ui.input(_("Replaces the recognised pattern when filled"),
-                                             value=r.pattern.regex).props("outlined dense").classes("w-full").style(
-                                "font-family:ui-monospace,monospace")
-                            _hint(_("A group named “value” is what is written; otherwise the whole match."))
 
             # ── Preview ────────────────────────────────────────────────────
             with ui.element("div").classes("pb-fr-side"):
@@ -564,7 +574,10 @@ async def _editor(username: str, token: str, rule: fr.Rule | None, prefill: dict
                 st["error"] = _("Several values only fit a text field.")
                 return None
             return r
-        regex = (rx_in.value or "").strip()
+        regex = (rx_in.value or "").strip() if how_sel.value == "regex" else ""
+        if how_sel.value == "regex" and not regex:
+            st["error"] = _("Type the regular expression.")
+            return None
         try:
             r.pattern = fr.pattern_from_examples(r.examples) if r.examples else fr.Pattern()
             if regex:
@@ -648,6 +661,11 @@ async def _editor(username: str, token: str, rule: fr.Rule | None, prefill: dict
     def _sync_steps() -> None:
         by_area = (extract_sel.value or fr.EXTRACT_PATTERN) != fr.EXTRACT_PATTERN
         pat_box.set_visibility(not by_area)
+        use_rx = how_sel.value == "regex"
+        rx_in.set_enabled(use_rx)
+        rx_box.style(f"opacity:{1 if use_rx else 0.55}")
+        spell_row.set_visibility(not use_rx)
+        spell_hint.set_visibility(not use_rx)
         lab_box.set_visibility(not by_area)
         # Steps are numbered as shown: the label step is gone for an area.
         n = 0
@@ -807,7 +825,7 @@ async def _editor(username: str, token: str, rule: fr.Rule | None, prefill: dict
         with page_client.content:
             deb["t"] = ui.timer(0.6, _run_preview, once=True)
 
-    for el in (field_sel, ex_in, rx_in, spell, lab_in, neg_in, mode_sel, takes_sel, mentions,
+    for el in (field_sel, ex_in, how_sel, rx_in, spell, lab_in, neg_in, mode_sel, takes_sel, mentions,
                page_sel, rename_cb, tpl_in, extract_sel,
                types_sel, corr_sel, tags_sel, fields_sel):
         el.on_value_change(_changed)

@@ -33,6 +33,18 @@ Versioning is [semantic](https://semver.org/) from `v0.2.0` onward.
 
 ### Changed
 
+- **Field rules: regular expression next to the examples.** A switch under
+  "What should it take?" picks "From examples" (default) or "Regular
+  expression"; the expression field sits right under the examples, which are
+  checked against it. It left the "More" panel.
+- **Field rules: a rule's rename writes `{value}` with "_"** for spaces,
+  slashes and the like ("VS 2026/7" → `VS_2026_7`) — a "/" in a title made
+  Paperless file the document in a sub-folder.
+- **Field rules: an area rule's preview is faster.** Access to the documents
+  is asked of Paperless a hundred at a time instead of once each, and the
+  PDF text layers read are kept in memory, so each change in the editor no
+  longer parses every page again.
+
 - **Field rules: draw where the value is printed.** The "% from the top" band
   is replaced by a drawing: pick a reference document from the rule's scope,
   turn to the page and draw around the value, freehand. Then say whether the
@@ -89,6 +101,11 @@ Versioning is [semantic](https://semver.org/) from `v0.2.0` onward.
   host and load the model.
 
 ### Fixed
+
+- **Field rules: a regular expression with `^` / `$`** found its value only
+  where a cell, reference or title held nothing else — "VS 2026/7" in running
+  text was never taken. The anchors are dropped; the rule's own word
+  boundaries keep the match whole.
 
 - The document dialog looked up cross-referenced documents (titles, and the
   document a reference opens) with the superuser token, so it could name

@@ -48,7 +48,7 @@ SMALL_LONG_SIDE = 1000
 
 ACCESS_TTL_S = 60.0
 _ACCESS: dict[tuple[str, int], tuple[float, object, object]] = {}
-_ACCESS_MAX = 512
+_ACCESS_MAX = 4096
 
 # pdfium is not thread-safe; renders run off the event loop but one at a time.
 pdfium_lock = threading.Lock()
@@ -129,6 +129,42 @@ async def _visible_doc(doc_id: int, token: str):
         _ACCESS.pop(next(iter(_ACCESS)))
     _ACCESS[key] = (time.monotonic(), *found)
     return found
+
+
+async def visible_doc(doc_id: int, token: str):
+    """The document as Paperless gives it to the user behind ``token``, or None
+    — the same access check (and cache) as every page render."""
+    found = await _visible_doc(doc_id, token)
+    return found[1] if found else None
+
+
+async def check_access_many(doc_ids, token: str) -> None:
+    """Ask Paperless about many documents at once — one request per hundred
+    instead of one each — and keep the answers like `_visible_doc` does. A
+    field rule's preview reads hundreds of text layers; one access request per
+    document was most of its time. A failure leaves the single checks to it."""
+    if not token:
+        return
+    from services.paperless import PaperlessClient
+
+    th = hashlib.sha256(token.encode()).hexdigest()
+    now = time.monotonic()
+    todo = [int(i) for i in dict.fromkeys(doc_ids)
+            if not ((hit := _ACCESS.get((th, int(i)))) and now - hit[0] < ACCESS_TTL_S)]
+    if not todo:
+        return
+    client = PaperlessClient(settings.paperless_url, token)
+    for start in range(0, len(todo), 100):
+        chunk = todo[start:start + 100]
+        try:
+            docs = await client.list_documents(ids=chunk, page_size=100)
+        except Exception as exc:  # noqa: BLE001
+            _log.warning("doc-image: access check for %d documents failed: %s", len(chunk), exc)
+            return
+        for d in docs:
+            if len(_ACCESS) >= _ACCESS_MAX:
+                _ACCESS.pop(next(iter(_ACCESS)))
+            _ACCESS[(th, int(d.id))] = (now, client, d)
 
 
 async def _ask_paperless(doc_id: int, token: str):
