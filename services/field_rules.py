@@ -28,6 +28,10 @@ LABEL_REQUIRED, LABEL_PREFERRED, LABEL_OFF = "required", "preferred", "off"
 LABEL_MODES = (LABEL_REQUIRED, LABEL_PREFERRED, LABEL_OFF)
 TAKES_OWN, TAKES_ALL = "own", "all"
 DRAFT, ACTIVE, PAUSED = "draft", "active", "paused"
+#: What a rule takes: values of its pattern, or whatever is printed in its
+#: area — as one text, or one value per line.
+EXTRACT_PATTERN, EXTRACT_TEXT, EXTRACT_TERMS = "pattern", "text", "terms"
+EXTRACTS = (EXTRACT_PATTERN, EXTRACT_TEXT, EXTRACT_TERMS)
 STATES = (DRAFT, ACTIVE, PAUSED)
 
 #: How far before a value its label may stand on the same line.
@@ -93,12 +97,18 @@ class Rule:
     include_mentions: bool = False
     #: Write the value as the page spells it instead of the canonical form.
     as_found: bool = False
-    #: {"document_types": [ids], "tags": [ids], "correspondents": [ids]} — any-of
+    #: {"document_types": [ids], "tags": [ids], "correspondents": [ids],
+    #: "fields": [custom field ids the document has a value in]} — any-of
     #: within, AND across; empty = every document.
     scope: dict = field(default_factory=dict)
-    #: Where the value is printed: {"page": n (0 any, -1 last), "top": %,
-    #: "bottom": %} from the top of the page. Empty = anywhere.
+    #: Where the value is printed: {"page": n (0 any, -1 last), "shape":
+    #: [[x, y], …] (a polygon the user drew, page fractions, top-left origin),
+    #: "ref_doc": id, "ref_page": n (where it was drawn)}. Older rules carry
+    #: {"top": %, "bottom": %} instead — a full-width band. Empty = anywhere.
     region: dict = field(default_factory=dict)
+    #: `pattern`: values of the pattern; `text` / `terms`: everything printed
+    #: in the region, as one value or one per line (no pattern needed).
+    extract: str = EXTRACT_PATTERN
     #: Rename the documents the rule fills, from `rename_template` ({value}
     #: = the value written).
     rename: bool = False
@@ -129,7 +139,16 @@ class Rule:
             return False
         if tags and not tags & set(getattr(doc, "tag_ids", None) or []):
             return False
+        fields = set(sc.get("fields") or [])
+        if fields and not fields & {fv.field_id for fv in getattr(doc, "custom_fields", None) or []
+                                    if not getattr(fv, "empty", False)}:
+            return False
         return True
+
+    @property
+    def by_area(self) -> bool:
+        """Takes what is printed in its region, not values of a pattern."""
+        return self.extract in (EXTRACT_TEXT, EXTRACT_TERMS)
 
 
 # ── Patterns from examples ───────────────────────────────────────────────────
@@ -500,48 +519,136 @@ class Decision:
         return ", ".join(self.values)
 
 
-# ── Where on the page ────────────────────────────────────────────────────────
+# ── Where on the page ──────────────────────────────────────────────────────
 #
-# A band of a page ("page 1, 0–33 % from the top") is checked on the PDF's own
-# text layer — the producer's, or the OCR layer Paperless put into a scan's
-# archive PDF. The sidecar's text has no positions. A value whose position is
-# not found is not taken: a band is the user's statement of where the value
-# is, and a guess would break it.
+# An area of a page — drawn by the user on a reference document, any shape —
+# is checked on the PDF's own text layer (the producer's, or the OCR layer
+# Paperless put into a scan's archive PDF). The sidecar's text has no
+# positions. A value whose position is not found is not taken: the area is the
+# user's statement of where the value is, and a guess would break it.
 
 REGION_ANY = 0
 REGION_LAST = -1
+SRC_AREA = "area"
+#: A drawn shape is kept to this many corners.
+SHAPE_MAX_POINTS = 80
+
+
+def region_shape(rule: Rule) -> list[tuple[float, float]] | None:
+    """The area as a polygon in page fractions; None = the whole page. An
+    older rule's band (top/bottom %) is the full-width rectangle."""
+    r = rule.region or {}
+    pts = r.get("shape")
+    if pts:
+        try:
+            poly = [(float(x), float(y)) for x, y in pts]
+        except (TypeError, ValueError):
+            poly = []
+        return poly if len(poly) >= 3 else None
+    top = float(r.get("top") or 0) / 100
+    bottom = float(r.get("bottom") if r.get("bottom") is not None else 100) / 100
+    if top <= 0 and bottom >= 1:
+        return None
+    return [(0.0, top), (1.0, top), (1.0, bottom), (0.0, bottom)]
 
 
 def has_region(rule: Rule) -> bool:
     r = rule.region or {}
-    return bool(r) and (int(r.get("page") or 0) != REGION_ANY or float(r.get("top") or 0) > 0
-                        or float(r.get("bottom") if r.get("bottom") is not None else 100) < 100)
+    return bool(r) and (int(r.get("page") or 0) != REGION_ANY or region_shape(rule) is not None)
 
 
 def region_page(rule: Rule, page_count: int) -> int | None:
-    """The one page the band is on, or None for every page."""
+    """The one page the area is on, or None for every page."""
     n = int((rule.region or {}).get("page") or 0)
     if n == REGION_LAST:
         return page_count or None
     return n if n > 0 else None
 
 
-def in_band(rule: Rule, y: float) -> bool:
-    r = rule.region or {}
-    top = float(r.get("top") or 0) / 100
-    bottom = float(r.get("bottom") if r.get("bottom") is not None else 100) / 100
-    return top - 1e-9 <= y <= bottom + 1e-9
+def in_polygon(poly: list[tuple[float, float]], x: float, y: float) -> bool:
+    """Even-odd rule: a freehand loop that crosses itself still has an inside."""
+    inside = False
+    j = len(poly) - 1
+    for i in range(len(poly)):
+        xi, yi = poly[i]
+        xj, yj = poly[j]
+        if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / ((yj - yi) or 1e-12) + xi:
+            inside = not inside
+        j = i
+    return inside
 
 
-def positions(rule: Rule, words: list) -> dict[str, list[float]]:
+def in_region(rule: Rule, x: float, y: float) -> bool:
+    poly = region_shape(rule)
+    return poly is None or in_polygon(poly, x, y)
+
+
+def simplify_shape(points, max_points: int = SHAPE_MAX_POINTS) -> list[list[float]]:
+    """A drawn stroke as a stored polygon: inside the page, near-duplicates
+    dropped, thinned (Ramer–Douglas–Peucker, widening tolerance) to at most
+    `max_points` corners, four decimals."""
+    pts: list[tuple[float, float]] = []
+    for p in points or []:
+        try:
+            x, y = min(max(float(p[0]), 0.0), 1.0), min(max(float(p[1]), 0.0), 1.0)
+        except (TypeError, ValueError, IndexError):
+            continue
+        if not pts or abs(x - pts[-1][0]) + abs(y - pts[-1][1]) > 1e-3:
+            pts.append((x, y))
+    if len(pts) < 3:
+        return []
+
+    def rdp(seq: list[tuple[float, float]], eps: float) -> list[tuple[float, float]]:
+        if len(seq) < 3:
+            return seq
+        (x1, y1), (x2, y2) = seq[0], seq[-1]
+        dx, dy = x2 - x1, y2 - y1
+        norm = (dx * dx + dy * dy) ** 0.5 or 1e-12
+        far, idx = -1.0, 0
+        for i in range(1, len(seq) - 1):
+            d = abs(dy * seq[i][0] - dx * seq[i][1] + x2 * y1 - y2 * x1) / norm
+            if d > far:
+                far, idx = d, i
+        if far <= eps:
+            return [seq[0], seq[-1]]
+        return rdp(seq[: idx + 1], eps)[:-1] + rdp(seq[idx:], eps)
+
+    eps, out = 0.002, pts
+    while True:
+        out = rdp(pts, eps)
+        if len(out) <= max_points or eps > 0.1:
+            break
+        eps *= 1.6
+    if len(out) < 3:
+        return []
+    return [[round(x, 4), round(y, 4)] for x, y in out]
+
+
+def shape_box(shape) -> tuple[float, float, float, float] | None:
+    """(x, y, w, h) around a stored shape."""
+    try:
+        xs, ys = [float(p[0]) for p in shape], [float(p[1]) for p in shape]
+    except (TypeError, ValueError, IndexError):
+        return None
+    if not xs:
+        return None
+    return min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys)
+
+
+def _centre(box) -> tuple[float, float]:
+    return box[0] + box[2] / 2, box[1] + box[3] / 2
+
+
+def positions(rule: Rule, words: list) -> dict[str, list[tuple[float, float]]]:
     """Every value of the rule's pattern on one page's text layer → the
-    heights (centre, fraction of the page) where it is printed. `words`: the
-    layer in reading order, each with `.text` and `.box` (x, y, w, h)."""
+    points (centre of its first word, page fractions) where it is printed.
+    `words`: the layer in reading order, each with `.text` and `.box`
+    (x, y, w, h)."""
     joined, starts = "", []
     for w in words:
         starts.append(len(joined))
         joined += w.text + " "
-    out: dict[str, list[float]] = {}
+    out: dict[str, list[tuple[float, float]]] = {}
     try:
         rx = compile_pattern(rule.pattern)
     except re.error:
@@ -551,13 +658,12 @@ def positions(rule: Rule, words: list) -> dict[str, list[float]]:
         idx = [i for i, st in enumerate(starts) if st < e and st + len(words[i].text) > s]
         if not idx:
             continue
-        b = words[idx[0]].box
         out.setdefault(_key(canonical(rule.pattern, m, as_found=rule.as_found)), []).append(
-            b[1] + b[3] / 2)
+            _centre(words[idx[0]].box))
     return out
 
 
-def _fallback_y(raw: str, words: list) -> float | None:
+def _fallback_point(raw: str, words: list) -> tuple[float, float] | None:
     """The OCR layer spells a value another way than the vision text did:
     the citations' forgiving lookup, first occurrence."""
     from services.fact_check import word_spans
@@ -565,18 +671,17 @@ def _fallback_y(raw: str, words: list) -> float | None:
     idx = word_spans(raw, [w.text for w in words])
     if not idx:
         return None
-    b = words[idx[0]].box
-    return b[1] + b[3] / 2
+    return _centre(words[idx[0]].box)
 
 
 def region_filter(rule: Rule, cands: list[Candidate], words_by_page: dict[int, list],
                   page_count: int) -> tuple[list[Candidate], str]:
-    """The candidates printed inside the band, and why none is when none is:
+    """The candidates printed inside the area, and why none is when none is:
     "not in the region" or "position not found"."""
     page = region_page(rule, page_count)
     kept: list[Candidate] = []
     unknown = False
-    cache: dict[int, dict[str, list[float]]] = {}
+    cache: dict[int, dict[str, list[tuple[float, float]]]] = {}
     for c in cands:
         if c.source == SRC_TITLE or not c.page or (page is not None and c.page != page):
             continue
@@ -586,16 +691,88 @@ def region_filter(rule: Rule, cands: list[Candidate], words_by_page: dict[int, l
             continue
         if c.page not in cache:
             cache[c.page] = positions(rule, words)
-        ys = cache[c.page].get(_key(c.value))
-        if not ys:
-            y = _fallback_y(c.raw, words)
-            ys = [y] if y is not None else []
-        if not ys:
+        pts = cache[c.page].get(_key(c.value))
+        if not pts:
+            pt = _fallback_point(c.raw, words)
+            pts = [pt] if pt is not None else []
+        if not pts:
             unknown = True
-        elif any(in_band(rule, y) for y in ys):
+        elif any(in_region(rule, x, y) for x, y in pts):
             kept.append(c)
     why = "" if kept else ("position not found" if unknown else "not in the region")
     return kept, why
+
+
+def area_lines(words: list, shape: list[tuple[float, float]] | None) -> list[str]:
+    """The text inside `shape` (None: the whole page) as lines, top to
+    bottom, each left to right — a word belongs to the area when its centre
+    does. Lines are told apart by height: a word starts a new line when its
+    centre is more than half a word's height below the line's."""
+    inside = []
+    for w in words:
+        x, y = _centre(w.box)
+        if shape is None or in_polygon(shape, x, y):
+            inside.append((y, x, w.box[3], w.text))
+    inside.sort()
+    lines: list[list[tuple[float, float, float, str]]] = []
+    for item in inside:
+        if lines:
+            cur = lines[-1]
+            ly = sum(i[0] for i in cur) / len(cur)
+            lh = max(i[2] for i in cur)
+            if abs(item[0] - ly) <= max(lh, item[2]) * 0.5:
+                cur.append(item)
+                continue
+        lines.append([item])
+    out = []
+    for ln in lines:
+        text = " ".join(t for *_r, t in sorted(ln, key=lambda i: i[1])).strip()
+        if text:
+            out.append(" ".join(text.split()))
+    return out
+
+
+_TERM_SPLIT_RE = re.compile(r"\s*[;|•·]\s*")
+
+
+def area_terms(lines: list[str]) -> list[str]:
+    """One value per line — a line holding "a; b" or "a | b" is two."""
+    out: list[str] = []
+    for ln in lines:
+        for t in _TERM_SPLIT_RE.split(ln):
+            t = t.strip(" ,:")
+            if t and t not in out:
+                out.append(t)
+    return out
+
+
+def area_candidates(rule: Rule, words_by_page: dict[int, list],
+                    page_count: int) -> tuple[list[Candidate], str]:
+    """What is printed in the area on the pages it looks at: one candidate
+    per page (`text`, lines joined with a line break) or per term (`terms`).
+    The reason is "position not found" when no page had a text layer."""
+    page = region_page(rule, page_count)
+    shape = region_shape(rule)
+    pages = [page] if page is not None else sorted(words_by_page)
+    out: list[Candidate] = []
+    layer = False
+    for p in pages:
+        words = words_by_page.get(p)
+        if not words:
+            continue
+        layer = True
+        lines = area_lines(words, shape)
+        if not lines:
+            continue
+        if rule.extract == EXTRACT_TERMS:
+            vals = area_terms(lines)
+        else:
+            vals = ["\n".join(lines)]
+        for v in vals:
+            out.append(Candidate(value=v, raw=v, source=SRC_AREA, page=p, labelled=False,
+                                 negated=False, context=" ".join(v.split())[:90]))
+    why = "" if out else ("not in the region" if layer else "position not found")
+    return out, why
 
 
 def _key(v: str) -> str:
@@ -620,9 +797,16 @@ def decide(rule: Rule, cands: list[Candidate]) -> Decision:
     values at a step is ambiguous: nothing is written. No step looks at a
     page's position — where a document prints its own number is the
     document's business, not something a rule can assume.
-    `all`: every distinct value, mentions only with `include_mentions`."""
+    `all`: every distinct value, mentions only with `include_mentions`.
+    A rule that takes its area's text: `terms` is every term, `text` the one
+    text (two pages with different text are ambiguous, unless `all`)."""
     if not cands:
         return Decision(NO_MATCH, reason="no match")
+    if rule.by_area:
+        vals = _distinct(cands)
+        if rule.extract == EXTRACT_TERMS or rule.takes == TAKES_ALL or len(vals) == 1:
+            return Decision(FOUND, values=vals, reason="area", evidence=cands)
+        return Decision(AMBIGUOUS, values=vals, reason="area", evidence=cands)
     if rule.takes == TAKES_ALL:
         use = [c for c in cands if rule.include_mentions or not c.negated]
         if rule.label_mode == LABEL_REQUIRED:
@@ -673,6 +857,7 @@ def to_api(value: str, fdef) -> object:
     kind = fdef.data_type
     v = value.strip()
     if kind in (cf.STRING, cf.URL):
+        v = " ".join(v.split())  # an area's lines are one line in a short text field
         if len(v) > cf.STRING_MAX:
             raise Unfit(f"longer than {cf.STRING_MAX} characters")
         return v

@@ -91,6 +91,12 @@ def _stored(username: str) -> dict:
     return (app.storage.general.get(_ROOT) or {}).get(username) or {}
 
 
+def pref_of(username: str, key: str, default: Any = None) -> Any:
+    """`username`'s stored value for `key`, outside any session (a background
+    task); never writes."""
+    return _stored(username).get(key, default) if username else default
+
+
 def get_pref(key: str, default: Any = None) -> Any:
     """The signed-in user's value for `key`, else `default`."""
     username = _username()
