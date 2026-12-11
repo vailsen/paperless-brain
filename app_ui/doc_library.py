@@ -37,7 +37,7 @@ from i18n import get_translator
 
 log = logging.getLogger("doc_library")
 
-GROUPS = ("correspondent", "tag", "document_type", "reference")
+GROUPS = ("correspondent", "tag", "document_type", "reference", "field")
 #: A tree of thousands of rows stays usable; beyond this the user filters.
 MAX_DOCS = 5000
 
@@ -63,7 +63,7 @@ _FILTER_JS = ("(node, f) => { const t = (f || '').toLowerCase(); "
               "|| (node.grp || '').toLowerCase().includes(t); }")
 
 #: Library grouping → the browser's address key (`app_ui/doc_facets._KEYS`).
-URL_KEYS = {"correspondent": "c", "tag": "t", "document_type": "d", "reference": "r"}
+URL_KEYS = {"correspondent": "c", "tag": "t", "document_type": "d", "reference": "r", "field": "k"}
 
 _NODE = """
 <div v-if="props.node.doc" class="pb-lib-doc">
@@ -163,12 +163,48 @@ def reference_nodes(docs: list, refs_of: Callable[[int], list[dict]] | None = No
     return [g for *_, g in sorted(groups, key=lambda g: (g[0], g[1]))]
 
 
+def field_nodes(docs: list) -> list[dict]:
+    """"Custom fields": one node per field some document has filled, its
+    values below it, the documents below each value — three levels, since a
+    field is a dimension of its own, not a value. A value node filters the
+    browser to it (`k=<field id>:<value>`); a date counts by its year, as in
+    the browser's facets."""
+    from app_ui.doc_facets import field_facet_value, field_facets
+
+    out = []
+    for facet, name in field_facets(docs).items():
+        fid = int(facet.split(":", 1)[1])
+        by_val: dict[str, list] = defaultdict(list)
+        for d in docs:
+            for fv in getattr(d, "custom_fields", None) or []:
+                if fv.field_id == fid and not fv.empty:
+                    v = field_facet_value(fv)
+                    if v and d not in by_val[v]:
+                        by_val[v].append(d)
+        if not by_val:
+            continue
+        values = []
+        for v in sorted(by_val, key=lambda x: (-len(by_val[x]), x.casefold())):
+            ds = sorted(by_val[v], key=lambda d: d.created, reverse=True)
+            grp = f"{name} {v}"
+            values.append({
+                "id": f"g:k:{fid}:{v}", "label": v, "count": len(ds), "grp": name,
+                "flt": [URL_KEYS["field"], f"{fid}:{v}"],
+                "children": [_doc_node(d, f"k{fid}:{v}", grp=grp) for d in ds],
+            })
+        n = len({d.id for ds in by_val.values() for d in ds})
+        out.append({"id": f"f:{fid}", "label": name, "count": n, "children": values})
+    return out
+
+
 def build_nodes(docs: list, group: str, none_label: str,
                 refs_of: Callable[[int], list[dict]] | None = None) -> list[dict]:
     """Tree nodes: one group per value, documents newest first inside it. A
     document with several tags (or references) is listed under each of them."""
     if group == "reference":
         return reference_nodes(docs, refs_of)
+    if group == "field":
+        return field_nodes(docs)
     buckets: dict[str, list] = defaultdict(list)
     for d in docs:
         if group == "tag":
@@ -194,8 +230,16 @@ def build_nodes(docs: list, group: str, none_label: str,
 
 
 def find_node(nodes: list[dict], node_id: str) -> dict | None:
-    """The group node `node_id` (groups are the top level)."""
-    return next((n for n in nodes if n.get("id") == node_id), None)
+    """The group node `node_id` — at any level ("Custom fields" nests a
+    field's values below the field)."""
+    for n in nodes:
+        if n.get("id") == node_id:
+            return n
+        if n.get("children") and not str(n.get("id", "")).startswith("d:"):
+            hit = find_node(n["children"], node_id)
+            if hit is not None:
+                return hit
+    return None
 
 
 def tree_filter(tree) -> None:
@@ -232,7 +276,7 @@ class DocLibrary:
             with ui.row().classes("w-full items-center gap-2 no-wrap"):
                 ui.toggle(
                     {"correspondent": _("Correspondent"), "tag": _("Tag"), "document_type": _("Type"),
-                     "reference": _("References")},
+                     "reference": _("References"), "field": _("Custom fields")},
                     value=self._group, on_change=lambda e: self._set_group(e.value),
                 # Four choices: in a narrow drawer they wrap instead of pushing
                 # the row (and the page) sideways.

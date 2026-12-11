@@ -264,7 +264,7 @@ def _plan_title(plan: Plan, rule: fr.Rule, doc, data: dict, titles_done: dict,
     entry = described.get(str(doc.id))
     if needs_description(rule) and entry is None:
         entry = {"subject": DESCRIPTION_LATER, "doc_type": ""}
-    title = rule_title(rule, doc, plan.new_display, entry)
+    title = rule_title(rule, doc, " ".join(plan.new_display.split()), entry)
     if not title:
         return
     plan.new_title = title
@@ -311,6 +311,13 @@ def _plan_value(rule: fr.Rule, doc, sidecar: dict | None, fdef, data: dict,
 
     if not rule.in_scope(doc):
         decision = fr.Decision(fr.NO_MATCH, reason="out of scope")
+    elif rule.by_area:
+        # What is printed in the area — the PDF's text layer only, so no
+        # analysis is needed.
+        cands, why = fr.area_candidates(rule, words or {}, _page_count(doc, sidecar))
+        decision = fr.decide(rule, cands)
+        if why and decision.outcome == fr.NO_MATCH:
+            decision.reason = why
     elif not sidecar:
         if ours:  # keep what is there until the document is read again
             return Plan(action=SAME, new=current, reason="not analysed yet", **base)
@@ -328,7 +335,8 @@ def _plan_value(rule: fr.Rule, doc, sidecar: dict | None, fdef, data: dict,
         action = CLEAR if ours else (AMBIGUOUS if decision.outcome == fr.AMBIGUOUS else NO_MATCH)
         return Plan(action=action, reason=decision.reason, evidence=decision.evidence,
                     competitors=decision.values if decision.outcome == fr.AMBIGUOUS else [], **base)
-    text = decision.value if rule.takes == fr.TAKES_ALL else decision.values[0]
+    several = rule.takes == fr.TAKES_ALL or rule.extract == fr.EXTRACT_TERMS
+    text = decision.value if several else decision.values[0]
     try:
         api = fr.to_api(text, fdef)
     except fr.Unfit as exc:
@@ -387,11 +395,18 @@ async def page_words(rule: fr.Rule, doc, sidecar: dict | None, token: str) -> di
     value — only when the rule has a region and the sidecar a candidate
     there. Fetched with the user's own token (the page renders' access check
     and cache)."""
-    if not (token and sidecar and fr.has_region(rule) and rule.in_scope(doc)):
+    if not (token and fr.has_region(rule) and rule.in_scope(doc)):
         return {}
     page = fr.region_page(rule, _page_count(doc, sidecar))
-    pages = sorted({c.page for c in fr.candidates(rule, sidecar)
-                    if c.page and (page is None or c.page == page)})
+    if rule.by_area:
+        # Every page the area looks at; the PDF says how many there are.
+        n = _page_count(doc, sidecar) or AREA_MAX_PAGES  # unknown: pdf_words ends past the last
+        pages = [page] if page is not None else list(range(1, min(n, AREA_MAX_PAGES) + 1))
+    else:
+        if not sidecar:
+            return {}
+        pages = sorted({c.page for c in fr.candidates(rule, sidecar)
+                        if c.page and (page is None or c.page == page)})
     if not pages:
         return {}
     from services import citations, doc_image_service
@@ -412,6 +427,12 @@ async def page_words(rule: fr.Rule, doc, sidecar: dict | None, token: str) -> di
         return await asyncio.to_thread(read)
     except Exception:  # noqa: BLE001
         return {}
+
+
+#: An area on "every page" reads at most this many pages of a document.
+AREA_MAX_PAGES = 30
+#: Documents whose text layer a preview reads at the same time.
+PREVIEW_PARALLEL = 6
 
 
 def _rename_records() -> tuple[dict, dict]:
@@ -435,13 +456,23 @@ async def preview(user: str, rule: fr.Rule, docs: list, fdef, *, sidecar_fn=None
     sidecar_fn = sidecar_fn or _load_sidecar
     done, described = _rename_records() if rule.rename else ({}, {})
     res = Result()
-    for i, doc in enumerate(docs):
-        sc = sidecar_fn(doc.id)
-        words = await page_words(rule, doc, sc, token) if fr.has_region(rule) else None
-        res.plans.append(plan_document(rule, doc, sc, fdef, data, words=words,
-                                       titles_done=done, described=described))
-        if i % 200 == 199:
-            await asyncio.sleep(0)  # a big archive must not freeze the event loop
+    sem = asyncio.Semaphore(PREVIEW_PARALLEL)
+
+    async def words_of(doc, sc):
+        async with sem:
+            return await page_words(rule, doc, sc, token)
+
+    for start in range(0, len(docs), 200):
+        batch = docs[start:start + 200]
+        scs = [sidecar_fn(d.id) for d in batch]
+        if fr.has_region(rule):
+            words = await asyncio.gather(*(words_of(d, sc) for d, sc in zip(batch, scs)))
+        else:
+            words = [None] * len(batch)
+        for doc, sc, w in zip(batch, scs, words):
+            res.plans.append(plan_document(rule, doc, sc, fdef, data, words=w,
+                                           titles_done=done, described=described))
+        await asyncio.sleep(0)  # a big archive must not freeze the event loop
     return res
 
 

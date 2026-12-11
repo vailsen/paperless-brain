@@ -898,7 +898,9 @@ matching), `services/field_rules.py` (the rule engine, pure), `pipelines/field_f
   left out), the document dialog's metadata (never the tag row), the browser's facets
   (`doc_facets.FIELD_PREFIX`, address key `k`) and quick filter, the quick switcher,
   `get_document_details`, the search result lines, `search_exact` (`field`, and `text`
-  matches field values). Values compare in every spelling (`custom_fields.matches`).
+  matches field values), the Library's and browser's "Custom fields" grouping
+  (`doc_library.field_nodes`: field → value → documents; in the facet panel the fields sit
+  under one "Custom fields" heading). Values compare in every spelling (`custom_fields.matches`).
 - **A field rule is a user's configuration, no model, no domain code.** Candidates from
   page text, tables, cross-references and the title; a label next to the value marks it
   as the field's, a not-after word as a mention. Two values at one step = ambiguous =
@@ -913,10 +915,18 @@ matching), `services/field_rules.py` (the rule engine, pure), `pipelines/field_f
   hidden, no expert scope or source tag). Saving an active rule rescans every document the
   user can see; a sync runs the catch-up (`catch_up_after_sync`: changed sidecars or rule
   revisions only; other users through their background grant).
-- **A rule may say where the value is printed** (`Rule.region`: page, from–to % of the
-  height): checked on the PDF's own text layer (`field_rules.region_filter`, positions from
-  the rule's pattern over `citations.pdf_words`, `word_spans` as fallback), never guessed —
-  no text layer or value not found there = not taken; the title is not looked at.
+- **A rule may say where the value is printed** (`Rule.region`: page — n, last, every —
+  and a `shape` the user drew, freehand, on a reference document: a polygon in page
+  fractions, `simplify_shape`; dialog `app_ui/field_area_dialog.py`, its script installed
+  at page build). An older rule's `top`/`bottom` band is read as a full-width rectangle
+  (`region_shape`). Checked on the PDF's own text layer (`field_rules.region_filter`, a
+  word's centre inside the polygon, positions from the rule's pattern over
+  `citations.pdf_words`, `word_spans` as fallback), never guessed — no text layer or value
+  not found there = not taken; the title is not looked at.
+- **A rule may take everything in its area** (`Rule.extract` `text` / `terms`, no pattern):
+  `area_candidates` reads the lines inside the shape from the text layer — one value as
+  written, or one per line (`area_terms`). It needs no sidecar; an area on every page reads
+  at most `field_fill.AREA_MAX_PAGES`.
 - **A rule may rename the documents it fills** (`Rule.rename`, template with `{value}`,
   default off, prefilled with the general template). Only while the title is still one
   PaperlessBrain or Paperless set (the rule's last title in `titles`, the template rename's
@@ -1399,6 +1409,9 @@ Full plan and rationale: `docs/voice-memos-tasks.md`.
   (`/api/memo/transcribe`, `/api/memo/rewrite`). Not for the server's sake — so the status
   line can say which of the two waits the user is in. One request for both would leave it
   on "Transcribing …" through the longer half.
+- **The rewrite can be switched off** (pref `memo_ai_cleanup`, `memo_routes.memo_ai_enabled`,
+  read by username so the quick memo's background task sees it): `rewrite_payload` then
+  returns the transcript as spoken, appended to the memo so far, topic from its first words.
 - **A memo is one voice.** The conversation mode (speaker turns via diarization, its own
   prompt and caps) was removed 2026-12-05: nobody used it, and the transcription service
   was set up for it (diarization on, beam 5). Dictation wants beam 1 and no diarization.

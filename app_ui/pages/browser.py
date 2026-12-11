@@ -52,6 +52,8 @@ PAGE = 60  # results per "show more"
 #: Reference values listed in the facet panel at most — it is re-rendered on
 #: every click, and an archive has thousands of values.
 REF_FACET_MAX = 300
+#: The facet panel's one root for every custom field (only a key for open/closed).
+FIELDS_ROOT = "fields"
 MODES = ("meaning", "title", "fulltext")
 VIEWS = ("cards", "list", "grouped")
 SORTS = ("created", "added", "title", "correspondent", "document_type", "relevance")
@@ -78,6 +80,10 @@ html, body { overflow: hidden !important; }
 .pbf summary::before{content:'';width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;
   transform:rotate(-45deg);transition:transform .12s;margin-right:2px}
 .pbf details[open] summary::before{transform:rotate(45deg)}
+/* "Custom fields": the fields nest one step in, without a second rule above each. */
+.pbf-sub{padding-left:10px}
+.pbf-sub details:last-child{border-bottom:0}
+.pbf-sub summary{font-weight:500;padding:7px 14px}
 .pbf-vals{max-height:280px;overflow-y:auto;padding:0 6px 8px}
 .pbf-q{width:calc(100% - 16px);margin:0 8px 6px;box-sizing:border-box;padding:5px 8px;border:1px solid var(--c-border);
   border-radius:6px;background:var(--c-bg);color:var(--c-text);font-size:.8rem;outline:none}
@@ -364,68 +370,84 @@ async def browser():
         titles.update(field_names)
         order = ("tags", "correspondent", "document_type", fx.REF_FACET, *field_names, "owner", "created",
                  fx.ADDED_FACET, fx.FLAG_FACET)
+        first_field = next(iter(field_names), None)
+        last_field = next(reversed(field_names), None) if field_names else None
         for facet in order:
-            c = counts.get(facet, {})
-            if facet == fx.REF_FACET:
-                # The links: values two documents share, the most shared first
-                # (a value of one document filters to that document — open it).
-                # A value chosen elsewhere (the Library) is listed whatever it is.
-                chosen_refs = set(F.sel.get(facet, {}))
-                vals = sorted((k for k, n in ref_shared.items() if n >= 2 or k in chosen_refs),
-                              key=lambda k: (k not in chosen_refs, -c.get(k, 0), -ref_shared[k],
-                                             ref_names.get(k, k).casefold()))[:REF_FACET_MAX]
-            elif facet == "created":
-                vals = sorted({v for v in all_vals[facet] if len(v) == 4}, reverse=True)
-            elif facet == fx.ADDED_FACET:
-                vals = list(fx.ADDED_PRESETS)
-            elif facet == fx.FLAG_FACET:
-                vals = ["actions", "pinned"]
-            elif facet in field_names:
-                # A custom field: its values over the whole catalogue, most used first.
-                fv_all = {v for d in st["docs"] or [] for v in fx.values_of(d, facet)}
-                vals = sorted(fv_all, key=lambda v: (v == fx.NONE, -c.get(v, 0), v.casefold()))
-            elif facet != fx.REF_FACET:
-                vals = sorted(all_vals[facet], key=lambda v: (-c.get(v, 0), v == fx.NONE, v.casefold()))
-            if facet == "owner" and len(vals) < 2:
-                continue
-            if not vals:
-                continue
-            chosen = len(F.sel.get(facet, {})) + (1 if facet == fx.ADDED_FACET and F.added else 0)
-            is_open = facet in st["open"] or chosen
-            parts.append(f'<details data-f="{facet}"{" open" if is_open else ""}><summary>{html.escape(titles[facet])}'
-                         f'<span class="n">{chosen or ""}</span></summary>')
-            if facet == "tags":
-                parts.append(f'<div class="pbf-mode">{html.escape(_("Match"))}'
-                             f'<a data-all="0" class="{"" if F.tags_all else "on"}">{html.escape(_("any"))}</a>'
-                             f'<a data-all="1" class="{"on" if F.tags_all else ""}">{html.escape(_("all"))}</a></div>')
-            if facet == fx.REF_FACET:
-                inc = [v for v, sgn in F.sel.get(facet, {}).items() if sgn > 0]
-                if len(inc) == 1:
-                    from urllib.parse import quote as _q
-
-                    parts.append(
-                        f'<div class="pbf-rule"><a href="/settings?s=docs&rule_from={_q(inc[0])}">'
-                        f'{html.escape(_("Make a field rule from this reference"))}</a></div>')
-            parts.append('<div class="pbf-vals">')
-            if len(vals) > 12:
-                parts.append(f'<input class="pbf-q" placeholder="{html.escape(_("Filter …"))}">')
-            for v in vals:
-                if facet == fx.ADDED_FACET:
-                    lab = {"7d": _("Last 7 days"), "30d": _("Last 30 days"), "365d": _("Last 12 months")}[v]
-                    cls = "pbf-row" + (" is-in" if F.added == v else "")
-                    parts.append(f'<div class="{cls}" data-f="added" data-v="{v}" data-l="{html.escape(lab.lower())}">'
-                                 f'<span class="mk"></span><span class="t">{html.escape(lab)}</span>'
-                                 f'<span class="n">{c.get(v, 0)}</span></div>')
-                    continue
-                parts.append(_row(facet, v, c.get(v, 0)))
-                if facet == "created" and (F.state("created", v) > 0 or any(
-                        k.startswith(v + "-") for k in F.sel.get("created", {}))):
-                    months = sorted({m for m in all_vals["created"] if len(m) == 7 and m.startswith(v)}, reverse=True)
-                    parts += [_row("created", m, c.get(m, 0), sub=True) for m in months]
-            parts.append("</div></details>")
+            if facet == first_field:
+                # One root for every custom field, the fields below it.
+                n_chosen = sum(len(F.sel.get(f, {})) for f in field_names)
+                fopen = FIELDS_ROOT in st["open"] or n_chosen
+                parts.append(f'<details data-f="{FIELDS_ROOT}" class="pbf-group"{" open" if fopen else ""}>'
+                             f'<summary>{html.escape(_("Custom fields"))}'
+                             f'<span class="n">{n_chosen or ""}</span></summary><div class="pbf-sub">')
+            parts.extend(_facet_block(facet, counts, titles, all_vals, field_names))
+            if facet == last_field:
+                parts.append("</div></details>")
         parts.append(f'<div class="pbf-hint">{html.escape(_("Tap once to include, twice to exclude, three times to clear."))}</div>')
         parts.append("</div>")
         return "".join(parts)
+
+    def _facet_block(facet: str, counts, titles: dict, all_vals: dict, field_names: dict) -> list[str]:
+        parts: list[str] = []
+        c = counts.get(facet, {})
+        if facet == fx.REF_FACET:
+            # The links: values two documents share, the most shared first
+            # (a value of one document filters to that document — open it).
+            # A value chosen elsewhere (the Library) is listed whatever it is.
+            chosen_refs = set(F.sel.get(facet, {}))
+            vals = sorted((k for k, n in ref_shared.items() if n >= 2 or k in chosen_refs),
+                          key=lambda k: (k not in chosen_refs, -c.get(k, 0), -ref_shared[k],
+                                         ref_names.get(k, k).casefold()))[:REF_FACET_MAX]
+        elif facet == "created":
+            vals = sorted({v for v in all_vals[facet] if len(v) == 4}, reverse=True)
+        elif facet == fx.ADDED_FACET:
+            vals = list(fx.ADDED_PRESETS)
+        elif facet == fx.FLAG_FACET:
+            vals = ["actions", "pinned"]
+        elif facet in field_names:
+            # A custom field: its values over the whole catalogue, most used first.
+            fv_all = {v for d in st["docs"] or [] for v in fx.values_of(d, facet)}
+            vals = sorted(fv_all, key=lambda v: (v == fx.NONE, -c.get(v, 0), v.casefold()))
+        elif facet != fx.REF_FACET:
+            vals = sorted(all_vals[facet], key=lambda v: (-c.get(v, 0), v == fx.NONE, v.casefold()))
+        if facet == "owner" and len(vals) < 2:
+            return parts
+        if not vals:
+            return parts
+        chosen = len(F.sel.get(facet, {})) + (1 if facet == fx.ADDED_FACET and F.added else 0)
+        is_open = facet in st["open"] or chosen
+        parts.append(f'<details data-f="{facet}"{" open" if is_open else ""}><summary>{html.escape(titles[facet])}'
+                     f'<span class="n">{chosen or ""}</span></summary>')
+        if facet == "tags":
+            parts.append(f'<div class="pbf-mode">{html.escape(_("Match"))}'
+                         f'<a data-all="0" class="{"" if F.tags_all else "on"}">{html.escape(_("any"))}</a>'
+                         f'<a data-all="1" class="{"on" if F.tags_all else ""}">{html.escape(_("all"))}</a></div>')
+        if facet == fx.REF_FACET:
+            inc = [v for v, sgn in F.sel.get(facet, {}).items() if sgn > 0]
+            if len(inc) == 1:
+                from urllib.parse import quote as _q
+
+                parts.append(
+                    f'<div class="pbf-rule"><a href="/settings?s=docs&rule_from={_q(inc[0])}">'
+                    f'{html.escape(_("Make a field rule from this reference"))}</a></div>')
+        parts.append('<div class="pbf-vals">')
+        if len(vals) > 12:
+            parts.append(f'<input class="pbf-q" placeholder="{html.escape(_("Filter …"))}">')
+        for v in vals:
+            if facet == fx.ADDED_FACET:
+                lab = {"7d": _("Last 7 days"), "30d": _("Last 30 days"), "365d": _("Last 12 months")}[v]
+                cls = "pbf-row" + (" is-in" if F.added == v else "")
+                parts.append(f'<div class="{cls}" data-f="added" data-v="{v}" data-l="{html.escape(lab.lower())}">'
+                             f'<span class="mk"></span><span class="t">{html.escape(lab)}</span>'
+                             f'<span class="n">{c.get(v, 0)}</span></div>')
+                continue
+            parts.append(_row(facet, v, c.get(v, 0)))
+            if facet == "created" and (F.state("created", v) > 0 or any(
+                    k.startswith(v + "-") for k in F.sel.get("created", {}))):
+                months = sorted({m for m in all_vals["created"] if len(m) == 7 and m.startswith(v)}, reverse=True)
+                parts += [_row("created", m, c.get(m, 0), sub=True) for m in months]
+        parts.append("</div></details>")
+        return parts
 
     # ── Results ──────────────────────────────────────────────────────────────
     def _list_html(results: list[DocumentResult]) -> str:
@@ -484,8 +506,12 @@ async def browser():
                     # opens the browser with it.
                     flt = (find_node(nodes, v) or {}).get("flt")
                     facet = fx.facet_of_key(flt[0]) if flt else ""
-                    if facet and F.state(facet, flt[1]) <= 0:
-                        F.sel.setdefault(facet, {})[flt[1]] = 1
+                    value = flt[1] if flt else ""
+                    if flt and flt[0] == "k":  # a custom field's value: "<field id>:<value>"
+                        fid, _sep, value = flt[1].partition(":")
+                        facet = f"{fx.FIELD_PREFIX}{fid}"
+                    if facet and F.state(facet, value) <= 0:
+                        F.sel.setdefault(facet, {})[value] = 1
                         st["limit"] = PAGE
                         if st["mode"] == "meaning" and st["q"].strip():
                             await _run_query()
@@ -693,7 +719,7 @@ async def browser():
     with group_row:
         ui.label(_("Group by")).classes("pbb-count")
         ui.toggle({"correspondent": _("Correspondent"), "tag": _("Tag"), "document_type": _("Type"),
-                   "reference": _("References")},
+                   "reference": _("References"), "field": _("Custom fields")},
                   value=st["group"], on_change=lambda e: (st.update(group=e.value), results_view.refresh())).props(
             "dense flat no-caps toggle-color=primary").style("font-size:.75rem")
 
