@@ -286,10 +286,26 @@ def _slot_re(s: Slot, name: str, first: bool = False, prev: str = "") -> str:
     return f"{gap}(?P<{name}>{body})"
 
 
+def _unanchored(regex: str) -> str:
+    """An expert regex without its own start/end anchors: written for the
+    value alone (`^VS…$`), they would match only a page that is nothing but
+    the value. The word boundaries `compile_pattern` adds do their job."""
+    body = regex.strip()
+    while body.startswith(("^", r"\A")):
+        body = body[1:] if body[0] == "^" else body[2:]
+    while True:
+        if body.endswith(r"\Z") and not body.endswith(r"\\Z"):
+            body = body[:-2]
+        elif body.endswith("$") and not re.search(r"(?<!\\)(?:\\\\)*\\\$$", body):
+            body = body[:-1]
+        else:
+            return body
+
+
 def compile_pattern(p: Pattern) -> re.Pattern:
     """The pattern as a regex: never inside a longer word or number."""
     if p.regex:
-        body = p.regex
+        body = f"(?:{_unanchored(p.regex)})"
     else:
         if not p.slots:
             raise ValueError("empty pattern")
