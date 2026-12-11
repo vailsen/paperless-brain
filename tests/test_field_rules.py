@@ -407,3 +407,79 @@ def test_no_rename_without_a_value_or_when_off():
     r = _rule(labels=["Versuchs-Nr."], rename=False, rename_template="{value}")
     p = ff.plan_document(r, _rdoc(), SC_ONE, _def("string"), {"fills": {}, "cleared": {}, "scanned": {}})
     assert p.title_action == ff.TITLE_NONE
+
+
+# ── A drawn area ──────────────────────────────────────────────────────────────
+
+
+def _wb(text, x, y, w=0.06, h=0.012):
+    return SimpleNamespace(text=text, box=(x, y, w, h))
+
+
+# An address block top left, a report number top right, body text below.
+WORDS_AREA = {1: [
+    _wb("Muster", 0.08, 0.10), _wb("GmbH", 0.15, 0.10),
+    _wb("Hauptstr.", 0.08, 0.12), _wb("5", 0.16, 0.12),
+    _wb("Nr.", 0.70, 0.10), _wb("VS", 0.74, 0.10), _wb("2026/230", 0.78, 0.10),
+    _wb("Bezug:", 0.08, 0.40), _wb("VS", 0.16, 0.40), _wb("26/83", 0.20, 0.40),
+]}
+#: A rough freehand loop around the address block.
+LOOP = [[0.05, 0.08], [0.25, 0.07], [0.27, 0.14], [0.06, 0.15]]
+#: Around the report number, top right.
+LOOP_NR = [[0.65, 0.08], [0.95, 0.08], [0.95, 0.13], [0.65, 0.13]]
+
+
+def test_a_drawn_loop_takes_what_is_inside_as_written():
+    r = fr.Rule(field_id=1, extract=fr.EXTRACT_TEXT, region={"page": 1, "shape": LOOP})
+    cands, why = fr.area_candidates(r, WORDS_AREA, 1)
+    d = fr.decide(r, cands)
+    assert (d.outcome, d.values) == (fr.FOUND, ["Muster GmbH\nHauptstr. 5"])
+    # A short text field gets one line.
+    assert fr.to_api(d.values[0], _def("string")) == "Muster GmbH Hauptstr. 5"
+
+
+def test_separate_terms_are_one_value_per_line():
+    r = fr.Rule(field_id=1, extract=fr.EXTRACT_TERMS, region={"page": 1, "shape": LOOP})
+    p = ff.plan_document(r, _doc(), None, _def("string"),
+                         {"fills": {}, "cleared": {}, "scanned": {}}, words=WORDS_AREA)
+    assert (p.action, p.new_display) == (ff.WRITE, "Muster GmbH, Hauptstr. 5")
+    assert fr.area_terms(["a; b", "c | a"]) == ["a", "b", "c"]
+
+
+def test_an_area_needs_no_analysis_but_a_text_layer():
+    r = fr.Rule(field_id=1, extract=fr.EXTRACT_TEXT, region={"page": 1, "shape": LOOP})
+    p = ff.plan_document(r, _doc(), None, _def("string"),
+                         {"fills": {}, "cleared": {}, "scanned": {}}, words={})
+    assert (p.action, p.reason) == (ff.NO_MATCH, "position not found")
+
+
+def test_a_pattern_inside_a_drawn_area():
+    r = _rule(examples=["VS 2026/111", "VS 26/111"], label_mode=fr.LABEL_OFF,
+              region={"page": 1, "shape": LOOP_NR})
+    sc = {"pages": [{"page_number": 1, "page_text": "Nr. VS 2026/230\nBezug: VS 26/83"}]}
+    cands, _why = fr.region_filter(r, fr.candidates(r, sc), WORDS_AREA, 1)
+    assert fr.decide(r, cands).values == ["VS 2026/230"]
+
+
+def test_an_older_band_is_a_full_width_rectangle():
+    r = fr.Rule(region={"page": 1, "top": 0, "bottom": 33})
+    assert fr.region_shape(r) == [(0.0, 0.0), (1.0, 0.0), (1.0, 0.33), (0.0, 0.33)]
+    assert fr.in_region(r, 0.9, 0.2) and not fr.in_region(r, 0.5, 0.5)
+
+
+def test_a_drawn_stroke_is_thinned_and_kept_on_the_page():
+    import math
+
+    stroke = [[0.5 + 0.3 * math.cos(t / 100), 0.5 + 0.3 * math.sin(t / 100)] for t in range(0, 629)]
+    stroke.append([1.4, -0.2])
+    shape = fr.simplify_shape(stroke)
+    assert 3 <= len(shape) <= fr.SHAPE_MAX_POINTS
+    assert all(0 <= x <= 1 and 0 <= y <= 1 for x, y in shape)
+    assert fr.in_polygon([tuple(p) for p in shape], 0.5, 0.5)
+    assert fr.simplify_shape([[0.1, 0.1], [0.1, 0.1]]) == []
+
+
+def test_scope_by_a_custom_field_that_has_a_value():
+    r = fr.Rule(scope={"fields": [1]})
+    assert r.in_scope(_doc(value="x"))
+    assert not r.in_scope(_doc())

@@ -76,6 +76,8 @@ def _reason(_, plan: ff.Plan) -> str:
     """Where the value was found, in words."""
     r = plan.reason or ""
     if plan.action == ff.AMBIGUOUS:
+        if r == "area":
+            return _("different text in the area on several pages")
         if r == "labelled":
             return _("several values next to a label")
         if r == "in the title":
@@ -92,6 +94,7 @@ def _reason(_, plan: ff.Plan) -> str:
     return {
         "only value": _("only value in the document"),
         "all values": _("every value"),
+        "area": _("printed in the area"),
         "no match": _("pattern not found"),
         "no labelled match": _("found, but never next to a label"),
         "only mentions": _("only mentions (after a not-after word)"),
@@ -100,7 +103,7 @@ def _reason(_, plan: ff.Plan) -> str:
         "removed by hand": _("removed by hand"),
         "not analysed yet": _("not analysed yet"),
         "no write permission": _("no write permission"),
-        "not in the region": _("not in the chosen area of the page"),
+        "not in the region": _("nothing in the area"),
         "position not found": _("position not found on the page (no text layer?)"),
     }.get(r, r)
 
@@ -125,6 +128,9 @@ def field_rules_setting(username: str, token: str) -> None:
     )).classes("text-xs w-full").style("color:var(--c-text-muted)")
 
     page_client = ui.context.client
+    from app_ui.field_area_dialog import install as _install_area
+
+    _install_area()
     # A document from the preview opens in the document dialog on top of the
     # rule editor — a new tab or a navigation lost the half-built rule.
     from app_ui.document_dialog import create_document_dialog
@@ -323,9 +329,11 @@ async def _editor(username: str, token: str, rule: fr.Rule | None, prefill: dict
     outcome_labels = _outcome_labels(_)
     st: dict = {"preview": None, "error": "", "busy": False, "pending": False}
 
+    nums: list = []
+
     def _step(n: int, question: str) -> None:
         with ui.row().classes("w-full items-center gap-2 no-wrap pb-fr-step"):
-            ui.label(str(n)).classes("pb-fr-num")
+            nums.append(ui.label(str(n)).classes("pb-fr-num"))
             ui.label(question).classes("text-sm font-semibold").style("color:var(--c-text)")
 
     def _hint(text: str) -> None:
@@ -354,74 +362,108 @@ async def _editor(username: str, token: str, rule: fr.Rule | None, prefill: dict
                                           label=_("Custom field")).props("outlined dense").classes("w-full")
                     _hint(_("Only existing fields — create a field in Paperless-ngx. One rule per field."))
 
-                    # ── 2 What a value looks like ──────────────────────────
-                    _step(2, _("What does a value look like?"))
-                    ex_in = _chip_input(_("Examples"), r.examples)
-                    _hint(_(
-                        "Type a value as it appears in your documents and press Enter. Add every "
-                        "spelling that should be found — with and without a suffix, “26” and "
-                        "“2026” — the rule finds exactly the shapes your examples show."
-                    ))
-                    with ui.row().classes("w-full items-start gap-2 no-wrap"):
-                        ui.label(_("Recognised:")).classes("text-xs shrink-0 pt-1").style(
-                            "color:var(--c-text-muted)")
-                        chips = ui.html("").classes("flex-1 min-w-0")
-                    with ui.row().classes("w-full items-center gap-2"):
-                        ui.label(_("Written as:")).classes("text-xs shrink-0").style("color:var(--c-text-muted)")
-                        written = ui.label("").classes("text-sm").style(
-                            "font-family:ui-monospace,monospace; color:var(--c-text); overflow-wrap:anywhere")
-                        ui.element("div").style("flex:1")
-                        spell = ui.toggle({False: _("unified"), True: _("as on the page")},
-                                          value=bool(r.as_found)).props("dense no-caps unelevated size=sm")
-                    _hint(_(
-                        "Unified: spaces and separators as in your first example, a year with four "
-                        "digits — one spelling, so Paperless finds every document by it."
-                    ))
+                    # ── 2 Which documents ──────────────────────────────────
+                    _step(2, _("Which documents?"))
+                    sc = r.scope or {}
+                    with ui.element("div").classes("w-full pb-fr-scope"):
+                        types_sel = ui.select(dict(sorted(type_map.items(), key=lambda kv: kv[1].casefold())),
+                                              value=list(sc.get("document_types") or []), multiple=True,
+                                              label=_("Document types")).props(
+                            "outlined dense use-chips").classes("w-full")
+                        corr_sel = ui.select(dict(sorted(corr_map.items(), key=lambda kv: kv[1].casefold())),
+                                             value=list(sc.get("correspondents") or []), multiple=True,
+                                             label=_("Correspondents")).props(
+                            "outlined dense use-chips use-input").classes("w-full")
+                        tags_sel = ui.select(dict(sorted(tag_map.items(), key=lambda kv: kv[1].casefold())),
+                                             value=list(sc.get("tags") or []), multiple=True,
+                                             label=_("Tags (any of)")).props(
+                            "outlined dense use-chips use-input").classes("w-full")
+                        fields_sel = ui.select({fid: d.name for fid, d in sorted(
+                            defs.items(), key=lambda kv: kv[1].name.casefold())},
+                            value=list(sc.get("fields") or []), multiple=True,
+                            label=_("Has a value in (any of)")).props(
+                            "outlined dense use-chips use-input").classes("w-full")
+                    scope_n = ui.label("").classes("text-xs w-full").style("color:var(--c-text-2)")
+                    _hint(_("Empty: all your documents. The rule does not look at any other document."))
 
-                    # ── 3 How the own value is recognised ──────────────────
-                    _step(3, _("How is the document's own value recognised?"))
-                    lab_in = _chip_input(_("Words before the value"), r.labels)
-                    _hint(_(
-                        "The label printed next to the value, e.g. “Report No.”. Case, spaces and dots "
-                        "do not matter; * stands for any letters (“*number”)."
-                    ))
-                    mode_sel = ui.radio({
-                        fr.LABEL_PREFERRED: _("Prefer these words"),
-                        fr.LABEL_REQUIRED: _("Only next to these words"),
-                        fr.LABEL_OFF: _("The pattern is enough"),
-                    }, value=r.label_mode).props("inline dense").classes("text-sm")
-                    mode_hint = ui.label("").classes("text-xs w-full").style("color:var(--c-text-muted)")
-                    neg_in = _chip_input(_("Not when after"), r.not_after)
-                    _hint(_(
-                        "Words that make a value a mention of another document, e.g. “see”, "
-                        "“previous reports”, “replaces”."
-                    ))
+                    # ── 3 What it takes ────────────────────────────────────
+                    _step(3, _("What should it take?"))
+                    extract_sel = ui.radio({
+                        fr.EXTRACT_PATTERN: _("Values of a pattern — e.g. a report number"),
+                        fr.EXTRACT_TEXT: _("Everything in an area, as written"),
+                        fr.EXTRACT_TERMS: _("Everything in an area, as separate terms (one per line)"),
+                    }, value=r.extract if r.extract in fr.EXTRACTS else fr.EXTRACT_PATTERN).props(
+                        "dense").classes("text-sm")
+                    extract_hint = ui.label("").classes("text-xs w-full").style("color:var(--c-text-muted)")
+                    pat_box = ui.column().classes("w-full gap-2")
+                    with pat_box:
+                        ex_in = _chip_input(_("Examples"), r.examples)
+                        _hint(_(
+                            "Type a value as it appears in your documents and press Enter. Add every "
+                            "spelling that should be found — with and without a suffix, “26” and "
+                            "“2026” — the rule finds exactly the shapes your examples show."
+                        ))
+                        with ui.row().classes("w-full items-start gap-2 no-wrap"):
+                            ui.label(_("Recognised:")).classes("text-xs shrink-0 pt-1").style(
+                                "color:var(--c-text-muted)")
+                            chips = ui.html("").classes("flex-1 min-w-0")
+                        with ui.row().classes("w-full items-center gap-2"):
+                            ui.label(_("Written as:")).classes("text-xs shrink-0").style(
+                                "color:var(--c-text-muted)")
+                            written = ui.label("").classes("text-sm").style(
+                                "font-family:ui-monospace,monospace; color:var(--c-text); overflow-wrap:anywhere")
+                            ui.element("div").style("flex:1")
+                            spell = ui.toggle({False: _("unified"), True: _("as on the page")},
+                                              value=bool(r.as_found)).props("dense no-caps unelevated size=sm")
+                        _hint(_(
+                            "Unified: spaces and separators as in your first example, a year with four "
+                            "digits — one spelling, so Paperless finds every document by it."
+                        ))
 
-                    # ── 4 Where on the page ────────────────────────────────
-                    _step(4, _("Where is it printed? (optional)"))
-                    reg = r.region or {}
-                    page_opts = {0: _("Any page"), **{n: _("Page {n}").format(n=n) for n in range(1, 6)},
-                                 -1: _("Last page")}
-                    cur_page = int(reg.get("page") or 0)
+                    # ── 4 How the own value is recognised ──────────────────
+                    lab_box = ui.column().classes("w-full gap-2")
+                    with lab_box:
+                        _step(4, _("How is the document's own value recognised?"))
+                        lab_in = _chip_input(_("Words before the value"), r.labels)
+                        _hint(_(
+                            "The label printed next to the value, e.g. “Report No.”. Case, spaces and dots "
+                            "do not matter; * stands for any letters (“*number”)."
+                        ))
+                        mode_sel = ui.radio({
+                            fr.LABEL_PREFERRED: _("Prefer these words"),
+                            fr.LABEL_REQUIRED: _("Only next to these words"),
+                            fr.LABEL_OFF: _("The pattern is enough"),
+                        }, value=r.label_mode).props("inline dense").classes("text-sm")
+                        mode_hint = ui.label("").classes("text-xs w-full").style("color:var(--c-text-muted)")
+                        neg_in = _chip_input(_("Not when after"), r.not_after)
+                        _hint(_(
+                            "Words that make a value a mention of another document, e.g. “see”, "
+                            "“previous reports”, “replaces”."
+                        ))
+
+                    # ── 5 Where on the page ────────────────────────────────
+                    where_q = _("Where is it printed?")
+                    _step(5, where_q)
+                    st["region"] = dict(r.region or {})
+                    page_opts = {0: _("Every page"), -1: _("Last page"),
+                                 **{n: _("Page {n}").format(n=n) for n in range(1, 6)}}
+                    cur_page = int(st["region"].get("page") or 0)
                     if cur_page not in page_opts:
                         page_opts[cur_page] = _("Page {n}").format(n=cur_page)
-                    with ui.row().classes("w-full items-center gap-4 no-wrap"):
-                        page_sel = ui.select(page_opts, value=cur_page).props("outlined dense").style(
-                            "min-width:130px")
-                        band = ui.range(min=0, max=100, step=1, value={
-                            "min": int(reg.get("top") or 0),
-                            "max": int(reg.get("bottom") if reg.get("bottom") is not None else 100),
-                        }).props("snap").classes("flex-1 min-w-0 pb-fr-band")
-                    band_lbl = ui.label("").classes("text-xs w-full").style("color:var(--c-text-2)")
-                    _hint(_(
-                        "From … to … % of the page's height, from the top. Checked on the PDF's own "
-                        "text (a scan's OCR layer): a value whose position is not found there is not "
-                        "taken, and the title is not looked at. The first preview reads the PDFs and "
-                        "takes a while."
-                    ))
+                    with ui.row().classes("w-full items-start gap-3 no-wrap"):
+                        thumb = ui.html("", sanitize=False)
+                        with ui.column().classes("gap-2 flex-1 min-w-0"):
+                            band_lbl = ui.label("").classes("text-sm w-full").style("color:var(--c-text)")
+                            page_sel = ui.select(page_opts, value=cur_page, label=_("On")).props(
+                                "outlined dense").style("min-width:150px")
+                            with ui.row().classes("gap-2"):
+                                draw_btn = ui.button(_("Draw the area"), icon="gesture").props(
+                                    "outline dense no-caps size=sm")
+                                rm_btn = ui.button(_("Remove"), icon="close").props("flat dense no-caps size=sm")
+                    where_hint = ui.label("").classes("text-xs w-full").style("color:var(--c-text-muted)")
 
-                    # ── 5 Rename ───────────────────────────────────────────
-                    _step(5, _("Rename the documents? (optional)"))
+                    # ── 6 Rename ───────────────────────────────────────────
+                    _step(6, _("Rename the documents? (optional)"))
                     rename_cb = ui.checkbox(_("Rename the documents this rule fills"),
                                             value=bool(r.rename)).classes("text-sm")
                     from pipelines.title_rename import DEFAULT_TEMPLATE
@@ -439,7 +481,7 @@ async def _editor(username: str, token: str, rule: fr.Rule | None, prefill: dict
                     ))
 
                     # ── More ───────────────────────────────────────────────
-                    with ui.expansion(_("More: several values, some documents only, regular expression")).classes(
+                    with ui.expansion(_("More: several values, regular expression")).classes(
                             "w-full text-sm pb-fr-more"):
                         with ui.column().classes("w-full gap-2"):
                             ui.label(_("Values per document")).classes("text-xs font-semibold").style(
@@ -454,22 +496,6 @@ async def _editor(username: str, token: str, rule: fr.Rule | None, prefill: dict
                                 "“Related reports”. With “Include mentions”, values after a not-when-after "
                                 "word count too."
                             ))
-                            ui.label(_("Only for some documents")).classes("text-xs font-semibold mt-2").style(
-                                "color:var(--c-text-2)")
-                            sc = r.scope or {}
-                            types_sel = ui.select(dict(sorted(type_map.items(), key=lambda kv: kv[1].casefold())),
-                                                  value=list(sc.get("document_types") or []), multiple=True,
-                                                  label=_("Document types")).props(
-                                "outlined dense use-chips").classes("w-full")
-                            corr_sel = ui.select(dict(sorted(corr_map.items(), key=lambda kv: kv[1].casefold())),
-                                                 value=list(sc.get("correspondents") or []), multiple=True,
-                                                 label=_("Correspondents")).props(
-                                "outlined dense use-chips use-input").classes("w-full")
-                            tags_sel = ui.select(dict(sorted(tag_map.items(), key=lambda kv: kv[1].casefold())),
-                                                 value=list(sc.get("tags") or []), multiple=True,
-                                                 label=_("Tags (any of)")).props(
-                                "outlined dense use-chips use-input").classes("w-full")
-                            _hint(_("Empty: all your documents. The rule does not look at any other document."))
                             ui.label(_("Regular expression")).classes("text-xs font-semibold mt-2").style(
                                 "color:var(--c-text-2)")
                             rx_in = ui.input(_("Replaces the recognised pattern when filled"),
@@ -514,15 +540,30 @@ async def _editor(username: str, token: str, rule: fr.Rule | None, prefill: dict
         r.takes = takes_sel.value or fr.TAKES_OWN
         r.include_mentions = bool(mentions.value)
         r.as_found = bool(spell.value)
-        bv = band.value or {}
-        region = {"page": int(page_sel.value or 0), "top": int(bv.get("min", 0)),
-                  "bottom": int(bv.get("max", 100))}
+        r.extract = extract_sel.value or fr.EXTRACT_PATTERN
+        region = dict(st["region"] or {})
+        region["page"] = int(page_sel.value or 0)
         r.region = region if fr.has_region(fr.Rule(region=region)) else {}
         r.rename = bool(rename_cb.value)
         r.rename_template = (tpl_in.value or "").strip()
         r.scope = {k: [int(x) for x in (v or [])] for k, v in (
-            ("document_types", types_sel.value), ("correspondents", corr_sel.value), ("tags", tags_sel.value))
-            if v}
+            ("document_types", types_sel.value), ("correspondents", corr_sel.value), ("tags", tags_sel.value),
+            ("fields", fields_sel.value)) if v}
+        if r.rename and not r.rename_template:
+            st["error"] = _("Renaming needs a name template.")
+            return None
+        if r.by_area:
+            # No pattern: what is printed in the area is the value.
+            r.pattern = fr.Pattern()
+            if fr.region_shape(r) is None:
+                st["error"] = _("Draw the area where the value is printed (step {n}).").format(
+                    n=st.get("where_n", 5))
+                return None
+            if (r.extract == fr.EXTRACT_TERMS or r.takes == fr.TAKES_ALL) and r.field_id in fillable \
+                    and fillable[r.field_id].data_type not in fr.MULTI:
+                st["error"] = _("Several values only fit a text field.")
+                return None
+            return r
         regex = (rx_in.value or "").strip()
         try:
             r.pattern = fr.pattern_from_examples(r.examples) if r.examples else fr.Pattern()
@@ -539,9 +580,6 @@ async def _editor(username: str, token: str, rule: fr.Rule | None, prefill: dict
             return None
         if r.label_mode == fr.LABEL_REQUIRED and not r.labels:
             st["error"] = _("“Only next to these words” needs at least one word.")
-            return None
-        if r.rename and not r.rename_template:
-            st["error"] = _("Renaming needs a name template.")
             return None
         if r.takes == fr.TAKES_ALL and r.field_id in fillable and fillable[r.field_id].data_type not in fr.MULTI:
             st["error"] = _("Several values only fit a text field.")
@@ -608,13 +646,57 @@ async def _editor(username: str, token: str, rule: fr.Rule | None, prefill: dict
             await _run_preview()
 
     def _sync_steps() -> None:
-        bv = band.value or {}
+        by_area = (extract_sel.value or fr.EXTRACT_PATTERN) != fr.EXTRACT_PATTERN
+        pat_box.set_visibility(not by_area)
+        lab_box.set_visibility(not by_area)
+        # Steps are numbered as shown: the label step is gone for an area.
+        n = 0
+        for lbl in nums:
+            if lbl is nums[3] and by_area:
+                continue
+            n += 1
+            lbl.set_text(str(n))
+            if lbl is nums[4]:
+                st["where_n"] = n
+        extract_hint.set_text({
+            fr.EXTRACT_PATTERN: "",
+            fr.EXTRACT_TEXT: _("The text inside the area you draw in step {n}, line breaks kept in a long "
+                               "text field.").format(n=st.get("where_n", 5)),
+            fr.EXTRACT_TERMS: _("Each line inside the area you draw in step {n} is a value of its own "
+                                "(also split at “;” and “|”), written comma-separated.").format(
+                n=st.get("where_n", 5)),
+        }[extract_sel.value or fr.EXTRACT_PATTERN])
+        reg = st["region"] or {}
+        shape = fr.region_shape(fr.Rule(region=reg))
         pg = page_opts.get(int(page_sel.value or 0), "")
-        if fr.has_region(r):
-            band_lbl.set_text(_("{page}, {a} – {b} % from the top").format(
-                page=pg, a=int(bv.get("min", 0)), b=int(bv.get("max", 100))))
+        if shape is None:
+            band_lbl.set_text(_("No area — required for this kind of rule.") if by_area else
+                              _("Anywhere on the page"))
+            thumb.set_content("")
         else:
-            band_lbl.set_text(_("Anywhere in the document"))
+            ref = reg.get("ref_doc")
+            if reg.get("shape"):
+                band_lbl.set_text(_("Area drawn on #{id}, page {p}").format(id=ref, p=reg.get("ref_page") or 1)
+                                  if ref else _("Area drawn"))
+            else:
+                band_lbl.set_text(_("{a} – {b} % from the top").format(
+                    a=int(reg.get("top") or 0), b=int(reg.get("bottom") if reg.get("bottom") is not None else 100)))
+            if ref:
+                from app_ui.field_area_dialog import region_path, thumb_html
+
+                thumb.set_content(thumb_html(int(ref), int(reg.get("ref_page") or 1), region_path(reg)))
+            else:
+                thumb.set_content("")
+        draw_btn.set_text(_("Change the area") if shape is not None else _("Draw the area"))
+        rm_btn.set_visibility(shape is not None)
+        page_sel.set_visibility(shape is not None or int(page_sel.value or 0) != 0)
+        where_hint.set_text(_(
+            "Read from the PDF's own text (a scan's OCR layer). A value whose position is not found there "
+            "is not taken, and the title is not looked at. The first preview reads the PDFs and takes a "
+            "while — narrow the documents in step 2 first."
+        ) + ("" if by_area else " " + _("Optional for a pattern.")))
+        in_scope = sum(1 for d in docs if r.in_scope(d))
+        scope_n.set_text(_("{n} of {m} documents").format(n=in_scope, m=len(docs)))
         tpl_in.set_visibility(bool(rename_cb.value))
         tpl_note.set_visibility(bool(rename_cb.value))
         sample = written.text or "VS 2026/230"
@@ -713,7 +795,8 @@ async def _editor(username: str, token: str, rule: fr.Rule | None, prefill: dict
                ".pb-fr-prev .v{font-family:ui-monospace,monospace;color:var(--c-text);overflow-wrap:anywhere}"
                ".pb-fr-prev .w{color:var(--c-text-muted)}"
                ".pb-fr-prev .nt{font-family:ui-monospace,monospace;color:var(--c-text-2);margin-top:2px}"
-               ".pb-fr-band{padding:0 10px}"
+               ".pb-fr-scope{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}"
+               "@media (max-width:640px){.pb-fr-scope{grid-template-columns:minmax(0,1fr)}}"
                ".pb-fr-prev a{color:var(--c-accent-text)}")
 
     deb: dict = {"t": None}
@@ -725,9 +808,34 @@ async def _editor(username: str, token: str, rule: fr.Rule | None, prefill: dict
             deb["t"] = ui.timer(0.6, _run_preview, once=True)
 
     for el in (field_sel, ex_in, rx_in, spell, lab_in, neg_in, mode_sel, takes_sel, mentions,
-               page_sel, band, rename_cb, tpl_in,
-               types_sel, corr_sel, tags_sel):
+               page_sel, rename_cb, tpl_in, extract_sel,
+               types_sel, corr_sel, tags_sel, fields_sel):
         el.on_value_change(_changed)
+
+    async def _draw() -> None:
+        from app_ui.field_area_dialog import draw_area
+
+        _collect()  # the form's pattern and kind, for what the dialog shows
+        probe = fr.Rule.from_dict(r.to_dict())
+        scoped = sorted((d for d in docs if probe.in_scope(d)),
+                        key=lambda d: getattr(d, "created", None) or 0, reverse=True)
+        got = await draw_area(page_client, docs=scoped, token=token, region=st["region"], rule=probe)
+        if got is None:
+            return
+        st["region"] = got
+        page_sel.set_value(int(got.get("page") or 0) if got else 0)
+        if got and int(got.get("page") or 0) not in page_sel.options:
+            page_sel.options[int(got["page"])] = _("Page {n}").format(n=int(got["page"]))
+            page_sel.update()
+        await _run_preview()
+
+    async def _remove_area() -> None:
+        st["region"] = {}
+        page_sel.set_value(0)
+        await _run_preview()
+
+    draw_btn.on_click(_draw)
+    rm_btn.on_click(_remove_area)
 
     dlg.open()
     await _run_preview()

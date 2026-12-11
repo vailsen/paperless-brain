@@ -351,7 +351,7 @@ def build_memo_dialog():
     async def _on_upload(e) -> None:
         """Transcribe an already-recorded file. Goes through the same helper the
         HTTP route uses, so the size cap and the silence guard still apply."""
-        from app_ui.memo_routes import MemoInputError, rewrite_payload, transcribe_payload
+        from app_ui.memo_routes import MemoInputError, memo_ai_enabled, rewrite_payload, transcribe_payload
 
         upload.reset()  # otherwise the picker keeps the old file and won't re-fire
         username = ng_app.storage.user.get("paperless_user", "")
@@ -369,7 +369,8 @@ def build_memo_dialog():
                 token=token,
                 language=dictation_language(),
             )
-            _set_status(_("AI is tidying it up …"))
+            if memo_ai_enabled(username):
+                _set_status(_("AI is tidying it up …"))
             previous = (text_area.value or "").strip()
             payload = await rewrite_payload(
                 payload["text"],
@@ -483,6 +484,9 @@ def build_memo_dialog():
     handler.on("memoResult", _on_result)
     listener_id = list(handler._event_listeners.keys())[0]
 
+    from app_ui.memo_routes import memo_ai_enabled
+
+    ai_cleanup = memo_ai_enabled(ng_app.storage.user.get("paperless_user", ""))
     labels = {
         "hold": _("Hold to record, swipe up to lock"),
         "recording": _("Recording — release to stop, swipe up to lock"),
@@ -511,6 +515,9 @@ def build_memo_dialog():
         return el ? (el.value || '').trim() : '';
     }}
     var ENDPOINT = {json.dumps(TRANSCRIBE_PATH)};
+    // Off in Settings: the rewrite route hands the transcript back as spoken,
+    // so the status line must not claim an AI is at work.
+    var AI_CLEANUP = {json.dumps(ai_cleanup)};
     var REWRITE_ENDPOINT = {json.dumps(REWRITE_PATH)};
     var QUICK_ENDPOINT = {json.dumps(QUICK_PATH)};
     var ELEMENT_ID = {handler.id};
@@ -733,7 +740,7 @@ def build_memo_dialog():
                         busy = false;
                         return;
                     }}
-                    setStatus(btn, LABELS.polishing);
+                    setStatus(btn, AI_CLEANUP ? LABELS.polishing : LABELS.working);
                     var rResp = await fetch(REWRITE_ENDPOINT, {{
                         method: 'POST',
                         credentials: 'same-origin',

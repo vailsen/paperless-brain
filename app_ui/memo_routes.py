@@ -91,6 +91,17 @@ def _memo_model(username: str, token: str) -> str:
     return (creds.get("memo_model") or "").strip() or get_pref("chat_model_name", "")
 
 
+def memo_ai_enabled(username: str) -> bool:
+    """Whether a memo is tidied up by the model after transcription (Settings
+    > Memos, pref `memo_ai_cleanup`, default on). Off: the plain transcript."""
+    from services.user_prefs import pref_of
+
+    try:
+        return bool(pref_of(username, "memo_ai_cleanup", True))
+    except Exception:  # noqa: BLE001 — no storage: the default
+        return True
+
+
 async def transcribe_payload(
     data: bytes,
     *,
@@ -180,6 +191,13 @@ async def rewrite_payload(
     raw = (text or "").strip()
     if not raw:
         raise MemoInputError(400, "There is nothing to tidy up.")
+
+    if not memo_ai_enabled(username):
+        # The user turned the cleanup off: the transcript as spoken, appended
+        # to what the memo already holds (the caller replaces with it).
+        whole = f"{previous.strip()}\n\n{raw}" if previous.strip() else raw
+        return {"topic": memo_service._fallback_topic(raw), "text": whole, "transcript": raw,
+                "changed": True, "plain": True}
 
     model = _memo_model(username, token)
     if not model:

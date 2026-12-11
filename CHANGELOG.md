@@ -33,6 +33,29 @@ Versioning is [semantic](https://semver.org/) from `v0.2.0` onward.
 
 ### Changed
 
+- **Field rules: draw where the value is printed.** The "% from the top" band
+  is replaced by a drawing: pick a reference document from the rule's scope,
+  turn to the page and draw around the value, freehand. Then say whether the
+  area holds on that page only, the last page or every page. The dialog shows
+  what the area holds on the document in view, so flipping through other
+  documents checks the area fits. Rules with a band keep working (a
+  full-width rectangle).
+- **Field rules: take everything in an area.** Besides values of a pattern, a
+  rule can take what is printed in its area — as written (one value, line
+  breaks kept in a long text field) or as separate terms (one per line, also
+  split at ";" and "|"). No pattern needed; the PDF's text layer is read, so
+  no analysis is needed either.
+- **Field rules: "Which documents?" is a step of its own**, and narrows also
+  by documents that have a value in a custom field.
+- **Library and browser: custom fields.** The chat's Library and the
+  browser's grouped view group by "Custom fields" (field → value →
+  documents). The browser's filter panel puts every custom field under one
+  "Custom fields" heading instead of one heading each.
+- **Voice memos without AI cleanup.** Settings > Memos: "Tidy memos up with
+  AI" off files the transcript as spoken, named after its first words — no
+  model is asked.
+- The temporary note about models grouped by service (Settings > AI Models)
+  is gone.
 - **One "Save …" instead of three save items.** Under an answer and in the
   chat menu, "Save …" asks where it goes — "Remember this", "Add to a
   dossier" or "File in Paperless" — each with what it is for. Under an answer
