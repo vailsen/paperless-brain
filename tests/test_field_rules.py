@@ -123,9 +123,17 @@ def test_required_label_ignores_unlabelled_values():
 
 def test_title_beats_other_values():
     sc = {"pages": [{"page_number": 1, "page_text": "VS 2026/1 und VS 2026/2"}]}
-    r = _rule(label_mode=fr.LABEL_PREFERRED)
+    r = _rule(label_mode=fr.LABEL_PREFERRED, use_title=True)
     d = fr.decide(r, fr.candidates(r, sc, title="VS 2026/2 Ergebnis"))
     assert (d.values, d.reason) == (["VS 2026/2"], "in the title")
+
+
+def test_the_title_is_not_read_unless_asked():
+    sc = {"pages": [{"page_number": 1, "page_text": "VS 2026/1"}]}
+    r = _rule(label_mode=fr.LABEL_PREFERRED)
+    cands = fr.candidates(r, sc, title="VS 2026/2 Ergebnis")
+    assert all(c.source != fr.SRC_TITLE for c in cands)
+    assert fr.decide(r, cands).values == ["VS 2026/1"]
 
 
 def test_table_header_is_a_label():
@@ -524,3 +532,17 @@ def test_area_text_layers_are_read_once(monkeypatch):
     for _ in range(2):
         assert asyncio.run(ff.page_words(rule, doc, None, "tok")) == {1: ["w"]}
     assert reads == [1]
+
+
+def test_a_misread_reference_is_not_a_second_value_in_the_area():
+    """#972: the layer prints "VS 2026/18-E" in the area; a reference the
+    model wrote as "VS 2026/18 -E" gives "VS 2026/18" under an expert regex,
+    and the forgiving lookup put it on the same first word."""
+    sc = {"pages": [{"page_number": 1, "page_text": "Test Report No. VS 2026/18-E"}],
+          "cross_refs": [{"type": "Version", "value": "VS 2026/18 -E"}]}
+    words = {1: [_wb("Nr.", 0.70, 0.10), _wb("VS", 0.74, 0.10), _wb("2026/18-E", 0.78, 0.10)]}
+    r = _rule(label_mode=fr.LABEL_PREFERRED, region={"page": 1, "shape": LOOP_NR})
+    r.pattern = fr.Pattern(regex=r"^VS\s?(19|20)?\d{2}/\d{1,3}(-E-V|-E|-V-E|-V)?$")
+    cands, why = fr.region_filter(r, fr.candidates(r, sc), words, 1)
+    d = fr.decide(r, cands)
+    assert (d.outcome, d.values) == (fr.FOUND, ["VS 2026/18-E"])
