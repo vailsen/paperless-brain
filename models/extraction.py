@@ -31,3 +31,6 @@ class JsonSidecar(BaseModel):
     cross_refs: list[dict]
     chunks: int
     prompt_version: str
+    # The ingestion profile it was read with (services/ingest_profiles.py);
+    # {} for a sidecar from before profiles.
+    ingest_profile: dict = {}

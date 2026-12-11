@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-11 16:41+0100\n"
+"POT-Creation-Date: 2026-12-11 17:27+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -130,17 +130,17 @@ msgstr ""
 #: app_ui/benchmark_case_dialog.py:162 app_ui/dossier_save.py:108
 #: app_ui/memo_dialog.py:302 app_ui/memory_save.py:145
 #: app_ui/pages/admin.py:507 app_ui/pages/admin.py:565
-#: app_ui/pages/admin.py:589 app_ui/pages/admin.py:776
-#: app_ui/pages/chat.py:2431 app_ui/pages/chat.py:2516
-#: app_ui/pages/experts.py:376 app_ui/pages/experts.py:517
-#: app_ui/pages/experts.py:579 app_ui/pages/experts.py:822
-#: app_ui/pages/findings.py:1642 app_ui/pages/settings.py:282
-#: app_ui/pages/settings.py:743 app_ui/pages/settings.py:796
-#: app_ui/pages/settings.py:873 app_ui/pages/settings.py:978
-#: app_ui/pages/settings.py:1029 app_ui/pages/settings.py:1074
-#: app_ui/pages/settings.py:1180 app_ui/proactive_settings.py:543
-#: app_ui/proactive_settings.py:570 app_ui/save_chooser.py:43
-#: werkbank/ui/archetype_dialog.py:183
+#: app_ui/pages/admin.py:589 app_ui/pages/admin.py:851
+#: app_ui/pages/admin.py:906 app_ui/pages/chat.py:2431
+#: app_ui/pages/chat.py:2516 app_ui/pages/experts.py:376
+#: app_ui/pages/experts.py:517 app_ui/pages/experts.py:579
+#: app_ui/pages/experts.py:822 app_ui/pages/findings.py:1642
+#: app_ui/pages/settings.py:282 app_ui/pages/settings.py:743
+#: app_ui/pages/settings.py:796 app_ui/pages/settings.py:873
+#: app_ui/pages/settings.py:978 app_ui/pages/settings.py:1029
+#: app_ui/pages/settings.py:1074 app_ui/pages/settings.py:1180
+#: app_ui/proactive_settings.py:543 app_ui/proactive_settings.py:570
+#: app_ui/save_chooser.py:43 werkbank/ui/archetype_dialog.py:183
 msgid "Save"
 msgstr ""
 
@@ -333,11 +333,12 @@ msgstr ""
 
 #: app_ui/ai_models_settings.py:423 app_ui/ai_models_settings.py:491
 #: app_ui/ai_models_settings.py:532 app_ui/benchmark_case_dialog.py:156
-#: app_ui/pages/admin.py:438 app_ui/pages/benchmark.py:1248
-#: app_ui/pages/brain.py:396 app_ui/pages/brain.py:1354
-#: app_ui/pages/brain.py:1749 app_ui/pages/chat.py:2222
-#: app_ui/pages/experts.py:820 app_ui/pages/experts.py:899
-#: app_ui/pages/findings.py:2524 werkbank/v2/ui/page.py:283
+#: app_ui/pages/admin.py:438 app_ui/pages/admin.py:855
+#: app_ui/pages/benchmark.py:1248 app_ui/pages/brain.py:396
+#: app_ui/pages/brain.py:1354 app_ui/pages/brain.py:1749
+#: app_ui/pages/chat.py:2222 app_ui/pages/experts.py:820
+#: app_ui/pages/experts.py:899 app_ui/pages/findings.py:2524
+#: werkbank/v2/ui/page.py:283
 msgid "Delete"
 msgstr ""
 
@@ -596,13 +597,14 @@ msgid "Sender"
 msgstr ""
 
 #: app_ui/compose_dialogs.py:263 app_ui/compose_dialogs.py:273
-#: app_ui/pages/brain.py:713 app_ui/pages/brain.py:831
-#: app_ui/pages/brain.py:1182 app_ui/pages/brain.py:1200
-#: app_ui/pages/brain.py:1246 app_ui/pages/experts.py:306
-#: app_ui/pages/experts.py:771 app_ui/pages/experts.py:862
-#: app_ui/pages/experts.py:905 app_ui/pages/findings.py:1305
-#: app_ui/pages/findings.py:2606 app_ui/pages/findings.py:2627
-#: app_ui/skill_wizard_dialog.py:93 werkbank/ui/archetype_dialog.py:118
+#: app_ui/pages/admin.py:783 app_ui/pages/brain.py:713
+#: app_ui/pages/brain.py:831 app_ui/pages/brain.py:1182
+#: app_ui/pages/brain.py:1200 app_ui/pages/brain.py:1246
+#: app_ui/pages/experts.py:306 app_ui/pages/experts.py:771
+#: app_ui/pages/experts.py:862 app_ui/pages/experts.py:905
+#: app_ui/pages/findings.py:1305 app_ui/pages/findings.py:2606
+#: app_ui/pages/findings.py:2627 app_ui/skill_wizard_dialog.py:93
+#: werkbank/ui/archetype_dialog.py:118
 msgid "Name"
 msgstr ""
 
@@ -1553,7 +1555,7 @@ msgstr ""
 msgid "No rules yet."
 msgstr ""
 
-#: app_ui/field_rules_settings.py:193
+#: app_ui/field_rules_settings.py:193 app_ui/pages/admin.py:785
 msgid "active"
 msgstr ""
 
@@ -3183,7 +3185,7 @@ msgstr ""
 msgid "Documents"
 msgstr ""
 
-#: app_ui/pages/admin.py:720 app_ui/quick_switcher.py:112
+#: app_ui/pages/admin.py:723 app_ui/quick_switcher.py:112
 #, python-brace-format
 msgid "Document #{id}"
 msgstr ""
@@ -3918,7 +3920,7 @@ msgid ""
 "it is off, search finds nothing. Switch to this server above at any time."
 msgstr ""
 
-#: app_ui/pages/admin.py:173 app_ui/pages/admin.py:629
+#: app_ui/pages/admin.py:173 app_ui/pages/admin.py:632
 msgid "Compare"
 msgstr ""
 
@@ -4226,10 +4228,11 @@ msgstr ""
 msgid "Max. search results"
 msgstr ""
 
-#: app_ui/pages/admin.py:585 app_ui/pages/admin.py:774
-#: app_ui/pages/experts.py:372 app_ui/pages/experts.py:514
-#: app_ui/pages/experts.py:576 app_ui/pages/experts.py:809
-#: app_ui/pages/settings.py:280 app_ui/pages/settings.py:788
+#: app_ui/pages/admin.py:585 app_ui/pages/admin.py:835
+#: app_ui/pages/admin.py:904 app_ui/pages/experts.py:372
+#: app_ui/pages/experts.py:514 app_ui/pages/experts.py:576
+#: app_ui/pages/experts.py:809 app_ui/pages/settings.py:280
+#: app_ui/pages/settings.py:788
 msgid "Saved."
 msgstr ""
 
@@ -4237,106 +4240,212 @@ msgstr ""
 msgid "Enter a number."
 msgstr ""
 
-#: app_ui/pages/admin.py:603
+#: app_ui/pages/admin.py:606
 msgid "Compare indexes"
 msgstr ""
 
-#: app_ui/pages/admin.py:604
+#: app_ui/pages/admin.py:607
 msgid ""
 "Semantic search only, no language model: which documents each index "
 "finds, and how fast. One model after the other, each alone in RAM."
 msgstr ""
 
-#: app_ui/pages/admin.py:614
+#: app_ui/pages/admin.py:617
 msgid "Two models with an index are needed. Add a model and build its index."
 msgstr ""
 
-#: app_ui/pages/admin.py:625
+#: app_ui/pages/admin.py:628
 msgid "Questions, one per line"
 msgstr ""
 
-#: app_ui/pages/admin.py:627
+#: app_ui/pages/admin.py:630
 msgid "Documents per question"
 msgstr ""
 
-#: app_ui/pages/admin.py:635
+#: app_ui/pages/admin.py:638
 msgid "Enter questions and pick two different models."
 msgstr ""
 
-#: app_ui/pages/admin.py:640
+#: app_ui/pages/admin.py:643
 msgid "Running — loading a model can take a minute …"
 msgstr ""
 
-#: app_ui/pages/admin.py:675
+#: app_ui/pages/admin.py:678
 msgid "One of the two indexes could not be searched."
 msgstr ""
 
-#: app_ui/pages/admin.py:693
+#: app_ui/pages/admin.py:696
 #, python-brace-format
 msgid "Load {s} s · query embedding {e} ms · vector search {v} ms (median)"
 msgstr ""
 
-#: app_ui/pages/admin.py:697
+#: app_ui/pages/admin.py:700
 #, python-brace-format
 msgid "Distance of the best document {f}, of the last {l} (median) · {n} chunks"
 msgstr ""
 
-#: app_ui/pages/admin.py:701
+#: app_ui/pages/admin.py:704
 #, python-brace-format
 msgid "Same documents in both lists, on average: {pct} %"
 msgstr ""
 
-#: app_ui/pages/admin.py:704
+#: app_ui/pages/admin.py:707
 msgid "Documents you cannot see in Paperless are shown by number only."
 msgstr ""
 
-#: app_ui/pages/admin.py:715
+#: app_ui/pages/admin.py:718
 #, python-brace-format
 msgid "{e} ms + {v} ms"
 msgstr ""
 
-#: app_ui/pages/admin.py:725
+#: app_ui/pages/admin.py:728
 msgid "only here"
 msgstr ""
 
-#: app_ui/pages/admin.py:738 app_ui/pages/admin.py:747
+#: app_ui/pages/admin.py:742
+msgid "Ingestion profile"
+msgstr ""
+
+#: app_ui/pages/admin.py:743
+msgid ""
+"How thoroughly a document is read when it is ingested, for every user. "
+"Documents already read keep how they were read; a re-ingest uses the "
+"active profile."
+msgstr ""
+
+#: app_ui/pages/admin.py:751
+msgid "Default"
+msgstr ""
+
+#: app_ui/pages/admin.py:751
+msgid "Thorough"
+msgstr ""
+
+#: app_ui/pages/admin.py:764
+#, python-brace-format
+msgid "Ingestion now uses \"{name}\"."
+msgstr ""
+
+#: app_ui/pages/admin.py:768
+msgid "Active profile"
+msgstr ""
+
+#: app_ui/pages/admin.py:770
+msgid "Show / edit"
+msgstr ""
+
+#: app_ui/pages/admin.py:781
+msgid "shipped, read-only"
+msgstr ""
+
+#: app_ui/pages/admin.py:795
+msgid "Close look at charts, diagrams and drawings"
+msgstr ""
+
+#: app_ui/pages/admin.py:796
+msgid ""
+"Each is cut out of the page at high resolution and described again: one "
+"more vision call per picture. Reads axis values and small labels the page"
+" view misses."
+msgstr ""
+
+#: app_ui/pages/admin.py:799
+msgid "Close look at large photos"
+msgstr ""
+
+#: app_ui/pages/admin.py:800
+msgid ""
+"The same for photos covering at least the share of the page below: "
+"markings and cracks on a test piece are a few pixels on the page."
+msgstr ""
+
+#: app_ui/pages/admin.py:804
+msgid "Photos from (percent of the page)"
+msgstr ""
+
+#: app_ui/pages/admin.py:806
+#, python-brace-format
+msgid "Default: {n} %"
+msgstr ""
+
+#: app_ui/pages/admin.py:808
+msgid "Link pictures to the document"
+msgstr ""
+
+#: app_ui/pages/admin.py:809
+msgid ""
+"One text-only call per document with pictures: each picture gets a "
+"sentence saying what it shows in this document (\"test piece 5 at 120 "
+"bar\"), shown after its description and searchable. Numbers not in the "
+"document are dropped."
+msgstr ""
+
+#: app_ui/pages/admin.py:814
+msgid "Page resolution (long side, px)"
+msgstr ""
+
+#: app_ui/pages/admin.py:817
+#, python-brace-format
+msgid "Default: {n} px"
+msgstr ""
+
+#: app_ui/pages/admin.py:818
+msgid ""
+"Pages are rendered at this size for the vision model (150–300 dpi). "
+"Larger reads small print better and takes longer."
+msgstr ""
+
+#: app_ui/pages/admin.py:839
+#, python-brace-format
+msgid "Copy of {name}"
+msgstr ""
+
+#: app_ui/pages/admin.py:846
+msgid "Deleted."
+msgstr ""
+
+#: app_ui/pages/admin.py:853 app_ui/pages/experts.py:835
+msgid "Duplicate"
+msgstr ""
+
+#: app_ui/pages/admin.py:868 app_ui/pages/admin.py:877
 msgid "Debug mode"
 msgstr ""
 
-#: app_ui/pages/admin.py:739
+#: app_ui/pages/admin.py:869
 msgid ""
 "Adds \"Download debug data\" to the document dialog, for admins only: the"
 " extraction, the indexed chunks, the thumbnail and every record kept "
 "about the document, as a zip. Never the PDF."
 msgstr ""
 
-#: app_ui/pages/admin.py:745
+#: app_ui/pages/admin.py:875
 msgid "Debug mode on."
 msgstr ""
 
-#: app_ui/pages/admin.py:745
+#: app_ui/pages/admin.py:875
 msgid "Debug mode off."
 msgstr ""
 
-#: app_ui/pages/admin.py:764 app_ui/pages/benchmark.py:723
+#: app_ui/pages/admin.py:894 app_ui/pages/benchmark.py:723
 msgid "Model benchmark"
 msgstr ""
 
-#: app_ui/pages/admin.py:765
+#: app_ui/pages/admin.py:895
 msgid ""
 "Tests for every user (page Benchmark). Documents with the test tag are "
 "hidden everywhere except in a benchmark run."
 msgstr ""
 
-#: app_ui/pages/admin.py:768
+#: app_ui/pages/admin.py:898
 msgid "Test document tag"
 msgstr ""
 
-#: app_ui/pages/admin.py:779
+#: app_ui/pages/admin.py:909
 msgid "English test set"
 msgstr ""
 
-#: app_ui/pages/admin.py:780
+#: app_ui/pages/admin.py:910
 #, python-brace-format
 msgid ""
 "{d} invented documents (one a scan without text) and {c} tests: single "
@@ -4344,72 +4453,72 @@ msgid ""
 "documents do not answer."
 msgstr ""
 
-#: app_ui/pages/admin.py:789
+#: app_ui/pages/admin.py:919
 #, python-brace-format
 msgid ""
 "In Paperless: {i} of {d} documents · read by the vision model: {r} · "
 "tests: {c} of {t}"
 msgstr ""
 
-#: app_ui/pages/admin.py:802
+#: app_ui/pages/admin.py:932
 #, python-brace-format
 msgid "Uploading {i} of {n}: {title}"
 msgstr ""
 
-#: app_ui/pages/admin.py:804
+#: app_ui/pages/admin.py:934
 #, python-brace-format
 msgid ""
 "Paperless is reading the documents (OCR, after anything else it is "
 "importing): {done} of {n} ready · {m} min"
 msgstr ""
 
-#: app_ui/pages/admin.py:807
+#: app_ui/pages/admin.py:937
 msgid "Starting …"
 msgstr ""
 
-#: app_ui/pages/admin.py:816
+#: app_ui/pages/admin.py:946
 msgid "The install hit problems — see below."
 msgstr ""
 
-#: app_ui/pages/admin.py:818
+#: app_ui/pages/admin.py:948
 msgid "Test set installed. The next sync reads the documents."
 msgstr ""
 
-#: app_ui/pages/admin.py:824
+#: app_ui/pages/admin.py:954
 msgid "An install is already running."
 msgstr ""
 
-#: app_ui/pages/admin.py:826
+#: app_ui/pages/admin.py:956
 msgid "Install or repair"
 msgstr ""
 
-#: app_ui/pages/admin.py:828
+#: app_ui/pages/admin.py:958
 msgid ""
 "Uploaded without an owner, so every user can read them, and tagged with "
 "the test tag; documents already there are not uploaded again. It runs in "
 "the background — you may leave this page."
 msgstr ""
 
-#: app_ui/pages/admin.py:838
+#: app_ui/pages/admin.py:968
 #, python-brace-format
 msgid "Tests for everyone ({n})"
 msgstr ""
 
-#: app_ui/pages/admin.py:839 app_ui/pages/benchmark.py:1441
+#: app_ui/pages/admin.py:969 app_ui/pages/benchmark.py:1441
 msgid "New test"
 msgstr ""
 
-#: app_ui/pages/admin.py:842
+#: app_ui/pages/admin.py:972
 msgid ""
 "A test on a real document is shown only to users who can open that "
 "document."
 msgstr ""
 
-#: app_ui/pages/admin.py:849 app_ui/pages/benchmark.py:1468
+#: app_ui/pages/admin.py:979 app_ui/pages/benchmark.py:1468
 msgid "not included"
 msgstr ""
 
-#: app_ui/pages/admin.py:855 app_ui/pages/benchmark.py:1447
+#: app_ui/pages/admin.py:985 app_ui/pages/benchmark.py:1447
 msgid "Tests for everyone"
 msgstr ""
 
@@ -7415,10 +7524,6 @@ msgstr ""
 msgid ""
 "Shared by {owner}. Assign it to your experts as it is, or copy it to "
 "change it."
-msgstr ""
-
-#: app_ui/pages/experts.py:835
-msgid "Duplicate"
 msgstr ""
 
 #: app_ui/pages/experts.py:862
