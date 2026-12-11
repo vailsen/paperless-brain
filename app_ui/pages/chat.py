@@ -13,7 +13,7 @@ from nicegui import app as ng_app
 from nicegui import ui
 
 from app_ui import tool_trace as _tool_trace_mod
-from app_ui.chat_images import with_images
+from app_ui.chat_images import rich_captions, with_images
 from app_ui.cluster_dialog import create_cluster_dialog
 from app_ui.document_dialog import create_document_dialog
 from app_ui.similar_dialog import create_similar_dialog
@@ -164,6 +164,8 @@ def _inject_doc_links(
         fact_marks[key] = _fact_mark(v)
         at = v.mark if v.mark >= 0 else v.end  # behind the unit ("4.693 mm✓")
         text = text[:at] + key + text[at:]
+    # Picture captions: short line, expand control, place opens the Source pane.
+    text = rich_captions(text)
     # Before any link injection: a document filename is full of underscores and
     # markdown2 would eat them as emphasis markers.
     text = escape_intraword_underscores(text)
@@ -563,14 +565,52 @@ html, body { overflow: hidden !important; }
    bubble's `max-width: 85%` loses against a max-content-wide table and the
    whole bubble grows past the screen. The bubble carries the same override. */
 .chat-md { max-width: 100%; min-width: 0; overflow-wrap: anywhere; }
-/* Pictures from show_document_image. Never wider than the bubble (phone width),
-   never taller than most of the screen; a tap opens the full render. */
+/* Pictures from show_document_image: a preview, not the page — a tap opens it
+   in the picture box (`__pbImgBox`) with zoom and the whole description. */
 .chat-md img {
     display: block; max-width: 100%; height: auto; max-height: 70vh;
     object-fit: contain; border-radius: 8px; margin: 0.5rem 0 0.15rem 0;
     border: 1px solid var(--c-border); background: var(--c-bg); cursor: zoom-in;
 }
-.chat-md .chat-img-cap { display: block; font-size: 0.72rem; color: var(--c-text-muted); margin-bottom: 0.4rem; }
+.chat-md img[src^="/api/doc-image/"] { max-width: min(100%, 340px); max-height: 260px; }
+.chat-md .chat-img-cap {
+    display: flex; align-items: baseline; gap: 0.35rem; max-width: min(100%, 340px);
+    font-size: 0.72rem; color: var(--c-text-muted); margin-bottom: 0.4rem;
+}
+.chat-md .chat-img-cap .pb-cap-t {
+    flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.chat-md .chat-img-cap.open { flex-wrap: wrap; }
+.chat-md .chat-img-cap.open .pb-cap-t { white-space: normal; flex-basis: 100%; order: 3; color: var(--c-text-2); }
+.chat-md .chat-img-cap .pb-cap-more, .chat-md .chat-img-cap .pb-cap-src {
+    flex: 0 0 auto; color: var(--c-accent-text); text-decoration: none; cursor: pointer; white-space: nowrap;
+}
+.chat-md .chat-img-cap .pb-cap-more::before { content: "▾"; }
+.chat-md .chat-img-cap.open .pb-cap-more::before { content: "▴"; }
+.chat-md .chat-img-cap .pb-cap-src:hover { text-decoration: underline; }
+/* The picture box. */
+.pb-imgbox { position: fixed; inset: 0; z-index: 7000; background: rgba(0,0,0,.55);
+    display: flex; align-items: center; justify-content: center; }
+.pb-imgbox-panel { background: var(--c-surface); color: var(--c-text); border: 1px solid var(--c-border);
+    border-radius: 12px; width: min(920px, 94vw); height: min(86vh, 900px);
+    display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 10px 40px rgba(0,0,0,.35); }
+.pb-imgbox-bar { display: flex; align-items: center; gap: 0.25rem; padding: 0.4rem 0.5rem;
+    border-bottom: 1px solid var(--c-border); }
+.pb-imgbox-bar .t { flex: 1; min-width: 0; font-size: 0.85rem; font-weight: 600;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pb-imgbox-bar button { background: none; border: 0; color: var(--c-text-2); cursor: pointer;
+    width: 32px; height: 32px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; }
+.pb-imgbox-bar button:hover { background: var(--c-surface-2); color: var(--c-text); }
+.pb-imgbox-bar .z { font-size: 0.75rem; color: var(--c-text-muted); min-width: 3rem; text-align: center; }
+.pb-imgbox-view { flex: 1 1 auto; min-height: 0; overflow: auto; background: var(--c-bg);
+    cursor: grab; touch-action: pan-x pan-y; }
+.pb-imgbox-view.drag { cursor: grabbing; }
+.pb-imgbox-view img { display: block; margin: auto; max-width: none; max-height: none;
+    user-select: none; -webkit-user-drag: none; }
+.pb-imgbox-desc { flex: 0 0 auto; max-height: 30%; overflow: auto; padding: 0.6rem 0.8rem;
+    border-top: 1px solid var(--c-border); font-size: 0.82rem; line-height: 1.45; color: var(--c-text-2); }
+.pb-imgbox-desc .ctx { margin-top: 0.35rem; color: var(--c-text-muted); }
+@media (max-width: 640px) { .pb-imgbox-panel { width: 100vw; height: 100dvh; border-radius: 0; } }
 /* Chat history left drawer — always available (desktop + mobile). Its width
    lives on :root, so the chat column can make room for it (docked, below). */
 :root { --hist-w: 252px; }
@@ -1094,6 +1134,154 @@ _CTX_READ_ONLY = (
 #: meanwhile shows it (live) instead of the stale state, and its answer lands in
 #: the conversation either way. Process-local, like the turn itself.
 _LIVE_TURNS: dict[str, dict] = {}
+
+
+#: The picture box and the caption's expand control (`chat_images.rich_captions`).
+_IMGBOX_JS = r"""<script>
+(function () {
+  var L = __LABELS__;
+  function parts(src) {
+    var m = /\/api\/doc-image\/(\d+)\/(\d+)(?:\?i=(\d+))?/.exec(src || '');
+    return m ? { doc: m[1], page: m[2], i: m[3] } : null;
+  }
+  var infoCache = {};
+  function info(p) {
+    var url = '/api/doc-image-info/' + p.doc + '/' + p.page + (p.i != null ? '?i=' + p.i : '');
+    if (!infoCache[url]) infoCache[url] = fetch(url, { credentials: 'same-origin' })
+      .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+    return infoCache[url];
+  }
+  function full(d) { return d ? [d.description, d.context].filter(Boolean).join(' — ') : ''; }
+  // The caption's expand control: the whole description, fetched once.
+  window.__pbCapToggle = function (cap) {
+    if (!cap) return;
+    var open = !cap.classList.contains('open');
+    cap.classList.toggle('open', open);
+    var more = cap.querySelector('.pb-cap-more');
+    if (more) more.setAttribute('aria-expanded', open ? 'true' : 'false');
+    var t = cap.querySelector('.pb-cap-t');
+    if (!t) return;
+    if (!t.hasAttribute('data-short')) t.setAttribute('data-short', t.textContent);
+    if (!open) { t.textContent = t.getAttribute('data-short'); return; }
+    var k = (cap.getAttribute('data-img') || '').split('/');
+    if (k.length < 2) return;
+    info({ doc: k[0], page: k[1], i: k[2] }).then(function (d) {
+      var txt = full(d);
+      if (txt) { cap.setAttribute('data-full', txt); if (cap.classList.contains('open')) t.textContent = txt; }
+    });
+  };
+  // The picture box: zoom (buttons, Ctrl/⌘ + wheel, double click), drag to pan,
+  // the whole description below, and the page in the Source pane.
+  window.__pbImgBox = function (img) {
+    var p = parts(img.getAttribute('src'));
+    if (!p) return;
+    var cap = img.closest('p') && img.closest('p').nextElementSibling;
+    if (!cap || !cap.classList || !cap.classList.contains('chat-img-cap')) {
+      cap = img.parentElement && img.parentElement.querySelector('.chat-img-cap');
+    }
+    var box = document.createElement('div');
+    box.className = 'pb-imgbox';
+    box.innerHTML =
+      '<div class="pb-imgbox-panel" role="dialog" aria-modal="true">' +
+      '<div class="pb-imgbox-bar"><span class="t"></span>' +
+      '<button data-a="out" title="' + L.out + '"><i class="material-icons">zoom_out</i></button>' +
+      '<span class="z"></span>' +
+      '<button data-a="in" title="' + L.in + '"><i class="material-icons">zoom_in</i></button>' +
+      '<button data-a="fit" title="' + L.fit + '"><i class="material-icons">fit_screen</i></button>' +
+      (cap && cap.querySelector('.pb-cap-src') ? '<button data-a="page" title="' + L.page + '"><i class="material-icons">description</i></button>' : '') +
+      '<button data-a="close" title="' + L.close + '"><i class="material-icons">close</i></button></div>' +
+      '<div class="pb-imgbox-view"><img alt=""></div>' +
+      '<div class="pb-imgbox-desc">' + L.loading + '</div></div>';
+    document.body.appendChild(box);
+    var view = box.querySelector('.pb-imgbox-view'), pic = view.querySelector('img');
+    var zl = box.querySelector('.z'), desc = box.querySelector('.pb-imgbox-desc');
+    box.querySelector('.t').textContent = img.getAttribute('alt') || '';
+    var scale = 1, fitScale = 1;
+    function apply(s, cx, cy) {
+      var old = scale;
+      scale = Math.max(fitScale * 0.5, Math.min(8, s));
+      var w = pic.naturalWidth * scale;
+      // Keep the point under the cursor (or the centre) where it was.
+      cx = cx == null ? view.clientWidth / 2 : cx; cy = cy == null ? view.clientHeight / 2 : cy;
+      var fx = (view.scrollLeft + cx) / (pic.offsetWidth || 1), fy = (view.scrollTop + cy) / (pic.offsetHeight || 1);
+      pic.style.width = w + 'px';
+      if (old !== scale) { view.scrollLeft = fx * pic.offsetWidth - cx; view.scrollTop = fy * pic.offsetHeight - cy; }
+      zl.textContent = Math.round(scale * 100) + ' %';
+    }
+    function fit() {
+      if (!pic.naturalWidth) return;
+      fitScale = Math.min(view.clientWidth / pic.naturalWidth, view.clientHeight / pic.naturalHeight, 4);
+      apply(fitScale);
+    }
+    pic.onload = fit;
+    pic.src = img.getAttribute('src');
+    if (pic.complete) fit();
+    function close() { document.removeEventListener('keydown', key, true); box.remove(); }
+    function key(e) {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
+      else if (e.key === '+' || e.key === '=') apply(scale * 1.25);
+      else if (e.key === '-') apply(scale / 1.25);
+      else if (e.key === '0') fit();
+    }
+    document.addEventListener('keydown', key, true);
+    box.addEventListener('click', function (e) {
+      if (e.target === box) { close(); return; }
+      var b = e.target.closest('button[data-a]');
+      if (!b) return;
+      var a = b.getAttribute('data-a');
+      if (a === 'close') close();
+      else if (a === 'in') apply(scale * 1.25);
+      else if (a === 'out') apply(scale / 1.25);
+      else if (a === 'fit') fit();
+      else if (a === 'page') { close(); window.__openCite(cap.querySelector('.pb-cap-src')); }
+    });
+    view.addEventListener('wheel', function (e) {
+      if (!(e.ctrlKey || e.metaKey)) return;
+      e.preventDefault();
+      var r = view.getBoundingClientRect();
+      apply(scale * (e.deltaY < 0 ? 1.15 : 1 / 1.15), e.clientX - r.left, e.clientY - r.top);
+    }, { passive: false });
+    view.addEventListener('dblclick', function (e) {
+      var r = view.getBoundingClientRect();
+      if (scale > fitScale * 1.05) fit(); else apply(fitScale * 2.5, e.clientX - r.left, e.clientY - r.top);
+    });
+    var drag = null;
+    view.addEventListener('pointerdown', function (e) {
+      if (e.pointerType !== 'mouse' || e.button !== 0) return;
+      drag = { x: e.clientX, y: e.clientY, l: view.scrollLeft, t: view.scrollTop };
+      view.classList.add('drag'); view.setPointerCapture(e.pointerId); e.preventDefault();
+    });
+    view.addEventListener('pointermove', function (e) {
+      if (!drag) return;
+      view.scrollLeft = drag.l - (e.clientX - drag.x); view.scrollTop = drag.t - (e.clientY - drag.y);
+    });
+    function up() { drag = null; view.classList.remove('drag'); }
+    view.addEventListener('pointerup', up); view.addEventListener('pointercancel', up);
+    info(p).then(function (d) {
+      var txt = d && d.description;
+      if (!txt) { desc.textContent = cap ? (cap.getAttribute('data-full') || img.getAttribute('alt') || '') : (img.getAttribute('alt') || ''); return; }
+      desc.textContent = d.description;
+      if (d.context) { var c = document.createElement('div'); c.className = 'ctx'; c.textContent = d.context; desc.appendChild(c); }
+    });
+  };
+})();
+</script>"""
+
+
+#: Stop cancels a turn that has shown nothing for this long — a request held by
+#: the model host, or a model that never answers. A turn that streams stops at
+#: its next event, and a running tool is never cut off (it may be writing).
+STOP_IDLE_S = 1.5
+
+
+def _request_stop(st: dict) -> None:
+    """The stop button for the turn of `st` (a page's state)."""
+    st["stop_requested"] = True
+    task = st.get("turn_task")
+    if (task is not None and not task.done() and not st.get("in_tool")
+            and time.monotonic() - st.get("last_event_at", 0.0) > STOP_IDLE_S):
+        st["stop_cancel"] = True
+        task.cancel()
 
 
 def _host_label(base_url: str) -> str:
@@ -3331,12 +3519,12 @@ async def chat(finding: str = "", expert: str = "", dossier: str = "", embed: in
                                 _live = _s.get("adopted")
                                 if _live and not _live["done"]:
                                     # A turn from before the user left /chat.
-                                    _live["state"]["stop_requested"] = True
+                                    _request_stop(_live["state"])
                                 elif _s["running"]:
                                     # A double tap on send is not a stop: the
                                     # button turned into "stop" under the finger.
                                     if time.monotonic() - _s.get("sent_at", 0.0) > 0.8:
-                                        _s["stop_requested"] = True
+                                        _request_stop(_s)
                                 else:
                                     _s["sent_at"] = time.monotonic()
                                     asyncio.ensure_future(do_send())
@@ -3932,6 +4120,10 @@ window.__pbMicLang = {json.dumps(_speech_lang())};
     _vault_handler.on("vaultOpen", _handle_vault_open)
     _vault_listener_id = list(_vault_handler._event_listeners.keys())[0]
 
+    ui.add_head_html(_IMGBOX_JS.replace("__LABELS__", json.dumps({
+        "in": _("Zoom in"), "out": _("Zoom out"), "fit": _("Fit"), "close": _("Close"),
+        "page": _("Show the page"), "loading": _("Loading description…"),
+    })))
     ui.add_head_html(f"""<script>
 // Delegated handler for data-vault-id / data-doc-id links (survives innerHTML injection)
 document.addEventListener('click', function(e) {{
@@ -3948,8 +4140,10 @@ document.addEventListener('click', function(e) {{
     if (c) {{ e.preventDefault(); window.__openCite(c); return; }}
     var d = e.target.closest('[data-doc-id]');
     if (d) {{ e.preventDefault(); window.__openDocById(d.getAttribute('data-doc-id')); return; }}
+    var more = e.target.closest('.chat-img-cap .pb-cap-more');
+    if (more) {{ e.preventDefault(); window.__pbCapToggle(more.closest('.chat-img-cap')); return; }}
     var img = e.target.closest('.chat-md img[src^="/api/doc-image/"]');
-    if (img) {{ e.preventDefault(); window.open(img.getAttribute('src'), '_blank', 'noopener'); return; }}
+    if (img) {{ e.preventDefault(); window.__pbImgBox(img); return; }}
     // A web source in an answer opens beside the chat, never in its place.
     var ext = e.target.closest('.chat-md a[href^="http"]');
     if (ext) {{ e.preventDefault(); window.open(ext.getAttribute('href'), '_blank', 'noopener'); return; }}
@@ -4042,7 +4236,11 @@ window.__openCite = function(el) {{
         x.classList.remove('is-active');
     }});
     var md = el.closest('.chat-md');
-    var claim = window.__citeClaim(el);
+    // A picture's place: its description is the claim, so the picture is
+    // what gets marked on the page (citations.best_pictures).
+    var cap = el.classList.contains('pb-cap-src') && el.closest('.chat-img-cap');
+    var claim = cap ? (cap.getAttribute('data-full') || (cap.querySelector('.pb-cap-t') || {{}}).textContent || '')
+                    : window.__citeClaim(el);
     var cite = el.getAttribute('data-cite');
     // The tapped number, and the source box's chip of its page.
     if (md) md.querySelectorAll('sup.pb-cite[data-n="' + el.getAttribute('data-n') + '"],'
@@ -5506,7 +5704,7 @@ window.__openVaultNote = function(noteId) {{
             # answer is still being written; on finish they become part of the
             # stored message text (below), which is what makes them survive a reload.
             return escape_intraword_underscores(
-                with_images(accumulated[0], _shown_images, _)
+                rich_captions(with_images(accumulated[0], _shown_images, _))
             )
 
         _iter = [1]
@@ -5698,6 +5896,14 @@ window.__openVaultNote = function(noteId) {{
         except Exception:  # noqa: BLE001 — the history must never cost the answer
             _log.warning("prompt parts for the tool history failed", exc_info=True)
         _starting = _host_starting_hint()
+        # Stop while nothing arrives (a request held by the host, a model that
+        # never answers) cancels the turn; see `_request_stop`.
+        _s["turn_task"] = asyncio.current_task()
+        _turn_t0 = time.monotonic()
+        _log.info("[chat-turn] %s conv=%s start model=%s", _username, _s.get("conv_id"),
+                  _s.get("chat_model_name"))
+        _s["last_event_at"] = time.monotonic()
+        _s["in_tool"] = False
         try:
             await _require_local_host()
             async for event in backend.run_turn(
@@ -5711,6 +5917,7 @@ window.__openVaultNote = function(noteId) {{
                 # Only output from the model ends the "host is starting" wait:
                 # the round's start, the transcript and retrieval events come
                 # before or beside the request and say nothing about the host.
+                _s["last_event_at"] = time.monotonic()
                 if _starting is not None and isinstance(
                         event, (ThinkingEvent, TextTokenEvent, ToolCallEvent, ModelCallEvent, DoneEvent)):
                     _starting.cancel()
@@ -5740,6 +5947,7 @@ window.__openVaultNote = function(noteId) {{
                     _tv_update()
 
                 elif isinstance(event, ToolCallEvent):
+                    _s["in_tool"] = True
                     _tool_calls[0] += 1
                     _tool_trace.append(
                         {
@@ -5755,6 +5963,7 @@ window.__openVaultNote = function(noteId) {{
                     await asyncio.sleep(0)
 
                 elif isinstance(event, ToolResultEvent):
+                    _s["in_tool"] = False
                     if _tool_trace:
                         # "output" stays capped: provenance, web links and skills
                         # read it, and did so at this length. The dialog and the
@@ -5833,12 +6042,30 @@ window.__openVaultNote = function(noteId) {{
                         _s["context_window"] = event.context_window
                     _update_context_progress()
 
+        except asyncio.CancelledError:
+            if not _s.get("stop_cancel"):
+                raise
+            # The user's stop, not a shutdown: the turn ends like a stop.
+            asyncio.current_task().uncancel()
+            _s["stop_requested"] = True
+
         except Exception as e:
             error_text = _turn_error_text(e, _)
             accumulated[0] = accumulated[0] or error_text
             streaming_label[0].set_content(escape_intraword_underscores(accumulated[0]))
 
         finally:
+            _s["turn_task"] = None
+            _s["stop_cancel"] = False
+            # What the user should have seen: an answer that streamed to a page
+            # whose socket was gone shows up here as chars > 0, client gone.
+            try:
+                _connected = bool(messages_container.client.has_socket_connection)
+            except Exception:  # noqa: BLE001
+                _connected = None
+            _log.info("[chat-turn] %s conv=%s end after %.1f s: %d chars, stopped=%s, page connected=%s",
+                      _username, _s.get("conv_id"), time.monotonic() - _turn_t0, len(accumulated[0] or ""),
+                      _s["stop_requested"], _connected)
             if _starting is not None:
                 _starting.cancel()
             status_badge[0].style("display:none;")

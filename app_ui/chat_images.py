@@ -38,3 +38,38 @@ def with_images(text: str, shown: list, _: Callable[[str], str]) -> str:
     if not blocks:
         return text
     return ((text or "").rstrip() + "\n\n" + "\n\n".join(blocks)).strip()
+
+
+# The stored block: the picture, then its caption line "alt · #12, page 3".
+_BLOCK_RE = re.compile(
+    r"(!\[[^\]]*\]\(/api/doc-image/(\d+)/(\d+)(?:\?i=(\d+))?\))\n"
+    r'<span class="chat-img-cap">(.*?)</span>'
+)
+
+
+def rich_captions(text: str) -> str:
+    """The caption lines of ``with_images`` as the chat shows them: the short
+    description on one line with an expand control (the whole description is
+    fetched on demand, `/api/doc-image-info`), and the place — "#12, page 3" —
+    as a link that opens the page in the Source pane (``data-cite``, the
+    citations' own handler), not the document dialog.
+
+    Render time only: the stored message keeps the plain line, which reads as
+    what it is when the model sees it again, and older answers get the same
+    caption."""
+
+    def _sub(m: re.Match) -> str:
+        img, doc, page, idx, cap = m.groups()
+        short, sep, where = cap.rpartition(" · ")
+        if not sep:
+            short, where = cap, ""
+        # '#' as an entity: the document-link pass must leave the place alone.
+        where = where.replace("#", "&num;")
+        key = f"{doc}/{page}" + (f"/{idx}" if idx is not None else "")
+        src = (f'<a href="#" class="pb-cap-src" data-cite="{doc}-{page}">{where}</a>'
+               if where else "")
+        return (f'{img}\n<span class="chat-img-cap" data-img="{key}">'
+                f'<span class="pb-cap-t">{short}</span>'
+                f'<a href="#" class="pb-cap-more" aria-expanded="false"></a>{src}</span>')
+
+    return _BLOCK_RE.sub(_sub, text or "")
