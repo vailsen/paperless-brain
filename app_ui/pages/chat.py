@@ -5899,6 +5899,9 @@ window.__openVaultNote = function(noteId) {{
         # Stop while nothing arrives (a request held by the host, a model that
         # never answers) cancels the turn; see `_request_stop`.
         _s["turn_task"] = asyncio.current_task()
+        _turn_t0 = time.monotonic()
+        _log.info("[chat-turn] %s conv=%s start model=%s", _username, _s.get("conv_id"),
+                  _s.get("chat_model_name"))
         _s["last_event_at"] = time.monotonic()
         _s["in_tool"] = False
         try:
@@ -6054,6 +6057,15 @@ window.__openVaultNote = function(noteId) {{
         finally:
             _s["turn_task"] = None
             _s["stop_cancel"] = False
+            # What the user should have seen: an answer that streamed to a page
+            # whose socket was gone shows up here as chars > 0, client gone.
+            try:
+                _connected = bool(messages_container.client.has_socket_connection)
+            except Exception:  # noqa: BLE001
+                _connected = None
+            _log.info("[chat-turn] %s conv=%s end after %.1f s: %d chars, stopped=%s, page connected=%s",
+                      _username, _s.get("conv_id"), time.monotonic() - _turn_t0, len(accumulated[0] or ""),
+                      _s["stop_requested"], _connected)
             if _starting is not None:
                 _starting.cancel()
             status_badge[0].style("display:none;")
