@@ -33,6 +33,11 @@ from services.clients import cross_ref_index
 from services.embedding_registry import invalidate as invalidate_embedding_registry
 from werkbank.repository import init_db as _werkbank_init_db
 from werkbank.v2.store import reset_stale_runs as _werkbank_reset_runs
+from config.logfile import install as _install_logfile
+
+# stdout, stderr and log records also into data/logs/app.log: the container's
+# own log goes with it on every deploy.
+_install_logfile("app", settings.app_path / "data")
 
 core.sio.eio.max_http_buffer_size = 16 * 1024 * 1024  # 16 MB for HTTP polling fallback
 # NiceGUI 3.x derives ping_interval/ping_timeout from reconnect_timeout at startup.

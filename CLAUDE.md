@@ -193,6 +193,10 @@ Module-level singletons created at import time — one `PaperlessClient`, one `C
   histories — is re-keyed with the edit's `index_map`, never dropped; undo lives in memory
   until the page is left. **The model always gets `chat_edit.for_model(messages)`**, never
   the stored list as it is: notes framed as notes, same-role neighbours joined.
+- **Stop cancels a turn that shows nothing** (`chat._request_stop`): no event for
+  `STOP_IDLE_S` — a request held by the model host, a model that never answers — and no tool
+  running, and the turn task is cancelled (the HTTP stream closes, the model stops). A turn
+  that streams stops at its next event as before; a running tool is never cut off.
 - **`do_send` and anything it calls run without a UI slot** (`asyncio.ensure_future`): JS
   goes through an element's `client.run_javascript`, UI inside `with messages_container:` —
   a bare `ui.run_javascript` there ended every send before it began (2026-11-27).
@@ -437,6 +441,12 @@ rendering), `services/doc_image_service.py` (access gate + cache), `app_ui/doc_i
   in `forbidden_tools` for Werkbank agents.
 - **Pictures in an answer are Markdown in the stored message** (`chat_images.with_images`), so
   they survive a reload; the PDF export inlines them as data URIs after the same access check.
+  **Shown as a preview, not the page** (`chat_images.rich_captions`, render time, older answers
+  too): at most 340 × 260 px, its caption one line with an expand control (the whole description
+  and context from `/api/doc-image-info`, same access check), the place ("#12, page 3") a
+  `data-cite` link that opens the page in the Source pane with the picture marked. A tap on the
+  picture opens the picture box (`_IMGBOX_JS`: zoom buttons, Ctrl/⌘+wheel, double click, drag,
+  the description below) — never a new tab.
 - **Re-ingest goes through `PROMPT_VERSION`**, not a second versioning mechanism.
   `sidecar_service.is_outdated` decides; `_SCOPED_CHANGES` maps version steps that concern only
   some documents to a test (0.2 → 0.3: pictures), and a sidecar the test does not match is current.
