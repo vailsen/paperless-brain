@@ -446,7 +446,7 @@ rendering), `services/doc_image_service.py` (access gate + cache), `app_ui/doc_i
   and context from `/api/doc-image-info`, same access check), the place ("#12, page 3") a
   `data-cite` link that opens the page in the Source pane with the picture marked. A tap on the
   picture opens the picture box (`_IMGBOX_JS`: zoom buttons, Ctrl/⌘+wheel, double click, drag,
-  the description below) — never a new tab.
+  the description below, a download button) — never a new tab.
 - **Re-ingest goes through `PROMPT_VERSION`**, not a second versioning mechanism.
   `sidecar_service.is_outdated` decides; `_SCOPED_CHANGES` maps version steps that concern only
   some documents to a test (0.2 → 0.3: pictures), and a sidecar the test does not match is current.
@@ -514,7 +514,11 @@ is redrawn after every accept or reject, it closed itself.
 - **Boxes come from the PDF's own text layer** (`pdf_words` / `align_words`), the same cached file
   the page render uses, behind the same access check (`doc_image_service.fetch_source`). OCR text
   and vision text differ, so the match is a best window, not a search — and a scan without a
-  text layer just shows the page. A filled-in form stores its values at the end of the text
+  text layer just shows the page. A rotated page (/Rotate) is shown turned: its words
+  are turned the same way (`citations._turn`), and pdfium's page size already includes
+  the rotation — turning it again made a landscape page portrait and put every mark
+  beside its target. A marked picture is framed (`.pb-src-hl.is-pic`), not washed
+  over. A filled-in form stores its values at the end of the text
   stream, far from their labels; for a short passage no window holds both, so `_anchor_boxes`
   marks the passage's tokens that occur exactly once on the page (a number, or two long words).
 - **Every citation has its own number, 1 … n in reading order** (`number_citations`, since
