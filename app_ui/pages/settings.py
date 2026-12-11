@@ -241,6 +241,19 @@ def voice_memo_setting(username: str = "", token: str = "") -> None:
     _cur_memo_model = _memo_creds.get("memo_model", "")
     from app_ui.model_picker import model_select
 
+    ui.switch(
+        _("Tidy memos up with AI"),
+        value=bool(get_pref("memo_ai_cleanup", True)),
+        on_change=lambda e: set_pref("memo_ai_cleanup", bool(e.value)),
+    ).props("dense").classes("mt-3")
+    _hint(
+        _(
+            "On: after transcription the model below rewrites the dictation into "
+            "readable Markdown and names it. Off: the memo is the transcript as "
+            "spoken, named after its first words — no model is asked."
+        )
+    )
+
     _memo_sel = (
         model_select(
             _get_models_memo(username, token),

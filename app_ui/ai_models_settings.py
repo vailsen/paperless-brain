@@ -460,18 +460,6 @@ def ai_models_setting(username: str, token: str) -> None:
         if not providers:
             ui.label(_("No models configured yet.")).classes("text-xs text-gray-500 py-2")
             return
-        if any(p.get("auto_named") for p in providers):
-            with ui.element("div").classes("w-full rounded px-3 py-2 mb-2 text-xs").style(
-                "color:var(--c-warn);background:var(--c-warn-bg);"
-            ):
-                ui.label(
-                    _(
-                        "Your models are now grouped by service — one entry per address. "
-                        "The names marked \"suggested\" were made up from the address: "
-                        "open each one and give it a name."
-                    )
-                ).classes("w-full")
-
         with ui.column().classes("w-full gap-2"):
             for pi, p in enumerate(providers):
                 models = p.get("models") or []

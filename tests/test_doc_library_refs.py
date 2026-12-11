@@ -90,3 +90,24 @@ class _Params:
 
     def get(self, key, default=None):
         return next((v for k, v in self._items if k == key), default)
+
+
+def test_custom_fields_nest_field_then_value_then_documents():
+    from app_ui.doc_library import field_nodes, find_node, group_url
+    from models.custom_field import FieldValue
+
+    def fdoc(i, day, val):
+        d = _doc(i, day)
+        d.custom_fields = [FieldValue(field_id=7, name="Report", value=val, display=val, data_type="string")]
+        return d
+
+    docs = [fdoc(1, 1, "VS 1"), fdoc(2, 2, "VS 1"), fdoc(3, 3, "VS 2"), _doc(4, 4)]
+    for d in docs:
+        d.custom_fields = getattr(d, "custom_fields", None) or []
+    nodes = field_nodes(docs)
+    assert [n["label"] for n in nodes] == ["Report"]
+    assert nodes[0]["count"] == 3
+    vals = nodes[0]["children"]
+    assert [(v["label"], v["count"]) for v in vals] == [("VS 1", 2), ("VS 2", 1)]
+    node = find_node(nodes, vals[1]["id"])
+    assert group_url(node) == "/browser?k=7%3AVS+2"
