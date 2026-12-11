@@ -410,3 +410,39 @@ def test_repair_leaves_unclear_and_unsupported_markers_alone():
 def test_claim_before_matches_the_browsers_rule():
     text = "Erste Aussage hier. Kurz [^1-p1] und weiter"
     assert citations.claim_before(text, text.index("[^1")) == "Erste Aussage hier. Kurz"
+
+
+def test_a_rotated_page_keeps_its_words_and_shape(pdf_bytes):
+    """A page with /Rotate 90 is shown landscape: its ratio says so (pdfium's
+    size already includes the rotation — turning it again made every mark
+    land beside its target), and its words are turned the same way."""
+    import io
+
+    import pypdfium2 as pdfium
+
+    from services.citations import _turn, page_ratios
+
+    doc = pdfium.PdfDocument(pdf_bytes)
+    doc[0].set_rotation(90)
+    buf = io.BytesIO()
+    doc.save(buf)
+    doc.close()
+    turned = buf.getvalue()
+
+    assert page_ratios(pdf_bytes)[0] < 1
+    assert page_ratios(turned)[0] > 1
+    upright = {w.text: w.box for w in pdf_words(pdf_bytes, 1)}
+    rotated = {w.text: w.box for w in pdf_words(turned, 1)}
+    assert rotated["Neubauten"] == pytest.approx(_turn(upright["Neubauten"], 90))
+    x, y, w, h = rotated["Neubauten"]
+    assert x > 0.5 and h > w  # top-left text sits on the right, running down
+
+
+def test_turn_maps_boxes_clockwise():
+    from services.citations import _turn
+
+    box = (0.1, 0.2, 0.3, 0.05)
+    assert _turn(box, 0) == box
+    assert _turn(box, 90) == pytest.approx((0.75, 0.1, 0.05, 0.3))
+    assert _turn(box, 180) == pytest.approx((0.6, 0.75, 0.3, 0.05))
+    assert _turn(box, 270) == pytest.approx((0.2, 0.6, 0.05, 0.3))

@@ -245,7 +245,7 @@ def drop_page_echo(description: str, page_text: str) -> str:
 PHOTO_MIN_AREA = 0.04
 
 
-def wants_close_look(img: dict) -> bool:
+def wants_close_look(img: dict, photo_min_area: float = PHOTO_MIN_AREA) -> bool:
     """Charts, diagrams and drawings (`DETAIL_KINDS`), and photos of at least
     `PHOTO_MIN_AREA` of the page — never a signature. A picture the model gave
     no kind is judged by its size like a photo: the page pass leaves `kind` out
@@ -257,7 +257,7 @@ def wants_close_look(img: dict) -> bool:
     if img.get("kind") in DETAIL_KINDS:
         return True
     try:
-        return img.get("kind") in ("photo", None, "") and float(box[2]) * float(box[3]) >= PHOTO_MIN_AREA
+        return img.get("kind") in ("photo", None, "") and float(box[2]) * float(box[3]) >= photo_min_area
     except (TypeError, ValueError):
         return False
 
@@ -274,6 +274,7 @@ def plain(text: str) -> str:
 async def refine_details(
     vision, pdf_bytes: bytes, pages: list[dict], language: str, summary: str = "",
     *, glossary_terms: list | None = None, doc_id: int | None = None,
+    want=None,
 ) -> int:
     """Describe the charts, diagrams, drawings and large photos of `pages` again from a
     high-resolution crop (in place). Returns how many got a new description;
@@ -281,14 +282,19 @@ async def refine_details(
 
     A picture that keeps its first description says why in the log
     (`[picture-detail]`): a failed call, or an answer too short, too long or
-    in another script."""
+    in another script.
+
+    ``want`` picks the pictures (default `wants_close_look`); ingestion passes
+    the active profile's choice (`ingest_profiles.wants_close_look`)."""
     import asyncio
+
+    want = want or wants_close_look
 
     about = masked_summary(summary)
     done = 0
     for p in pages:
         for n, img in enumerate(p.get("images") or []):
-            if not isinstance(img, dict) or not wants_close_look(img):
+            if not isinstance(img, dict) or not want(img):
                 continue
             where = f"doc {doc_id} p{p.get('page_number')} [{n}]"
             page_text = p.get("page_text") or ""
