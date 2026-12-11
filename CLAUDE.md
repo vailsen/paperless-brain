@@ -924,7 +924,12 @@ matching), `services/field_rules.py` (the rule engine, pure), `pipelines/field_f
   (`region_shape`). Checked on the PDF's own text layer (`field_rules.region_filter`, a
   word's centre inside the polygon, positions from the rule's pattern over
   `citations.pdf_words`, `word_spans` as fallback), never guessed — no text layer or value
-  not found there = not taken; the title is not looked at.
+  not found there = not taken; the title is not looked at. **When the layer itself prints
+  the pattern inside the area, that decides**: the fallback only places values on a page
+  where it does not — a reference the model wrote "VS 2026/18 -E" landed on the first word
+  of "VS 2026/18-E" and made the area ambiguous.
+- **The title is read only when the rule says so** (`Rule.use_title`, "Also look in the
+  title", off by default).
 - **A rule may take everything in its area** (`Rule.extract` `text` / `terms`, no pattern):
   `area_candidates` reads the lines inside the shape from the text layer — one value as
   written, or one per line (`area_terms`). It needs no sidecar; an area on every page reads
