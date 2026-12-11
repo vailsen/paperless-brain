@@ -19,7 +19,9 @@ class PDFExtractor:
 
     TARGET_LONG_SIDE_PX = 2600
 
-    def __init__(self, min_dpi: int = 150, max_dpi: int = 300):
+    def __init__(self, min_dpi: int = 150, max_dpi: int = 300, long_side: int | None = None):
+        # The ingestion profile's page resolution (`services.ingest_profiles`).
+        self.long_side = long_side or self.TARGET_LONG_SIDE_PX
         self.min_dpi = min_dpi
         self.max_dpi = max_dpi
 
@@ -27,7 +29,7 @@ class PDFExtractor:
         """Render scale in pixels per point (pdfium's baseline is 72 DPI)."""
         width, height = page.get_size()
         long_side_pts = max(width, height) or 1
-        dpi = self.TARGET_LONG_SIDE_PX / long_side_pts * 72
+        dpi = self.long_side / long_side_pts * 72
         dpi = max(self.min_dpi, min(self.max_dpi, dpi))
         return dpi / 72
 

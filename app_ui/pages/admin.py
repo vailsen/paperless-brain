@@ -588,6 +588,9 @@ async def admin_page():
 
             ui.button(_("Save"), on_click=_save_max).props("unelevated dark dense").classes("bg-primary text-white")
 
+        # ── Ingestion profiles ───────────────────────────────────────────────
+        _ingest_section(_)
+
         # ── Model benchmark (every user) ─────────────────────────────────────
         _benchmark_section(_)
 
@@ -725,6 +728,133 @@ async def admin_page():
                                             note = _("only here") if only else (
                                                 "" if move == 0 else (f"↑{move}" if move > 0 else f"↓{-move}"))
                                             ui.label(f"{d['distance']:.3f} {note}".strip()).classes("d")
+
+
+def _ingest_section(_) -> None:
+    """How thoroughly ingestion reads a document (services/ingest_profiles.py):
+    the active profile, the shipped two read-only, the admin's own editable."""
+    from services import ingest_profiles as ip
+
+    ui.separator().classes("mt-2")
+    with ui.row().classes("items-center gap-3 no-wrap"):
+        ui.icon("tune", size="sm").classes("text-gray-400")
+        with ui.column().classes("gap-0 min-w-0"):
+            ui.label(_("Ingestion profile")).classes("text-base font-semibold text-gray-100")
+            ui.label(_("How thoroughly a document is read when it is ingested, for every user. "
+                       "Documents already read keep how they were read; a re-ingest uses the "
+                       "active profile.")).classes("text-xs text-gray-500")
+
+    st = {"edit": ip.active_id()}
+
+    def _name(p) -> str:
+        # The shipped names are translated; the admin's own are as typed.
+        return {"default": _("Default"), "thorough": _("Thorough")}.get(p.id, p.name) if p.builtin else p.name
+
+    @ui.refreshable
+    def body() -> None:
+        profiles = ip.all_profiles()
+        active = ip.active_id()
+        opts = {p.id: _name(p) for p in profiles}
+        if st["edit"] not in opts:
+            st["edit"] = active
+
+        def _activate(e) -> None:
+            ip.set_active(e.value)
+            st["edit"] = e.value
+            ui.notify(_("Ingestion now uses \"{name}\".").format(name=opts[e.value]), type="positive")
+            body.refresh()
+
+        with ui.row().classes("w-full items-center gap-2"):
+            ui.select(opts, value=active, label=_("Active profile"), on_change=_activate).props(
+                "outlined dark dense").classes("w-56")
+            ui.select(opts, value=st["edit"], label=_("Show / edit"),
+                      on_change=lambda e: (st.update(edit=e.value), body.refresh())).props(
+                "outlined dark dense").classes("w-56")
+
+        p = ip.get_profile(st["edit"]) or ip.active()
+        ro = p.builtin
+        with ui.column().classes("w-full adm-card p-3 gap-1"):
+            with ui.row().classes("items-center gap-2"):
+                if ro:
+                    name_in = None
+                    ui.label(_name(p)).classes("text-sm font-semibold text-gray-100")
+                    ui.label(_("shipped, read-only")).classes("adm-badge")
+                else:
+                    name_in = ui.input(_("Name"), value=p.name).props("outlined dark dense").classes("w-56")
+                if p.id == active:
+                    ui.label(_("active")).classes("adm-badge is-active")
+
+            def _row(title: str, hint: str, value: bool):
+                with ui.column().classes("gap-0 w-full"):
+                    sw = ui.switch(title, value=value).props("dark dense")
+                    if ro:
+                        sw.disable()
+                    ui.label(hint).classes("text-xs text-gray-500 pl-10")
+                return sw
+
+            charts = _row(_("Close look at charts, diagrams and drawings"),
+                          _("Each is cut out of the page at high resolution and described again: one more "
+                            "vision call per picture. Reads axis values and small labels the page view misses."),
+                          p.close_look_charts)
+            photos = _row(_("Close look at large photos"),
+                          _("The same for photos covering at least the share of the page below: markings "
+                            "and cracks on a test piece are a few pixels on the page."),
+                          p.close_look_photos)
+            with ui.row().classes("items-center gap-2 pl-10"):
+                pct = ui.number(_("Photos from (percent of the page)"), value=p.photo_min_pct, min=0, max=100,
+                                step=0.5).props("outlined dark dense").classes("w-56")
+                ui.label(_("Default: {n} %").format(n=f"{ip.DEFAULT_PHOTO_MIN_PCT:g}")).classes(
+                    "text-xs text-gray-500")
+            context = _row(_("Link pictures to the document"),
+                           _("One text-only call per document with pictures: each picture gets a sentence "
+                             "saying what it shows in this document (\"test piece 5 at 120 bar\"), shown "
+                             "after its description and searchable. Numbers not in the document are dropped."),
+                           p.picture_context)
+            with ui.row().classes("items-center gap-2"):
+                res = ui.number(_("Page resolution (long side, px)"), value=p.page_long_side,
+                                min=ip.MIN_LONG_SIDE, max=ip.MAX_LONG_SIDE, step=100, format="%d").props(
+                    "outlined dark dense").classes("w-56")
+                ui.label(_("Default: {n} px").format(n=ip.DEFAULT_LONG_SIDE)).classes("text-xs text-gray-500")
+            ui.label(_("Pages are rendered at this size for the vision model (150–300 dpi). Larger reads "
+                       "small print better and takes longer.")).classes("text-xs text-gray-500")
+            if ro:
+                pct.disable()
+                res.disable()
+
+            def _collect(pid: str, name: str):
+                return ip.Profile(
+                    id=pid, name=name,
+                    close_look_charts=bool(charts.value), close_look_photos=bool(photos.value),
+                    photo_min_pct=float(pct.value if pct.value is not None else ip.DEFAULT_PHOTO_MIN_PCT),
+                    picture_context=bool(context.value),
+                    page_long_side=int(res.value or ip.DEFAULT_LONG_SIDE),
+                )
+
+            def _save() -> None:
+                ip.save(_collect(p.id, (name_in.value if name_in else p.name)))
+                ui.notify(_("Saved."), type="positive")
+                body.refresh()
+
+            def _duplicate() -> None:
+                new = ip.save(_collect("", _("Copy of {name}").format(name=_name(p))))
+                st["edit"] = new.id
+                body.refresh()
+
+            def _delete() -> None:
+                ip.delete(p.id)
+                st["edit"] = ip.active_id()
+                ui.notify(_("Deleted."), type="positive")
+                body.refresh()
+
+            with ui.row().classes("gap-2 mt-1"):
+                if not ro:
+                    ui.button(_("Save"), on_click=_save).props("unelevated dark dense").classes(
+                        "bg-primary text-white")
+                ui.button(_("Duplicate"), icon="content_copy", on_click=_duplicate).props("flat dark dense")
+                if not ro:
+                    ui.button(_("Delete"), icon="delete", on_click=_delete).props("flat dark dense")
+
+    body()
 
 
 def _debug_section(_) -> None:
