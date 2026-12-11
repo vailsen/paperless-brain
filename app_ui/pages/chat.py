@@ -980,6 +980,10 @@ body.pb-editing .chat-quick-strip { display: none !important; }
     mix-blend-mode: multiply;
 }
 .pb-src-hl.is-other { background: var(--c-hl-soft); box-shadow: none; }
+/* A picture is framed, not painted: under a wash a chart is hard to read. */
+.pb-src-hl.is-pic { background: var(--c-hl-soft); box-shadow: 0 0 0 2px var(--c-hl-line);
+    border-radius: 3px; mix-blend-mode: normal; }
+.pb-src-hl.is-pic.is-other { background: none; box-shadow: 0 0 0 1.5px var(--c-hl-line); opacity: .55; }
 /* An email or calendar entry in the Source tab (services/personal_refs). */
 .pb-pers { padding: 10px 12px 16px; font-size: .85rem; line-height: 1.55; color: var(--c-text-2); min-width: 0; }
 .pb-pers-head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px;
@@ -1188,6 +1192,7 @@ _IMGBOX_JS = r"""<script>
       '<span class="z"></span>' +
       '<button data-a="in" title="' + L.in + '"><i class="material-icons">zoom_in</i></button>' +
       '<button data-a="fit" title="' + L.fit + '"><i class="material-icons">fit_screen</i></button>' +
+      '<button data-a="dl" title="' + L.dl + '"><i class="material-icons">download</i></button>' +
       (cap && cap.querySelector('.pb-cap-src') ? '<button data-a="page" title="' + L.page + '"><i class="material-icons">description</i></button>' : '') +
       '<button data-a="close" title="' + L.close + '"><i class="material-icons">close</i></button></div>' +
       '<div class="pb-imgbox-view"><img alt=""></div>' +
@@ -1233,6 +1238,13 @@ _IMGBOX_JS = r"""<script>
       else if (a === 'in') apply(scale * 1.25);
       else if (a === 'out') apply(scale / 1.25);
       else if (a === 'fit') fit();
+      else if (a === 'dl') {
+        // Same origin, same access check: the file is the picture as shown.
+        var d = document.createElement('a');
+        d.href = img.getAttribute('src');
+        d.download = 'document-' + p.doc + '-page-' + p.page + (p.i != null ? '-' + p.i : '') + '.jpg';
+        document.body.appendChild(d); d.click(); d.remove();
+      }
       else if (a === 'page') { close(); window.__openCite(cap.querySelector('.pb-cap-src')); }
     });
     view.addEventListener('wheel', function (e) {
@@ -3913,7 +3925,10 @@ window.__pbMicLang = {json.dumps(_speech_lang())};
                         if n == t.page:
                             marks = [(b, "pb-src-hl is-other") for b in t.other_boxes]
                             marks += [(b, "pb-src-hl") for b in t.boxes]
-                            for (x, y, w, h), cls in marks:
+                            for box, cls in marks:
+                                x, y, w, h = box
+                                if box in t.pictures:
+                                    cls += " is-pic"
                                 ui.element("div").classes(cls).style(
                                     f"left:{x * 100:.2f}%; top:{y * 100:.2f}%;"
                                     f"width:{w * 100:.2f}%; height:{h * 100:.2f}%;"
@@ -4122,6 +4137,7 @@ window.__pbMicLang = {json.dumps(_speech_lang())};
 
     ui.add_head_html(_IMGBOX_JS.replace("__LABELS__", json.dumps({
         "in": _("Zoom in"), "out": _("Zoom out"), "fit": _("Fit"), "close": _("Close"),
+        "dl": _("Download picture"),
         "page": _("Show the page"), "loading": _("Loading description…"),
     })))
     ui.add_head_html(f"""<script>
