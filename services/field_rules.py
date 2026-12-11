@@ -113,6 +113,8 @@ class Rule:
     #: = the value written).
     rename: bool = False
     rename_template: str = ""
+    #: Look for the value in the title too (off: the title is never read).
+    use_title: bool = False
     state: str = DRAFT
     rev: int = 1
 
@@ -486,7 +488,7 @@ def _page_of(value_raw: str, pages: list[dict]) -> int | None:
 
 def candidates(rule: Rule, sidecar: dict, title: str = "") -> list[Candidate]:
     """Every match of the rule's pattern in a document: page text, tables,
-    the extracted references, the title."""
+    the extracted references — and the title, only with `use_title`."""
     from services.cross_ref_index import complete
 
     rx = compile_pattern(rule.pattern)
@@ -509,7 +511,7 @@ def candidates(rule: Rule, sidecar: dict, title: str = "") -> list[Candidate]:
                 labelled=bool(labels.ends and labels.ends.search(cl)) and not neg,
                 negated=neg, label=label, context=f"{label}: {value}"[:90],
             ))
-    for m in rx.finditer(title or ""):
+    for m in rx.finditer(title if rule.use_title else ""):
         out.append(Candidate(
             value=canonical(rule.pattern, m, as_found=rule.as_found), raw=m.group(0),
             source=SRC_TITLE, page=None, labelled=False, negated=False, context=title[:90],
@@ -698,6 +700,7 @@ def region_filter(rule: Rule, cands: list[Candidate], words_by_page: dict[int, l
     kept: list[Candidate] = []
     unknown = False
     cache: dict[int, dict[str, list[tuple[float, float]]]] = {}
+    inside: dict[int, set[str]] = {}
     for c in cands:
         if c.source == SRC_TITLE or not c.page or (page is not None and c.page != page):
             continue
@@ -707,7 +710,19 @@ def region_filter(rule: Rule, cands: list[Candidate], words_by_page: dict[int, l
             continue
         if c.page not in cache:
             cache[c.page] = positions(rule, words)
-        pts = cache[c.page].get(_key(c.value))
+            inside[c.page] = {k for k, pts in cache[c.page].items()
+                              if any(in_region(rule, x, y) for x, y in pts)}
+        key = _key(c.value)
+        if inside[c.page]:
+            # The text layer itself holds the pattern inside the area: that
+            # is what is printed there. A candidate placed only by the
+            # forgiving lookup ("VS 2026/18" from a reference "VS 2026/18 -E"
+            # lands on the first word of "VS 2026/18-E") is a misreading of
+            # the same print, not a second value.
+            if key in inside[c.page]:
+                kept.append(c)
+            continue
+        pts = cache[c.page].get(key)
         if not pts:
             pt = _fallback_point(c.raw, words)
             pts = [pt] if pt is not None else []
@@ -809,7 +824,7 @@ def decide(rule: Rule, cands: list[Candidate]) -> Decision:
 
     `own`: the first step that gives exactly one distinct value wins —
     labelled matches (not with label `off`); then, unless labels are
-    required, a value in the title; then the document's only value. Two
+    required, a value in the title (`use_title`); then the document's only value. Two
     values at a step is ambiguous: nothing is written. No step looks at a
     page's position — where a document prints its own number is the
     document's business, not something a rule can assume.
