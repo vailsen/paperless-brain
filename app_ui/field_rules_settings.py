@@ -450,6 +450,8 @@ async def _editor(username: str, token: str, rule: fr.Rule | None, prefill: dict
                             fr.LABEL_OFF: _("The pattern is enough"),
                         }, value=r.label_mode).props("inline dense").classes("text-sm")
                         mode_hint = ui.label("").classes("text-xs w-full").style("color:var(--c-text-muted)")
+                        title_cb = ui.checkbox(_("Also look in the title"), value=r.use_title).classes(
+                            "text-sm")
                         neg_in = _chip_input(_("Not when after"), r.not_after)
                         _hint(_(
                             "Words that make a value a mention of another document, e.g. “see”, "
@@ -537,6 +539,11 @@ async def _editor(username: str, token: str, rule: fr.Rule | None, prefill: dict
         fr.LABEL_REQUIRED: _("Values without these words in front are never taken."),
         fr.LABEL_OFF: _("A value in the title; else the document's only value."),
     }
+    mode_hints_no_title = {
+        fr.LABEL_PREFERRED: _("A value after these words first; else the document's only value."),
+        fr.LABEL_REQUIRED: mode_hints[fr.LABEL_REQUIRED],
+        fr.LABEL_OFF: _("The document's only value."),
+    }
 
     def _collect() -> fr.Rule | None:
         """The rule as the form says, or None with the reason in `st['error']`."""
@@ -549,6 +556,7 @@ async def _editor(username: str, token: str, rule: fr.Rule | None, prefill: dict
         r.label_mode = mode_sel.value or fr.LABEL_PREFERRED
         r.takes = takes_sel.value or fr.TAKES_OWN
         r.include_mentions = bool(mentions.value)
+        r.use_title = bool(title_cb.value)
         r.as_found = bool(spell.value)
         r.extract = extract_sel.value or fr.EXTRACT_PATTERN
         region = dict(st["region"] or {})
@@ -629,7 +637,8 @@ async def _editor(username: str, token: str, rule: fr.Rule | None, prefill: dict
         cur = _collect()
         err.set_text(st["error"])
         err.set_visibility(bool(st["error"]))
-        mode_hint.set_text(mode_hints.get(mode_sel.value or fr.LABEL_PREFERRED, ""))
+        hints = mode_hints if title_cb.value else mode_hints_no_title
+        mode_hint.set_text(hints.get(mode_sel.value or fr.LABEL_PREFERRED, ""))
         chips.set_content(_chips_html(r.pattern) if r.pattern.slots or r.pattern.regex else "")
         written.set_text(_sample(cur))
         _sync_steps()
@@ -825,7 +834,7 @@ async def _editor(username: str, token: str, rule: fr.Rule | None, prefill: dict
         with page_client.content:
             deb["t"] = ui.timer(0.6, _run_preview, once=True)
 
-    for el in (field_sel, ex_in, how_sel, rx_in, spell, lab_in, neg_in, mode_sel, takes_sel, mentions,
+    for el in (field_sel, ex_in, how_sel, rx_in, spell, lab_in, neg_in, mode_sel, title_cb, takes_sel, mentions,
                page_sel, rename_cb, tpl_in, extract_sel,
                types_sel, corr_sel, tags_sel, fields_sel):
         el.on_value_change(_changed)

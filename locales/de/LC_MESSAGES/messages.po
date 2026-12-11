@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-11 11:59+0100\n"
+"POT-Creation-Date: 2026-12-11 12:36+0100\n"
 "PO-Revision-Date: 2026-07-18 19:48+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -103,7 +103,7 @@ msgstr "Dienst gespeichert."
 #: app_ui/ai_models_settings.py:416 app_ui/benchmark_case_dialog.py:161
 #: app_ui/compose_dialogs.py:319 app_ui/document_dialog.py:1024
 #: app_ui/field_area_dialog.py:212 app_ui/field_rules_settings.py:248
-#: app_ui/field_rules_settings.py:529 app_ui/memory_save.py:144
+#: app_ui/field_rules_settings.py:531 app_ui/memory_save.py:144
 #: app_ui/pages/admin.py:380 app_ui/pages/admin.py:404
 #: app_ui/pages/admin.py:423 app_ui/pages/admin.py:506
 #: app_ui/pages/admin.py:564 app_ui/pages/benchmark.py:912
@@ -1880,10 +1880,14 @@ msgid "The pattern is enough"
 msgstr "Das Muster genügt"
 
 #: app_ui/field_rules_settings.py:453
+msgid "Also look in the title"
+msgstr "Auch im Titel suchen"
+
+#: app_ui/field_rules_settings.py:455
 msgid "Not when after"
 msgstr "Nicht, wenn nach"
 
-#: app_ui/field_rules_settings.py:455
+#: app_ui/field_rules_settings.py:457
 msgid ""
 "Words that make a value a mention of another document, e.g. “see”, "
 "“previous reports”, “replaces”."
@@ -1891,52 +1895,52 @@ msgstr ""
 "Wörter, die einen Wert zur Erwähnung eines anderen Dokuments machen, z. "
 "B. „siehe“, „Vorausgegangene Berichte“, „ersetzt“."
 
-#: app_ui/field_rules_settings.py:460
+#: app_ui/field_rules_settings.py:462
 msgid "Where is it printed?"
 msgstr "Wo steht er?"
 
-#: app_ui/field_rules_settings.py:463
+#: app_ui/field_rules_settings.py:465
 msgid "Every page"
 msgstr "Jede Seite"
 
-#: app_ui/field_rules_settings.py:463
+#: app_ui/field_rules_settings.py:465
 msgid "Last page"
 msgstr "Letzte Seite"
 
-#: app_ui/field_rules_settings.py:464 app_ui/field_rules_settings.py:467
-#: app_ui/field_rules_settings.py:846
+#: app_ui/field_rules_settings.py:466 app_ui/field_rules_settings.py:469
+#: app_ui/field_rules_settings.py:855
 #, python-brace-format
 msgid "Page {n}"
 msgstr "Seite {n}"
 
-#: app_ui/field_rules_settings.py:472
+#: app_ui/field_rules_settings.py:474
 msgid "On"
 msgstr "Auf"
 
-#: app_ui/field_rules_settings.py:475 app_ui/field_rules_settings.py:708
+#: app_ui/field_rules_settings.py:477 app_ui/field_rules_settings.py:717
 msgid "Draw the area"
 msgstr "Bereich zeichnen"
 
-#: app_ui/field_rules_settings.py:477 app_ui/glossary_dialog.py:323
+#: app_ui/field_rules_settings.py:479 app_ui/glossary_dialog.py:323
 #: app_ui/pages/chat.py:2452 app_ui/pages/chat.py:3240
 #: app_ui/pages/findings.py:2210 app_ui/pages/findings.py:2571
 #: app_ui/proactive_settings.py:363
 msgid "Remove"
 msgstr "Entfernen"
 
-#: app_ui/field_rules_settings.py:481
+#: app_ui/field_rules_settings.py:483
 msgid "Rename the documents? (optional)"
 msgstr "Dokumente umbenennen? (optional)"
 
-#: app_ui/field_rules_settings.py:482
+#: app_ui/field_rules_settings.py:484
 msgid "Rename the documents this rule fills"
 msgstr "Die Dokumente umbenennen, die diese Regel füllt"
 
-#: app_ui/field_rules_settings.py:489 app_ui/title_rename_settings.py:101
+#: app_ui/field_rules_settings.py:491 app_ui/title_rename_settings.py:101
 msgid "Name template"
 msgstr "Namensvorlage"
 
-#: app_ui/field_rules_settings.py:493
+#: app_ui/field_rules_settings.py:495
 #, python-brace-format
 msgid ""
 "Prefilled with your general template. Only the documents the rule fills "
@@ -1950,27 +1954,27 @@ msgstr ""
 "eingetippten Titel ändert sie nie. In {value} werden Leerzeichen, "
 "Schrägstriche und Ähnliches zu „_“ (VS 2026/7 → VS_2026_7)."
 
-#: app_ui/field_rules_settings.py:500
+#: app_ui/field_rules_settings.py:502
 msgid "More: several values"
 msgstr "Mehr: mehrere Werte"
 
-#: app_ui/field_rules_settings.py:503
+#: app_ui/field_rules_settings.py:505
 msgid "Values per document"
 msgstr "Werte pro Dokument"
 
-#: app_ui/field_rules_settings.py:505
+#: app_ui/field_rules_settings.py:507
 msgid "One: the document's own value"
 msgstr "Einer: der eigene Wert des Dokuments"
 
-#: app_ui/field_rules_settings.py:506
+#: app_ui/field_rules_settings.py:508
 msgid "All of them, comma-separated"
 msgstr "Alle, durch Kommas getrennt"
 
-#: app_ui/field_rules_settings.py:508
+#: app_ui/field_rules_settings.py:510
 msgid "Include mentions"
 msgstr "Erwähnungen mitnehmen"
 
-#: app_ui/field_rules_settings.py:511
+#: app_ui/field_rules_settings.py:513
 msgid ""
 "“All of them” fills a text field with every value found — e.g. a field "
 "“Related reports”. With “Include mentions”, values after a not-when-after"
@@ -1980,19 +1984,19 @@ msgstr ""
 "„Zugehörige Berichte“. Mit „Erwähnungen einbeziehen“ zählen auch Werte "
 "nach einem Nicht-wenn-nach-Wort."
 
-#: app_ui/field_rules_settings.py:520
+#: app_ui/field_rules_settings.py:522
 msgid "Preview on your documents"
 msgstr "Vorschau auf deine Dokumente"
 
-#: app_ui/field_rules_settings.py:530
+#: app_ui/field_rules_settings.py:532
 msgid "Save as draft"
 msgstr "Als Entwurf speichern"
 
-#: app_ui/field_rules_settings.py:531
+#: app_ui/field_rules_settings.py:533
 msgid "Save and apply"
 msgstr "Speichern und anwenden"
 
-#: app_ui/field_rules_settings.py:535
+#: app_ui/field_rules_settings.py:537
 msgid ""
 "A value after these words first; else a value in the title; else the "
 "document's only value."
@@ -2000,74 +2004,82 @@ msgstr ""
 "Zuerst ein Wert nach diesen Wörtern; sonst ein Wert im Titel; sonst der "
 "einzige Wert des Dokuments."
 
-#: app_ui/field_rules_settings.py:537
+#: app_ui/field_rules_settings.py:539
 msgid "Values without these words in front are never taken."
 msgstr "Werte ohne diese Wörter davor werden nie übernommen."
 
-#: app_ui/field_rules_settings.py:538
+#: app_ui/field_rules_settings.py:540
 msgid "A value in the title; else the document's only value."
 msgstr "Ein Wert im Titel; sonst der einzige Wert des Dokuments."
 
-#: app_ui/field_rules_settings.py:563
+#: app_ui/field_rules_settings.py:543
+msgid "A value after these words first; else the document's only value."
+msgstr "Zuerst ein Wert nach diesen Wörtern; sonst der einzige Wert des Dokuments."
+
+#: app_ui/field_rules_settings.py:545
+msgid "The document's only value."
+msgstr "Der einzige Wert des Dokuments."
+
+#: app_ui/field_rules_settings.py:571
 msgid "Renaming needs a name template."
 msgstr "Zum Umbenennen braucht es eine Namensvorlage."
 
-#: app_ui/field_rules_settings.py:569
+#: app_ui/field_rules_settings.py:577
 #, python-brace-format
 msgid "Draw the area where the value is printed (step {n})."
 msgstr "Zeichne den Bereich, in dem der Wert steht (Schritt {n})."
 
-#: app_ui/field_rules_settings.py:574 app_ui/field_rules_settings.py:598
+#: app_ui/field_rules_settings.py:582 app_ui/field_rules_settings.py:606
 msgid "Several values only fit a text field."
 msgstr "Mehrere Werte passen nur in ein Textfeld."
 
-#: app_ui/field_rules_settings.py:579
+#: app_ui/field_rules_settings.py:587
 msgid "Type the regular expression."
 msgstr "Gib den regulären Ausdruck ein."
 
-#: app_ui/field_rules_settings.py:587
+#: app_ui/field_rules_settings.py:595
 #, python-brace-format
 msgid "Pattern: {e}"
 msgstr "Muster: {e}"
 
-#: app_ui/field_rules_settings.py:588
+#: app_ui/field_rules_settings.py:596
 msgid "Type at least one example."
 msgstr "Gib mindestens ein Beispiel ein."
 
-#: app_ui/field_rules_settings.py:592
+#: app_ui/field_rules_settings.py:600
 #, python-brace-format
 msgid "These examples do not match: {x}"
 msgstr "Diese Beispiele passen nicht: {x}"
 
-#: app_ui/field_rules_settings.py:595
+#: app_ui/field_rules_settings.py:603
 msgid "“Only next to these words” needs at least one word."
 msgstr "„Nur neben diesen Wörtern“ braucht mindestens ein Wort."
 
-#: app_ui/field_rules_settings.py:606
+#: app_ui/field_rules_settings.py:614
 msgid "letters"
 msgstr "Buchstaben"
 
-#: app_ui/field_rules_settings.py:606
+#: app_ui/field_rules_settings.py:614
 msgid "digits"
 msgstr "Ziffern"
 
-#: app_ui/field_rules_settings.py:606
+#: app_ui/field_rules_settings.py:614
 msgid "year"
 msgstr "Jahr"
 
-#: app_ui/field_rules_settings.py:607
+#: app_ui/field_rules_settings.py:615
 msgid "space"
 msgstr "Leerzeichen"
 
-#: app_ui/field_rules_settings.py:613
+#: app_ui/field_rules_settings.py:621
 msgid "year (26 or 2026)"
 msgstr "Jahr (26 oder 2026)"
 
-#: app_ui/field_rules_settings.py:642
+#: app_ui/field_rules_settings.py:651
 msgid "Pick a field to see the preview."
 msgstr "Wähle ein Feld, um die Vorschau zu sehen."
 
-#: app_ui/field_rules_settings.py:681
+#: app_ui/field_rules_settings.py:690
 #, python-brace-format
 msgid ""
 "The text inside the area you draw in step {n}, line breaks kept in a long"
@@ -2076,7 +2088,7 @@ msgstr ""
 "Der Text im Bereich, den du in Schritt {n} zeichnest; Zeilenumbrüche "
 "bleiben in einem langen Textfeld erhalten."
 
-#: app_ui/field_rules_settings.py:683
+#: app_ui/field_rules_settings.py:692
 #, python-brace-format
 msgid ""
 "Each line inside the area you draw in step {n} is a value of its own "
@@ -2085,33 +2097,33 @@ msgstr ""
 "Jede Zeile im Bereich, den du in Schritt {n} zeichnest, ist ein eigener "
 "Wert (auch an „;“ und „|“ getrennt), kommagetrennt geschrieben."
 
-#: app_ui/field_rules_settings.py:691
+#: app_ui/field_rules_settings.py:700
 msgid "No area — required for this kind of rule."
 msgstr "Kein Bereich — für diese Art Regel nötig."
 
-#: app_ui/field_rules_settings.py:692
+#: app_ui/field_rules_settings.py:701
 msgid "Anywhere on the page"
 msgstr "Irgendwo auf der Seite"
 
-#: app_ui/field_rules_settings.py:697
+#: app_ui/field_rules_settings.py:706
 #, python-brace-format
 msgid "Area drawn on #{id}, page {p}"
 msgstr "Bereich gezeichnet auf #{id}, Seite {p}"
 
-#: app_ui/field_rules_settings.py:698
+#: app_ui/field_rules_settings.py:707
 msgid "Area drawn"
 msgstr "Bereich gezeichnet"
 
-#: app_ui/field_rules_settings.py:700
+#: app_ui/field_rules_settings.py:709
 #, python-brace-format, python-format
 msgid "{a} – {b} % from the top"
 msgstr "{a} – {b} % von oben"
 
-#: app_ui/field_rules_settings.py:708
+#: app_ui/field_rules_settings.py:717
 msgid "Change the area"
 msgstr "Bereich ändern"
 
-#: app_ui/field_rules_settings.py:712
+#: app_ui/field_rules_settings.py:721
 msgid ""
 "Read from the PDF's own text (a scan's OCR layer). A value whose position"
 " is not found there is not taken, and the title is not looked at. The "
@@ -2123,62 +2135,62 @@ msgstr ""
 "und der Titel wird nicht beachtet. Die erste Vorschau liest die PDFs und "
 "dauert etwas — grenze die Dokumente zuerst in Schritt 2 ein."
 
-#: app_ui/field_rules_settings.py:715
+#: app_ui/field_rules_settings.py:724
 msgid "Optional for a pattern."
 msgstr "Bei einem Muster optional."
 
-#: app_ui/field_rules_settings.py:717
+#: app_ui/field_rules_settings.py:726
 #, python-brace-format
 msgid "{n} of {m} documents"
 msgstr "{n} von {m} Dokumenten"
 
-#: app_ui/field_rules_settings.py:722
+#: app_ui/field_rules_settings.py:731
 #, python-brace-format
 msgid "{{value}} is the value written into the field — here: {v}"
 msgstr "{{value}} ist der Wert, der ins Feld geschrieben wird — hier: {v}"
 
-#: app_ui/field_rules_settings.py:725
+#: app_ui/field_rules_settings.py:734
 #, python-brace-format
 msgid "Add {{value}} where the value written into the field should go — here: {v}"
 msgstr ""
 "{{value}} dort einfügen, wo der ins Feld geschriebene Wert stehen soll — "
 "hier: {v}"
 
-#: app_ui/field_rules_settings.py:746
+#: app_ui/field_rules_settings.py:755
 #, python-brace-format
 msgid "{n} will be filled"
 msgstr "{n} werden gefüllt"
 
-#: app_ui/field_rules_settings.py:747
+#: app_ui/field_rules_settings.py:756
 #, python-brace-format
 msgid "{n} need a look"
 msgstr "{n} brauchen einen Blick"
 
-#: app_ui/field_rules_settings.py:748
+#: app_ui/field_rules_settings.py:757
 #, python-brace-format
 msgid "{n} set by hand"
 msgstr "{n} von Hand gesetzt"
 
-#: app_ui/field_rules_settings.py:749
+#: app_ui/field_rules_settings.py:758
 #, python-brace-format
 msgid "{n} without a value"
 msgstr "{n} ohne Wert"
 
-#: app_ui/field_rules_settings.py:750
+#: app_ui/field_rules_settings.py:759
 #, python-brace-format
 msgid "{n} renamed"
 msgstr "{n} umbenannt"
 
-#: app_ui/field_rules_settings.py:790
+#: app_ui/field_rules_settings.py:799
 #, python-brace-format
 msgid "… and {n} more"
 msgstr "… und {n} weitere"
 
-#: app_ui/field_rules_settings.py:869
+#: app_ui/field_rules_settings.py:878
 msgid "Pick a field."
 msgstr "Wähle ein Feld."
 
-#: app_ui/field_rules_settings.py:875
+#: app_ui/field_rules_settings.py:884
 msgid "There is already a rule for this field."
 msgstr "Für dieses Feld gibt es schon eine Regel."
 
