@@ -114,3 +114,43 @@ async def doc_download(doc_id: int):
             "Cache-Control": "private, no-store",
         },
     )
+
+
+# ── What a picture shows ──────────────────────────────────────────────────────
+# GET /api/doc-image-info/{doc_id}/{page}[?i=n] — the whole description of a
+# picture the chat shows (`show_document_image` keeps a 90-character caption in
+# the answer), or of the page. Same access check as the image; the sidecar has
+# none of its own.
+
+
+@ng_app.get("/api/doc-image-info/{doc_id}/{page}")
+async def doc_image_info(doc_id: int, page: int, i: int | None = None):
+    from fastapi.responses import JSONResponse
+
+    from services.clients import sidecar_service
+    from services.page_images import page_images
+
+    try:
+        token = get_session_token()
+    except Exception:  # no session context
+        token = ""
+    if not token:
+        return _not_found()
+    doc = await doc_image_service.visible_doc(doc_id, token)
+    if doc is None:
+        return _not_found()
+    sc = sidecar_service.load_sidecar(doc_id) or {}
+    pg = next((p for p in sc.get("pages") or []
+               if isinstance(p, dict) and p.get("page_number") == page), None)
+    if pg is None:
+        return _not_found()
+    out = {"title": getattr(doc, "title", "") or "", "page": page, "description": "", "context": ""}
+    if i is None:
+        out["description"] = str(pg.get("summary") or pg.get("page_summary") or "")
+    else:
+        pics = page_images(pg)
+        if not 0 <= i < len(pics):
+            return _not_found()
+        out["description"] = str(pics[i].get("description") or "")
+        out["context"] = str(pics[i].get("context") or "")
+    return JSONResponse(out, headers={"Cache-Control": "private, max-age=3600"})
