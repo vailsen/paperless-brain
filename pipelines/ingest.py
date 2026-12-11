@@ -86,7 +86,12 @@ async def ingest_document(
     if hint:
         _log("    with the reading hint left for this document")
 
-    pdf_extractor = PDFExtractor()
+    # How thoroughly: the admin's active profile (services/ingest_profiles.py).
+    from services import ingest_profiles
+
+    profile = ingest_profiles.active()
+    _log(f"    profile: {profile.name}")
+    pdf_extractor = PDFExtractor(long_side=profile.page_long_side)
     images = pdf_extractor.extract_pages(doc_bytes)
     # Exact picture boxes of born-digital pages; empty lists for scans.
     pdf_boxes = pdf_boxes_per_page(doc_bytes)
@@ -264,20 +269,24 @@ async def ingest_document(
 
         # Charts, diagrams, drawings and large photos first get a close look at
         # high resolution.
-        if any(picture_context.wants_close_look(i) for p in all_pages for i in p["images"]):
+        def _want(img: dict) -> bool:
+            return ingest_profiles.wants_close_look(img, profile)
+
+        if any(_want(i) for p in all_pages for i in p["images"]):
             _log("    a closer look at charts, drawings and photos…")
             await picture_context.refine_details(
                 vision, doc_bytes, all_pages, _archive_language_name(),
                 summary=full_summary_summarized or full_summary,
-                glossary_terms=glossary_terms, doc_id=doc_id,
+                glossary_terms=glossary_terms, doc_id=doc_id, want=_want,
             )
-        _log("    linking pictures to the document…")
-        try:
-            await picture_context.add_context(
-                vision, all_pages, full_summary_summarized or full_summary, _archive_language_name()
-            )
-        except Exception as exc:  # noqa: BLE001
-            print(f"[WARN] doc {doc_id}: picture context skipped ({type(exc).__name__}: {exc})")
+        if profile.picture_context:
+            _log("    linking pictures to the document…")
+            try:
+                await picture_context.add_context(
+                    vision, all_pages, full_summary_summarized or full_summary, _archive_language_name()
+                )
+            except Exception as exc:  # noqa: BLE001
+                print(f"[WARN] doc {doc_id}: picture context skipped ({type(exc).__name__}: {exc})")
 
     # chunking and embedding — the same builder a rebuild uses
     # (`pipelines.rechunk`): header v2 (title, context, summary sentence),
@@ -306,6 +315,7 @@ async def ingest_document(
         cross_refs=all_cross_references,
         chunks=len(chunks),
         prompt_version=PROMPT_VERSION,
+        ingest_profile=ingest_profiles.summary(profile),
     )
 
     # → ready for ChromaDB

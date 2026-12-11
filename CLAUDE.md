@@ -400,6 +400,13 @@ rendering), `services/doc_image_service.py` (access gate + cache), `app_ui/doc_i
   on its own), never the rest of the document's text, so a value in the description was read off
   the picture and is not an echo of page 1. The crop takes a margin around the box (`page_images.crop_box`, `DETAIL_MARGIN`) so axis titles and dimensions printed outside the plot come along — the display crop and `analyze_picture` too; the stored `bbox` stays the picture's own (citations mark it). Plain text, no Markdown (`picture_context.plain`); the page's glossary terms are reading help. A picture that keeps its first description logs why (`[picture-detail]`). The document dialog says a description is a close look and keeps the first one folded. The first description stays as `page_description`. A sentence of the close look made mostly of its page's printed words (the footer, copied) is dropped (`drop_page_echo`). **Photos of at least `PHOTO_MIN_AREA` of the page get one too** (`wants_close_look`, 2026-12-09): a test piece's marking ("5/120" read as "51420" at page resolution) and where its crack runs are a few pixels on the page. Stamps and small photos keep theirs.
   0.8 re-ingests nothing; a large picture the page pass gave no kind is judged like a photo (the model leaves it out now and then).
+- **How thoroughly is the admin's ingestion profile** (`services/ingest_profiles.py`, admin
+  area "Ingestion profile", global settings, never per user): close look at charts, at photos
+  (from a share of the page), picture context, page render size (`PDFExtractor(long_side=)`).
+  "Default" (no close look) and "Thorough" (everything — the behaviour before profiles) are
+  shipped and read-only; the admin's own are copies. Default is active out of the box. The
+  page pass always runs; the sidecar records the profile it was read with (`ingest_profile`).
+  A profile is not part of `PROMPT_VERSION`: switching it re-ingests nothing.
 - **Greek symbols are not script drift** (`services/script_drift.drifted`, every check of a
   model answer for another script): Cyrillic, CJK, kana and Hangul count from the first character,
   Greek only as a word of three letters. The old check flagged any Greek character and dropped
@@ -446,7 +453,7 @@ rendering), `services/doc_image_service.py` (access gate + cache), `app_ui/doc_i
   and context from `/api/doc-image-info`, same access check), the place ("#12, page 3") a
   `data-cite` link that opens the page in the Source pane with the picture marked. A tap on the
   picture opens the picture box (`_IMGBOX_JS`: zoom buttons, Ctrl/⌘+wheel, double click, drag,
-  the description below) — never a new tab.
+  the description below, a download button) — never a new tab.
 - **Re-ingest goes through `PROMPT_VERSION`**, not a second versioning mechanism.
   `sidecar_service.is_outdated` decides; `_SCOPED_CHANGES` maps version steps that concern only
   some documents to a test (0.2 → 0.3: pictures), and a sidecar the test does not match is current.
@@ -514,7 +521,11 @@ is redrawn after every accept or reject, it closed itself.
 - **Boxes come from the PDF's own text layer** (`pdf_words` / `align_words`), the same cached file
   the page render uses, behind the same access check (`doc_image_service.fetch_source`). OCR text
   and vision text differ, so the match is a best window, not a search — and a scan without a
-  text layer just shows the page. A filled-in form stores its values at the end of the text
+  text layer just shows the page. A rotated page (/Rotate) is shown turned: its words
+  are turned the same way (`citations._turn`), and pdfium's page size already includes
+  the rotation — turning it again made a landscape page portrait and put every mark
+  beside its target. A marked picture is framed (`.pb-src-hl.is-pic`), not washed
+  over. A filled-in form stores its values at the end of the text
   stream, far from their labels; for a short passage no window holds both, so `_anchor_boxes`
   marks the passage's tokens that occur exactly once on the page (a number, or two long words).
 - **Every citation has its own number, 1 … n in reading order** (`number_citations`, since

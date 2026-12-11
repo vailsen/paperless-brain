@@ -390,12 +390,25 @@ class Word:
     box: Box
 
 
+def _turn(box: Box, rotation: int) -> Box:
+    """A box in the unrotated page's fractions, as shown on a page turned
+    clockwise by ``rotation`` degrees (PDF /Rotate)."""
+    x, y, w, h = box
+    if rotation == 90:
+        return (1 - y - h, x, h, w)
+    if rotation == 180:
+        return (1 - x - w, 1 - y - h, w, h)
+    if rotation == 270:
+        return (y, 1 - x - w, h, w)
+    return box
+
+
 def pdf_words(pdf_bytes: bytes, page_number: int) -> list[Word]:
     """The words of one page with their boxes, from the PDF's text layer.
 
-    Empty for a page without one (a scan Paperless did not OCR), and for a
-    rotated page — its char boxes are in unrotated space and would land
-    beside the text in the render.
+    Empty for a page without one (a scan Paperless did not OCR). A rotated
+    page's char boxes are in unrotated space; they are turned the way the
+    page is shown (`_turn`), like its render.
     """
     import pypdfium2 as pdfium
 
@@ -404,8 +417,7 @@ def pdf_words(pdf_bytes: bytes, page_number: int) -> list[Word]:
         if not 1 <= page_number <= len(doc):
             return []
         page = doc[page_number - 1]
-        if page.get_rotation():
-            return []
+        rotation = page.get_rotation() % 360
         left, bottom, right, top = page.get_cropbox()
         width, height = right - left, top - bottom
         if width <= 0 or height <= 0:
@@ -430,11 +442,14 @@ def pdf_words(pdf_bytes: bytes, page_number: int) -> list[Word]:
                 words.append(
                     Word(
                         "".join(cur),
-                        (
-                            (x0 - left) / width,
-                            (top - y1) / height,
-                            (x1 - x0) / width,
-                            (y1 - y0) / height,
+                        _turn(
+                            (
+                                (x0 - left) / width,
+                                (top - y1) / height,
+                                (x1 - x0) / width,
+                                (y1 - y0) / height,
+                            ),
+                            rotation,
                         ),
                     )
                 )
@@ -592,6 +607,9 @@ class CiteTarget:
     # width / height of every page, so the preview can reserve each page's
     # space before its image loads — the scroll position stays put.
     ratios: list[float] = field(default_factory=list)
+    # The boxes above that are pictures (`best_pictures`): framed, not
+    # painted over — a chart under a yellow wash is hard to read.
+    pictures: list[Box] = field(default_factory=list)
 
 
 def page_ratios(pdf_bytes: bytes) -> list[float]:
@@ -601,9 +619,10 @@ def page_ratios(pdf_bytes: bytes) -> list[float]:
     try:
         out = []
         for i in range(len(doc)):
+            # get_size is already the page as shown, rotation included;
+            # turning it again made a rotated landscape page portrait, and
+            # every mark on it landed beside what it marked.
             w, h = doc[i].get_size()
-            if doc[i].get_rotation() in (90, 270):
-                w, h = h, w
             out.append(w / h if w > 0 and h > 0 else 1 / 1.414)
         return out
     finally:
@@ -726,6 +745,7 @@ async def locate(
     if pic_score > score:
         target.boxes = pic_boxes
     target.other_boxes = [b for b in other_pics if b not in target.boxes]
+    target.pictures = (pic_boxes if pic_score > score else []) + other_pics
     if pdf_bytes:
         def _read() -> tuple[list[Box], list[Box], list[float]]:
             with doc_image_service.pdfium_lock:
