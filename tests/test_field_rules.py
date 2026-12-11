@@ -378,7 +378,7 @@ def _rplan(doc, data=None, done=None, described=None, template="{year}_{value}_{
 
 def test_a_rule_renames_with_its_value():
     p = _rplan(_rdoc())
-    assert (p.title_action, p.new_title) == (ff.TITLE_RENAME, "2026_VS 2026 9_ARGO")
+    assert (p.title_action, p.new_title) == (ff.TITLE_RENAME, "2026_VS_2026_9_ARGO")
 
 
 def test_a_title_typed_by_hand_is_never_renamed():
@@ -393,12 +393,12 @@ def test_a_title_typed_by_hand_is_never_renamed():
 
 def test_a_rename_waits_for_the_description_in_the_preview():
     p = _rplan(_rdoc(), template="{value}_{description}")
-    assert p.new_title == f"VS 2026 9_{ff.DESCRIPTION_LATER}"
+    assert p.new_title == f"VS_2026_9_{ff.DESCRIPTION_LATER}"
     from pipelines import title_rename as tr
 
     p = _rplan(_rdoc(), template="{value}_{description}",
                described={"5": {"subject": "Balg Öleinlagerung", "doc_type": "", "v": tr.DESCRIPTION_VERSION}})
-    assert p.new_title == "VS 2026 9_Balg_Öleinlagerung"
+    assert p.new_title == "VS_2026_9_Balg_Öleinlagerung"
 
 
 def test_no_rename_without_a_value_or_when_off():
@@ -483,3 +483,44 @@ def test_scope_by_a_custom_field_that_has_a_value():
     r = fr.Rule(scope={"fields": [1]})
     assert r.in_scope(_doc(value="x"))
     assert not r.in_scope(_doc())
+
+
+def test_an_expert_regex_with_anchors_finds_the_value_in_running_text():
+    # Written for the value alone, ^…$ matched only a page that was nothing
+    # but the value: "VS 2026/7" in a sentence was never found.
+    p = fr.Pattern(regex=r"^VS\s?(19|20)?\d{2}/\d{1,3}(-E(-V)?|-V(-E)?)?$")
+    rx = fr.compile_pattern(p)
+    assert rx.search("Prüfbericht VS 2026/7 vom 3.2.").group(0) == "VS 2026/7"
+    assert rx.search("VS 2026/7123") is None
+    assert fr._unanchored(r"\Aab\Z") == "ab"
+    assert fr._unanchored(r"ab\$") == r"ab\$"  # an escaped dollar stays
+
+
+def test_a_rule_title_value_has_no_spaces_or_slashes():
+    assert ff.title_value("VS 2026/7-E") == "VS_2026_7-E"
+    assert ff.title_value(" a: b ") == "a_b"
+
+
+def test_area_text_layers_are_read_once(monkeypatch):
+    import asyncio
+    from types import SimpleNamespace
+
+    from services import citations, doc_image_service
+
+    ff._WORDS.clear()
+    doc = SimpleNamespace(id=7, page_count=1, modified="2026-12-01")
+    rule = fr.Rule(extract=fr.EXTRACT_TEXT, region={"page": 1, "shape": [[0, 0], [1, 0], [1, 1], [0, 1]]})
+    reads = []
+
+    async def seen(doc_id, token):
+        return doc
+
+    async def src(doc_id, token):
+        return doc, b"%PDF"
+
+    monkeypatch.setattr(doc_image_service, "visible_doc", seen)
+    monkeypatch.setattr(doc_image_service, "fetch_source", src)
+    monkeypatch.setattr(citations, "pdf_words", lambda pdf, p: reads.append(p) or ["w"])
+    for _ in range(2):
+        assert asyncio.run(ff.page_words(rule, doc, None, "tok")) == {1: ["w"]}
+    assert reads == [1]

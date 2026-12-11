@@ -26,6 +26,7 @@ import asyncio
 import json
 import os
 import re
+from collections import OrderedDict
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -237,6 +238,16 @@ def needs_description(rule: fr.Rule) -> bool:
     return "{description}" in (rule.rename_template or "")
 
 
+#: In a rule's {value}: spaces, slashes and every other character a file name
+#: or a Paperless storage path would trip on become one "_" ("VS 2026/7" →
+#: "VS_2026_7") — Paperless makes a folder of a "/" in the title.
+_VALUE_SEP_RE = re.compile(r'[\s/\\:*?"<>|,;]+')
+
+
+def title_value(value: str) -> str:
+    return _VALUE_SEP_RE.sub("_", value or "").strip("_")
+
+
 def rule_title(rule: fr.Rule, doc, value: str, described: dict | None) -> str:
     """The title the rule's template gives this document ({value} = the
     value written). "" when the template needs the model's description and
@@ -249,7 +260,7 @@ def rule_title(rule: fr.Rule, doc, value: str, described: dict | None) -> str:
     return tr.render_title(rule.rename_template, created=getattr(doc, "created", None),
                            doc_type=doc_type, description=subject,
                            correspondent=getattr(doc, "correspondent", None) or "",
-                           extra={"value": value})
+                           extra={"value": title_value(value)})
 
 
 def _plan_title(plan: Plan, rule: fr.Rule, doc, data: dict, titles_done: dict,
@@ -411,6 +422,14 @@ async def page_words(rule: fr.Rule, doc, sidecar: dict | None, token: str) -> di
         return {}
     from services import citations, doc_image_service
 
+    seen = await doc_image_service.visible_doc(doc.id, token)
+    if seen is None:
+        return {}
+    stamp = str(getattr(seen, "modified", "") or "")
+    out = {p: _WORDS[k] for p in pages if (k := (doc.id, stamp, p)) in _WORDS}
+    missing = [p for p in pages if p not in out]
+    if not missing:
+        return out
     try:
         src = await doc_image_service.fetch_source(doc.id, token)
     except Exception:  # noqa: BLE001
@@ -421,13 +440,25 @@ async def page_words(rule: fr.Rule, doc, sidecar: dict | None, token: str) -> di
 
     def read() -> dict[int, list]:
         with doc_image_service.pdfium_lock:
-            return {p: citations.pdf_words(pdf, p) for p in pages}
+            return {p: citations.pdf_words(pdf, p) for p in missing}
 
     try:
-        return await asyncio.to_thread(read)
+        got = await asyncio.to_thread(read)
     except Exception:  # noqa: BLE001
         return {}
+    for p, w in got.items():
+        _WORDS[(doc.id, stamp, p)] = w
+        _WORDS.move_to_end((doc.id, stamp, p))
+    while len(_WORDS) > WORDS_CACHE_PAGES:
+        _WORDS.popitem(last=False)
+    return {**out, **got}
 
+
+#: Text layers kept in memory, by (document, modified, page): every change in
+#: the rule editor previews again, and parsing hundreds of PDF pages each time
+#: was what made an area rule's preview slow. Read only after the access check.
+WORDS_CACHE_PAGES = 3000
+_WORDS: "OrderedDict[tuple[int, str, int], list]" = OrderedDict()
 
 #: An area on "every page" reads at most this many pages of a document.
 AREA_MAX_PAGES = 30
@@ -466,6 +497,11 @@ async def preview(user: str, rule: fr.Rule, docs: list, fdef, *, sidecar_fn=None
         batch = docs[start:start + 200]
         scs = [sidecar_fn(d.id) for d in batch]
         if fr.has_region(rule):
+            if token:
+                from services import doc_image_service
+
+                await doc_image_service.check_access_many(
+                    [d.id for d in batch if rule.in_scope(d)], token)
             words = await asyncio.gather(*(words_of(d, sc) for d, sc in zip(batch, scs)))
         else:
             words = [None] * len(batch)

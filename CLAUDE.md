@@ -905,7 +905,9 @@ matching), `services/field_rules.py` (the rule engine, pure), `pipelines/field_f
   page text, tables, cross-references and the title; a label next to the value marks it
   as the field's, a not-after word as a mention. Two values at one step = ambiguous =
   nothing written. Patterns come from examples (slots; a year slot is written with four
-  digits; a tail like "-E" is part of the value).
+  digits; a tail like "-E" is part of the value). Or from the user's regular expression ("From
+  examples" / "Regular expression"): its `^`/`$` are dropped (`field_rules._unanchored`),
+  or it matched only a cell or reference holding nothing else.
 - **A value is the rules' only while Paperless holds exactly what they wrote**
   (`data/field_rules/<user>.json` `fills`). A value set by hand is never touched, a value
   removed by hand is never written again (`cleared`). Writes read the document's fields
@@ -926,14 +928,17 @@ matching), `services/field_rules.py` (the rule engine, pure), `pipelines/field_f
 - **A rule may take everything in its area** (`Rule.extract` `text` / `terms`, no pattern):
   `area_candidates` reads the lines inside the shape from the text layer — one value as
   written, or one per line (`area_terms`). It needs no sidecar; an area on every page reads
-  at most `field_fill.AREA_MAX_PAGES`.
+  at most `field_fill.AREA_MAX_PAGES`. Text layers are cached in memory (`field_fill._WORDS`, keyed by
+  document, modified, page; read only after the access check), and a preview asks Paperless
+  about access a hundred documents at a time (`doc_image_service.check_access_many`).
 - **A rule may rename the documents it fills** (`Rule.rename`, template with `{value}`,
   default off, prefilled with the general template). Only while the title is still one
   PaperlessBrain or Paperless set (the rule's last title in `titles`, the template rename's
   `done`, the file name) — a title typed by hand is never renamed. It renames again when the
   value changes (the one exception to "renamed once"), shares the template rename's
   description cache and records the title in its `done`, so the template rename leaves the
-  document alone.
+  document alone. `{value}` goes in with "_" for spaces, slashes and the like
+  (`field_fill.title_value`): a "/" in the title made Paperless file it in a folder.
 - **Field rules are an app write path, like AI titles and the text write-back — not
   proactive.** The proactive system's "read-only on Paperless" stays; the worker never
   runs a rule.
