@@ -591,6 +591,11 @@ async def admin_page():
         # ── Ingestion profiles ───────────────────────────────────────────────
         _ingest_section(_)
 
+        # ── Re-ingest: which users may (never their documents) ───────────────
+        from app_ui.reingest_settings import grants_section
+
+        grants_section(_)
+
         # ── Model benchmark (every user) ─────────────────────────────────────
         _benchmark_section(_)
 
@@ -758,18 +763,21 @@ def _ingest_section(_) -> None:
         if st["edit"] not in opts:
             st["edit"] = active
 
-        def _activate(e) -> None:
-            ip.set_active(e.value)
-            st["edit"] = e.value
-            ui.notify(_("Ingestion now uses \"{name}\".").format(name=opts[e.value]), type="positive")
+        def _activate() -> None:
+            ip.set_active(st["edit"])
+            ui.notify(_("Ingestion now uses \"{name}\".").format(name=opts[st["edit"]]), type="positive")
             body.refresh()
 
+        # One picker: the profile shown below. Which one ingestion uses is a
+        # button on it — two pickers side by side read as two settings.
+        labelled = {pid: (_("{name} (active)").format(name=n) if pid == active else n) for pid, n in opts.items()}
         with ui.row().classes("w-full items-center gap-2"):
-            ui.select(opts, value=active, label=_("Active profile"), on_change=_activate).props(
-                "outlined dark dense").classes("w-56")
-            ui.select(opts, value=st["edit"], label=_("Show / edit"),
+            ui.select(labelled, value=st["edit"], label=_("Profile"),
                       on_change=lambda e: (st.update(edit=e.value), body.refresh())).props(
-                "outlined dark dense").classes("w-56")
+                "outlined dark dense").classes("w-64")
+            if st["edit"] != active:
+                ui.button(_("Use for ingestion"), icon="check", on_click=_activate).props(
+                    "unelevated dark dense no-caps").classes("bg-primary text-white")
 
         p = ip.get_profile(st["edit"]) or ip.active()
         ro = p.builtin

@@ -62,6 +62,7 @@ async def ingest_document(
     thumbnail_service: ThumbnailService,
     log: Callable[[str], None] | None = None,
     hint: str | None = None,
+    profile=None,
 ):
     """pipeline for ingesting a paperless document by id into the vector database.
 
@@ -70,6 +71,9 @@ async def ingest_document(
 
     ``hint`` is the owner's reading hint for the vision model; ``None`` reads the
     stored one, so a sync re-ingest keeps a correction made by hand earlier.
+
+    ``profile`` is an ingestion profile for this one read (the admin's
+    re-ingest picks one); ``None`` = the active profile.
     """
 
     def _log(msg: str) -> None:
@@ -89,7 +93,8 @@ async def ingest_document(
     # How thoroughly: the admin's active profile (services/ingest_profiles.py).
     from services import ingest_profiles
 
-    profile = ingest_profiles.active()
+    if profile is None:
+        profile = ingest_profiles.active()
     _log(f"    profile: {profile.name}")
     pdf_extractor = PDFExtractor(long_side=profile.page_long_side)
     images = pdf_extractor.extract_pages(doc_bytes)

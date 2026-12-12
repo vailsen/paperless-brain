@@ -407,6 +407,15 @@ rendering), `services/doc_image_service.py` (access gate + cache), `app_ui/doc_i
   shipped and read-only; the admin's own are copies. Default is active out of the box. The
   page pass always runs; the sidecar records the profile it was read with (`ingest_profile`).
   A profile is not part of `PROMPT_VERSION`: switching it re-ingests nothing.
+- **Re-ingest is a user's, granted by the admin** (`pipelines/reingest.py`, Settings > Documents
+  "Re-ingest documents", `app_ui/reingest_settings.py`): off for everyone; the admin area switches
+  it on per user, for 1/3/7 days or until revoked (`grant`, names only — the admin never sees the
+  documents). The user sees only their own documents (catalogue as them, checked again with
+  `readable_ids` at start) with prompt version and profile, picks some and a profile
+  (`ingest_document(profile=)`). Standard ingestion stays the admin's active profile. One job at
+  a time in the app, its log the starter's only, never beside a sync (both hold
+  `sync_state.is_running`); a restart forgets it. The sync's own re-ingest of outdated sidecars
+  stays as it was.
 - **Greek symbols are not script drift** (`services/script_drift.drifted`, every check of a
   model answer for another script): Cyrillic, CJK, kana and Hangul count from the first character,
   Greek only as a word of three letters. The old check flagged any Greek character and dropped

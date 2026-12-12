@@ -304,6 +304,37 @@ def _field(label: str, placeholder: str = "", password: bool = False) -> ui.inpu
     return ui.input(**kw).props("outlined dark dense").classes("w-full")
 
 
+def _paperless_pick(label: str, current: str, kind: str, creatable: bool = False) -> ui.select:
+    """A dropdown of names that exist in Paperless (`kind`: tags, correspondents,
+    document_types), filled once the names arrive. The value is the name, as the
+    settings store keeps it. A stored name Paperless no longer has stays shown,
+    marked; `creatable` also takes a new name (Paperless creates it on upload)."""
+    _ = get_translator()
+    opts = {current: current} if current else {}
+    sel = ui.select(opts, value=current or None, label=label, with_input=True,
+                    new_value_mode="add-unique" if creatable else None).props(
+        "outlined dark dense").classes("w-full")
+
+    async def _fill() -> None:
+        try:
+            from services.clients import get_session_paperless
+
+            pl = get_session_paperless()
+            getter = {"tags": pl.get_tag_map, "correspondents": pl.get_correspondent_map,
+                      "document_types": pl.get_document_types_map}[kind]
+            names = sorted({n for n in (await getter()).values() if n}, key=str.casefold)
+        except Exception:  # noqa: BLE001 — the stored value stays selectable
+            return
+        val = sel.value or ""
+        new = {n: n for n in names}
+        if val and val not in new:
+            new = {val: _("{name} (not in Paperless)").format(name=val), **new}
+        sel.set_options(new, value=val or None)
+
+    ui.timer(0.05, _fill, once=True)
+    return sel
+
+
 def _hint(html: str) -> None:
     with ui.element("div").classes(
         "bg-gray-900 border border-gray-700 rounded p-3 text-xs text-gray-400 mt-1 mb-3"
@@ -665,10 +696,7 @@ async def settings_page(s: str = "") -> None:
             )
 
             from werkbank.settings_store import get_no_ingest_tag as _get_no_ingest_tag
-            _no_ingest_field = _field(
-                _("No-ingest tag"), settings.ignore_inbox_tag_at_sync
-            )
-            _no_ingest_field.set_value(_get_no_ingest_tag())
+            _no_ingest_field = _paperless_pick(_("No-ingest tag"), _get_no_ingest_tag(), "tags")
             _hint(
                 _("Documents with this Paperless tag are <b>not</b> embedded into ChromaDB during sync.")
             )
@@ -729,7 +757,7 @@ async def settings_page(s: str = "") -> None:
                 # cannot be copied into this global store. build_vision_client()
                 # re-resolves the entry from the signed-in user at ingest time.
                 _ws.set_value(_ws.INGEST_MODEL_NAME, sel.get("name", ""))
-                _ws.set_value(_ws.TAG_NO_INGEST, _no_ingest_field.value.strip())
+                _ws.set_value(_ws.TAG_NO_INGEST, (_no_ingest_field.value or "").strip())
                 _ws.set_value(_ws.EXTRACTION_PROFILE, _profile_select.value or "")
                 _ws.set_value(_ws.ARCHIVE_LANGUAGE, _arch_lang_select.value or "")
                 ui.notify(_("Processing settings saved."), type="positive")
@@ -1030,6 +1058,17 @@ async def settings_page(s: str = "") -> None:
                 "unelevated dark dense"
             ).classes("bg-primary text-white mt-2")
 
+        # ── Re-ingest documents (only once the admin switched it on) ─────────
+        with _card("docs"):
+            _section_header(
+                "replay",
+                _("Re-ingest documents"),
+                _("Read your documents again, with a profile of your choice"),
+            )
+            from app_ui.reingest_settings import reingest_section
+
+            reingest_section(_, username)
+
         # ── PDF → Paperless: Standard-Tags ───────────────────────────────────
         with _card("docs"):
             from werkbank.settings_store import (
@@ -1046,29 +1085,28 @@ async def settings_page(s: str = "") -> None:
                 _("Tags, correspondent and document type for AI-generated documents"),
             )
 
-            with ui.row().classes("w-full gap-3"):
-                _pt_inbox = _field(_("Tag: Inbox"), "Posteingang")
-                _pt_inbox.set_value(_get_tag_inbox())
-                _pt_ai = _field(_("Tag: AI-generated"), "AI-generiert")
-                _pt_ai.set_value(_get_tag_ai())
+            with ui.row().classes("w-full gap-3 no-wrap"):
+                _pt_inbox = _paperless_pick(_("Tag: Inbox"), _get_tag_inbox(), "tags")
+                _pt_ai = _paperless_pick(_("Tag: AI-generated"), _get_tag_ai(), "tags")
 
-            with ui.row().classes("w-full gap-3"):
-                _pt_correspondent = _field(_("Correspondent"), "PaperSage AI")
-                _pt_correspondent.set_value(_get_correspondent())
-                _pt_doctype = _field(_("Document type"), "Information")
-                _pt_doctype.set_value(_get_doc_type())
+            with ui.row().classes("w-full gap-3 no-wrap"):
+                _pt_correspondent = _paperless_pick(
+                    _("Correspondent"), _get_correspondent(), "correspondents", creatable=True)
+                _pt_doctype = _paperless_pick(
+                    _("Document type"), _get_doc_type(), "document_types", creatable=True)
 
             _hint(
                 _(
-                    "Tags must exist in Paperless. Correspondent and document type are created automatically if missing."
+                    "Tags are picked from Paperless. Correspondent and document type: pick one, or type a "
+                    "new name — it is created in Paperless on the first upload."
                 )
             )
 
             def _save_pdf_tags():
-                _ws2.set_value(_ws2.TAG_INBOX, _pt_inbox.value.strip())
-                _ws2.set_value(_ws2.TAG_AI_GENERATED, _pt_ai.value.strip())
-                _ws2.set_value(_ws2.INGEST_CORRESPONDENT, _pt_correspondent.value.strip())
-                _ws2.set_value(_ws2.INGEST_DOC_TYPE, _pt_doctype.value.strip())
+                _ws2.set_value(_ws2.TAG_INBOX, (_pt_inbox.value or "").strip())
+                _ws2.set_value(_ws2.TAG_AI_GENERATED, (_pt_ai.value or "").strip())
+                _ws2.set_value(_ws2.INGEST_CORRESPONDENT, (_pt_correspondent.value or "").strip())
+                _ws2.set_value(_ws2.INGEST_DOC_TYPE, (_pt_doctype.value or "").strip())
                 ui.notify(_("Tags saved."), type="positive")
 
             ui.button(_("Save"), icon="save", on_click=_save_pdf_tags).props(
