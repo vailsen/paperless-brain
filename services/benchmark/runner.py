@@ -21,7 +21,8 @@ What a run measures is the model on the user's frozen archive, nothing else:
   the first test reads the same cached prompt prefix as every later one.
 - **Stored answers are scored again** when the scoring or the judge changes
   (`rescore`, `score.SCORE_VERSION`, `judge.py`) — the answer is kept. The
-  judge reads answers after the run, never between them.
+  judge reads answers after the run (after a queue's last run), never
+  between them.
 """
 
 from __future__ import annotations
@@ -287,6 +288,7 @@ async def start_many(user: str, token: str, model_names: list[str],
                     break  # the user stopped it: the queue stops too; a failed model is passed
         finally:
             _QUEUES.pop(user, None)
+            _judge_after(user, token)
 
     _QUEUE_TASKS[user] = asyncio.create_task(go())
 
@@ -345,16 +347,23 @@ async def _run(run_id: str, user: str, token: str, rm: dict, cases: list[dict], 
 
         store.update_run(run_id, status=status, error=error[:500],
                          finished_at=datetime.now(timezone.utc).isoformat(timespec="seconds"))
-        # The judge reads the answers after the run — never between them.
-        try:
-            from services.benchmark import judge
+        # The judge reads the answers after the run — after a queue's last run,
+        # never between them: a local judge swapped out the next tested model.
+        if user not in _QUEUES:
+            _judge_after(user, token)
 
-            j = judge.current(user, token)
-            if j:
-                rescore(user, j["model_id"])
-                judge.start(user, token)
-        except Exception:  # noqa: BLE001 — the code's scores stand
-            log.exception("[benchmark] judging after run %s could not start", run_id)
+
+def _judge_after(user: str, token: str) -> None:
+    """Rescore with the user's judge and let it read the unread answers."""
+    try:
+        from services.benchmark import judge
+
+        j = judge.current(user, token)
+        if j:
+            rescore(user, j["model_id"])
+            judge.start(user, token)
+    except Exception:  # noqa: BLE001 — the code's scores stand
+        log.exception("[benchmark] judging for %s could not start", user)
 
 
 async def _warm_up(backend, system: str, tools: list[dict], temperature: float | None) -> None:

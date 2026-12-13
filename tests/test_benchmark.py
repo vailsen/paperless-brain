@@ -622,6 +622,42 @@ def test_models_run_one_after_the_other(bstore, monkeypatch, outcomes, ran):
     assert started == ran and runner.queue_of("alice") is None
 
 
+def test_the_judge_reads_after_the_queue_not_between_its_runs(bstore, monkeypatch):
+    """A local judge between queued runs swapped the next tested model out of the GPU."""
+    from services.benchmark import judge, runner
+
+    judged: list[int] = []
+    queued_while: list[bool] = []
+
+    async def fake_start(user, token, name, *, resume=None):
+        rid = bstore.create_run(user, 1, model_name=name, model_id=name, backend="x", host="h", temperature=0.3,
+                                embedding="e", app_version="0", n_cases=1)
+
+        async def work():
+            await asyncio.sleep(0)
+            queued_while.append(judge._queued(user))
+            bstore.update_run(rid, status="done")
+
+        runner._TASKS[rid] = asyncio.create_task(work())
+        return rid
+
+    monkeypatch.setattr(runner, "start", fake_start)
+    monkeypatch.setattr(runner, "_judge_after", lambda user, token: judged.append(len(queued_while)))
+
+    async def go():
+        await runner.start_many("alice", "tok", ["A", "B", "C"])
+        await runner._QUEUE_TASKS["alice"]
+
+    try:
+        _run(go())
+    finally:
+        runner._TASKS.clear()
+        runner._QUEUE_TASKS.clear()
+    assert queued_while == [True, True, True]  # the judge pass waits through every run
+    assert judged == [3]  # once, after the last run
+    assert not judge._queued("alice")
+
+
 def test_temperature_variation_runs_each_model_at_each_temperature(bstore, monkeypatch):
     from services.benchmark import runner
 

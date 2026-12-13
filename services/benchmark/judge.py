@@ -17,8 +17,9 @@ phrase list has — goes to a judge model the user picks (pref `bench_judge`,
   judge (`details["judge_id"]`), so two judges are never mixed. Switching
   judges rescores and asks the new one.
 - **After the answers, never between them**: judging is a background pass per
-  user (`start`) that waits while any benchmark run is going, so a judge
-  model loaded on the same GPU is never timed as the tested model's answer.
+  user (`start`) that waits while any benchmark run is going or the user's
+  queue has runs left, so a judge model loaded on the same GPU is never timed
+  as the tested model's answer, nor swaps out the next queued model.
 - The user's "Mark as correct" still wins over everything.
 """
 
@@ -204,6 +205,12 @@ def start(user: str, token: str) -> bool:
     return True
 
 
+def _queued(user: str) -> bool:
+    from services.benchmark import runner
+
+    return runner.queue_of(user) is not None
+
+
 async def _work(user: str, token: str, judge: dict, todo: list[tuple[str, dict, dict]]) -> None:
     from services.user_prefs import bind_user
 
@@ -211,7 +218,7 @@ async def _work(user: str, token: str, judge: dict, todo: list[tuple[str, dict, 
     st = _STATE[user]
     try:
         for run_id, x, case in todo:
-            while store.running_run():  # never between a run's timed answers
+            while store.running_run() or _queued(user):  # never between timed answers, nor queued runs
                 await asyncio.sleep(5)
             missing = _missing(x, case, judge["model_id"])
             if missing:
