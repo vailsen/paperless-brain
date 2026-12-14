@@ -63,6 +63,31 @@ _current_backend: contextvars.ContextVar[object | None] = contextvars.ContextVar
 )
 
 
+# "430 + 375 + 909 = 1714": arithmetic a vision model did on what it read.
+_VISION_SUM_RE = re.compile(
+    r"\d[\d.,]*(?:\s?[a-zA-Zµ²³%€]{1,3})?(?:\s*[-+−×x*/·]\s*~?\d[\d.,]*(?:\s?[a-zA-Zµ²³%€]{1,3})?)+"
+    r"\s*(?:=|≈|→)\s*\**\s*~?\d[\d.,]*")
+
+
+def _vision_arithmetic_note(answer: str) -> str:
+    """A code note under a vision answer with numbers in it. The model is asked
+    only to read (`vision._READ_RULE`); what it read is unchecked, and a sum it
+    states anyway even more so. The chat model computes with `calculate` and
+    checks parts against a printed total — "69" for a printed "60" showed only
+    there, as a chain that no longer added up."""
+    sums = list(dict.fromkeys(m.group(0).replace("*", "").strip() for m in _VISION_SUM_RE.finditer(answer or "")))
+    if sums:
+        return ("\n\n[Note from code: the vision model did arithmetic here (" + "; ".join(sums[:3])
+                + "). It is unchecked — take only the values it read, compute with calculate, and check "
+                "parts against any printed total: parts that do not add up mean a misread value or a "
+                "missed line.]")
+    if len(re.findall(r"\d+", answer or "")) >= 3:
+        return ("\n\n[Note from code: values as the vision model read them, unchecked. Compute what the "
+                "question needs with calculate; where parts and a printed total exist, check they add up — "
+                "a mismatch means a misread value: say so.]")
+    return ""
+
+
 def _turn_vision():
     """The vision client of the model running this turn, or None outside one."""
     backend = _current_backend.get()
@@ -484,7 +509,9 @@ TOOL_DEFINITIONS: list[dict] = [
             "Has the vision model look closely at ONE picture listed under \"Images on page N: [i] …\" "
             "(get_document_details, get_document_page_text) and answers YOU in text. For what its listed "
             "description does not say: values read off a chart, trends and take-aways of a diagram, details "
-            "of a drawing or photo. Slow — only when the description does not answer the question."
+            "of a drawing or photo. Slow — only when the description does not answer the question. "
+            "It reads, it does not calculate: ask for the printed values (e.g. every dimension with where it "
+            "stands), then compute with calculate and check parts against a printed total."
         ),
         "input_schema": {
             "type": "object",
@@ -500,7 +527,7 @@ TOOL_DEFINITIONS: list[dict] = [
     {
         "name": "view_document_page",
         "description": (
-            "Has the vision model look at a document page and answers YOU in text — the user sees nothing (to show a page, use show_document_image). For logos, stamps, signatures, handwriting, diagrams, layout, unreadable OCR. Slower than get_document_page_text, which covers plain text."
+            "Has the vision model look at a document page and answers YOU in text — the user sees nothing (to show a page, use show_document_image). For logos, stamps, signatures, handwriting, diagrams, layout, unreadable OCR. Slower than get_document_page_text, which covers plain text. It reads, it does not calculate: ask for printed values, compute with calculate."
         ),
         "input_schema": {
             "type": "object",
@@ -2158,7 +2185,8 @@ async def _tool_view_document_page(inputs: dict) -> tuple[str, list[DocumentResu
     try:
         result = await _vision.describe_page(page_image, question)
         return (
-            f"Vision analysis of page {page_number} (document {doc_id}):\n\n{result}",
+            f"Vision analysis of page {page_number} (document {doc_id}):\n\n{result}"
+            + _vision_arithmetic_note(result),
             hits,
         )
     except Exception as e:
@@ -2204,7 +2232,8 @@ async def _tool_analyze_picture(inputs: dict) -> tuple[str, list[DocumentResult]
                 "so it cannot be cut out. Use its listed description."), []
 
     token = _current_token.get() or ""
-    jpeg = await doc_image_service.get_image(doc_id, page_number, index, token)
+    jpeg = await doc_image_service.get_image(doc_id, page_number, index, token,
+                                             long_side=doc_image_service.ANALYZE_LONG_SIDE)
     if not jpeg:
         return f"Picture [{index}] on page {page_number} of document #{doc_id} could not be rendered.", []
     hits = [DocumentResult(document=found[0], matched_pages=[page_number])]
@@ -2218,7 +2247,7 @@ async def _tool_analyze_picture(inputs: dict) -> tuple[str, list[DocumentResult]
         return f"Picture analysis failed: {e}", []
     return (
         f"Vision analysis of picture [{index}] on page {page_number} of document #{doc_id} "
-        f"{cite_ref(doc_id, page_number)}:\n\n{result}",
+        f"{cite_ref(doc_id, page_number)}:\n\n{result}" + _vision_arithmetic_note(result),
         hits,
     )
 

@@ -453,6 +453,12 @@ rendering), `services/doc_image_service.py` (access gate + cache), `app_ui/doc_i
   stored box through `doc_image_service.get_image` (expert scope checked first) and sends the
   crop, its description and context, and the question to **the model running the turn** (`chat_service._current_backend`, set by `run_turn`) — never the ingestion model, which is for ingestion only; the same holds for `view_document_page`. A chat calls the one model it runs. No box, no
   analysis. Forbidden for Werkbank agents.
+- **The vision tools read, the chat model computes.** `vision._READ_RULE` (both prompts): values as
+  printed with where they stand, totals beside their parts, never a sum of its own; the result gets a
+  code note (`chat_service._vision_arithmetic_note`) to compute with `calculate` and check parts
+  against printed totals. Asked for a sum, the model added the chain it saw and missed one printed
+  sideways. `analyze_picture` sends its crop at `ANALYZE_LONG_SIDE` (2000 px): sideways text was read
+  at 1200 px one time in three.
 - **`show_document_image` is display-only.** The model never receives the pixels from it; that is
   what `view_document_page` (visual analysis) is for. It is in the always-on `documents` group and
   in `forbidden_tools` for Werkbank agents.
