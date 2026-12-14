@@ -69,6 +69,10 @@ def _migrate(conn: sqlite3.Connection) -> None:
     # of the latest batch (a run without one is a batch of its own).
     if "batch" not in {r[1] for r in conn.execute("PRAGMA table_info(bench_runs)")}:
         conn.execute("ALTER TABLE bench_runs ADD COLUMN batch TEXT")
+    # Loading time: the first request after every model was unloaded (runner
+    # `_cold_load`); NULL where nothing could be unloaded (a cloud model).
+    if "load_ms" not in {r[1] for r in conn.execute("PRAGMA table_info(bench_runs)")}:
+        conn.execute("ALTER TABLE bench_runs ADD COLUMN load_ms INTEGER")
     _ready.add(str(_DB_PATH))
 
 
@@ -280,7 +284,7 @@ def series_key(run: dict) -> str:
 
 
 def update_run(run_id: str, **fields) -> None:
-    allowed = {"status", "error", "finished_at", "n_cases", "invalid"}
+    allowed = {"status", "error", "finished_at", "n_cases", "invalid", "load_ms"}
     fields = {k: v for k, v in fields.items() if k in allowed}
     if not fields:
         return
@@ -301,19 +305,25 @@ def delete_run(run_id: str) -> None:
         c.execute("DELETE FROM bench_runs WHERE run_id = ?", (run_id,))
 
 
+# A test that no longer exists (retired, deleted) counts in no aggregate: old
+# runs and new ones are compared over the same tests, times included.
+_LIVE_CASE = "x.case_id IN (SELECT case_id FROM bench_cases)"
+
+
 def runs(user: str) -> list[dict]:
-    """The user's runs, newest first, each with its aggregate."""
+    """The user's runs, newest first, each with its aggregate over the tests
+    that still exist."""
     with _conn() as c:
         rows = c.execute(
             "SELECT r.*, COUNT(x.case_id) AS done, AVG(x.score) AS score, SUM(x.passed) AS passed,"
             " SUM(x.total_ms) AS sum_ms, SUM(x.out_tokens) AS out_tokens, SUM(x.in_tokens) AS in_tokens,"
             " SUM(x.tool_calls) AS tool_calls,"
             " SUM(CASE WHEN x.error IS NOT NULL AND x.error != '' THEN 1 ELSE 0 END) AS errors"
-            " FROM bench_runs r LEFT JOIN bench_results x ON x.run_id = r.run_id"
+            f" FROM bench_runs r LEFT JOIN bench_results x ON x.run_id = r.run_id AND {_LIVE_CASE}"
             " WHERE r.user = ? GROUP BY r.run_id ORDER BY r.started_at DESC", (user,)).fetchall()
         times = {}
         for r in c.execute("SELECT x.run_id, x.total_ms, x.ttft_ms FROM bench_results x JOIN bench_runs r"
-                           " ON r.run_id = x.run_id WHERE r.user = ?", (user,)):
+                           f" ON r.run_id = x.run_id WHERE r.user = ? AND {_LIVE_CASE}", (user,)):
             times.setdefault(r["run_id"], []).append((r["total_ms"] or 0, r["ttft_ms"] or 0))
     out = []
     for row in rows:
@@ -321,6 +331,9 @@ def runs(user: str) -> list[dict]:
         t = sorted(x[0] for x in times.get(d["run_id"], []))
         f = sorted(x[1] for x in times.get(d["run_id"], []) if x[1])
         d["median_ms"] = t[len(t) // 2] if t else 0
+        # Completion time: every test's answer added up — the warm-up and the
+        # judge's pass after the run are not in it.
+        d["total_ms"] = sum(t)
         d["median_ttft_ms"] = f[len(f) // 2] if f else 0
         d["times_ms"], d["ttfts_ms"] = t, f  # pooled over a batch's repeats
         d["series"] = series_key(d)
@@ -385,7 +398,8 @@ def set_override(run_id: str, case_id: str, passed: bool) -> None:
 
 def results(run_id: str) -> list[dict]:
     with _conn() as c:
-        rows = c.execute("SELECT * FROM bench_results WHERE run_id = ? ORDER BY created_at", (run_id,)).fetchall()
+        rows = c.execute(f"SELECT * FROM bench_results x WHERE run_id = ? AND {_LIVE_CASE} ORDER BY created_at",
+                         (run_id,)).fetchall()
     out = []
     for row in rows:
         d = dict(row)

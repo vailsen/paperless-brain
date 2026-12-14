@@ -4172,7 +4172,7 @@ window.__openDocById = function(docId) {{
     window.socket.emit('event', {{
         id: {_doc_handler.id},
         client_id: window.clientId,
-        listener_id: '{_doc_listener_id}',
+        listener_id: {json.dumps(_doc_listener_id)},
         args: [String(docId)]
     }});
 }};
@@ -4207,7 +4207,7 @@ window.__pbOpenCiteData = function(c, claim) {{
         return;
     }}
     window.socket.emit('event', {{
-        id: {_cite_handler.id}, client_id: window.clientId, listener_id: '{_cite_listener_id}',
+        id: {_cite_handler.id}, client_id: window.clientId, listener_id: {json.dumps(_cite_listener_id)},
         args: [JSON.stringify({{c: c, claim: claim || '', others: []}})]
     }});
 }};
@@ -4239,7 +4239,7 @@ window.__openFact = function(el) {{
         setTimeout(function() {{ tip.remove(); }}, 2000);
     }}
     window.socket.emit('event', {{
-        id: {_cite_handler.id}, client_id: window.clientId, listener_id: '{_cite_listener_id}',
+        id: {_cite_handler.id}, client_id: window.clientId, listener_id: {json.dumps(_cite_listener_id)},
         args: [JSON.stringify({{c: el.getAttribute('data-fact'), fact: el.getAttribute('data-fact-q') || ''}})]
     }});
 }};
@@ -4266,7 +4266,7 @@ window.__openCite = function(el) {{
     window.socket.emit('event', {{
         id: {_cite_handler.id},
         client_id: window.clientId,
-        listener_id: '{_cite_listener_id}',
+        listener_id: {json.dumps(_cite_listener_id)},
         args: [JSON.stringify({{
             c: cite,
             claim: claim,
@@ -4368,7 +4368,7 @@ window.__openVaultNote = function(noteId) {{
     window.socket.emit('event', {{
         id: {_vault_handler.id},
         client_id: window.clientId,
-        listener_id: '{_vault_listener_id}',
+        listener_id: {json.dumps(_vault_listener_id)},
         args: [JSON.stringify(noteId)]
     }});
     console.log('[PaperlessBrain] socket event emitted');
@@ -5323,10 +5323,11 @@ window.__openVaultNote = function(noteId) {{
             _render_attachments.refresh()
 
         try:
+            # Scans and pictures are read by the chat's own model, never the ingestion model.
+            _backend = _reg_backends.get(_s.get("chat_model_name", ""))
             att = await attachments.extract(
                 await e.file.read(), name, e.file.content_type or "",
-                username=ng_app.storage.user.get("paperless_user") or "",
-                token=get_session_token() or "",
+                vision=_backend.vision_client() if _backend else None,
                 on_progress=_progress, _=_,
             )
         except attachments.AttachmentError as exc:

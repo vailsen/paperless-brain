@@ -84,13 +84,15 @@ def vision(monkeypatch):
     fake = _FakeVision()
     import services.vision
 
-    monkeypatch.setattr(services.vision, "build_vision_client", lambda *a, **k: fake)
+    # The chat's model reads uploads — never the ingestion model.
+    monkeypatch.setattr(services.vision, "build_vision_client",
+                        lambda *a, **k: pytest.fail("the ingestion model was asked"))
     return fake
 
 
 def test_pdf_with_text_layer_needs_no_vision(vision):
     data = _pdf(f"<p>{TEXT}</p><p style='page-break-before:always'>{TEXT} Seite zwei.</p>")
-    att = _run(ca.extract(data, "miete.pdf", "application/pdf"))
+    att = _run(ca.extract(data, "miete.pdf", "application/pdf", vision=vision))
     assert att.pages == 2 and vision.calls == 0
     assert "845,00 EUR" in att.text
     assert "--- Page 2 ---" in att.text and "Seite zwei" in att.text
@@ -98,7 +100,7 @@ def test_pdf_with_text_layer_needs_no_vision(vision):
 
 def test_scanned_page_goes_to_the_vision_model(vision):
     data = _pdf("<div style='height:100px;background:#000'></div>")  # no text at all
-    att = _run(ca.extract(data, "scan.pdf", "application/pdf"))
+    att = _run(ca.extract(data, "scan.pdf", "application/pdf", vision=vision))
     assert vision.calls == 1 and att.vision_pages == 1
     assert "Gelesen vom Vision-Modell" in att.text
     assert "[Image 1: Ein Stempel der Stadt]" in att.text
@@ -110,7 +112,7 @@ def test_picture_goes_to_the_vision_model(vision):
     buf = io.BytesIO()
     Image.new("RGB", (4000, 3000), "white").save(buf, format="PNG")
     progress = []
-    att = _run(ca.extract(buf.getvalue(), "foto.png", "image/png",
+    att = _run(ca.extract(buf.getvalue(), "foto.png", "image/png", vision=vision,
                           on_progress=lambda d, t: progress.append((d, t))))
     assert att.pages == 1 and vision.calls == 1
     assert progress[-1] == (1, 1)
@@ -120,7 +122,7 @@ def test_picture_goes_to_the_vision_model(vision):
 def test_long_pdf_is_cut_at_max_pages(vision, monkeypatch):
     monkeypatch.setattr(ca, "MAX_PAGES", 2)
     pages = "".join(f"<p style='page-break-before:always'>{TEXT} {i}</p>" for i in range(4))
-    att = _run(ca.extract(_pdf(pages), "lang.pdf", "application/pdf"))
+    att = _run(ca.extract(_pdf(pages), "lang.pdf", "application/pdf", vision=vision))
     assert att.pages == 4 and att.truncated
     assert att.text.count("--- Page") == 2
 
@@ -214,3 +216,9 @@ def test_draft_tolerates_fences_thinking_and_a_missing_close_tag():
 def test_streaming_hides_a_half_arrived_tag():
     assert cd.visible_reply("Hier der Entwurf.\n<ema") == "Hier der Entwurf."
     assert cd.email_draft('<email>{"to": ""}</email>') is None   # nothing to show
+
+
+def test_a_scan_without_a_chat_model_is_refused():
+    data = _pdf("<div style='height:100px;background:#000'></div>")
+    with pytest.raises(ca.AttachmentError):
+        _run(ca.extract(data, "scan.pdf", "application/pdf"))

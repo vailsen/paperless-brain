@@ -6,7 +6,7 @@ What a run measures is the model on the user's frozen archive, nothing else:
   document tool goes through the scoped client, which sees exactly the ids the
   user's first run saw — test documents included, later uploads not.
 - **Archive tools only** (`chat_service.BENCHMARK_TOOLS`, visual analysis included —
-  it asks the ingestion vision model): no memory, notes,
+  it looks with the model under test): no memory, notes,
   web, email, calendar; no memory or note hints inside `search`; no manual
   deadlines in `get_actions`. The Universal expert without personality,
   briefing, archive map or skills — the prompt must not change with the archive.
@@ -15,6 +15,10 @@ What a run measures is the model on the user's frozen archive, nothing else:
   (`gpu_yield`), so the worker starts nothing meanwhile.
 - **One run at a time** in the process, and after a restart a run is stopped,
   never continued on its own (`store.reset_stale_runs`): each case costs calls.
+- **Loading time is measured, never counted** (`_cold_load`): one token from
+  another model on the same server first, so the tested one has to load again;
+  the warm-up's time is the run's `load_ms`. Standard requests only. Not part
+  of the completion time. A cloud model, or a server that keeps it loaded, has none.
 - **The model is loaded before the clock starts** (`_warm_up`): one untimed
   request with the run's own system prompt and tools, so Ollama's model switch
   (and a sleeping host's boot) is not timed as the first test's answer, and
@@ -325,7 +329,13 @@ async def _run(run_id: str, user: str, token: str, rm: dict, cases: list[dict], 
         temperature = None  # the model's own settings and the user's overrides (backend)
         if cases and run_id not in _STOP:
             _LIVE[run_id] = {"case": "", "index": -1, "started": time.monotonic(), "step": WARM_UP_STEP}
-            await _warm_up(backend, system, tools, temperature)
+            measure = not (store.get_run(run_id) or {}).get("load_ms")  # a resumed run keeps its own
+            load_ms = (await _cold_load(rm, backend, system, tools, temperature, user, token) if measure
+                       else None)
+            if not measure:
+                await _warm_up(backend, system, tools, temperature)
+            if load_ms is not None:
+                store.update_run(run_id, load_ms=load_ms)
         for i, case in enumerate(cases):
             if run_id in _STOP:
                 status = "stopped"
@@ -366,7 +376,7 @@ def _judge_after(user: str, token: str) -> None:
         log.exception("[benchmark] judging for %s could not start", user)
 
 
-async def _warm_up(backend, system: str, tools: list[dict], temperature: float | None) -> None:
+async def _warm_up(backend, system: str, tools: list[dict], temperature: float | None) -> float | None:
     """Load the model before the first test is timed. Untimed, unscored, never
     fatal — a model that cannot answer fails the first test with its own error."""
     from services import chat_service as cs
@@ -388,7 +398,139 @@ async def _warm_up(backend, system: str, tools: list[dict], temperature: float |
         raise
     except Exception as exc:  # noqa: BLE001
         log.info("[benchmark] warm-up failed (%s) — the first test will say why", exc)
-    log.info("[benchmark] model ready after %.1f s", time.monotonic() - t0)
+        return None
+    elapsed = time.monotonic() - t0
+    log.info("[benchmark] model ready after %.1f s", elapsed)
+    return elapsed
+
+
+def _host_root(base_url: str) -> str:
+    """`http://h:11434/v1` → `http://h:11434`: where Ollama's own API lives."""
+    root = (base_url or "").rstrip("/")
+    return root[:-3] if root.endswith("/v1") else root
+
+
+def _same_server(a: str, b: str) -> bool:
+    return (a or "").rstrip("/") == (b or "").rstrip("/")
+
+
+async def _other_model(rm: dict, user: str, token: str) -> dict | None:
+    """Another model on the run's server to switch to: one of the user's own
+    entries there (a chat model, by their choice), else any the server lists
+    that is not a speech model."""
+    import httpx
+
+    try:
+        from services.model_registry import get_models
+
+        for m in get_models(user, token):
+            if (m.get("enabled", True) and m.get("backend") != "anthropic"
+                    and _same_server(m.get("base_url", ""), rm.get("base_url", ""))
+                    and m.get("model") and m.get("model") != rm.get("model")):
+                return {"model": m["model"], "api_key": m.get("api_key", "")}
+    except Exception:  # noqa: BLE001
+        log.debug("[benchmark] registry not readable", exc_info=True)
+    base = (rm.get("base_url") or "").rstrip("/")
+    try:
+        async with httpx.AsyncClient(timeout=15, headers=_auth(rm.get("api_key", ""))) as c:
+            r = await c.get(f"{base}/models")
+        for d in (r.json() or {}).get("data") or [] if r.status_code == 200 else []:
+            if d.get("id") and d["id"] != rm.get("model") and not d.get("task"):
+                return {"model": d["id"], "api_key": rm.get("api_key", "")}
+    except Exception:  # noqa: BLE001
+        pass
+    return None
+
+
+def _auth(api_key: str) -> dict:
+    from services import model_host
+
+    return {**model_host.headers(), **({"Authorization": f"Bearer {api_key}"} if api_key else {})}
+
+
+async def _switch_to(base_url: str, other: dict) -> bool:
+    """One token from `other`: the server loads it, and a server that holds
+    one model at a time (or a proxy that hands the card over) puts the
+    tested model away."""
+    import httpx
+
+    from services import inference_activity, model_host
+
+    base = (base_url or "").rstrip("/")
+    try:
+        async with inference_activity.track(base, other["model"], "benchmark"):
+            async with httpx.AsyncClient(timeout=model_host.READ_TIMEOUT_S,
+                                         headers=_auth(other.get("api_key", ""))) as c:
+                r = await c.post(f"{base}/chat/completions", json={
+                    "model": other["model"], "max_tokens": 1, "stream": False,
+                    "messages": [{"role": "user", "content": "OK"}]})
+        return r.status_code == 200
+    except Exception as exc:  # noqa: BLE001
+        log.info("[benchmark] switching to %s failed: %s", other.get("model"), exc)
+        return False
+
+
+async def _still_loaded(rm: dict) -> bool | None:
+    """Whether the tested model is still in memory: from the server's model
+    list where it reports a status (`loaded`, not asleep — llama.cpp's router
+    and engines like it), else Ollama's `/api/ps`. None = the server does not say."""
+    import httpx
+
+    base, model = (rm.get("base_url") or "").rstrip("/"), rm.get("model")
+    try:
+        async with httpx.AsyncClient(timeout=15, headers=_auth(rm.get("api_key", ""))) as c:
+            r = await c.get(f"{base}/models")
+            entry = next((d for d in ((r.json() or {}).get("data") or [] if r.status_code == 200 else [])
+                          if d.get("id") == model), None)
+            status = (entry or {}).get("status")
+            if isinstance(status, dict) and status.get("value"):
+                return status["value"] == "loaded" and not entry.get("asleep")
+            ps = await c.get(f"{_host_root(base)}/api/ps")
+            if ps.status_code == 200:
+                return any(model in (m.get("name"), m.get("model")) for m in (ps.json() or {}).get("models") or [])
+    except Exception:  # noqa: BLE001
+        pass
+    return None
+
+
+async def _unload_ollama(rm: dict) -> None:
+    """Ollama keeps several models when they fit: ask it to drop the tested one."""
+    import httpx
+
+    try:
+        async with httpx.AsyncClient(timeout=60, headers=_auth(rm.get("api_key", ""))) as c:
+            await c.post(f"{_host_root(rm.get('base_url', ''))}/api/generate",
+                         json={"model": rm.get("model"), "keep_alive": 0})
+    except Exception:  # noqa: BLE001
+        pass
+
+
+async def _cold_load(rm: dict, backend, system: str, tools: list[dict], temperature: float | None,
+                     user: str = "", token: str = "") -> int | None:
+    """The warm-up after switching to another model on the same server, so
+    the tested one has to be loaded again: its time is the loading time (ms).
+    Standard requests only — another model is asked for one token. Where the
+    server says the tested model is still loaded (Ollama keeps several that
+    fit), it is asked to drop it (`keep_alive: 0`); still there, or no other
+    model, or a cloud model: None, and the warm-up is an ordinary one. A
+    sleeping host wakes on the switch, so the boot is not counted."""
+    if rm.get("backend") != "anthropic" and rm.get("base_url"):
+        other = await _other_model(rm, user, token)
+        ok = bool(other) and await _switch_to(rm["base_url"], other)
+        loaded = await _still_loaded(rm) if ok else True
+        if ok and loaded:
+            await _unload_ollama(rm)
+            loaded = await _still_loaded(rm)
+        if ok and not loaded:
+            elapsed = await _warm_up(backend, system, tools, temperature)
+            if elapsed is not None:
+                log.info("[benchmark] loading time %.1f s (switched from %s)", elapsed, other["model"])
+                return round(elapsed * 1000)
+            return None
+        log.info("[benchmark] no loading time: %s", "no other model on the server" if not other
+                 else "the switch failed" if not ok else "the model stayed loaded")
+    await _warm_up(backend, system, tools, temperature)
+    return None
 
 
 def rescore(user: str, judge_id: str = "") -> int:
