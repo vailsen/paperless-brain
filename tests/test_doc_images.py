@@ -465,7 +465,10 @@ def picture_tools(monkeypatch, user):
         return b"JPEG"
 
     monkeypatch.setattr(doc_image_service, "get_image", get_image)
-    monkeypatch.setattr(vision_mod, "build_vision_client", lambda *a, **k: vision)
+    # The turn's own model looks — never the ingestion model.
+    monkeypatch.setattr(vision_mod, "build_vision_client",
+                        lambda *a, **k: pytest.fail("the ingestion model was asked"))
+    monkeypatch.setattr(chat_service, "_turn_vision", lambda: vision)
     return vision, crops
 
 

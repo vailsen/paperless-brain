@@ -8,10 +8,11 @@ Paperless, to ask about it.
   must still see the file on the next question — and an unchanged message
   keeps the model's prompt cache valid, where a block that came and went would
   not. The page shows a chip instead of the block (`split`).
-- **A PDF's own text layer first**; the vision model (the ingestion model,
-  `services.vision.build_vision_client`) reads only pages without one — scans
-  — and pictures. The same extraction prompt as ingest, so tables, stamps and
-  handwriting are read the way the archive's documents are.
+- **A PDF's own text layer first**; the chat's own model (`vision`, its
+  backend's `vision_client()`) reads only pages without one — scans — and
+  pictures. Never the ingestion model: a chat calls the one model it runs.
+  The same extraction prompt as ingest, so tables, stamps and handwriting are
+  read the way the archive's documents are.
 - **No reference numbers.** Citations open pages of Paperless documents
   (`[^241-p3]`); an upload has no id, so the block tells the model to name the
   page in words.
@@ -163,12 +164,12 @@ async def extract(
     filename: str,
     content_type: str = "",
     *,
-    username: str = "",
-    token: str = "",
+    vision=None,
     on_progress: Callable[[int, int], None] | None = None,
     _=lambda s: s,
 ) -> Attachment:
-    """Read one uploaded file. Raises AttachmentError with a short reason."""
+    """Read one uploaded file. Raises AttachmentError with a short reason.
+    `vision`: the vision client of the chat's model, for scans and pictures."""
     if not data:
         raise AttachmentError(_("the file is empty"))
     if len(data) > MAX_BYTES:
@@ -188,12 +189,11 @@ async def extract(
     else:
         raise AttachmentError(_("only PDFs and pictures can be attached"))
 
-    vision = None
     if scans:
         from services.pdf_extractor import PDFExtractor
-        from services.vision import build_vision_client
 
-        vision = build_vision_client(username, token)
+        if vision is None:
+            raise AttachmentError(_("no chat model is chosen to read it"))
         jpeg = await asyncio.to_thread(_image_jpeg, data, _) if is_image else None
         for n, i in enumerate(scans):
             if on_progress:

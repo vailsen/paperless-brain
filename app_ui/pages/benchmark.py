@@ -44,7 +44,7 @@ _CSS = """<style>
 .bm-muted { color: var(--c-text-muted); }
 .bm-mono { font-family: ui-monospace, monospace; font-size: 12px; overflow-wrap: anywhere; word-break: break-all; }
 .bm-row { display: grid;
-          grid-template-columns: 24px minmax(0, 1.3fr) minmax(90px, 1.5fr) 52px 44px 58px 64px 48px 60px;
+          grid-template-columns: 24px minmax(0, 1.3fr) minmax(90px, 1.5fr) 52px 44px 58px 64px 58px 58px 48px 60px;
           gap: 10px; align-items: center; padding: 9px 12px; cursor: pointer; border-top: 1px solid var(--c-border); }
 .bm-row:first-child { border-top: 0; }
 /* Grouped by model: its other settings follow under a dashed line, the name muted. */
@@ -111,7 +111,7 @@ _CSS = """<style>
   .bm-row .num { display: none; }
   .bm-row .rank { padding-top: 1px; }
   .bm-row .bar { grid-column: 2; }
-  .bm-row .stats { grid-column: 2; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px;
+  .bm-row .stats { grid-column: 2; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px;
                    background: var(--c-surface-2); border-radius: 8px; padding: 6px 4px; }
   .bm-row .st { display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 2px 0;
                 border-radius: 6px; }
@@ -234,7 +234,16 @@ def _plain_refs(text: str) -> str:
     return CITE_RE.sub(link, text or "")
 
 
-_STAT_KEYS = ("passed", "sd", "speed", "ttft", "tools", "tokens")
+_STAT_KEYS = ("passed", "sd", "speed", "total", "ttft", "load", "tools", "tokens")
+
+# The chart's time axis (pref `bench_x`): median per answer, or the completion
+# time — all tests' answers added up (no warm-up, no judge).
+TIME_METRICS = ("median", "total")
+
+
+def time_ms(r: dict, metric: str = "median") -> float:
+    """A row's time on the chosen axis, in ms."""
+    return (r.get("total_ms") if metric == "total" else r.get("median_ms")) or 0
 
 
 def settings_text(r: dict, _) -> str:
@@ -252,7 +261,9 @@ def _sd_text(r: dict) -> str:
 def _cells(r: dict) -> dict[str, str]:
     n = max(r["done"] or 0, 1)
     return {"passed": f"{_count(r['passed'])}/{r['done']}", "sd": _sd_text(r),
-            "speed": _secs(r["median_ms"]), "ttft": _secs(r["median_ttft_ms"]),
+            "speed": _secs(r["median_ms"]), "total": _secs(r.get("total_ms")),
+            "ttft": _secs(r["median_ttft_ms"]),
+            "load": _secs(r["load_ms"]) if r.get("load_ms") else "–",
             "tools": f"{(r['tool_calls'] or 0) / n:.1f}",
             "tokens": f"{(r['out_tokens'] or 0) / n:,.0f}"}
 
@@ -339,6 +350,9 @@ def batch_row(group: list[dict]) -> dict:
             "done": round(done / k), "passed": sum(r["passed"] or 0 for r in group) / k,
             "tool_calls": sum(r["tool_calls"] or 0 for r in group) / k,
             "out_tokens": sum(r["out_tokens"] or 0 for r in group) / k,
+            "total_ms": sum(r.get("total_ms") or 0 for r in group) / k,
+            "load_ms": (sum(loads) / len(loads)) if (loads := [r["load_ms"] for r in group if r.get("load_ms")])
+            else None,
             "median_ms": _median([t for r in group for t in r.get("times_ms") or [r["median_ms"] or 0]]),
             "median_ttft_ms": _median([t for r in group for t in r.get("ttfts_ms") or []
                                        ] or [r["median_ttft_ms"] for r in group if r["median_ttft_ms"]])}
@@ -462,8 +476,9 @@ def nice_ticks(lo: float, hi: float, n: int = 5) -> tuple[float, float, list[flo
 
 
 def scatter_svg(rows: list[dict], x_label: str, y_label: str, series: dict, show_runs: bool = False,
-                run_label: str = "run {i}", mean_label: str = "mean of {k} runs") -> str:
-    """Quality (score) against speed (median seconds per answer), one mark per
+                run_label: str = "run {i}", mean_label: str = "mean of {k} runs", metric: str = "median") -> str:
+    """Quality (score) against speed (`metric`: median seconds per answer, or
+    the completion time of all tests — `time_ms`), one mark per
     model and setting and nothing written on the plot — the legend below names
     them (`legend_html`). Hover names a mark; a click opens the run (`bench_open`).
 
@@ -481,11 +496,11 @@ def scatter_svg(rows: list[dict], x_label: str, y_label: str, series: dict, show
     joined to the mean by a thin line, so they read as that model's."""
     h, t, b = 300, 18, 40
     left, right = 9.0, 96.0  # % of the width
-    xs = [(row["median_ms"] or 0) / 1000 for row in rows]
+    xs = [time_ms(row, metric) / 1000 for row in rows]
     ys = [row["score"] or 0 for row in rows]
     batches = [row for row in rows if (row.get("runs") or 1) > 1]
     singles = [(row, m) for row in batches for m in row.get("members") or []] if show_runs else []
-    all_x = xs + [(m["median_ms"] or 0) / 1000 for _r, m in singles]
+    all_x = xs + [time_ms(m, metric) / 1000 for _r, m in singles]
     all_y = ys + [m["score"] or 0 for _r, m in singles] + [max(0.0, (r["score"] or 0) - (r.get("sd") or 0))
                                                               for r in batches]
     x0, x1, xticks = nice_ticks(min(all_x) * 0.9 if all_x else 0.0, max(all_x + [1]) * 1.06)
@@ -527,11 +542,11 @@ def scatter_svg(rows: list[dict], x_label: str, y_label: str, series: dict, show
     # Single runs: dimmed dots in the model's colour, a thin line to their mean.
     for k, (row, m) in enumerate(singles):
         colour = series_colour(series.get(_series(row), _NO_MARK))
-        cx, cy = px((row["median_ms"] or 0) / 1000), py(row["score"] or 0)
-        mx, my = px((m["median_ms"] or 0) / 1000), py(m["score"] or 0)
+        cx, cy = px(time_ms(row, metric) / 1000), py(row["score"] or 0)
+        mx, my = px(time_ms(m, metric) / 1000), py(m["score"] or 0)
         i = (row.get("members") or []).index(m)
         tip = (f"{row['model_name'] or row['model_id']}{', ' + row['setting'] if row.get('setting') else ''} — "
-               f"{run_label.format(i=len(row['members']) - i)}: {_pct(m['score'])} · {_secs(m['median_ms'])}")
+               f"{run_label.format(i=len(row['members']) - i)}: {_pct(m['score'])} · {_secs(time_ms(m, metric))}")
         out.append(f'<line class="rl" style="stroke:{colour}" x1="{cx:.2f}%" y1="{cy:.1f}" x2="{mx:.2f}%" '
                    f'y2="{my:.1f}"/>'
                    f'<g data-bm-open="{html.escape(m["run_id"], quote=True)}"><title>{html.escape(tip)}</title>'
@@ -542,7 +557,7 @@ def scatter_svg(rows: list[dict], x_label: str, y_label: str, series: dict, show
         if not row.get("sd"):
             continue
         colour = series_colour(series.get(_series(row), _NO_MARK))
-        cx = px((row["median_ms"] or 0) / 1000)
+        cx = px(time_ms(row, metric) / 1000)
         ya, yb = py(min(1.0, (row["score"] or 0) + row["sd"])), py(max(0.0, (row["score"] or 0) - row["sd"]))
         out.append(f'<g class="eb" style="stroke:{colour}"><line x1="{cx:.2f}%" x2="{cx:.2f}%" y1="{ya:.1f}" '
                    f'y2="{yb:.1f}"/><line x1="{cx - 0.6:.2f}%" x2="{cx + 0.6:.2f}%" y1="{ya:.1f}" y2="{ya:.1f}"/>'
@@ -552,7 +567,7 @@ def scatter_svg(rows: list[dict], x_label: str, y_label: str, series: dict, show
         cx, cy = px(x), py(row["score"] or 0)
         name = row["model_name"] or row["model_id"]
         tip = (f"{name} ({row['model_id']}{', ' + row['setting'] if row.get('setting') else ''}) — "
-               f"{_pct(row['score'])} · {_secs(row['median_ms'])}")
+               f"{_pct(row['score'])} · {_secs(time_ms(row, metric))}")
         if (row.get("runs") or 1) > 1:
             tip += f" · {mean_label.format(k=row['runs'])} ±{(row.get('sd') or 0) * 100:.0f}"
         out.append(f'<g data-bm-open="{html.escape(row["run_id"], quote=True)}"><title>{html.escape(tip)}</title>'
@@ -562,7 +577,7 @@ def scatter_svg(rows: list[dict], x_label: str, y_label: str, series: dict, show
     return "".join(out)
 
 
-def legend_html(rows: list[dict], series: dict) -> str:
+def legend_html(rows: list[dict], series: dict, metric: str = "median") -> str:
     """One entry per model and setting — its mark, its name, score and speed;
     a model's settings side by side; a tap opens the run."""
     items = []
@@ -575,7 +590,7 @@ def legend_html(rows: list[dict], series: dict) -> str:
             f'title="{html.escape(row["model_id"], quote=True)}">'
             f'<svg class="bm-svg" width="16" height="16">{marker_svg(series.get(_series(row), _NO_MARK), x="8", y="8")}'
             f'</svg><span class="n">{html.escape(name)}</span>'
-            f'<span class="v">{_pct(row["score"])} · {_secs(row["median_ms"])}</span></div>')
+            f'<span class="v">{_pct(row["score"])} · {_secs(time_ms(row, metric))}</span></div>')
     return f'<div class="bm-legend-list">{"".join(items)}</div>'
 
 
@@ -588,7 +603,7 @@ def grouped(rows: list[dict], key) -> list[list[dict]]:
     return list(groups.values())
 
 
-def temperature_table_html(rows: list[dict], label, series: dict | None = None) -> str:
+def temperature_table_html(rows: list[dict], label, series: dict | None = None, metric: str = "median") -> str:
     """Models tested with several settings: one row per model, one column per
     setting, the cell its score and median time, the model's best outlined. ""
     when no model has two settings."""
@@ -608,18 +623,18 @@ def temperature_table_html(rows: list[dict], label, series: dict | None = None) 
     body = []
     for m, g in sorted(multi.items(), key=lambda kv: -max(r["score"] or 0 for r in kv[1])):
         by = {r["setting"]: r for r in g}
-        best = max(g, key=lambda r: (r["score"] or 0, -(r["median_ms"] or 0)))
+        best = max(g, key=lambda r: (r["score"] or 0, -time_ms(r, metric)))
         cells = []
         for c in order:
             r = by.get(c)
             if not r:
                 cells.append("<td class='none'></td>")
                 continue
-            tip = f"{r['model_name'] or m} · {c} — {_pct(r['score'])} · {_secs(r['median_ms'])}"
+            tip = f"{r['model_name'] or m} · {c} — {_pct(r['score'])} · {_secs(time_ms(r, metric))}"
             hue = series_colour((series or {}).get(_series(r), _NO_MARK))
             cells.append(f"<td class='{'best' if r is best else 'dim'}' style='{_heat_style(r['score'] or 0, hue)}' "
                          f"title='{html.escape(tip, quote=True)}' data-bm-open='{html.escape(r['run_id'], quote=True)}'>"
-                         f"{_pct(r['score'])}<div style='font-size:10px;opacity:.8'>{_secs(r['median_ms'])}</div></td>")
+                         f"{_pct(r['score'])}<div style='font-size:10px;opacity:.8'>{_secs(time_ms(r, metric))}</div></td>")
         name = g[0]["model_name"] or m
         body.append(f"<tr><th class='rowh' title='{html.escape(m, quote=True)}'>{html.escape(name)}</th>"
                     f"{''.join(cells)}</tr>")
@@ -645,11 +660,13 @@ _SORT_KEYS = {
     "passed": lambda r: (r["passed"] or 0, r["score"] or 0),
     "sd": lambda r: (r.get("sd") or 0) if (r.get("runs") or 1) > 1 else 9.0,  # single runs last
     "speed": lambda r: r["median_ms"] or 0,
+    "total": lambda r: r.get("total_ms") or 0,
     "ttft": lambda r: r["median_ttft_ms"] or 0,
+    "load": lambda r: r.get("load_ms") or 9e12,  # none measured: last
     "tools": lambda r: (r["tool_calls"] or 0) / max(r["done"] or 0, 1),
     "tokens": lambda r: (r["out_tokens"] or 0) / max(r["done"] or 0, 1),
 }
-_SORT_DESC = {"score": True, "passed": True, "sd": False, "speed": False, "ttft": False, "tools": False, "tokens": False}
+_SORT_DESC = {"score": True, "passed": True, "sd": False, "speed": False, "total": False, "ttft": False, "load": False, "tools": False, "tokens": False}
 
 
 def _sort_heads(_) -> list[tuple[str, str, str]]:
@@ -659,7 +676,10 @@ def _sort_heads(_) -> list[tuple[str, str, str]]:
             ("sd", _("Spread"), _("standard deviation of the score over a model's runs, in points — "
                                   "lower is more consistent")),
             ("speed", _("Median"), _("median per answer")),
+            ("total", _("Total"), _("completion time: all tests' answers added up (no warm-up, no judge)")),
             ("ttft", _("First word"), _("median until the final answer starts (thinking included)")),
+            ("load", _("Load"), _("loading time: the first request after another model on the same "
+                                  "server ran — not part of the total; – where it cannot be measured")),
             ("tools", _("Tools"), _("tool calls per test")),
             ("tokens", _("Tokens"), _("tokens written per test"))]
 
@@ -687,7 +707,8 @@ async def benchmark_page(run: str = ""):
     st: dict = {"run": run, "view": get_pref("bench_view", "results"), "heat": get_pref("bench_heat", "category"),
                 "sort": (_sk, bool(get_pref("bench_sort_desc", _SORT_DESC[_sk]))),
                 "notice": "", "last_status": None, "group": bool(get_pref("bench_group", True)),
-                "expanded": set(), "scatter": get_pref("bench_scatter", "mean")}
+                "expanded": set(), "scatter": get_pref("bench_scatter", "mean"),
+                "x": get_pref("bench_x", "median") if get_pref("bench_x", "median") in TIME_METRICS else "median"}
     models = [m for m in get_models(user, token) if m.get("enabled", True)]
 
     try:
@@ -1091,19 +1112,29 @@ async def benchmark_page(run: str = ""):
                                 ui.html(run_row_html(n, m, mark, key, labels, _("Run {i}"))).classes(
                                     "bm-row bm-run").on("click", lambda _e, rid=m["run_id"]: _open(rid))
             ui.label(_("Score 0–100: facts 60 %, cited documents 30 %, wording 10 %. The dashed line is the pass "
-                       "mark. Median: time per answer; first word: until the answer starts; tools and tokens: "
-                       "per test. Tap a column to sort.")).classes("text-xs bm-muted")
+                       "mark. Median: time per answer; total: all tests' answers added up (no warm-up, no "
+                       "judge); first word: until the answer starts; load: loading the model after another one "
+                       "ran, not in the total; tools and tokens: per test. Tap a column to sort.")).classes("text-xs bm-muted")
             any_batch = any((r.get("runs") or 1) > 1 for r in best)
             if any_batch:
                 ui.label(_("A model run several times shows the mean of its latest runs. Spread (±) is the "
                            "standard deviation of their scores in points — lower is more consistent; the band "
                            "on the bar spans it. Unfold a model to see each run.")).classes("text-xs bm-muted")
 
-            temp_html = temperature_table_html(best, _("Model"), series)
+            metric = st["x"]
+            temp_html = temperature_table_html(best, _("Model"), series, metric)
             with ui.element("div").classes("bm-pair"):
                 with ui.column().classes("bm-card p-3 gap-2"):
                     with ui.row().classes("w-full items-center justify-between gap-2"):
                         ui.label(_("Quality against speed")).classes("text-sm font-semibold")
+
+                        def _set_x(e) -> None:
+                            st["x"] = e.value
+                            set_pref("bench_x", e.value)
+                            body.refresh()
+
+                        ui.toggle({"median": _("Median per answer"), "total": _("Total time")}, value=st["x"],
+                                  on_change=_set_x).props("dense no-caps unelevated size=sm toggle-color=primary")
                         if any_batch:
                             def _set_scatter(e) -> None:
                                 st["scatter"] = e.value
@@ -1116,16 +1147,22 @@ async def benchmark_page(run: str = ""):
                     ui.label(_("Up is better, left is faster. Click a model for its answers.")
                              + (" " + _("The vertical bar is ± one standard deviation.") if any_batch else "")
                              ).classes("text-xs bm-muted")
-                    ui.html(scatter_svg(best, _("seconds per answer (median)"), _("score"), series,
+                    x_label = (_("seconds for all tests (completion time)") if metric == "total"
+                               else _("seconds per answer (median)"))
+                    ui.html(scatter_svg(best, x_label, _("score"), series,
                                         show_runs=any_batch and st["scatter"] == "runs",
-                                        run_label=_("run {i}"), mean_label=_("mean of {k} runs"))).classes("w-full")
-                    ui.html(legend_html(best, series)).classes("w-full")
+                                        run_label=_("run {i}"), mean_label=_("mean of {k} runs"),
+                                        metric=metric)).classes("w-full")
+                    ui.html(legend_html(best, series, metric)).classes("w-full")
 
                 if temp_html:
                     with ui.column().classes("bm-card p-3 gap-2"):
                         ui.label(_("Settings by model")).classes("text-sm font-semibold")
-                        ui.label(_("Each model at the settings it was tested with: score and median time per "
-                                   "answer. Its best is outlined. Click a cell for the answers.")).classes(
+                        ui.label((_("Each model at the settings it was tested with: score and completion time "
+                                    "of all tests. Its best is outlined. Click a cell for the answers.")
+                                  if metric == "total" else
+                                  _("Each model at the settings it was tested with: score and median time per "
+                                    "answer. Its best is outlined. Click a cell for the answers."))).classes(
                             "text-xs bm-muted")
                         ui.html(temp_html).classes("w-full")
 
@@ -1134,7 +1171,7 @@ async def benchmark_page(run: str = ""):
 
         def _heatmap(best: list[dict], series: dict) -> None:
             # A model's settings side by side, its best first; the others dimmed.
-            groups = grouped(best, lambda r: (-(r["score"] or 0), r["median_ms"] or 0))
+            groups = grouped(best, lambda r: (-(r["score"] or 0), time_ms(r, st["x"])))
             best = [r for g in groups for r in g]
             dim = {r["run_id"] for g in groups for r in g[1:]}
             hue = {r["run_id"]: series_colour(series.get(_series(r), _NO_MARK)) for r in best}
@@ -1301,6 +1338,8 @@ async def benchmark_page(run: str = ""):
                     for v, k in ((_pct(score), _("score")),
                                  (f"{sum(1 for x in results if x['passed'])}/{n}", _("passed")),
                                  (_secs(times[len(times) // 2] if times else 0), _("median per answer")),
+                                 (_secs(sum(times)), _("total time, all tests")),
+                                 (_secs(r["load_ms"]) if r.get("load_ms") else "–", _("loading time")),
                                  (_secs(ttfts[len(ttfts) // 2] if ttfts else 0), _("median to first word")),
                                  (f"{sum(x['tool_calls'] for x in results) / n:.1f}" if n else "0", _("tool calls per test")),
                                  (f"{sum(x['out_tokens'] for x in results) / n:,.0f}" if n else "0", _("tokens written per test"))):

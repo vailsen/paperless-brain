@@ -731,7 +731,7 @@ window.__openDocById = function(docId) {{
     window.socket.emit('event', {{
         id: {_doc_handler.id},
         client_id: window.clientId,
-        listener_id: '{_doc_listener_id}',
+        listener_id: {json.dumps(_doc_listener_id)},
         args: [String(docId)]
     }});
 }};
@@ -768,7 +768,7 @@ window.__toggleHideAction = function(key) {{
     window.socket.emit('event', {{
         id: {_hide_handler.id},
         client_id: window.clientId,
-        listener_id: '{_hide_listener_id}',
+        listener_id: {json.dumps(_hide_listener_id)},
         args: [JSON.stringify(key)]
     }});
 }};

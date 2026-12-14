@@ -57,6 +57,20 @@ def _archive_language_name() -> str:
     return language_name(get_archive_language())
 
 
+# The vision model reads; the chat model computes (with `calculate`). Asked for a
+# sum, a vision model added the chain it saw and missed the one it did not
+# (a floor plan: 430 + 375 + 909 = 1714 instead of 875 + 909 = 1784); asked
+# only to read, the same model listed both chains.
+_READ_RULE = (
+    "You READ, you do not calculate. Give every value the question needs exactly as printed, "
+    "each with where it stands (which label, line, row, axis or side), in the order it is printed. "
+    "Where the picture prints a total or subtotal next to its parts, give both as printed. "
+    "Never add, subtract, multiply, convert or derive a value, and never state a total the "
+    "picture does not print — whoever asked does the arithmetic. A digit you cannot make out "
+    "for certain: give your best reading and mark it with '?'."
+)
+
+
 class VisionClient(ABC):
     """Common interface — the pipeline only knows about this."""
 
@@ -163,7 +177,7 @@ class VisionClient(ABC):
             "of a scanned document.\n\n"
             f"Task: {question}\n\n"
             "Answer precisely. If the task cannot be answered directly, "
-            "describe the relevant visible content of the page."
+            "describe the relevant visible content of the page.\n\n" + _READ_RULE
         )
         _yield_touch()
         return (await self._vision_text(prompt, image_b64)).strip()
@@ -181,7 +195,7 @@ class VisionClient(ABC):
             "You look at ONE picture cut out of a document page (a chart, diagram, drawing or photo).\n"
             + (f"What is already known about it:\n{known}\n\n" if known else "")
             + f"Question: {question}\n\n"
-            "Answer from what the picture shows. Copy labels and printed values exactly; a value "
+            "Answer from what the picture shows. " + _READ_RULE + " Copy labels exactly; a value "
             "you read off an axis or estimate from a curve is approximate — say so. If something "
             "cannot be made out, say that instead of guessing."
         )

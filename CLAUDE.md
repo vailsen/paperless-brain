@@ -298,8 +298,9 @@ without filing it.
   the model needs the file on later questions too, and an unchanged message keeps the prompt
   cache valid. The bubble shows a chip (`attachments.split`); titles, the tool history heading
   and exports use `strip_for_title`.
-- **The text layer first; vision only for pages without one and for pictures** — the ingestion
-  model with the ingest extraction prompt (`build_vision_client`); a sleeping host is woken by the proxy in front of it.
+- **The text layer first; vision only for pages without one and for pictures** — the chat's
+  own model (its backend's `vision_client()`) with the ingest extraction prompt, never the
+  ingestion model: a chat calls the one model it runs.
   Caps: `MAX_BYTES`, `MAX_PAGES`, `MAX_CHARS` (the block says when it was cut).
 - **No reference numbers**: the block tells the model to cite the upload in words; `[^…]`
   belongs to Paperless documents only.
@@ -450,8 +451,14 @@ rendering), `services/doc_image_service.py` (access gate + cache), `app_ui/doc_i
 - **`analyze_picture` looks at one listed picture, nothing else** (always on, unlike
   `view_document_page`): document, page and the picture's `[i]` from the sidecar — code crops the
   stored box through `doc_image_service.get_image` (expert scope checked first) and sends the
-  crop, its description and context, and the question to the ingestion vision model. No box, no
+  crop, its description and context, and the question to **the model running the turn** (`chat_service._current_backend`, set by `run_turn`) — never the ingestion model, which is for ingestion only; the same holds for `view_document_page`. A chat calls the one model it runs. No box, no
   analysis. Forbidden for Werkbank agents.
+- **The vision tools read, the chat model computes.** `vision._READ_RULE` (both prompts): values as
+  printed with where they stand, totals beside their parts, never a sum of its own; the result gets a
+  code note (`chat_service._vision_arithmetic_note`) to compute with `calculate` and check parts
+  against printed totals. Asked for a sum, the model added the chain it saw and missed one printed
+  sideways. `analyze_picture` sends its crop at `ANALYZE_LONG_SIDE` (2000 px): sideways text was read
+  at 1200 px one time in three.
 - **`show_document_image` is display-only.** The model never receives the pixels from it; that is
   what `view_document_page` (visual analysis) is for. It is in the always-on `documents` group and
   in `forbidden_tools` for Werkbank agents.
@@ -742,6 +749,15 @@ in `app_ui/pages/admin.py`.
   `bench_scatter`), each run as a dim dot in the model's colour tied to its mean; a heat-map
   tooltip lists each run's score. Chart and "Settings by model" share a row (`.bm-pair`).
 - **Run controls stay at reading width** (`.bm-narrow`, 1080 px); only the results use a wide screen.
+- **Completion time is every test's answer added up** (`total_ms`, column "Total"): no warm-up,
+  no judge pass. The chart's time axis is median per answer or completion time (pref `bench_x`);
+  legend and "Settings by model" follow it.
+- **Loading time is measured, never counted** (`runner._cold_load`, `bench_runs.load_ms`):
+  one token from another model on the same server first (the user's own entry there, else
+  one the server lists), so the tested model has to load again; the warm-up's time is the
+  loading time. Standard requests only — no proxy or engine API. Where the server reports
+  the tested model still loaded (`/v1/models` status, Ollama's `/api/ps`), Ollama is asked
+  to drop it (`keep_alive: 0`); still there, no other model, or a cloud model: "–".
 - **The model is loaded before the clock starts** (`runner._warm_up`): one
   untimed request with the run's prompt and tools, so a model switch in Ollama
   is not timed as the first test.
@@ -773,7 +789,7 @@ in `app_ui/pages/admin.py`.
 - **A run measures the model on the archive and nothing else**: tools
   `chat_service.BENCHMARK_TOOLS` only (`execute_tool` refuses any other inside a
   run) — visual analysis (`view_document_page`, group `visual` with its prompt rule)
-  among them, for picture tests; it asks the ingestion vision model, no memory/note hints in `search`, no manual deadlines in `get_actions`,
+  among them, for picture tests; it looks with **the model under test** (`chat_service._current_backend`), never the ingestion model — a picture test measures the model's own eyes, and a second model on one GPU swapped both in and out on the clock. No memory/note hints in `search`, no manual deadlines in `get_actions`,
   the Universal prompt without map, briefing, skills or personality. It does
   **not** yield to a chat (timing), but marks the GPU busy (`gpu_yield.touch`,
   `chat_touch`). One run at a time; a restart stops it, the user continues it.
