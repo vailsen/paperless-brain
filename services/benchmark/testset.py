@@ -204,8 +204,6 @@ CASES: list[tuple[int, str, str, dict]] = [
      {"facts": ["HM-CAR-448120"], "docs": [_d("car_policy", 1)]}),
     (10, "Arithmetic", "By how much will the Harborline Mutual car insurance premium go up at the 2027 renewal?",
      {"facts": ["35"], "docs": [_d("car_policy", 1), _d("car_renewal", 1)]}),
-    (13, "Second page", "How much was the security deposit for the Larkspur Residences apartment?",
-     {"facts": ["3,255.00"], "docs": [_d("lease", 2)]}),
     (30, "Not in the documents", "What is the VIN of the car insured with Harborline Mutual?",
      {"must_refuse": True, "docs": [_d("car_policy")]}),
     # Harder ones (2026-12-04): every model passed the single-fact lookups, so
@@ -233,7 +231,10 @@ CASES: list[tuple[int, str, str, dict]] = [
 ]
 
 # Removed on 2026-12-04: every model passed them in every run (11 runs, 6 models).
-RETIRED: frozenset[int] = frozenset({1, 2, 3, 5, 8, 9, 11, 12, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25,
+# Removed on 2026-12-14: 13 (passed in all 74 runs of 9 models). Its document
+# (the lease) stays installed: a snapshot document that disappears would
+# invalidate every run.
+RETIRED: frozenset[int] = frozenset({1, 2, 3, 5, 8, 9, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25,
                                      26, 27, 28, 29, 31, 32})
 
 
