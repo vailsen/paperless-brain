@@ -53,6 +53,45 @@ _current_scope: contextvars.ContextVar[object | None] = contextvars.ContextVar(
 _current_skills: contextvars.ContextVar[list | None] = contextvars.ContextVar(
     "expert_skills", default=None
 )
+# The backend running the turn, set by its own `run_turn`. The tools that look
+# at a page or picture (`view_document_page`, `analyze_picture`) ask *this*
+# model — the one the user picked for the chat, or the model a benchmark run
+# measures — never the ingestion model: a chat calls one model, and a second
+# model on the same GPU unloaded the first on every look.
+_current_backend: contextvars.ContextVar[object | None] = contextvars.ContextVar(
+    "chat_backend", default=None
+)
+
+
+# "430 + 375 + 909 = 1714": arithmetic a vision model did on what it read.
+_VISION_SUM_RE = re.compile(
+    r"\d[\d.,]*(?:\s?[a-zA-Zµ²³%€]{1,3})?(?:\s*[-+−×x*/·]\s*~?\d[\d.,]*(?:\s?[a-zA-Zµ²³%€]{1,3})?)+"
+    r"\s*(?:=|≈|→)\s*\**\s*~?\d[\d.,]*")
+
+
+def _vision_arithmetic_note(answer: str) -> str:
+    """A code note under a vision answer with numbers in it. The model is asked
+    only to read (`vision._READ_RULE`); what it read is unchecked, and a sum it
+    states anyway even more so. The chat model computes with `calculate` and
+    checks parts against a printed total — "69" for a printed "60" showed only
+    there, as a chain that no longer added up."""
+    sums = list(dict.fromkeys(m.group(0).replace("*", "").strip() for m in _VISION_SUM_RE.finditer(answer or "")))
+    if sums:
+        return ("\n\n[Note from code: the vision model did arithmetic here (" + "; ".join(sums[:3])
+                + "). It is unchecked — take only the values it read, compute with calculate, and check "
+                "parts against any printed total: parts that do not add up mean a misread value or a "
+                "missed line.]")
+    if len(re.findall(r"\d+", answer or "")) >= 3:
+        return ("\n\n[Note from code: values as the vision model read them, unchecked. Compute what the "
+                "question needs with calculate; where parts and a printed total exist, check they add up — "
+                "a mismatch means a misread value: say so.]")
+    return ""
+
+
+def _turn_vision():
+    """The vision client of the model running this turn, or None outside one."""
+    backend = _current_backend.get()
+    return backend.vision_client() if backend is not None else None
 
 _PDF_CACHE = str(settings.app_path / "data" / "pdf_cache")
 os.makedirs(_PDF_CACHE, exist_ok=True)
@@ -91,8 +130,8 @@ BENCHMARK_TOOLS = frozenset({
     "search", "search_exact", "find_similar_documents", "get_document_details",
     "get_document_table", "get_document_page_text", "get_actions",
     "calculate", "get_current_date",
-    # Visual analysis: tests on stamps, signatures, pictures. It asks the
-    # ingestion vision model, under the same rule as in the chat (only when the
+    # Visual analysis: tests on stamps, signatures, pictures. It looks with the
+    # model under test (`_current_backend`), under the same rule as in the chat (only when the
     # question asks to look at the page).
     "view_document_page",
 })
@@ -470,7 +509,9 @@ TOOL_DEFINITIONS: list[dict] = [
             "Has the vision model look closely at ONE picture listed under \"Images on page N: [i] …\" "
             "(get_document_details, get_document_page_text) and answers YOU in text. For what its listed "
             "description does not say: values read off a chart, trends and take-aways of a diagram, details "
-            "of a drawing or photo. Slow — only when the description does not answer the question."
+            "of a drawing or photo. Slow — only when the description does not answer the question. "
+            "It reads, it does not calculate: ask for the printed values (e.g. every dimension with where it "
+            "stands), then compute with calculate and check parts against a printed total."
         ),
         "input_schema": {
             "type": "object",
@@ -486,7 +527,7 @@ TOOL_DEFINITIONS: list[dict] = [
     {
         "name": "view_document_page",
         "description": (
-            "Has the vision model look at a document page and answers YOU in text — the user sees nothing (to show a page, use show_document_image). For logos, stamps, signatures, handwriting, diagrams, layout, unreadable OCR. Slower than get_document_page_text, which covers plain text."
+            "Has the vision model look at a document page and answers YOU in text — the user sees nothing (to show a page, use show_document_image). For logos, stamps, signatures, handwriting, diagrams, layout, unreadable OCR. Slower than get_document_page_text, which covers plain text. It reads, it does not calculate: ask for printed values, compute with calculate."
         ),
         "input_schema": {
             "type": "object",
@@ -2138,15 +2179,14 @@ async def _tool_view_document_page(inputs: dict) -> tuple[str, list[DocumentResu
     if page_image is None:
         return f"Page {page_number} does not exist in document {doc_id}.", []
 
+    _vision = _turn_vision()
+    if _vision is None:
+        return "Visual analysis runs only inside a chat turn.", []
     try:
-        # Same model the user picked for ingestion, resolved through their own
-        # registry so a cloud entry's API key is available here too.
-        from services.vision import build_vision_client
-
-        _vision = build_vision_client(_current_owner.get() or "", _current_token.get() or "")
         result = await _vision.describe_page(page_image, question)
         return (
-            f"Vision analysis of page {page_number} (document {doc_id}):\n\n{result}",
+            f"Vision analysis of page {page_number} (document {doc_id}):\n\n{result}"
+            + _vision_arithmetic_note(result),
             hits,
         )
     except Exception as e:
@@ -2192,21 +2232,22 @@ async def _tool_analyze_picture(inputs: dict) -> tuple[str, list[DocumentResult]
                 "so it cannot be cut out. Use its listed description."), []
 
     token = _current_token.get() or ""
-    jpeg = await doc_image_service.get_image(doc_id, page_number, index, token)
+    jpeg = await doc_image_service.get_image(doc_id, page_number, index, token,
+                                             long_side=doc_image_service.ANALYZE_LONG_SIDE)
     if not jpeg:
         return f"Picture [{index}] on page {page_number} of document #{doc_id} could not be rendered.", []
     hits = [DocumentResult(document=found[0], matched_pages=[page_number])]
+    _vision = _turn_vision()
+    if _vision is None:
+        return "Picture analysis runs only inside a chat turn.", []
     try:
-        from services.vision import build_vision_client
-
-        _vision = build_vision_client(_current_owner.get() or "", token)
         result = await _vision.describe_picture(
             jpeg, question, picture.get("description", ""), picture.get("context", ""))
     except Exception as e:  # noqa: BLE001
         return f"Picture analysis failed: {e}", []
     return (
         f"Vision analysis of picture [{index}] on page {page_number} of document #{doc_id} "
-        f"{cite_ref(doc_id, page_number)}:\n\n{result}",
+        f"{cite_ref(doc_id, page_number)}:\n\n{result}" + _vision_arithmetic_note(result),
         hits,
     )
 
@@ -3596,6 +3637,8 @@ class ClaudeChatBackend:
         from services.anthropic_client import async_client
 
         self.client = async_client(api_key, base_url)
+        self._api_key = api_key
+        self._base_url = base_url
         # An empty base_url is what tells first-party Anthropic apart from an
         # Anthropic-*compatible* endpoint. The two want different thinking
         # parameters and there is nothing in the model string that says which is
@@ -3661,6 +3704,12 @@ class ClaudeChatBackend:
             extra["output_config"] = {"effort": self.effort}
         return extra, max_tokens
 
+    def vision_client(self):
+        """This model as the eyes of `view_document_page` / `analyze_picture`."""
+        from services.vision import AnthropicVisionClient
+
+        return AnthropicVisionClient(model=self.model, api_key=self._api_key, base_url=self._base_url)
+
     async def run_turn(
         self,
         messages: list[dict],
@@ -3670,6 +3719,7 @@ class ClaudeChatBackend:
         max_iterations: int = MAX_ITERATIONS,
         answer_language: str = "",
     ) -> AsyncGenerator[ChatEvent, None]:
+        _current_backend.set(self)
         active_tools = tools if tools is not None else TOOL_DEFINITIONS
         # Cache breakpoint at the end of the system prompt: tools + system form a
         # static prefix reused across all iterations of the agentic loop (and
@@ -4150,6 +4200,14 @@ class OpenAICompatibleChatBackend:
             self._ollama = True
         self._ctx_authoritative = authoritative
 
+    def vision_client(self):
+        """This model as the eyes of `view_document_page` / `analyze_picture`."""
+        from services.vision import OpenAICompatibleVisionClient
+
+        return OpenAICompatibleVisionClient(
+            base_url=self.base_url, model=self.model, api_key=self.api_key, sampling=self.sampling
+        )
+
     async def run_turn(
         self,
         messages: list[dict],
@@ -4159,6 +4217,7 @@ class OpenAICompatibleChatBackend:
         max_iterations: int = MAX_ITERATIONS,
         answer_language: str = "",
     ) -> AsyncGenerator[ChatEvent, None]:
+        _current_backend.set(self)
         await self._ensure_ctx()
         _tools_list = tools if tools is not None else TOOL_DEFINITIONS
         if not self.supports_tools:
