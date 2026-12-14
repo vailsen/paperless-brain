@@ -42,6 +42,9 @@ CACHE_MAX_BYTES = 500 * 1024 * 1024
 # the 2600 px ingest render would be 4× the bytes for nothing.
 PAGE_LONG_SIDE = 1600
 CROP_LONG_SIDE = 1200
+# What `analyze_picture` sends the model: text printed sideways in a drawing
+# (a dimension "~875") was read at 1200 px one time in three, at 2000 px every time.
+ANALYZE_LONG_SIDE = 2000
 # The Source pane beside the chat is a few hundred pixels wide: a page there
 # needs a third of the bytes. The full-screen viewer swaps in the large one.
 SMALL_LONG_SIDE = 1000
@@ -228,6 +231,7 @@ async def get_image(
     token: str,
     cache_dir: Path | None = None,
     small: bool = False,
+    long_side: int | None = None,
 ) -> bytes | None:
     """JPEG of a page or of one picture on it, or None when the user may not see it.
 
@@ -245,7 +249,9 @@ async def get_image(
     base = _base(doc_id, doc, cache_dir)
     bbox = crop_bbox(doc_id, page, index)
     small = small and not bbox
-    name = f"{page}_{index}_c{CROP_VERSION}.jpg" if bbox else (f"{page}_s.jpg" if small else f"{page}.jpg")
+    long_side = long_side if bbox else None  # a size of its own only for a crop
+    name = (f"{page}_{index}_c{CROP_VERSION}" + (f"_L{long_side}" if long_side else "") + ".jpg") if bbox \
+        else (f"{page}_s.jpg" if small else f"{page}.jpg")
     target = base / name
     if target.is_file():
         _touch(target)
@@ -265,7 +271,7 @@ async def get_image(
                     pdf_bytes,
                     page,
                     bbox,
-                    long_side=CROP_LONG_SIDE if bbox else (SMALL_LONG_SIDE if small else PAGE_LONG_SIDE),
+                    long_side=(long_side or CROP_LONG_SIDE) if bbox else (SMALL_LONG_SIDE if small else PAGE_LONG_SIDE),
                 )
 
         try:
