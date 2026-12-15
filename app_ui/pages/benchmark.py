@@ -240,6 +240,48 @@ _DOC_CLICK_JS = (
 )
 
 
+# The page never jumps to the top when a part of it is redrawn. Every control
+# (sort, group, chart axis and layers, legend, heat map, expand, model ticks) and
+# the 1.5 s poll during a run rebuild a refreshable; while the old children are
+# gone the page is shorter for a moment, and the browser clamps its scroll to the
+# top. So: the page keeps its height while a redraw is under way (`min-height`
+# set in the MutationObserver, before layout), the window goes back to where the
+# reader was, and so does every inner scroll box (`bm-*`, by class and order).
+# Only the reader's own scrolling (wheel, touch, keys, scrollbar) moves the
+# remembered position; opening a run goes to the top on purpose (`__bmTop`).
+_KEEP_SCROLL_JS = """<script>(function(){
+var Y=window.scrollY,H=0,pinned=0,userAt=0,t=null,boxes={},ro=null,rootEl=null;
+function user(){userAt=Date.now();}
+window.addEventListener('wheel',user,{passive:true,capture:true});
+window.addEventListener('touchmove',user,{passive:true,capture:true});
+window.addEventListener('keydown',function(e){if(/^(Arrow|Page|Home|End| )/.test(e.key)||e.key===' ')user();},true);
+window.addEventListener('pointerdown',function(e){if(e.target===document.documentElement)user();},true);
+function mayTrack(){return !pinned||Date.now()-userAt<500;}
+function key(el){var c=String(el.className||'').split(/\\s+/).filter(function(x){return x.indexOf('bm-')===0;})[0];
+ if(!c)return null;return c+'#'+Array.prototype.indexOf.call(document.getElementsByClassName(c),el);}
+document.addEventListener('scroll',function(e){
+ if(!mayTrack())return;
+ var el=e.target;if(el===document||el===document.documentElement||el===document.body){Y=window.scrollY;return;}
+ var k=el.nodeType===1&&key(el);if(k)boxes[k]=[el.scrollTop,el.scrollLeft];},true);
+function root(){var r=document.querySelector('.bm-wrap');
+ if(r&&r!==rootEl){rootEl=r;if(ro)ro.disconnect();ro=new ResizeObserver(function(){if(!pinned)H=r.offsetHeight;});
+  ro.observe(r);H=r.offsetHeight;}return r;}
+function restore(){
+ if(Date.now()-userAt>500&&Math.abs(window.scrollY-Y)>1)window.scrollTo(0,Y);
+ Object.keys(boxes).forEach(function(k){var p=k.lastIndexOf('#'),els=document.getElementsByClassName(k.slice(0,p)),
+  el=els[+k.slice(p+1)];if(el){var v=boxes[k];if(el.scrollTop!==v[0])el.scrollTop=v[0];if(el.scrollLeft!==v[1])el.scrollLeft=v[1];}});}
+new MutationObserver(function(ms){
+ var r=root();if(!r)return;
+ if(!ms.some(function(m){return r.contains(m.target);}))return;
+ if(!pinned&&H)r.style.minHeight=H+'px';
+ pinned=Date.now();restore();
+ requestAnimationFrame(function(){restore();requestAnimationFrame(restore);});
+ clearTimeout(t);t=setTimeout(function(){r.style.minHeight='';pinned=0;H=r.offsetHeight;Y=window.scrollY;},800);
+}).observe(document.body,{childList:true,subtree:true,characterData:true});
+window.__bmTop=function(){Y=0;boxes={};window.scrollTo(0,0);};
+})();</script>"""
+
+
 def _plain_refs(text: str) -> str:
     """Reference markers as readable links to the document: `[^937-p2]` → `#937 p.2`."""
     from services.citations import CITE_RE
@@ -795,6 +837,7 @@ async def benchmark_page(run: str = ""):
     _ = get_translator()
     ui.add_head_html(_CSS)
     ui.add_body_html(_DOC_CLICK_JS)
+    ui.add_body_html(_KEEP_SCROLL_JS)
     from app_ui.benchmark_case_dialog import open_case_dialog
     from services.admin import is_admin
     from services.benchmark import judge
@@ -1680,6 +1723,9 @@ async def benchmark_page(run: str = ""):
         st["focus"] = ""
         ui.navigate.history.replace(f"/benchmark?run={run_id}" if run_id else "/benchmark")
         body.refresh()
+        # A run's answers (or back to all models) start at the top — on purpose,
+        # unlike every other redraw, which keeps the reader's place.
+        ui.run_javascript("window.__bmTop&&window.__bmTop()")
 
     def _on_open(e) -> None:
         _open(str(e.args))
@@ -1689,6 +1735,7 @@ async def benchmark_page(run: str = ""):
         st["run"], st["focus"] = rid, cid
         ui.navigate.history.replace(f"/benchmark?run={rid}")
         body.refresh()
+        ui.run_javascript("window.__bmTop&&window.__bmTop()")
         if cid:
             ui.run_javascript(f"setTimeout(()=>document.getElementById({json.dumps('case-' + cid)})"
                               f"?.scrollIntoView({{behavior:'smooth',block:'center'}}),150)")

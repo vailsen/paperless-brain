@@ -186,3 +186,15 @@ def test_any_measure_on_the_x_axis():
 
 def test_score_has_one_decimal():
     assert page._pct(0.875) == "87.5" and page._pct(1.0) == "100.0"
+
+
+def test_a_redraw_keeps_the_readers_place():
+    """Every control redraws a refreshable; the page must not jump to the top
+    (checked in a browser on the real page: changing the chart's axis threw it
+    from 556 px to 35 px). Opening a run goes to the top on purpose."""
+    import inspect
+
+    js = page._KEEP_SCROLL_JS
+    assert "MutationObserver" in js and "minHeight" in js and "__bmTop" in js
+    assert "_KEEP_SCROLL_JS" in inspect.getsource(page.benchmark_page)
+    assert "__bmTop" in inspect.getsource(page.benchmark_page)
