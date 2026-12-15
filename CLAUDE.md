@@ -761,6 +761,12 @@ in `app_ui/pages/admin.py`.
   `bench_scatter`), each run as a dim dot in the model's colour tied to its mean; a heat-map
   tooltip lists each run's score. Chart and "Settings by model" share a row (`.bm-pair`).
 - **Run controls stay at reading width** (`.bm-narrow`, 1080 px); only the results use a wide screen.
+- **A redraw never moves the reader** (`benchmark._KEEP_SCROLL_JS`): every control and the
+  run poll rebuild a refreshable, and the page, briefly shorter, was clamped to the top. The
+  page keeps its height while a redraw is under way (`min-height` from a MutationObserver,
+  before layout) and the window and every `bm-*` scroll box return to where the reader was;
+  only the reader's own scrolling moves that place. Opening a run goes to the top
+  (`__bmTop`). A new control needs nothing extra.
 - **Completion time is every test's answer added up** (`total_ms`, column "Total"): no warm-up,
   no judge pass. The chart's time axis is median per answer or completion time (pref `bench_x`);
   legend and "Settings by model" follow it.

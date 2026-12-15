@@ -111,6 +111,10 @@ Versioning is [semantic](https://semver.org/) from `v0.2.0` onward.
 
 ### Fixed
 
+- **The benchmark page no longer jumps to the top** when a control redraws it
+  (sorting, chart axis and layers, legend, heat map, grouping, model ticks, the
+  poll during a run); the model list keeps its own scroll position too.
+
 - An email's sender in the chat's source box no longer pushes the row out of the
   box: it is cut with an ellipsis (full text on hover).
 
