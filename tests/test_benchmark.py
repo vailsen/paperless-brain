@@ -513,7 +513,9 @@ def test_chart_marks_carry_colour_and_shape_and_no_text():
     assert 'class="mk s1"' in svg and 'class="mk s2"' in svg and "<path" in svg  # colour + a second shape
     assert "onclick" not in svg and 'data-bm-open="a"' in svg  # the sanitizer strips onclick
     leg = legend_html(rows, series)
-    assert leg.index("inkling-2-mini") < leg.index("Qwen3.8") and 'data-bm-open="b"' in leg
+    # a legend entry hides or shows its marks (the chart's filter); the mark opens the run
+    assert leg.index("inkling-2-mini") < leg.index("Qwen3.8") and 'data-bm-hide="qwen|' in leg
+    assert " off" in legend_html(rows, series, hidden={bstore_key(rows[1])})
 
 
 def test_one_model_keeps_its_colour_across_settings_and_its_shapes_differ():
@@ -974,11 +976,12 @@ def test_behind_the_mean_single_runs_spread_and_their_sort():
 
     mean_only = scatter_svg(rows, "s", "score", {})
     with_runs = scatter_svg(rows, "s", "score", {}, show_runs=True)
-    assert 'class="eb"' in mean_only and 'class="one"' not in mean_only   # ±SD bar in both views
+    assert 'class="eb ' in mean_only and 'class="one"' not in mean_only   # ±SD bar in both views
+    assert 'class="eb ' not in scatter_svg(rows, "s", "score", {}, show_sd=False)  # a layer the user turns off
     assert with_runs.count('class="one"') == 3 and with_runs.count('class="rl"') == 3
     assert all(f'data-bm-open="{i}"' in with_runs for i in "123")       # each run opens on its own
 
     row = rank_row_html(1, {**batch, "_open": True}, 0, "score", {k: k for k in _SORT_KEYS}, expand="3 runs")
-    assert "data-bm-expand='b'" in row and "bm-sd" in row and "±10" in row
+    assert "data-bm-expand='b'" in row and "bm-sd" in row and "±10.0" in row
     assert "bm-sd" not in rank_row_html(2, single, 1, "score", {k: k for k in _SORT_KEYS})
     assert "Run 2" in run_row_html(2, batch["members"][1], 0, "score", {k: k for k in _SORT_KEYS}, "Run {i}")

@@ -315,8 +315,9 @@ with the answer — its thinking a step of its own before it. The Prompt section
 The bubble's old "Thoughts" box and its setting are gone: the thinking lives here. While the loop
 works, the top of the bubble shows **live steps** (`_live_steps`): the current step with a
 spinner at the bottom, the three before it above, done and fading (the oldest barely), on one line with numbered station
-dots (the step's number in the turn) — tool, "💭 Thinking" once a round's tools are back, "✍️ Writing the answer"; removed
-when the answer is done. The round heading carries model + tools. The step list is one scroll box that outlives its refresh (re-created, it jumped to the top on every pick); so is the step on the right, which is redrawn only when what it shows changed (`_detail_sig`) and starts at its top only for another step — a live event elsewhere threw the reader back up. The chosen step is on the right
+dots — only tool calls are stations, numbered as the turn's calls; "💭 Thinking" (once a round's tools are back)
+holds the next number and turns into the tool call it leads to, or into "✍️ Writing the answer", which has none
+(`chat.push_live_step` / `live_steps_html`); removed when the answer is done. The round heading carries model + tools. The step list is one scroll box that outlives its refresh (re-created, it jumped to the top on every pick); so is the step on the right, which is redrawn only when what it shows changed (`_detail_sig`) and starts at its top only for another step — a live event elsewhere threw the reader back up. The chosen step is on the right
 (a phone shows one at a time, with "All steps"); only its content reaches the browser.
 Several tools in one round are parallel tool use: one answer asked for all of them.
 `open()` opens before it draws — `update()` draws only an open dialog, so a history closed
@@ -726,6 +727,17 @@ in `app_ui/pages/admin.py`.
   and plural as one word ("three-month" states "three months"). A change to
   the scoring bumps `score.SCORE_VERSION`; stored answers are scored again on
   page load (`runner.rescore`, only where the test is unchanged).
+- **The chart plots the score against any measure of the ranking** (`X_METRICS`, pref `bench_x`:
+  times, tool calls, tokens, output / prefill tok/s — the last two "more is better"); a run
+  without the measure (`metric_value` None) is left out and counted below. **Speeds are
+  ratios of sums** (`tok_rate`): output = tokens after each request's first token over that
+  time, prefill = tokens the server evaluated (`input_tokens + cache_write`; a cached prefix
+  is not read again) over the time to the first token — stored per answer
+  (`bench_results.gen_*` / `prefill_*`), summed over a batch. The legend is the chart's
+  filter (`bench_hide`, pref `bench_hidden`; the axes fit what is shown); hovering a mark or
+  entry picks out the model's family (`.fam fN`, `.bm-chart:has(...)`, no JS). Spread,
+  single runs and temperature lines are switches (`bench_chart_sd`, `bench_scatter`,
+  `bench_chart_lines`). Scores show one decimal (`_pct`).
 - **The chart has no text on the plot** — a legend below it names every mark; the ranking
   sorts by any column (score, passed, median, first word, tools and tokens per test; pref
   `bench_sort`). Its axes start where the marks start (`nice_ticks`), never at 0: the models

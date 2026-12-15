@@ -73,6 +73,13 @@ def _migrate(conn: sqlite3.Connection) -> None:
     # `_cold_load`); NULL where nothing could be unloaded (a cloud model).
     if "load_ms" not in {r[1] for r in conn.execute("PRAGMA table_info(bench_runs)")}:
         conn.execute("ALTER TABLE bench_runs ADD COLUMN load_ms INTEGER")
+    # Speeds (runner `_one`): output tokens and the time spent writing them
+    # (after each round's first token), prompt tokens the server evaluated and
+    # the time to each round's first token. NULL on older results: no speed.
+    have = {r[1] for r in conn.execute("PRAGMA table_info(bench_results)")}
+    for col in ("gen_tokens", "gen_ms", "prefill_tokens", "prefill_ms"):
+        if col not in have:
+            conn.execute(f"ALTER TABLE bench_results ADD COLUMN {col} INTEGER")
     _ready.add(str(_DB_PATH))
 
 
@@ -318,6 +325,8 @@ def runs(user: str) -> list[dict]:
             "SELECT r.*, COUNT(x.case_id) AS done, AVG(x.score) AS score, SUM(x.passed) AS passed,"
             " SUM(x.total_ms) AS sum_ms, SUM(x.out_tokens) AS out_tokens, SUM(x.in_tokens) AS in_tokens,"
             " SUM(x.tool_calls) AS tool_calls,"
+            " SUM(x.gen_tokens) AS gen_tokens, SUM(x.gen_ms) AS gen_ms,"
+            " SUM(x.prefill_tokens) AS prefill_tokens, SUM(x.prefill_ms) AS prefill_ms,"
             " SUM(CASE WHEN x.error IS NOT NULL AND x.error != '' THEN 1 ELSE 0 END) AS errors"
             f" FROM bench_runs r LEFT JOIN bench_results x ON x.run_id = r.run_id AND {_LIVE_CASE}"
             " WHERE r.user = ? GROUP BY r.run_id ORDER BY r.started_at DESC", (user,)).fetchall()
@@ -358,13 +367,15 @@ def add_result(run_id: str, case_id: str, r: dict) -> None:
     with _conn() as c:
         c.execute(
             "INSERT OR REPLACE INTO bench_results (run_id, case_id, case_version, score, passed, ttft_ms, total_ms,"
-            " in_tokens, out_tokens, tool_calls, rounds, answer, details, error, created_at)"
-            " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            " in_tokens, out_tokens, tool_calls, rounds, answer, details, error, created_at,"
+            " gen_tokens, gen_ms, prefill_tokens, prefill_ms)"
+            " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (run_id, case_id, r.get("case_version", ""), float(r.get("score") or 0.0), 1 if r.get("passed") else 0,
              int(r.get("ttft_ms") or 0), int(r.get("total_ms") or 0), int(r.get("in_tokens") or 0),
              int(r.get("out_tokens") or 0), int(r.get("tool_calls") or 0), int(r.get("rounds") or 0),
              r.get("answer", ""), json.dumps(r.get("details") or {}, ensure_ascii=False), r.get("error") or "",
-             _now()))
+             _now(), int(r.get("gen_tokens") or 0), int(r.get("gen_ms") or 0), int(r.get("prefill_tokens") or 0),
+             int(r.get("prefill_ms") or 0)))
 
 
 def update_score(run_id: str, case_id: str, score: float, passed: bool, details: dict) -> None:
