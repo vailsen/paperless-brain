@@ -567,6 +567,7 @@ async def _one(run_id: str, backend, system: str, tools: list[dict], temperature
     text: list[str] = []
     trace: list[dict] = []
     rounds = in_tok = out_tok = 0
+    speed = {"gen_tokens": 0, "gen_ms": 0, "prefill_tokens": 0, "prefill_ms": 0}
     error = ""
 
     async def turn() -> None:
@@ -596,6 +597,18 @@ async def _one(run_id: str, backend, system: str, tools: list[dict], temperature
                 rounds += 1
                 in_tok += max(ev.input_tokens + ev.cache_read + ev.cache_write, ev.estimated_prompt)
                 out_tok += ev.output_tokens
+                # Speeds: writing = output tokens over the time after the
+                # round's first token; reading the prompt = the tokens the
+                # server evaluated (a prefix from its cache is not read again)
+                # over the time to that first token.
+                gen = ev.total_ms - ev.first_token_ms
+                if ev.output_tokens > 1 and gen > 0:
+                    speed["gen_tokens"] += ev.output_tokens
+                    speed["gen_ms"] += gen
+                evaluated = ev.input_tokens + ev.cache_write
+                if evaluated > 0 and ev.first_token_ms > 0:
+                    speed["prefill_tokens"] += evaluated
+                    speed["prefill_ms"] += ev.first_token_ms
             elif isinstance(ev, cs.DoneEvent):
                 break
 
@@ -614,4 +627,4 @@ async def _one(run_id: str, backend, system: str, tools: list[dict], temperature
     return {"case_version": case["version"], "score": s if not error else 0.0, "passed": passed and not error,
             "ttft_ms": ttft, "total_ms": int((time.monotonic() - t0) * 1000), "in_tokens": in_tok,
             "out_tokens": out_tok, "tool_calls": len(trace), "rounds": rounds, "answer": answer,
-            "details": details, "error": error}
+            "details": details, "error": error, **speed}
