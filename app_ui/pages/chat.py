@@ -330,7 +330,7 @@ def _citation_list(sources: list[tuple[int, int, int]], titles: dict[int, str],
             f'<div class="pb-cite-doc"><a href="#" class="pb-cite-doclink" data-cite="{ref}" data-n="{ns[0]}">'
             f'<i class="q-icon notranslate material-icons pb-cite-kind">{icon}</i>'
             f'<span class="pb-cite-title">{_html.escape(title)}</span>'
-            f'<span class="pb-cite-id">{_html.escape(sub)}</span></a>'
+            f'<span class="pb-cite-id is-sub" title="{_html.escape(sub, quote=True)}">{_html.escape(sub)}</span></a>'
             f'<span class="pb-cite-pages"><span class="pb-cite-item is-bare" data-cite="{ref}" data-n="{ns[0]}">'
             f'<b>{", ".join(map(str, ns))}</b></span></span></div>'
         )
@@ -916,6 +916,10 @@ body.pb-editing .chat-quick-strip { display: none !important; }
 .chat-md a.pb-cite-doclink:hover .pb-cite-title { color: var(--c-text); text-decoration: underline; }
 .pb-cite-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pb-cite-id { flex-shrink: 0; color: var(--c-text-muted); font-size: .7rem; }
+/* An email's sender and date, a calendar entry's place: as long as they like,
+   so they shrink with an ellipsis instead of pushing the row out of the box. */
+.pb-cite-id.is-sub { flex-shrink: 1; min-width: 0; max-width: 45%; overflow: hidden; text-overflow: ellipsis;
+    white-space: nowrap; }
 .pb-cite-pages { display: flex; flex-wrap: wrap; gap: 4px; margin-left: auto; }
 .pb-cite-item {
     display: inline-flex; align-items: center; gap: 4px; padding: 0 6px 0 0;
@@ -1325,6 +1329,46 @@ def _turn_error_text(exc: BaseException, _) -> str:
         return _("The model stopped answering — no response for several minutes.")
     text = str(exc).strip() or type(exc).__name__
     return _("Error: {err}").format(err=text)
+
+
+def push_live_step(steps: list[dict], label: str, hint: str = "", kind: str = "tool") -> bool:
+    """A new live step starts (`kind`: tool / think / write): everything before
+    it is done. Only tool calls are steps of their own — a "Thinking" step still
+    running becomes the next one (the tool call it led to, or the answer). False
+    when nothing changed (the same thinking or writing step again)."""
+    last = steps[-1] if steps else None
+    if last and not last["done"] and last["label"] == label and kind != "tool":
+        return False
+    step = {"label": label, "hint": hint, "done": False, "kind": kind}
+    if last and not last["done"] and last["kind"] == "think":
+        steps[-1] = step
+    else:
+        for st in steps:
+            st["done"] = True
+        steps.append(step)
+    return True
+
+
+def live_steps_html(steps: list[dict], meta: str) -> str:
+    """The last four live steps as stations on one line, the current one at the
+    bottom with a spinner, the ones before it fading. A tool call's station
+    carries its number among the turn's calls; "Thinking" the number of the
+    call it may become; writing the answer none."""
+    rows = steps[-4:]
+    n_tools = sum(1 for st in steps[:len(steps) - len(rows)] if st["kind"] == "tool")
+    out = []
+    for k, st in enumerate(rows):
+        age = len(rows) - 1 - k
+        cls = "pb-st" + (" is-now" if not st["done"] else " is-done") + f" age-{age}"
+        if st["kind"] == "tool":
+            n_tools += 1
+            num = str(n_tools)
+        else:
+            num = str(n_tools + 1) if st["kind"] == "think" else ""
+        hint = f'<span class="h">{_html.escape(st["hint"].lstrip(": "))}</span>' if st["hint"] else ""
+        out.append(f'<div class="{cls}"><span class="rail"><span class="dot">{num}</span></span>'
+                   f'<span class="t">{_html.escape(st["label"].rstrip("."))}</span>{hint}</div>')
+    return f'<div class="pb-steps">{"".join(out)}<div class="pb-st-meta">{_html.escape(meta)}</div></div>'
 
 
 @ui.page("/chat")
@@ -5756,33 +5800,19 @@ window.__openVaultNote = function(noteId) {{
 
         # The live steps at the top of the bubble: the current one at the bottom
         # with a spinner, the three before it above, done and fading (the oldest barely) — stations on
-        # one line. Only while the loop works; the history keeps everything.
+        # one line. Only tool calls are stations of their own, numbered as the turn's calls: "Thinking"
+        # holds the next number and turns into the tool call it leads to (or into "Writing the
+        # answer", which has none). Only while the loop works; the history keeps everything.
         _live_steps: list[dict] = []
 
         def _render_steps() -> None:
-            rows = _live_steps[-4:]
-            first = len(_live_steps) - len(rows) + 1  # the oldest shown row's step number
-            out = []
-            for k, st in enumerate(rows):
-                age = len(rows) - 1 - k
-                cls = "pb-st" + (" is-now" if not st["done"] else " is-done") + f" age-{age}"
-                hint = (f'<span class="h">{_html.escape(st["hint"].lstrip(": "))}</span>'
-                        if st["hint"] else "")
-                out.append(f'<div class="{cls}"><span class="rail"><span class="dot">{first + k}</span></span>'
-                           f'<span class="t">{_html.escape(st["label"].rstrip("."))}</span>{hint}</div>')
             meta = _("Round {n}").format(n=_iter[0]) + " · " + _calls_lbl.format(n=_tool_calls[0])
-            status_badge[0].set_content(f'<div class="pb-steps">{"".join(out)}'
-                                        f'<div class="pb-st-meta">{_html.escape(meta)}</div></div>')
+            status_badge[0].set_content(live_steps_html(_live_steps, meta))
             status_badge[0].style("display:block;")
 
-        def _set_status(label: str, hint: str = "") -> None:
-            """A new step starts: everything before it is done."""
-            if _live_steps and not _live_steps[-1]["done"] and _live_steps[-1]["label"] == label:
-                return
-            for st in _live_steps:
-                st["done"] = True
-            _live_steps.append({"label": label, "hint": hint, "done": False})
-            _render_steps()
+        def _set_status(label: str, hint: str = "", kind: str = "tool") -> None:
+            if push_live_step(_live_steps, label, hint, kind):
+                _render_steps()
 
         def _step_finished() -> None:
             if _live_steps and not _live_steps[-1]["done"]:
@@ -5946,13 +5976,13 @@ window.__openVaultNote = function(noteId) {{
                     # "Thinking" shows once the model actually thinks, not while
                     # its host boots or the request waits in a proxy.
                     if not (_live_steps and _live_steps[-1]["label"] == _("💭 Thinking …")) and not accumulated[0]:
-                        _set_status(_("💭 Thinking …"))
+                        _set_status(_("💭 Thinking …"), kind="think")
                     _thinking_by_round[_iter[0]] = _thinking_by_round.get(_iter[0], "") + event.text
                     _tv_update()
 
                 elif isinstance(event, TextTokenEvent):
                     if not accumulated[0]:
-                        _set_status(_("✍️ Writing the answer …"))
+                        _set_status(_("✍️ Writing the answer …"), kind="write")
                     accumulated[0] += event.text
                     streaming_label[0].set_content(_build_display())
                     messages_scroll.scroll_to(percent=1.0)
@@ -5993,7 +6023,7 @@ window.__openVaultNote = function(noteId) {{
                     # Every tool of the round is back: the model works now, not
                     # the last tool ("Calculating …" stayed up for the answer).
                     if all(t.get("duration_ms") is not None for t in _tool_trace if t["iter"] == _iter[0]):
-                        _set_status(_("💭 Thinking …"))
+                        _set_status(_("💭 Thinking …"), kind="think")
 
                 elif isinstance(event, ModelCallEvent):
                     _model_calls.append(dataclasses.asdict(event))
