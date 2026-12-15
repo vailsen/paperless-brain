@@ -121,3 +121,68 @@ def test_a_cloud_model_has_no_loading_time(monkeypatch):
     monkeypatch.setattr(runner, "_other_model", never)
     monkeypatch.setattr(runner, "_warm_up", warm)
     assert asyncio.run(runner._cold_load({"backend": "anthropic"}, None, "", [], None)) is None
+
+
+# ── Speeds: tokens per second written and read ───────────────────────────────
+
+def test_a_run_measures_writing_and_prompt_reading_speed(tmp_path, monkeypatch):
+    from services import chat_service as cs
+    from services.benchmark import store
+
+    class Backend:
+        async def run_turn(self, *_a, **_k):
+            # round 1: 2 000 prompt tokens read in 1 s, 100 tokens written in 2 s
+            yield cs.ModelCallEvent(iteration=1, input_tokens=2000, output_tokens=100, first_token_ms=1000,
+                                    total_ms=3000)
+            # round 2: Ollama reused its cache — only 500 new tokens read, in 0.5 s
+            yield cs.ModelCallEvent(iteration=2, input_tokens=500, output_tokens=200, first_token_ms=500,
+                                    total_ms=2500)
+            yield cs.TextTokenEvent(text="The total is 1,250.")
+            yield cs.DoneEvent()
+
+    case = {"question": "Rent?", "version": "1", "expect": {"facts": ["1,250"]}}
+    r = asyncio.run(runner._one("run", Backend(), "", [], None, case))
+    assert (r["gen_tokens"], r["gen_ms"], r["prefill_tokens"], r["prefill_ms"]) == (300, 4000, 2500, 1500)
+
+    monkeypatch.setattr(store, "_DB_PATH", tmp_path / "bench.db")
+    cid = store.save_case({"question": "Rent?", "owner": "", "expect": {"facts": ["1,250"]}})
+    run = store.create_run("ann", 1, model_name="m", model_id="m", backend="openai_compatible", host="",
+                           temperature=None, embedding="", app_version="x", n_cases=1)
+    store.add_result(run, cid, {**r, "case_version": store.get_case(cid)["version"]})
+    row = page.latest_by_model(store.runs("ann"))[0]
+    assert page.tok_rate(row, "out") == 75.0 and round(page.tok_rate(row, "prefill")) == 1667
+    cells = page._cells(row)
+    assert cells["tps"] == "75" and cells["pps"] == "1,667"
+
+
+def test_runs_before_speeds_were_measured_show_none_and_sort_last():
+    old, slow, fast = _run(), _run(gen_tokens=100, gen_ms=10_000), _run(gen_tokens=100, gen_ms=1000)
+    assert page._cells(old)["tps"] == "–" and page.metric_value(old, "tps") is None
+    assert sorted([old, slow, fast], key=page._SORT_KEYS["tps"], reverse=page._SORT_DESC["tps"]) == [fast, slow, old]
+    # a batch's speed is its tokens over its time, not the mean of the runs' speeds
+    row = page.batch_row([_run(run_id="a", gen_tokens=100, gen_ms=1000), _run(run_id="b", gen_tokens=900,
+                                                                              gen_ms=9000)])
+    assert page.tok_rate(row) == 100.0
+
+
+def test_any_measure_on_the_x_axis():
+    rows = [_run(run_id="a", model_id="a", tool_calls=2, gen_tokens=100, gen_ms=1000),
+            _run(run_id="b", model_id="b", tool_calls=10, gen_tokens=100, gen_ms=4000),
+            _run(run_id="c", model_id="c", tool_calls=6)]  # before speeds were measured
+    series = page.series_of(rows)
+
+    def x_of(svg, rid):
+        part = svg.split(f'data-bm-open="{rid}"')[1]
+        return float(part.split('cx="')[1].split("%")[0])
+
+    tools = page.scatter_svg(rows, "calls", "score", series, metric="tools")
+    assert x_of(tools, "a") < x_of(tools, "c") < x_of(tools, "b")
+    tps = page.scatter_svg(rows, "tok/s", "score", series, metric="tps")
+    assert x_of(tps, "a") > x_of(tps, "b") and 'data-bm-open="c"' not in tps   # not measured: not shown
+    assert "100 tok/s" in page.legend_html(rows, series, "tps")
+    assert page.scatter_svg([rows[2]], "tok/s", "score", series, metric="tps") == ""
+    assert set(page.X_METRICS) <= set(page._STAT_KEYS) | {"median"} and "speed" in page._STAT_KEYS
+
+
+def test_score_has_one_decimal():
+    assert page._pct(0.875) == "87.5" and page._pct(1.0) == "100.0"

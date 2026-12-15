@@ -33,6 +33,15 @@ Versioning is [semantic](https://semver.org/) from `v0.2.0` onward.
 
 ### Changed
 
+- **Benchmark chart: any measure on the x-axis, a filter, fewer layers.** Plot the
+  score against median, total, first word, load, tool calls, tokens, output tok/s
+  or prefill tok/s. A tap in the legend hides a model's marks (the axes follow
+  what is shown); hovering a mark or a legend entry picks out every mark of that
+  model. Spread, single runs and temperature lines are switches; lines start off.
+- **Scores show one decimal** (87.5) in the ranking, chart, heat map and run details.
+- **Live steps in the chat count only tool calls.** "Thinking" takes the next
+  number and turns into the tool call it leads to, or into "Writing the answer".
+
 - **Field rules: regular expression next to the examples.** A switch under
   "What should it take?" picks "From examples" (default) or "Regular
   expression"; the expression field sits right under the examples, which are
@@ -102,6 +111,9 @@ Versioning is [semantic](https://semver.org/) from `v0.2.0` onward.
 
 ### Fixed
 
+- An email's sender in the chat's source box no longer pushes the row out of the
+  box: it is cut with an ellipsis (full text on hover).
+
 - **Field rules: a regular expression with `^` / `$`** found its value only
   where a cell, reference or title held nothing else — "VS 2026/7" in running
   text was never taken. The anchors are dropped; the rule's own word
@@ -167,6 +179,11 @@ Versioning is [semantic](https://semver.org/) from `v0.2.0` onward.
   wrap into a second row (a half-width window), not only on a phone.
 
 ### Added
+
+- **Benchmark speeds: output tok/s and prefill tok/s** per run (ranking columns,
+  run details, chart axis). Output counts the tokens written after each request's
+  first token; prefill the prompt tokens the server evaluated up to it. Measured
+  for new runs only; older ones show "–".
 
 - **Source tag (Settings > Documents).** Pick one Paperless tag and only
   documents carrying it are sources for the chat, the Werkbank and the

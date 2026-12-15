@@ -44,7 +44,8 @@ _CSS = """<style>
 .bm-muted { color: var(--c-text-muted); }
 .bm-mono { font-family: ui-monospace, monospace; font-size: 12px; overflow-wrap: anywhere; word-break: break-all; }
 .bm-row { display: grid;
-          grid-template-columns: 24px minmax(0, 1.3fr) minmax(90px, 1.5fr) 52px 44px 58px 64px 58px 58px 48px 60px;
+          grid-template-columns: 24px minmax(0, 1.3fr) minmax(100px, 1.5fr) 52px 48px 58px 64px 58px 58px 48px 60px
+                                 52px 58px;
           gap: 10px; align-items: center; padding: 9px 12px; cursor: pointer; border-top: 1px solid var(--c-border); }
 .bm-row:first-child { border-top: 0; }
 /* Grouped by model: its other settings follow under a dashed line, the name muted. */
@@ -65,7 +66,20 @@ _CSS = """<style>
 /* The chart and the settings table side by side when both fit. */
 .bm-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr)); gap: 12px;
            width: 100%; align-items: start; }
-.bm-svg .eb { stroke-width: 1.5; } .bm-svg .rl { stroke-width: 1; opacity: .35; }
+.bm-svg .eb { stroke-width: 1.5; opacity: .6; } .bm-svg .rl { stroke-width: 1; opacity: .35; }
+/* Hovering a mark or a legend entry picks out its model's family (every
+   setting, run and line); the rest fades. One rule per colour slot. */
+.bm-chart .fam { transition: opacity .15s; }
+.bm-chart:has(.f0:hover) .fam:not(.f0) { opacity: .12; }
+.bm-chart:has(.f1:hover) .fam:not(.f1) { opacity: .12; }
+.bm-chart:has(.f2:hover) .fam:not(.f2) { opacity: .12; }
+.bm-chart:has(.f3:hover) .fam:not(.f3) { opacity: .12; }
+.bm-chart:has(.f4:hover) .fam:not(.f4) { opacity: .12; }
+.bm-chart:has(.f5:hover) .fam:not(.f5) { opacity: .12; }
+.bm-chart:has(.f6:hover) .fam:not(.f6) { opacity: .12; }
+.bm-chart:has(.f7:hover) .fam:not(.f7) { opacity: .12; }
+.bm-chart:has(.f8:hover) .fam:not(.f8) { opacity: .12; }
+.bm-leg.off { opacity: .4; } .bm-leg.off .n { text-decoration: line-through; }
 .bm-svg .one { opacity: .45; } .bm-svg g:hover .one { opacity: 1; }
 /* Heat map: a model's other settings are dimmed, its best (first) one is not. */
 .bm-heat td.dim, .bm-heat th.dim { opacity: .45; }
@@ -111,7 +125,7 @@ _CSS = """<style>
   .bm-row .num { display: none; }
   .bm-row .rank { padding-top: 1px; }
   .bm-row .bar { grid-column: 2; }
-  .bm-row .stats { grid-column: 2; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px;
+  .bm-row .stats { grid-column: 2; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px;
                    background: var(--c-surface-2); border-radius: 8px; padding: 6px 4px; }
   .bm-row .st { display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 2px 0;
                 border-radius: 6px; }
@@ -182,7 +196,8 @@ def _secs(ms: int | float | None) -> str:
 
 
 def _pct(x: float | None) -> str:
-    return f"{round((x or 0) * 100)}"
+    """A score 0–1 as points with one decimal: "87.5"."""
+    return f"{(x or 0) * 100:.1f}"
 
 
 def series_colour(mark) -> str:
@@ -210,6 +225,8 @@ _DOC_CLICK_JS = (
     "if(!e.target.closest)return;"
     "var so=e.target.closest('[data-bm-sort]');"
     "if(so){e.stopPropagation();emitEvent('bench_sort',so.getAttribute('data-bm-sort'));return;}"
+    "var hd=e.target.closest('[data-bm-hide]');"
+    "if(hd){e.stopPropagation();emitEvent('bench_hide',hd.getAttribute('data-bm-hide'));return;}"
     "var x=e.target.closest('[data-bm-expand]');"
     "if(x){e.stopPropagation();emitEvent('bench_expand',x.getAttribute('data-bm-expand'));return;}"
     "var c=e.target.closest('[data-bm-cell]');"
@@ -234,16 +251,57 @@ def _plain_refs(text: str) -> str:
     return CITE_RE.sub(link, text or "")
 
 
-_STAT_KEYS = ("passed", "sd", "speed", "total", "ttft", "load", "tools", "tokens")
+_STAT_KEYS = ("passed", "sd", "speed", "total", "ttft", "load", "tools", "tokens", "tps", "pps")
 
-# The chart's time axis (pref `bench_x`): median per answer, or the completion
-# time — all tests' answers added up (no warm-up, no judge).
-TIME_METRICS = ("median", "total")
+# The chart's x-axis (pref `bench_x`): any measure of the ranking but the score.
+# Times are in seconds; tps / pps (writing / reading the prompt) are the only
+# ones where more is better.
+X_METRICS = ("median", "total", "ttft", "load", "tools", "tokens", "tps", "pps")
+X_HIGHER_BETTER = frozenset({"tps", "pps"})
+_X_TIMES = frozenset({"median", "total", "ttft", "load"})
 
 
-def time_ms(r: dict, metric: str = "median") -> float:
-    """A row's time on the chosen axis, in ms."""
-    return (r.get("total_ms") if metric == "total" else r.get("median_ms")) or 0
+def tok_rate(r: dict, kind: str = "out") -> float | None:
+    """Tokens per second: written (`out`, after each round's first token) or
+    read from the prompt (`prefill`, evaluated tokens until the first token —
+    a prefix from the server's cache is not read again). None for runs from
+    before these were measured, or a backend that reports no counts."""
+    tok, ms = ((r.get("gen_tokens"), r.get("gen_ms")) if kind == "out"
+               else (r.get("prefill_tokens"), r.get("prefill_ms")))
+    return tok / ms * 1000 if tok and ms else None
+
+
+def metric_value(r: dict, key: str = "median") -> float | None:
+    """A row's value on the chart's x-axis (`X_METRICS`); None: not measured."""
+    n = max(r.get("done") or 0, 1)
+    if key == "median":
+        return (r.get("median_ms") or 0) / 1000
+    if key == "total":
+        return (r.get("total_ms") or 0) / 1000
+    if key == "ttft":
+        return (r.get("median_ttft_ms") or 0) / 1000 or None
+    if key == "load":
+        return (r.get("load_ms") or 0) / 1000 or None
+    if key == "tools":
+        return (r.get("tool_calls") or 0) / n
+    if key == "tokens":
+        return (r.get("out_tokens") or 0) / n
+    if key == "tps":
+        return tok_rate(r, "out")
+    if key == "pps":
+        return tok_rate(r, "prefill")
+    raise KeyError(key)
+
+
+def metric_text(r: dict, key: str = "median") -> str:
+    v = metric_value(r, key)
+    if v is None:
+        return "–"
+    if key in _X_TIMES:
+        return _secs(v * 1000)
+    if key == "tools":
+        return f"{v:.1f}"
+    return f"{v:,.0f}" + (" tok/s" if key in X_HIGHER_BETTER else "")
 
 
 def settings_text(r: dict, _) -> str:
@@ -255,7 +313,7 @@ def settings_text(r: dict, _) -> str:
 
 def _sd_text(r: dict) -> str:
     """The spread of a batch's scores in points ("±4"); "–" for a single run."""
-    return f"±{(r.get('sd') or 0) * 100:.0f}" if (r.get("runs") or 1) > 1 else "–"
+    return f"±{(r.get('sd') or 0) * 100:.1f}" if (r.get("runs") or 1) > 1 else "–"
 
 
 def _cells(r: dict) -> dict[str, str]:
@@ -265,7 +323,9 @@ def _cells(r: dict) -> dict[str, str]:
             "ttft": _secs(r["median_ttft_ms"]),
             "load": _secs(r["load_ms"]) if r.get("load_ms") else "–",
             "tools": f"{(r['tool_calls'] or 0) / n:.1f}",
-            "tokens": f"{(r['out_tokens'] or 0) / n:,.0f}"}
+            "tokens": f"{(r['out_tokens'] or 0) / n:,.0f}",
+            "tps": f"{v:,.0f}" if (v := tok_rate(r, "out")) else "–",
+            "pps": f"{v:,.0f}" if (v := tok_rate(r, "prefill")) else "–"}
 
 
 def _bar(r: dict, colour: str) -> str:
@@ -351,6 +411,9 @@ def batch_row(group: list[dict]) -> dict:
             "tool_calls": sum(r["tool_calls"] or 0 for r in group) / k,
             "out_tokens": sum(r["out_tokens"] or 0 for r in group) / k,
             "total_ms": sum(r.get("total_ms") or 0 for r in group) / k,
+            # Speeds are ratios of sums: every answer of every repeat weighs by its tokens.
+            **{f: sum(r.get(f) or 0 for r in group) for f in ("gen_tokens", "gen_ms", "prefill_tokens",
+                                                              "prefill_ms")},
             "load_ms": (sum(loads) / len(loads)) if (loads := [r["load_ms"] for r in group if r.get("load_ms")])
             else None,
             "median_ms": _median([t for r in group for t in r.get("times_ms") or [r["median_ms"] or 0]]),
@@ -475,35 +538,51 @@ def nice_ticks(lo: float, hi: float, n: int = 5) -> tuple[float, float, list[flo
     return lo2, hi2, ticks
 
 
+def _fam(mark) -> str:
+    """The family class of a model's marks — every setting, run and line of one
+    model shares it, so hovering one picks out all of them (`.bm-chart:has`)."""
+    colour = mark[0] if isinstance(mark, tuple) else mark
+    return f"fam f{min(colour, SERIES)}"
+
+
 def scatter_svg(rows: list[dict], x_label: str, y_label: str, series: dict, show_runs: bool = False,
-                run_label: str = "run {i}", mean_label: str = "mean of {k} runs", metric: str = "median") -> str:
-    """Quality (score) against speed (`metric`: median seconds per answer, or
-    the completion time of all tests — `time_ms`), one mark per
-    model and setting and nothing written on the plot — the legend below names
-    them (`legend_html`). Hover names a mark; a click opens the run (`bench_open`).
+                run_label: str = "run {i}", mean_label: str = "mean of {k} runs", metric: str = "median",
+                show_sd: bool = True, show_lines: bool = True) -> str:
+    """Quality (score) against one measure of the ranking (`metric`, one of
+    `X_METRICS`: a time, tool calls or tokens per test, or a speed), one mark
+    per model and setting and nothing written on the plot — the legend below
+    names them (`legend_html`). Hover names a mark and picks out its model's
+    family; a click opens the run (`bench_open`). A row without the measure
+    (`metric_value` None) is left out; "" when none has it.
 
     Both axes start where the marks start, not at 0: the models sit close
     together near the top, and a 0–100 axis squeezed them into one corner.
-    The runs of one model at several temperatures are joined by a dashed line
-    in its colour, in temperature order.
+    With `show_lines`, the runs of one model at several temperatures are
+    joined by a dashed line in its colour, in temperature order.
 
     Horizontal positions are percentages, vertical ones pixels at a fixed
     height: the chart takes the card's width while its text stays 11 px — a
     scaled viewBox made it 4 px on a phone and 14 px on a desktop.
 
-    A batch (`batch_row`) carries a vertical bar of ± one standard deviation;
-    with `show_runs` its single runs are small dimmed dots in its colour, each
-    joined to the mean by a thin line, so they read as that model's."""
+    With `show_sd` a batch (`batch_row`) carries a vertical bar of ± one
+    standard deviation; with `show_runs` its single runs are small dimmed dots
+    in its colour, each joined to the mean by a thin line."""
+    rows = [r for r in rows if metric_value(r, metric) is not None]
+    if not rows:
+        return ""
     h, t, b = 300, 18, 40
     left, right = 9.0, 96.0  # % of the width
-    xs = [time_ms(row, metric) / 1000 for row in rows]
+    xs = [metric_value(row, metric) for row in rows]
     ys = [row["score"] or 0 for row in rows]
     batches = [row for row in rows if (row.get("runs") or 1) > 1]
-    singles = [(row, m) for row in batches for m in row.get("members") or []] if show_runs else []
-    all_x = xs + [time_ms(m, metric) / 1000 for _r, m in singles]
-    all_y = ys + [m["score"] or 0 for _r, m in singles] + [max(0.0, (r["score"] or 0) - (r.get("sd") or 0))
-                                                              for r in batches]
-    x0, x1, xticks = nice_ticks(min(all_x) * 0.9 if all_x else 0.0, max(all_x + [1]) * 1.06)
+    singles = ([(row, m) for row in batches for m in row.get("members") or []
+                if metric_value(m, metric) is not None] if show_runs else [])
+    all_x = xs + [metric_value(m, metric) for _r, m in singles]
+    all_y = (ys + [m["score"] or 0 for _r, m in singles]
+             + ([max(0.0, (r["score"] or 0) - (r.get("sd") or 0)) for r in batches] if show_sd else []))
+    lo_x, hi_x = min(all_x), max(all_x)
+    pad = (hi_x - lo_x) * 0.06 or max(abs(hi_x) * 0.1, 1.0)
+    x0, x1, xticks = nice_ticks(max(0.0, lo_x - pad), hi_x + pad)
     ylo = max(0.0, min(all_y + [1]) - 0.04)
     y0, y1, yticks = nice_ticks(ylo, 1.0, 4)
     y1 = min(y1, 1.0)
@@ -516,81 +595,97 @@ def scatter_svg(rows: list[dict], x_label: str, y_label: str, series: dict, show
     def py(y: float) -> float:
         return t + ph * (1 - (y - y0) / max(y1 - y0, 1e-9))
 
+    def val(r: dict) -> str:
+        return metric_text(r, metric)
+
     out = [f'<svg class="bm-svg" width="100%" height="{h}" role="img" '
            f'aria-label="{html.escape(y_label)} / {html.escape(x_label)}">']
     for y in yticks:
         out.append(f'<line class="grid" x1="{left}%" x2="{right}%" y1="{py(y):.1f}" y2="{py(y):.1f}"/>'
                    f'<text x="{left}%" dx="-6" y="{py(y) + 4:.1f}" text-anchor="end">{round(y * 100)}</text>')
     for x in xticks:
-        out.append(f'<text x="{px(x):.2f}%" y="{t + ph + 16}" text-anchor="middle">{x:g}</text>')
+        out.append(f'<text x="{px(x):.2f}%" y="{t + ph + 16}" text-anchor="middle">{x:,g}</text>')
     out.append(f'<text x="{(left + right) / 2:.1f}%" y="{h - 4}" text-anchor="middle">{html.escape(x_label)}</text>')
     # One model at several temperatures: a dashed line through its marks.
     # Percent x and pixel y cannot share a path, so it is one <line> per step.
-    by_model: dict[str, list[tuple[float, float, float]]] = {}
-    for row, x in zip(rows, xs):
-        temp = run_temperature(row)
-        if temp is not None:
-            by_model.setdefault(row.get("model_id") or "", []).append((temp, px(x), py(row["score"] or 0)))
-    for model, pts in by_model.items():
-        if len(pts) < 2:
-            continue
-        colour = next((series.get(_series(r), _NO_MARK)[0] for r in rows if r.get("model_id") == model), SERIES)
-        cls = f"tline s{colour + 1}" if colour < SERIES else "tline s0"
-        pts.sort()
-        for (_t1, xa, ya), (_t2, xb, yb) in zip(pts, pts[1:]):
-            out.append(f'<line class="{cls}" x1="{xa:.2f}%" y1="{ya:.1f}" x2="{xb:.2f}%" y2="{yb:.1f}"/>')
+    if show_lines:
+        by_model: dict[str, list[tuple[float, float, float]]] = {}
+        for row, x in zip(rows, xs):
+            temp = run_temperature(row)
+            if temp is not None:
+                by_model.setdefault(row.get("model_id") or "", []).append((temp, px(x), py(row["score"] or 0)))
+        for model, pts in by_model.items():
+            if len(pts) < 2:
+                continue
+            colour = next((series.get(_series(r), _NO_MARK)[0] for r in rows if r.get("model_id") == model),
+                          SERIES)
+            cls = (f"tline s{colour + 1}" if colour < SERIES else "tline s0") + " " + _fam(colour)
+            pts.sort()
+            for (_t1, xa, ya), (_t2, xb, yb) in zip(pts, pts[1:]):
+                out.append(f'<line class="{cls}" x1="{xa:.2f}%" y1="{ya:.1f}" x2="{xb:.2f}%" y2="{yb:.1f}"/>')
     # Single runs: dimmed dots in the model's colour, a thin line to their mean.
-    for k, (row, m) in enumerate(singles):
-        colour = series_colour(series.get(_series(row), _NO_MARK))
-        cx, cy = px(time_ms(row, metric) / 1000), py(row["score"] or 0)
-        mx, my = px(time_ms(m, metric) / 1000), py(m["score"] or 0)
+    for row, m in singles:
+        mark = series.get(_series(row), _NO_MARK)
+        colour = series_colour(mark)
+        cx, cy = px(metric_value(row, metric)), py(row["score"] or 0)
+        mx, my = px(metric_value(m, metric)), py(m["score"] or 0)
         i = (row.get("members") or []).index(m)
         tip = (f"{row['model_name'] or row['model_id']}{', ' + row['setting'] if row.get('setting') else ''} — "
-               f"{run_label.format(i=len(row['members']) - i)}: {_pct(m['score'])} · {_secs(time_ms(m, metric))}")
-        out.append(f'<line class="rl" style="stroke:{colour}" x1="{cx:.2f}%" y1="{cy:.1f}" x2="{mx:.2f}%" '
-                   f'y2="{my:.1f}"/>'
-                   f'<g data-bm-open="{html.escape(m["run_id"], quote=True)}"><title>{html.escape(tip)}</title>'
+               f"{run_label.format(i=len(row['members']) - i)}: {_pct(m['score'])} · {val(m)}")
+        out.append(f'<g class="{_fam(mark)}"><line class="rl" style="stroke:{colour}" x1="{cx:.2f}%" y1="{cy:.1f}" '
+                   f'x2="{mx:.2f}%" y2="{my:.1f}"/></g>'
+                   f'<g class="{_fam(mark)}" data-bm-open="{html.escape(m["run_id"], quote=True)}">'
+                   f'<title>{html.escape(tip)}</title>'
                    f'<circle class="hit" cx="{mx:.2f}%" cy="{my:.1f}" r="8"/>'
                    f'<circle class="one" style="fill:{colour}" cx="{mx:.2f}%" cy="{my:.1f}" r="3.5"/></g>')
     # Mean ± one standard deviation of a batch.
-    for row in batches:
+    for row in batches if show_sd else []:
         if not row.get("sd"):
             continue
-        colour = series_colour(series.get(_series(row), _NO_MARK))
-        cx = px(time_ms(row, metric) / 1000)
+        mark = series.get(_series(row), _NO_MARK)
+        colour = series_colour(mark)
+        cx = px(metric_value(row, metric))
         ya, yb = py(min(1.0, (row["score"] or 0) + row["sd"])), py(max(0.0, (row["score"] or 0) - row["sd"]))
-        out.append(f'<g class="eb" style="stroke:{colour}"><line x1="{cx:.2f}%" x2="{cx:.2f}%" y1="{ya:.1f}" '
-                   f'y2="{yb:.1f}"/><line x1="{cx - 0.6:.2f}%" x2="{cx + 0.6:.2f}%" y1="{ya:.1f}" y2="{ya:.1f}"/>'
-                   f'<line x1="{cx - 0.6:.2f}%" x2="{cx + 0.6:.2f}%" y1="{yb:.1f}" y2="{yb:.1f}"/></g>')
+        out.append(f'<g class="eb {_fam(mark)}" style="stroke:{colour}"><line x1="{cx:.2f}%" x2="{cx:.2f}%" '
+                   f'y1="{ya:.1f}" y2="{yb:.1f}"/><line x1="{cx - 0.6:.2f}%" x2="{cx + 0.6:.2f}%" y1="{ya:.1f}" '
+                   f'y2="{ya:.1f}"/><line x1="{cx - 0.6:.2f}%" x2="{cx + 0.6:.2f}%" y1="{yb:.1f}" y2="{yb:.1f}"/></g>')
     # Later series first, so the first-tested model's mark lies on top.
     for row, x in sorted(zip(rows, xs), key=lambda p: tuple(-v for v in series.get(_series(p[0]), _NO_MARK))):
+        mark = series.get(_series(row), _NO_MARK)
         cx, cy = px(x), py(row["score"] or 0)
         name = row["model_name"] or row["model_id"]
         tip = (f"{name} ({row['model_id']}{', ' + row['setting'] if row.get('setting') else ''}) — "
-               f"{_pct(row['score'])} · {_secs(time_ms(row, metric))}")
+               f"{_pct(row['score'])} · {val(row)}")
         if (row.get("runs") or 1) > 1:
-            tip += f" · {mean_label.format(k=row['runs'])} ±{(row.get('sd') or 0) * 100:.0f}"
-        out.append(f'<g data-bm-open="{html.escape(row["run_id"], quote=True)}"><title>{html.escape(tip)}</title>'
+            tip += f" · {mean_label.format(k=row['runs'])} ±{(row.get('sd') or 0) * 100:.1f}"
+        out.append(f'<g class="{_fam(mark)}" data-bm-open="{html.escape(row["run_id"], quote=True)}">'
+                   f'<title>{html.escape(tip)}</title>'
                    f'<circle class="hit" cx="{cx:.2f}%" cy="{cy:.1f}" r="14"/>'
-                   + marker_svg(series.get(_series(row), _NO_MARK), x=f"{cx:.2f}%", y=f"{cy:.1f}") + "</g>")
+                   + marker_svg(mark, x=f"{cx:.2f}%", y=f"{cy:.1f}") + "</g>")
     out.append("</svg>")
     return "".join(out)
 
 
-def legend_html(rows: list[dict], series: dict, metric: str = "median") -> str:
-    """One entry per model and setting — its mark, its name, score and speed;
-    a model's settings side by side; a tap opens the run."""
+def legend_html(rows: list[dict], series: dict, metric: str = "median", hidden: frozenset | set = frozenset()
+                ) -> str:
+    """One entry per model and setting — its mark, its name, score and the
+    chart's measure; a model's settings side by side. A tap hides the entry's
+    marks on the chart or shows them again (`bench_hide`); a hidden one stays
+    in the legend, struck through."""
     items = []
     for row in sorted(rows, key=lambda r: (series.get(_series(r), _NO_MARK), run_temperature(r) or 0)):
         name = row["model_name"] or row["model_id"]
         if row.get("setting"):
             name = f"{name} · {row['setting']}"
+        mark = series.get(_series(row), _NO_MARK)
+        off = _series(row) in hidden
         items.append(
-            f'<div class="bm-leg" data-bm-open="{html.escape(row["run_id"], quote=True)}" '
+            f'<div class="bm-leg {_fam(mark)}{" off" if off else ""}" '
+            f'data-bm-hide="{html.escape(_series(row), quote=True)}" '
             f'title="{html.escape(row["model_id"], quote=True)}">'
-            f'<svg class="bm-svg" width="16" height="16">{marker_svg(series.get(_series(row), _NO_MARK), x="8", y="8")}'
+            f'<svg class="bm-svg" width="16" height="16">{marker_svg(mark, x="8", y="8")}'
             f'</svg><span class="n">{html.escape(name)}</span>'
-            f'<span class="v">{_pct(row["score"])} · {_secs(time_ms(row, metric))}</span></div>')
+            f'<span class="v">{_pct(row["score"])} · {metric_text(row, metric)}</span></div>')
     return f'<div class="bm-legend-list">{"".join(items)}</div>'
 
 
@@ -623,18 +718,18 @@ def temperature_table_html(rows: list[dict], label, series: dict | None = None, 
     body = []
     for m, g in sorted(multi.items(), key=lambda kv: -max(r["score"] or 0 for r in kv[1])):
         by = {r["setting"]: r for r in g}
-        best = max(g, key=lambda r: (r["score"] or 0, -time_ms(r, metric)))
+        best = max(g, key=lambda r: (r["score"] or 0, -(r.get("median_ms") or 0)))
         cells = []
         for c in order:
             r = by.get(c)
             if not r:
                 cells.append("<td class='none'></td>")
                 continue
-            tip = f"{r['model_name'] or m} · {c} — {_pct(r['score'])} · {_secs(time_ms(r, metric))}"
+            tip = f"{r['model_name'] or m} · {c} — {_pct(r['score'])} · {metric_text(r, metric)}"
             hue = series_colour((series or {}).get(_series(r), _NO_MARK))
             cells.append(f"<td class='{'best' if r is best else 'dim'}' style='{_heat_style(r['score'] or 0, hue)}' "
                          f"title='{html.escape(tip, quote=True)}' data-bm-open='{html.escape(r['run_id'], quote=True)}'>"
-                         f"{_pct(r['score'])}<div style='font-size:10px;opacity:.8'>{_secs(time_ms(r, metric))}</div></td>")
+                         f"{_pct(r['score'])}<div style='font-size:10px;opacity:.8'>{metric_text(r, metric)}</div></td>")
         name = g[0]["model_name"] or m
         body.append(f"<tr><th class='rowh' title='{html.escape(m, quote=True)}'>{html.escape(name)}</th>"
                     f"{''.join(cells)}</tr>")
@@ -665,8 +760,11 @@ _SORT_KEYS = {
     "load": lambda r: r.get("load_ms") or 9e12,  # none measured: last
     "tools": lambda r: (r["tool_calls"] or 0) / max(r["done"] or 0, 1),
     "tokens": lambda r: (r["out_tokens"] or 0) / max(r["done"] or 0, 1),
+    "tps": lambda r: tok_rate(r, "out") or 0.0,  # not measured: last (the order is descending)
+    "pps": lambda r: tok_rate(r, "prefill") or 0.0,
 }
-_SORT_DESC = {"score": True, "passed": True, "sd": False, "speed": False, "total": False, "ttft": False, "load": False, "tools": False, "tokens": False}
+_SORT_DESC = {"score": True, "passed": True, "sd": False, "speed": False, "total": False, "ttft": False,
+              "load": False, "tools": False, "tokens": False, "tps": True, "pps": True}
 
 
 def _sort_heads(_) -> list[tuple[str, str, str]]:
@@ -681,7 +779,12 @@ def _sort_heads(_) -> list[tuple[str, str, str]]:
             ("load", _("Load"), _("loading time: the first request after another model on the same "
                                   "server ran — not part of the total; – where it cannot be measured")),
             ("tools", _("Tools"), _("tool calls per test")),
-            ("tokens", _("Tokens"), _("tokens written per test"))]
+            ("tokens", _("Tokens"), _("tokens written per test")),
+            ("tps", _("Tok/s"), _("output speed: tokens written per second, after each request's first token "
+                                  "(thinking included); – for runs before it was measured")),
+            ("pps", _("Prefill"), _("prompt reading speed: prompt tokens the server read per second until the "
+                                    "first token — a part it had cached is not read again; network time "
+                                    "included"))]
 
 
 @ui.page("/benchmark")
@@ -708,7 +811,11 @@ async def benchmark_page(run: str = ""):
                 "sort": (_sk, bool(get_pref("bench_sort_desc", _SORT_DESC[_sk]))),
                 "notice": "", "last_status": None, "group": bool(get_pref("bench_group", True)),
                 "expanded": set(), "scatter": get_pref("bench_scatter", "mean"),
-                "x": get_pref("bench_x", "median") if get_pref("bench_x", "median") in TIME_METRICS else "median"}
+                "x": get_pref("bench_x", "median") if get_pref("bench_x", "median") in X_METRICS else "median",
+                # The chart's layers and its filter (series keys hidden from it).
+                "sd": bool(get_pref("bench_chart_sd", True)),
+                "lines": bool(get_pref("bench_chart_lines", False)),
+                "hidden": set(get_pref("bench_hidden", []) or [])}
     models = [m for m in get_models(user, token) if m.get("enabled", True)]
 
     try:
@@ -1114,7 +1221,8 @@ async def benchmark_page(run: str = ""):
             ui.label(_("Score 0–100: facts 60 %, cited documents 30 %, wording 10 %. The dashed line is the pass "
                        "mark. Median: time per answer; total: all tests' answers added up (no warm-up, no "
                        "judge); first word: until the answer starts; load: loading the model after another one "
-                       "ran, not in the total; tools and tokens: per test. Tap a column to sort.")).classes("text-xs bm-muted")
+                       "ran, not in the total; tools and tokens: per test; tok/s: writing speed; prefill: "
+                       "prompt reading speed. Tap a column to sort.")).classes("text-xs bm-muted")
             any_batch = any((r.get("runs") or 1) > 1 for r in best)
             if any_batch:
                 ui.label(_("A model run several times shows the mean of its latest runs. Spread (±) is the "
@@ -1123,47 +1231,91 @@ async def benchmark_page(run: str = ""):
 
             metric = st["x"]
             temp_html = temperature_table_html(best, _("Model"), series, metric)
+            x_names = {"median": (_("Median per answer"), _("seconds per answer (median)")),
+                       "total": (_("Total time"), _("seconds for all tests (completion time)")),
+                       "ttft": (_("First word"), _("seconds until the answer starts (median)")),
+                       "load": (_("Load"), _("seconds to load the model")),
+                       "tools": (_("Tools"), _("tool calls per test")),
+                       "tokens": (_("Tokens"), _("tokens written per test")),
+                       "tps": (_("Output tok/s"), _("tokens written per second")),
+                       "pps": (_("Prefill tok/s"), _("prompt tokens read per second"))}
+            has_lines = any(len(g) > 1 for g in grouped(best, lambda r: 0))
             with ui.element("div").classes("bm-pair"):
-                with ui.column().classes("bm-card p-3 gap-2"):
+                with ui.column().classes("bm-card bm-chart p-3 gap-2"):
                     with ui.row().classes("w-full items-center justify-between gap-2"):
-                        ui.label(_("Quality against speed")).classes("text-sm font-semibold")
+                        ui.label(_("Quality against …")).classes("text-sm font-semibold")
 
                         def _set_x(e) -> None:
                             st["x"] = e.value
                             set_pref("bench_x", e.value)
                             body.refresh()
 
-                        ui.toggle({"median": _("Median per answer"), "total": _("Total time")}, value=st["x"],
-                                  on_change=_set_x).props("dense no-caps unelevated size=sm toggle-color=primary")
+                        ui.select({k: x_names[k][0] for k in X_METRICS}, value=metric, on_change=_set_x).props(
+                            "dense outlined options-dense").classes("text-sm").style("min-width:180px")
+                    with ui.row().classes("w-full items-center gap-x-3 gap-y-0"):
+                        def _layer(key: str, pref: str):
+                            def _flip(e) -> None:
+                                st[key] = bool(e.value)
+                                set_pref(pref, st[key])
+                                body.refresh()
+                            return _flip
+
                         if any_batch:
-                            def _set_scatter(e) -> None:
-                                st["scatter"] = e.value
-                                set_pref("bench_scatter", e.value)
+                            ui.checkbox(_("Spread (± SD)"), value=st["sd"],
+                                        on_change=_layer("sd", "bench_chart_sd")).props("dense").classes("text-xs")
+
+                            def _set_runs(e) -> None:
+                                st["scatter"] = "runs" if e.value else "mean"
+                                set_pref("bench_scatter", st["scatter"])
                                 body.refresh()
 
-                            ui.toggle({"mean": _("Mean"), "runs": _("Mean + single runs")}, value=st["scatter"],
-                                      on_change=_set_scatter).props(
-                                "dense no-caps unelevated size=sm toggle-color=primary")
-                    ui.label(_("Up is better, left is faster. Click a model for its answers.")
-                             + (" " + _("The vertical bar is ± one standard deviation.") if any_batch else "")
+                            ui.checkbox(_("Single runs"), value=st["scatter"] == "runs",
+                                        on_change=_set_runs).props("dense").classes("text-xs")
+                        if has_lines:
+                            ui.checkbox(_("Temperature lines"), value=st["lines"],
+                                        on_change=_layer("lines", "bench_chart_lines")).props("dense").classes(
+                                "text-xs")
+                    better = (_("Up and right is best.") if metric in X_HIGHER_BETTER
+                              else _("Up and left is best."))
+                    ui.label(better + " " + _("Hover a model to pick out all its marks; tap one in the legend "
+                                              "to hide or show it; click a mark for its answers.")
                              ).classes("text-xs bm-muted")
-                    x_label = (_("seconds for all tests (completion time)") if metric == "total"
-                               else _("seconds per answer (median)"))
-                    ui.html(scatter_svg(best, x_label, _("score"), series,
-                                        show_runs=any_batch and st["scatter"] == "runs",
-                                        run_label=_("run {i}"), mean_label=_("mean of {k} runs"),
-                                        metric=metric)).classes("w-full")
-                    ui.html(legend_html(best, series, metric)).classes("w-full")
+                    shown = [r for r in best if _series(r) not in st["hidden"]]
+                    svg = scatter_svg(shown, x_names[metric][1], _("score"), series,
+                                      show_runs=any_batch and st["scatter"] == "runs",
+                                      run_label=_("run {i}"), mean_label=_("mean of {k} runs"),
+                                      metric=metric, show_sd=st["sd"], show_lines=st["lines"])
+                    if svg:
+                        ui.html(svg).classes("w-full")
+                    else:
+                        ui.label(_("Nothing to show: every model is hidden, or none has this measure yet.")
+                                 ).classes("text-sm bm-muted py-6 self-center")
+                    missing = sum(1 for r in shown if metric_value(r, metric) is None)
+                    if missing and svg:
+                        # TODO i18n-plural
+                        ui.label(_("{n} not on the chart: not measured for this axis "
+                                   "(runs before it was measured, or no loading time).").format(n=missing)
+                                 ).classes("text-xs bm-muted")
+                    with ui.row().classes("w-full items-center justify-between gap-2"):
+                        ui.label(_("Legend")).classes("text-xs bm-muted")
+                        with ui.row().classes("gap-1"):
+                            def _show(keys: set) -> None:
+                                st["hidden"] = keys
+                                set_pref("bench_hidden", sorted(keys))
+                                body.refresh()
+
+                            ui.button(_("Show all"), on_click=lambda: _show(set())).props(
+                                "flat dense no-caps size=sm").classes("text-xs")
+                            ui.button(_("Hide all"), on_click=lambda: _show({_series(r) for r in best})).props(
+                                "flat dense no-caps size=sm").classes("text-xs")
+                    ui.html(legend_html(best, series, metric, st["hidden"])).classes("w-full")
 
                 if temp_html:
                     with ui.column().classes("bm-card p-3 gap-2"):
                         ui.label(_("Settings by model")).classes("text-sm font-semibold")
-                        ui.label((_("Each model at the settings it was tested with: score and completion time "
-                                    "of all tests. Its best is outlined. Click a cell for the answers.")
-                                  if metric == "total" else
-                                  _("Each model at the settings it was tested with: score and median time per "
-                                    "answer. Its best is outlined. Click a cell for the answers."))).classes(
-                            "text-xs bm-muted")
+                        ui.label(_("Each model at the settings it was tested with: score and the chart's measure "
+                                   "({m}). Its best is outlined. Click a cell for the answers.").format(
+                            m=x_names[metric][0])).classes("text-xs bm-muted")
                         ui.html(temp_html).classes("w-full")
 
             _heatmap(best, series)
@@ -1171,7 +1323,7 @@ async def benchmark_page(run: str = ""):
 
         def _heatmap(best: list[dict], series: dict) -> None:
             # A model's settings side by side, its best first; the others dimmed.
-            groups = grouped(best, lambda r: (-(r["score"] or 0), time_ms(r, st["x"])))
+            groups = grouped(best, lambda r: (-(r["score"] or 0), r.get("median_ms") or 0))
             best = [r for g in groups for r in g]
             dim = {r["run_id"] for g in groups for r in g[1:]}
             hue = {r["run_id"]: series_colour(series.get(_series(r), _NO_MARK)) for r in best}
@@ -1334,6 +1486,8 @@ async def benchmark_page(run: str = ""):
                 score = sum(x["score"] for x in results) / n if n else 0
                 times = sorted(x["total_ms"] for x in results)
                 ttfts = sorted(x["ttft_ms"] for x in results if x["ttft_ms"])
+                speed = {f: sum(x.get(f) or 0 for x in results)
+                         for f in ("gen_tokens", "gen_ms", "prefill_tokens", "prefill_ms")}
                 with ui.row().classes("w-full gap-2"):
                     for v, k in ((_pct(score), _("score")),
                                  (f"{sum(1 for x in results if x['passed'])}/{n}", _("passed")),
@@ -1342,7 +1496,10 @@ async def benchmark_page(run: str = ""):
                                  (_secs(r["load_ms"]) if r.get("load_ms") else "–", _("loading time")),
                                  (_secs(ttfts[len(ttfts) // 2] if ttfts else 0), _("median to first word")),
                                  (f"{sum(x['tool_calls'] for x in results) / n:.1f}" if n else "0", _("tool calls per test")),
-                                 (f"{sum(x['out_tokens'] for x in results) / n:,.0f}" if n else "0", _("tokens written per test"))):
+                                 (f"{sum(x['out_tokens'] for x in results) / n:,.0f}" if n else "0", _("tokens written per test")),
+                                 (f"{w:,.0f}" if (w := tok_rate(speed, "out")) else "–", _("tokens per second (output)")),
+                                 (f"{p:,.0f}" if (p := tok_rate(speed, "prefill")) else "–",
+                                  _("tokens per second (prefill)"))):
                         ui.html(f"<div class='bm-tile'><div class='v'>{html.escape(v)}</div>"
                                 f"<div class='k'>{html.escape(k)}</div></div>")
                 # by category
@@ -1550,6 +1707,14 @@ async def benchmark_page(run: str = ""):
     ui.on("bench_open", _on_open)
     ui.on("bench_cell", _on_cell)
     ui.on("bench_sort", lambda e: _sort_by(str(e.args)))
+
+    def _hide(key: str) -> None:
+        """A legend entry: its marks leave the chart, or come back."""
+        st["hidden"].symmetric_difference_update({key})
+        set_pref("bench_hidden", sorted(st["hidden"]))
+        body.refresh()
+
+    ui.on("bench_hide", lambda e: _hide(str(e.args)))
 
     def _expand(rid: str) -> None:
         st["expanded"].symmetric_difference_update({rid})
