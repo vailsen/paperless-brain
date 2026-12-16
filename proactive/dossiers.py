@@ -332,29 +332,47 @@ def _same_mark(a: dict | None, b: dict | None) -> bool:
     return (a is None) == (b is None) and (a is None or all(a.get(k) == b.get(k) for k in keys))
 
 
-def mark_needed(user: str, f) -> Dossier | None:
-    """The dossier whose mark for finding `f` is missing or out of date, else
-    None (nothing to do: no dossier, or it already says so)."""
-    if not f.topic:
-        return None
-    topic = resolve_topic(user, f.topic)
-    d = load(user, topic) if topic else None
-    if d is None:
-        return None
-    have = next((m for m in d.marks if m.get("finding") == f.finding_id), None)
-    return None if _same_mark(have, desired_mark(f)) else d
+def mark_dossiers(user: str, f) -> list[Dossier]:
+    """The dossiers a finding concerns: its topic's (a merged-in or renamed key
+    resolved), and every dossier holding one of its documents — a deadline's
+    topic comes from its document's analysis ("einkommensteuer-2024") and may
+    not be the dossier's key ("steuererklaerung") while the letter is in it.
+    And any dossier that carries a mark for it already, so a reopened finding's
+    mark is taken back wherever it is."""
+    out: dict[str, Dossier] = {}
+    if f.topic:
+        topic = resolve_topic(user, f.topic)
+        d = load(user, topic) if topic else None
+        if d is not None:
+            out[d.topic] = d
+    docs = set(f.doc_ids or [])
+    for d in list_dossiers(user):
+        if d.topic in out:
+            continue
+        mine = (set(d.doc_ids) | set(d.added_docs)) - set(d.excluded_docs)
+        if (docs & mine) or any(m.get("finding") == f.finding_id for m in d.marks):
+            out[d.topic] = d
+    return list(out.values())
+
+
+def mark_needed(user: str, f) -> list[Dossier]:
+    """The dossiers whose mark for finding `f` is missing or out of date
+    (empty: nothing to do — no dossier, or each already says so)."""
+    want = desired_mark(f)
+    return [d for d in mark_dossiers(user, f)
+            if not _same_mark(next((m for m in d.marks if m.get("finding") == f.finding_id), None), want)]
 
 
 async def sync_marks(user: str, finding_id: str) -> bool:
-    """Bring the dossier's mark for one finding in line with its status:
+    """Bring the dossiers' mark for one finding in line with its status:
     added when done or dismissed, removed when reopened. True if it wrote."""
     from proactive import findings
 
     f = findings.get(user, finding_id)
     if f is None:
         return False
-    d = mark_needed(user, f)
-    if d is None:
+    stale = mark_needed(user, f)
+    if not stale:
         return False
     want = desired_mark(f)
     if want and not want["on"] and f.rel:
@@ -367,10 +385,11 @@ async def sync_marks(user: str, finding_id: str) -> bool:
             want["on"] = datetime.fromtimestamp((vault_path(user) / f.rel).stat().st_mtime).date().isoformat()
         except OSError:
             pass
-    d.marks = [m for m in d.marks if m.get("finding") != f.finding_id] + ([want] if want else [])
-    await write(user, d)
-    log.info("%s: dossier %s — mark for finding %s %s", user, d.topic, finding_id,
-             f"set ({want['status']})" if want else "removed")
+    for d in stale:
+        d.marks = [m for m in d.marks if m.get("finding") != f.finding_id] + ([dict(want)] if want else [])
+        await write(user, d)
+        log.info("%s: dossier %s — mark for finding %s %s", user, d.topic, finding_id,
+                 f"set ({want['status']})" if want else "removed")
     return True
 
 

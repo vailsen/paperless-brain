@@ -375,3 +375,45 @@ def _announce_soon(job: Job) -> None:
 
     if job.kind in windows.USER_REQUESTED_KINDS and job.kind != "ledger_scan":
         enqueue("ledger_scan", needs_llm=False, dedupe_key="ledger_scan:soon")
+
+
+# ── For the admin area (app_ui/worker_admin.py) ──────────────────────────────
+
+
+def overview(*, failed_days: int = 7, limit: int = 200) -> dict:
+    """What the worker has to do, for a person: `{counts: [(kind, status, needs_llm,
+    n)], open: [row], failed: [row]}`. Rows carry kind, user, status, attempts,
+    run_after, created_at, finished_at, last_error and needs_llm — never the
+    payload (a topic or finding is the user's matter, not the admin's)."""
+    cols = ("id, kind, user, status, needs_llm, attempts, run_after, created_at,"
+            " finished_at, last_error, lane")
+    since = clock.iso(clock.utcnow() - timedelta(days=failed_days))
+    with connect() as conn:
+        counts = [tuple(r) for r in conn.execute(
+            "SELECT kind, status, needs_llm, COUNT(*) FROM jobs WHERE status IN ('queued', 'running')"
+            " GROUP BY kind, status, needs_llm ORDER BY kind, status")]
+        open_rows = [dict(r) for r in conn.execute(
+            f"SELECT {cols} FROM jobs WHERE status IN ('queued', 'running')"
+            " ORDER BY status = 'running' DESC, run_after LIMIT ?", (limit,))]
+        failed = [dict(r) for r in conn.execute(
+            f"SELECT {cols} FROM jobs WHERE status = 'failed' AND finished_at >= ?"
+            " ORDER BY finished_at DESC LIMIT ?", (since, limit))]
+    return {"counts": counts, "open": open_rows, "failed": failed}
+
+
+def retry(job_id: int) -> bool:
+    """A failed job queued again, from its first attempt, due now."""
+    with connect() as conn:
+        return conn.execute(
+            "UPDATE jobs SET status = 'queued', attempts = 0, run_after = ?, finished_at = NULL"
+            " WHERE id = ? AND status = 'failed'", (clock.now_iso(), job_id)).rowcount > 0
+
+
+def due_now(job_id: int) -> bool:
+    """A queued job that waits (backoff, a deferral) made due now. The worker
+    still decides when it runs: a model job keeps waiting for a chat, the host
+    or a sweep window."""
+    with connect() as conn:
+        return conn.execute(
+            "UPDATE jobs SET run_after = ? WHERE id = ? AND status = 'queued'",
+            (clock.now_iso(), job_id)).rowcount > 0
