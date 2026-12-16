@@ -125,12 +125,18 @@ def test_display_names_are_unique_across_services():
     assert reg.unique_name(providers, "Kimi", "OpenRouter") == "Kimi (OpenRouter)"
 
 
-def test_rename_repoints_memo_and_dream_choices(user):
+def test_rename_repoints_memo_and_dream_choices(user, monkeypatch):
+    from types import SimpleNamespace
+
+    from services import model_choices, user_prefs
+
+    monkeypatch.setattr(user_prefs, "app", SimpleNamespace(storage=SimpleNamespace(general={}, user={})))
     username, token = user
     save_credentials(username, token, {"memo_model": "Kimi", "dream_model": "Kimi"})
     reg.rename_references(username, token, "Kimi", "Kimi K2")
+    assert model_choices.get(username, "memo_model") == model_choices.get(username, "dream_model") == "Kimi K2"
     creds = load_credentials(username, token)
-    assert creds["memo_model"] == creds["dream_model"] == "Kimi K2"
+    assert "memo_model" not in creds and "dream_model" not in creds  # one owner: the preferences
 
 
 # ── picker ───────────────────────────────────────────────────────────────────

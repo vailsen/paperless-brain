@@ -288,7 +288,13 @@ def cpu_share(entry: dict) -> int:
 
 
 async def loaded_models(base_url: str) -> list[dict] | None:
-    """Ollama `/api/ps`: what sits in memory. None when the host does not answer."""
+    """What sits in memory, from the server's own standard listing: the
+    OpenAI-compatible `/v1/models`, where a server that says so marks each
+    model `"status": {"value": "loaded"}` (and `"asleep"` when its engine freed
+    the VRAM) — llama.cpp's router, and anything in front of several engines
+    that follows it. A server that marks nothing is asked Ollama's `/api/ps`.
+    Entries: `{"name", "asleep"?, "size"?, "size_vram"?}`. None when the
+    server says neither."""
     import httpx
 
     root = base_url.rstrip("/")
@@ -296,6 +302,15 @@ async def loaded_models(base_url: str) -> list[dict] | None:
         root = root[:-3]
     try:
         async with httpx.AsyncClient(timeout=3) as client:
+            try:
+                resp = await client.get(f"{root}/v1/models")
+                listing = resp.json().get("data") if resp.status_code == 200 else None
+            except (httpx.HTTPError, ValueError, AttributeError):
+                listing = None
+            marked = [m for m in listing or [] if isinstance(m, dict) and isinstance(m.get("status"), dict)]
+            if marked:
+                return [{"name": m.get("id"), "asleep": bool(m.get("asleep"))}
+                        for m in marked if m["status"].get("value") == "loaded"]
             resp = await client.get(f"{root}/api/ps")
             resp.raise_for_status()
             return list(resp.json().get("models") or [])
