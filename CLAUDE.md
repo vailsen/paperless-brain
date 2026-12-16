@@ -1158,8 +1158,10 @@ matching), `services/field_rules.py` (the rule engine, pure), `pipelines/field_f
   then cleared. Closing a finding clears all three.
 - **A dossier records what the user did with its findings** (`dossiers.marks`, code-owned,
   2026-12-16): a finding marked done or dismissed — or open again — queues `dossier_mark`
-  (worker, no model), and `sync_marks` writes a line under the paragraph of the state it
-  concerns (`mark_paragraph`: shared amounts/dates count triple, else at the state's end;
+  (worker, no model), and `sync_marks` writes a line into every dossier it concerns — its
+  topic's, and every dossier holding one of its documents (`mark_dossiers`: a deadline's topic
+  comes from its letter's analysis and need not be the dossier's key) — under the paragraph
+  of the state it concerns (`mark_paragraph`: shared amounts/dates count triple, else at the state's end;
   `with_marks` on every write, `_strip_marks` on parse, so a rebuilt state gets them again and
   the rebuild model is told via `user_marks`). Nothing is written when the dossier already says
   so. `dossier_mark_backfill` runs at every worker start and queues only findings whose dossier
@@ -1188,6 +1190,11 @@ matching), `services/field_rules.py` (the rule engine, pure), `pipelines/field_f
   stores as their own sections, which keep their pickers. Pickers of one task `register` and
   `mirror` each other on the page; a mirrored change never saves twice (`mirrored`). The
   ingestion row is read-only there too.
+- **The admin area shows the worker's queue** (`app_ui/worker_admin.py`, `jobs.overview` —
+  kind, user, timing, tries, last error, never a payload): why nothing moves (heartbeat,
+  pause, a chatting user, the sweep window), "Due now" for a waiting job, "Retry" for a failed
+  one, and the dossier-mark check on demand. The worker needs no trigger: it reads the queue
+  every tick.
 - **Settings are a menu and one pane** (`settings._group` / `_show`, `?s=<group>`):
   a fixed layout where only the pane scrolls, tabs on a phone — the expansion
   panels had become one long scroll.

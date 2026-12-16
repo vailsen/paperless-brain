@@ -255,7 +255,7 @@ async def dossier_mark_backfill(job: Job) -> None:
             continue
         queued = 0
         for f in items:
-            if f.status in MARKED and dossiers.mark_needed(user, f) is not None:
+            if f.status in MARKED and dossiers.mark_needed(user, f):
                 if jobs.enqueue(DOSSIER_MARK, user, {"finding_id": f.finding_id},
                                 dedupe_key=f"{DOSSIER_MARK}:{user}:{f.finding_id}:{f.status}"):
                     queued += 1
