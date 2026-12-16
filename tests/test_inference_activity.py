@@ -209,3 +209,19 @@ def test_compute_lines_name_the_engine_on_the_gpu():
     last = {"tps": 40, "kind": "stream", "purpose": "chat", "at": now}
     rows = lines(lambda s: s, None, {"running": [], "last": last}, now)
     assert len(rows) == 1 and rows[0][0] == "speed"
+
+
+def test_only_an_admin_sees_who_sent_a_request():
+    from datetime import datetime
+
+    from app_ui.inference_timeline import for_viewer, summarize, timeline_html
+
+    noon = datetime(2026, 12, 16, 12, 0).timestamp()
+    entries = [{"t": noon, "d": 5, "model": "a", "purpose": "chat", "user": "alice"}]
+    user_view = summarize(for_viewer(entries, admin=False), now=noon + 60)
+    assert [g["key"] for g in user_view["by_user"]] == [""]
+    page = timeline_html(lambda s: s, user_view, lambda d: "Wed")
+    assert "alice" not in page
+    admin_view = summarize(for_viewer(entries, admin=True), now=noon + 60)
+    assert "alice" in timeline_html(lambda s: s, admin_view, lambda d: "Wed")
+    assert entries[0]["user"] == "alice"  # the history itself is untouched
