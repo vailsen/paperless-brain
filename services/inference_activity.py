@@ -301,7 +301,8 @@ async def loaded_models(base_url: str) -> list[dict] | None:
     if root.endswith("/v1"):
         root = root[:-3]
     try:
-        async with httpx.AsyncClient(timeout=3) as client:
+        # A router of several engines gathers their lists first: give it time.
+        async with httpx.AsyncClient(timeout=10) as client:
             try:
                 resp = await client.get(f"{root}/v1/models")
                 listing = resp.json().get("data") if resp.status_code == 200 else None
