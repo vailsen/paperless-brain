@@ -271,3 +271,23 @@ def test_only_an_admin_sees_who_sent_a_request():
     assert "alice" in timeline_html(lambda s: s, admin_view, lambda d: "Wed")
     assert entries[0]["user"] == "alice"  # the history itself is untouched
 
+
+
+def test_dashboard_trusts_the_proxy_and_waits_for_a_slow_list(monkeypatch):
+    """Regression: the row read "Offline" behind a proxy whose model list took
+    longer than the probe's 3 s."""
+    from app_ui.pages import dashboard as d
+    from services import model_host
+
+    monkeypatch.setattr(d, "_resolve_ollama_server", lambda u="", t="": "http://10.0.0.5:11434")
+
+    async def up(url, timeout=3.0):
+        return {"host": "up"}
+
+    async def never(srv):
+        raise AssertionError("no second probe behind a proxy that says up")
+
+    monkeypatch.setattr(model_host, "proxy_status", up)
+    monkeypatch.setattr(d, "_probe_endpoint", never)
+    assert asyncio.run(d._inference_status("u", "t")) == (True, "up", "")
+    assert d.PROBE_TIMEOUT_S >= 10

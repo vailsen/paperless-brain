@@ -243,11 +243,20 @@ async def _inference_status(username: str = "", token: str = "") -> tuple[bool, 
 
     st = await model_host.proxy_status(srv)
     host = (st or {}).get("host")
-    if st is None or host == "up":
+    if host == "up":
+        # The proxy answered for the host: that is the answer. Asking the model
+        # list through it as well made the row read "Offline" while it gathered
+        # every engine's list (up to seconds each) past the probe's timeout.
+        return (True, "up", "")
+    if st is None:
         info = await _probe_endpoint(srv)
         return (info is not None, "up" if info is not None else "offline", info or "")
     state = {"asleep": "asleep", "waking": "waking", "shutting_down": "shutting down"}.get(host, str(host))
     return (True, state, "")
+
+
+#: How long the dashboard waits for a server's model list.
+PROBE_TIMEOUT_S = 10.0
 
 
 async def _probe_endpoint(srv: str) -> str | None:
@@ -269,10 +278,11 @@ async def _probe_endpoint(srv: str) -> str | None:
         root = srv.rstrip("/")
         if root.endswith("/v1"):
             root = root[:-3]
-        async with httpx.AsyncClient(timeout=3) as client:
+        # Any answer below 500 is a server that is there (a key it wants, a
+        # path it lacks); the list may take a while from a router of engines.
+        async with httpx.AsyncClient(timeout=PROBE_TIMEOUT_S) as client:
             resp = await client.get(f"{root}/v1/models")
-            resp.raise_for_status()
-            return ""
+            return "" if resp.status_code < 500 else None
     except Exception:
         return None
 
