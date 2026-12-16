@@ -701,7 +701,8 @@ is engine-independent: the app times its own requests (`track`).
 purpose, user (`inference_activity.user`, else the chat turn's owner), tokens, ok. The
 timeline button on that row opens `app_ui/inference_timeline.py` — a 24-hour track per day,
 the five busiest models in validated colours (by name, so a colour stays), the rest grey, and
-the same numbers as tables (by model / use / user).
+the same numbers as tables (by model / use; by user and the users in tooltips for an admin
+only — `for_viewer` drops the field before anything is drawn).
 
 A loaded model partly outside VRAM (`inference_activity.cpu_share`, from
 `/api/ps` `size` vs `size_vram`) is what makes a fast model crawl: the dashboard

@@ -1,5 +1,6 @@
 """The dashboard's inference timeline: what the local model host did over the
-last two weeks — when, with which model, for what and for whom.
+last two weeks — when, with which model, for what, and (for an admin only) for
+whom.
 
 Data: `services.inference_activity.history()` (one line per finished request,
 written by `track` in the app and the worker alike). `summarize` is pure and
@@ -254,13 +255,24 @@ def table_html(_, rows: list[dict], head: str, name) -> str:
     )
 
 
+def for_viewer(entries: list[dict], admin: bool) -> list[dict]:
+    """The history as a viewer may see it: who sent a request is the admin's
+    to know only — everyone else gets the entries without their user."""
+    if admin:
+        return entries
+    return [{k: v for k, v in e.items() if k != "user"} for e in entries]
+
+
 def open_dialog(_) -> None:
-    """Build and open the timeline dialog (a child of the page, not the card)."""
+    """Build and open the timeline dialog (a child of the page, not the card).
+    Per-user detail (tooltips, "By user") only for an admin (`ADMIN_USERS`)."""
     from nicegui import ui
 
     from services import inference_activity
+    from services.admin import current_is_admin
 
-    data = summarize(inference_activity.history(DAYS))
+    admin = current_is_admin()
+    data = summarize(for_viewer(inference_activity.history(DAYS), admin))
 
     def weekday(d: date) -> str:
         return [_("Mon"), _("Tue"), _("Wed"), _("Thu"), _("Fri"), _("Sat"), _("Sun")][d.weekday()]
@@ -290,9 +302,10 @@ def open_dialog(_) -> None:
                 "model": (_("By model"), lambda: table_html(_, data["by_model"], _("Model"), html.escape)),
                 "use": (_("By use"), lambda: table_html(
                     _, data["by_purpose"], _("Use"), lambda k: html.escape(_purpose(_, k)))),
-                "user": (_("By user"), lambda: table_html(
-                    _, data["by_user"], _("User"), lambda k: html.escape(k or _("System")))),
             }
+            if admin:
+                views["user"] = (_("By user"), lambda: table_html(
+                    _, data["by_user"], _("User"), lambda k: html.escape(k or _("System"))))
             shown = {"v": "model"}
 
             @ui.refreshable
