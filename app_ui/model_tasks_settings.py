@@ -1,6 +1,6 @@
 """Settings > AI > "Model per task": every model choice in one place.
 
-The choices stay where they belong as well (ingestion under Documents,
+The choices stay where they belong as well (ingestion read-only, set in /admin,
 dreaming under Search & memory, memo cleanup under Voice, proactive under
 Proactive) — this card shows them side by side and changes them in place, in
 the same stores. Both pickers live on one settings page, so each place registers
@@ -8,9 +8,10 @@ its select here (`register`) and a change from either side is shown in the
 other (`mirror`) without saving twice.
 
 Stores, unchanged: chat = pref `chat_model_name`; ingestion = the global
-`werkbank.settings_store` INGEST_* keys (also the AI titles' model);
-memory maintenance = credential `dream_model`; memo cleanup = credential
-`memo_model`; proactive = `proactive.prefs` (operator rules apply).
+`werkbank.settings_store` INGEST_* keys (also the AI titles' model) — shown
+here read-only, set in the admin area (`app_ui/global_settings.py`);
+memory maintenance and memo cleanup = `services/model_choices.py` (the user's
+preferences on the server); proactive = `proactive.prefs` (operator rules apply).
 """
 
 from __future__ import annotations
@@ -90,7 +91,6 @@ def model_tasks_setting(username: str, token: str) -> None:
     _ = get_translator()
     from app_ui.model_picker import model_select
     from config.settings import settings
-    from services.credential_store import load_credentials, save_credentials
     from services.model_registry import get_models
 
     models = [m for m in get_models(username, token) if m.get("enabled", True)]
@@ -99,7 +99,6 @@ def model_tasks_setting(username: str, token: str) -> None:
             "color:var(--c-text-2)")
         return
     names = {m["name"] for m in models}
-    creds = load_credentials(username, token) if username and token else {}
 
     def row(task: str, title: str, hint: str, value: str | None, on_save, *,
             allow_empty: bool = False, empty_label: str = "") -> None:
@@ -125,29 +124,33 @@ def model_tasks_setting(username: str, token: str) -> None:
         chat_cur if chat_cur in names else models[0]["name"],
         lambda v: set_pref("chat_model_name", v) if v else None)
 
-    row("ingest", _("Reading new documents"),
-        _("Vision model for page extraction, picture descriptions and AI titles — one for the "
-          "whole installation. Needs image input."),
-        _current_ingest(models),
-        lambda v: save_ingest_model(username, token, v) if v else None)
+    # Ingestion is one model for the whole installation: the admin's (/admin).
+    from werkbank import settings_store as ws
 
-    def save_cred(key: str, v: str) -> None:
-        c = load_credentials(username, token)
-        c[key] = v
-        save_credentials(username, token, c)
+    with ui.column().classes("w-full gap-0 mt-3"):
+        cur = _current_ingest(models) or ws.get_ingest_model_name() or ws.get_ingest_model() or "—"
+        ui.input(_("Reading new documents"), value=cur).props("outlined dark dense readonly").classes("w-full")
+        ui.label(_("Vision model for page extraction, picture descriptions and AI titles — one for the "
+                   "whole installation. Needs image input.")).classes("text-xs mt-1").style(
+            "color:var(--c-text-muted)")
+        from app_ui.global_settings import admin_note
 
-    dream = creds.get("dream_model", "")
+        admin_note(_)
+
+    from services import model_choices
+
+    dream = model_choices.get(username, "dream_model", token)
     row("dream", _("Memory maintenance and deadline review"),
         _("Tidies memory entries and drops junk and duplicate deadlines after a sync. "
           "Empty: deadline review is skipped."),
-        dream if dream in names else "", lambda v: save_cred("dream_model", v),
+        dream if dream in names else "", lambda v: model_choices.set(username, "dream_model", v),
         allow_empty=True, empty_label=_("None"))
 
     if settings.whisper_url:
-        memo = creds.get("memo_model", "")
+        memo = model_choices.get(username, "memo_model", token)
         row("memo", _("Voice memo cleanup"),
             _("Rewrites a dictation into readable Markdown and names it. A small model is enough."),
-            memo if memo in names else "", lambda v: save_cred("memo_model", v),
+            memo if memo in names else "", lambda v: model_choices.set(username, "memo_model", v),
             allow_empty=True, empty_label=_("Chat model"))
 
     from config.proactive import is_enabled
