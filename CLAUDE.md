@@ -173,7 +173,8 @@ Module-level singletons created at import time — one `PaperlessClient`, one `C
   user's open/closed choice is remembered (pref `chat_hist_open`, applied on wide screens
   only). Its width is `--hist-w` on `:root`, dragged and kept per device (`localStorage`).
   Narrower, it stays the overlay with a scrim that closes after a pick.
-- **Pinned conversations can live in folders** (`chat_pin_folders`, column `pin_folder`):
+- **Pinned conversations can live in folders** (`chat_pin_folders`, column `pin_folder`; the
+  "Pinned" heading and its "New folder" button show even with nothing pinned):
   filing a conversation pins it, unpinning takes it out, deleting a folder leaves its
   conversations pinned and loose. Folded folders are a pref (`chat_pin_folders_closed`).
   The list fills the drawer before a section folds (rows from the window height,
@@ -689,6 +690,20 @@ model)` (shared file `data/inference_activity.json`, `flock`, written at start a
 only). A new call path to a model goes through `track` too, or the dashboard calls the
 host idle while it works. Tracking never fails a request.
 
+**The row is "Local inference", not "Ollama"** (2026-12-16): the endpoint may be one engine or a
+proxy that routes to several (wol-llm-proxy: Ollama and Basalt on one port, chosen by model
+name). Behind a proxy its `/proxy/status` decides (host state, the engines that are up, and
+`gpu_holder` as a compute line — `/api/ps` is Ollama's alone and says nothing while Basalt
+holds the card); a plain server is probed with `/v1/models`, which every engine serves. Tokens/s
+is engine-independent: the app times its own requests (`track`).
+**Every tracked request leaves a history line** (`data/inference_history.jsonl`,
+`inference_activity.history`, 14 days, pruned under the same lock): start, duration, model,
+purpose, user (`inference_activity.user`, else the chat turn's owner), tokens, ok. The
+timeline button on that row opens `app_ui/inference_timeline.py` — a 24-hour track per day,
+the five busiest models in validated colours (by name, so a colour stays), the rest grey, and
+the same numbers as tables (by model / use; by user and the users in tooltips for an admin
+only — `for_viewer` drops the field before anything is drawn).
+
 A loaded model partly outside VRAM (`inference_activity.cpu_share`, from
 `/api/ps` `size` vs `size_vram`) is what makes a fast model crawl: the dashboard
 shows the share, the chat yields `OffloadEvent` once per turn, and every local
@@ -760,6 +775,11 @@ in `app_ui/pages/admin.py`.
   batch, so a finishing run does not fold it); the chart draws ± SD and, toggled (pref
   `bench_scatter`), each run as a dim dot in the model's colour tied to its mean; a heat-map
   tooltip lists each run's score. Chart and "Settings by model" share a row (`.bm-pair`).
+- **The ranking's bar shows the column it is sorted by** (`bar_value` / `bar_scale`: shares
+  and the score on 0–100, everything else against the largest value shown); the score stays
+  beside it, and its head stays tappable. **"Best setting only"** (pref `bench_best_only`,
+  `best_setting_only`) shows each model once, with its highest-scoring setting — the ranking
+  only; chart and tables keep every setting.
 - **Run controls stay at reading width** (`.bm-narrow`, 1080 px); only the results use a wide screen.
 - **A redraw never moves the reader** (`benchmark._KEEP_SCROLL_JS`): every control and the
   run poll rebuild a refreshable, and the page, briefly shorter, was clamped to the top. The
@@ -1132,6 +1152,10 @@ matching), `services/field_rules.py` (the rule engine, pure), `pipelines/field_f
 - **The chat never offers to change a finding or dossier** (`chat._CTX_READ_ONLY`
   in both context blocks): no tool does it, so "shall I update the finding?"
   ended in nothing. In the dock, "Save to dossier" is a button of its own.
+- **Settings > AI > "Model per task"** (`app_ui/model_tasks_settings.py`) shows every model
+  choice side by side — chat, ingestion, dreaming, memo cleanup, proactive — writing the same
+  stores as their own sections, which keep their pickers. Pickers of one task `register` and
+  `mirror` each other on the page; a mirrored change never saves twice (`mirrored`).
 - **Settings are a menu and one pane** (`settings._group` / `_show`, `?s=<group>`):
   a fixed layout where only the pane scrolls, tabs on a phone — the expansion
   panels had become one long scroll.
@@ -1519,6 +1543,9 @@ Full plan and rationale: `docs/voice-memos-tasks.md`.
   (`scripts/build_vault_editor.sh`). What the editor may not become:
   - **It never re-serializes Markdown** (no rich-text model): an untouched note keeps its
     bytes, CRLF included (`VaultEditor._line_ends`).
+  - **The write-locked managed folders are hidden in the tree by default** (pref
+    `vault_show_system`, the eye button in the tree's header); memos always show. Their notes
+    stay reachable through search and quick open.
   - **Managed folders** (`vault/managed.py`, names from the settings): notes open read-only
     until "Unlock to edit" (this note only); memos edit freely; no managed root folder can
     be renamed, moved or deleted. A UI guard, not security — the app's writers are unaffected.

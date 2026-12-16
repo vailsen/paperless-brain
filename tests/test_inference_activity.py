@@ -3,6 +3,7 @@ in memory, how fast the last generation was (`services/inference_activity.py`,
 `app_ui/inference_status.py`)."""
 
 import asyncio
+import json
 import time
 
 import pytest
@@ -117,3 +118,110 @@ def test_a_model_partly_in_system_ram_says_so():
     assert row == ("memory", "In memory: qwen3.8:30b · 15.0 GB · CPU share: 25 %")
     full = [{"name": "qwen3.8:30b", "size": 20_000_000_000, "size_vram": 20_000_000_000}]
     assert "CPU" not in lines(lambda s: s, full, {"running": [], "last": None}, now)[1][1]
+
+
+def test_every_request_leaves_a_history_line(data):
+    from services import inference_activity as ia
+
+    async def go(model, fail=False):
+        token = ia.user.set("alice")
+        try:
+            async with ia.track(HOST, model, "chat") as r:
+                r.usage({"usage": {"completion_tokens": 12}})
+                if fail:
+                    raise RuntimeError("boom")
+        finally:
+            ia.user.reset(token)
+
+    asyncio.run(go("qwen3"))
+    with pytest.raises(RuntimeError):
+        asyncio.run(go("basalt-x", fail=True))
+    h = ia.history()
+    assert [(e["model"], e["user"], e["purpose"], e["ok"], e["tok"]) for e in h] == [
+        ("qwen3", "alice", "chat", True, 12), ("basalt-x", "alice", "chat", False, 12)]
+    assert ia.history(now=time.time() + 15 * 86400) == []  # outside the window
+
+
+def test_old_history_is_pruned(data):
+    from services import inference_activity as ia
+
+    old = time.time() - 20 * 86400
+    ia._history_path().parent.mkdir(parents=True, exist_ok=True)
+    ia._history_path().write_text(json.dumps({"t": old, "d": 1, "model": "m"}) + "\n")
+    ia._last_prune[0] = 0.0
+
+    async def go():
+        async with ia.track(HOST, "qwen3"):
+            pass
+
+    asyncio.run(go())
+    lines = ia._history_path().read_text().splitlines()
+    assert len(lines) == 1 and json.loads(lines[0])["model"] == "qwen3"
+
+
+def test_timeline_groups_bursts_per_model_and_day():
+    from datetime import datetime
+
+    from app_ui.inference_timeline import summarize
+
+    noon = datetime(2026, 12, 16, 12, 0).timestamp()
+    entries = [
+        {"t": noon, "d": 10, "model": "a", "purpose": "chat", "user": "u", "tok": 5, "tps": 20, "ok": True},
+        {"t": noon + 60, "d": 10, "model": "a", "purpose": "ingest", "tok": 5, "tps": 30, "ok": True},
+        {"t": noon + 30, "d": 5, "model": "b", "purpose": "chat", "tok": 1, "ok": False},
+        {"t": noon + 3600, "d": 10, "model": "a", "purpose": "chat", "tok": 1, "ok": True},
+        {"t": noon - 86400 * 20, "d": 10, "model": "old"},
+    ]
+    out = summarize(entries, now=noon + 7200)
+    today = out["days"][0]
+    assert len(out["days"]) == 14 and today["n"] == 4
+    bars = sorted((b["model"], b["n"]) for b in today["bars"])
+    assert bars == [("a", 1), ("a", 2), ("b", 1)]  # 1 h apart = two bursts
+    first = next(b for b in today["bars"] if b["n"] == 2)
+    assert first["purposes"] == ["chat", "ingest"] and first["users"] == ["u"]
+    assert 0.49 < first["start"] < 0.51
+    assert out["models"] == ["a", "b"] and out["slot"] == {"a": 1, "b": 2}
+    by_model = {g["key"]: g for g in out["by_model"]}
+    assert by_model["a"]["n"] == 3 and by_model["a"]["tps"] == 25.0 and by_model["b"]["failed"] == 1
+    assert "old" not in by_model
+
+
+def test_timeline_colours_only_the_five_busiest_models():
+    from datetime import datetime
+
+    from app_ui.inference_timeline import summarize
+
+    noon = datetime(2026, 12, 16, 12, 0).timestamp()
+    entries = [{"t": noon + i, "d": 10 + i, "model": f"m{i}"} for i in range(7)]
+    out = summarize(entries, now=noon + 100)
+    assert len(out["models"]) == 5 and out["slot"]["m0"] == 0 and out["slot"]["m1"] == 0
+    assert sorted(out["models"]) == out["models"]  # slots by name, not by rank
+
+
+def test_compute_lines_name_the_engine_on_the_gpu():
+    from app_ui.inference_status import lines
+
+    now = time.time()
+    rows = lines(lambda s: s, [], {"running": [], "last": None}, now, gpu_holder="basalt")
+    assert ("developer_board", "Engine on the GPU: basalt") in rows
+    assert all("No model in memory" not in t for _i, t in rows)  # /api/ps is Ollama's only
+    # A plain non-Ollama server: no /api/ps, the speed still shows.
+    last = {"tps": 40, "kind": "stream", "purpose": "chat", "at": now}
+    rows = lines(lambda s: s, None, {"running": [], "last": last}, now)
+    assert len(rows) == 1 and rows[0][0] == "speed"
+
+
+def test_only_an_admin_sees_who_sent_a_request():
+    from datetime import datetime
+
+    from app_ui.inference_timeline import for_viewer, summarize, timeline_html
+
+    noon = datetime(2026, 12, 16, 12, 0).timestamp()
+    entries = [{"t": noon, "d": 5, "model": "a", "purpose": "chat", "user": "alice"}]
+    user_view = summarize(for_viewer(entries, admin=False), now=noon + 60)
+    assert [g["key"] for g in user_view["by_user"]] == [""]
+    page = timeline_html(lambda s: s, user_view, lambda d: "Wed")
+    assert "alice" not in page
+    admin_view = summarize(for_viewer(entries, admin=True), now=noon + 60)
+    assert "alice" in timeline_html(lambda s: s, admin_view, lambda d: "Wed")
+    assert entries[0]["user"] == "alice"  # the history itself is untouched
