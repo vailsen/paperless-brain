@@ -597,6 +597,13 @@ is redrawn after every accept or reject, it closed itself.
   accusation; nothing marks a fact as unverified. A fact inside a formula (`$…$`, `$$…$$`)
   gets no mark (`fact_check._MATH_RE`): the mark's HTML landed in the LaTeX and the
   formula showed as raw `<span …>`.
+- **Pictures from web pages** (`services/web_images.py`, tool `web_page_images`, group `web`):
+  code lists a page's pictures (crawl4ai's rendered HTML when installed, else plain HTML;
+  og:image, `<img>`/srcset/lazy `data-src`, figcaption; no icons, pixels, SVG). The model shows
+  one as `![…](url)` with a listed URL; before the answer is stored `link_images` points it at
+  `/api/web-image` (signed for the user, server-side fetch, public addresses only — every
+  redirect checked again —, image types only, `MAX_BYTES`), and any other external picture
+  becomes its description: a made-up URL is never loaded. Forbidden for Werkbank agents.
 - **A web source is a link, resolved from the tool log** (`services/web_citations.py`). A
   model verifying on the web writes `[^Cleveland Clinic]`; before the answer is stored, each
   such marker becomes `([Cleveland Clinic](url))` — matched by site or title against pages a
@@ -1149,6 +1156,15 @@ matching), `services/field_rules.py` (the rule engine, pure), `pipelines/field_f
   (`reactions.set_reminder`, deadlines only, in the future and never past the date) is one extra
   reminder on top of the offsets, at a day and time the user picks, sent by `deadline_tick` and
   then cleared. Closing a finding clears all three.
+- **A dossier records what the user did with its findings** (`dossiers.marks`, code-owned,
+  2026-12-16): a finding marked done or dismissed — or open again — queues `dossier_mark`
+  (worker, no model), and `sync_marks` writes a line under the paragraph of the state it
+  concerns (`mark_paragraph`: shared amounts/dates count triple, else at the state's end;
+  `with_marks` on every write, `_strip_marks` on parse, so a rebuilt state gets them again and
+  the rebuild model is told via `user_marks`). Nothing is written when the dossier already says
+  so. `dossier_mark_backfill` runs at every worker start and queues only findings whose dossier
+  lacks the mark. A vault hit of a finding names its status (`chat._finding_mark`), and
+  `vault_search`'s `text` also finds a note by its file name.
 - **Saving to a dossier never proposes questions** — the model only says which
   existing ones the excerpt answers; its new ones were invented.
 - **The chat never offers to change a finding or dossier** (`chat._CTX_READ_ONLY`
@@ -1559,6 +1575,8 @@ Full plan and rationale: `docs/voice-memos-tasks.md`.
   (`scripts/build_vault_editor.sh`). What the editor may not become:
   - **It never re-serializes Markdown** (no rich-text model): an untouched note keeps its
     bytes, CRLF included (`VaultEditor._line_ends`).
+  - **The properties panel scrolls inside its own height** (`.vault-props-box`, 45 % of the
+    screen, 40 % on a phone): the main column clips, and a long frontmatter filled a phone.
   - **The write-locked managed folders are hidden in the tree by default** (pref
     `vault_show_system`, the eye button in the tree's header); memos always show. Their notes
     stay reachable through search and quick open.

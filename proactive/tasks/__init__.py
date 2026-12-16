@@ -18,7 +18,7 @@ if TYPE_CHECKING:
 
 def attach(worker: "Worker") -> None:
     """Schedules and background tasks for this worker."""
-    from proactive import scheduler
+    from proactive import jobs, scheduler
 
     scheduler.ensure(sweep.SWEEP_ROUND, "every:60")
     scheduler.ensure(ledger.LEDGER_SCAN, "every:300", run_now=True)
@@ -27,3 +27,6 @@ def attach(worker: "Worker") -> None:
     scheduler.ensure(daily.DEADLINE_TICK, f"every:{daily.DEADLINE_TICK_SECONDS}")
     scheduler.ensure(vault_sync.VAULT_SYNC_CHECK, f"every:{vault_sync.CHECK_SECONDS}")
     scheduler.ensure(topics.STALE_CHECK, f"every:{topics.STALE_CHECK_SECONDS}")
+    # Findings settled before dossiers recorded it (no model; queues nothing
+    # once every one is recorded).
+    jobs.enqueue(topics.MARK_BACKFILL, dedupe_key=topics.MARK_BACKFILL)

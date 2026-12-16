@@ -17,6 +17,10 @@ Effects of a reaction (architecture §4.3, §8):
 - `restore`    → a dismissed or done finding is open again (`surfaced`), no
                  new push; a topic muted with "never" is unmuted
 
+Done or dismissed — or open again after either — the finding's dossier is
+brought up to date by the worker (`DOSSIER_MARK`, no model): a line under the
+paragraph of its state the finding concerns (`dossiers.sync_marks`).
+
 A reaction that does not apply to the current status (the same button pressed
 twice, or the second of two channels) changes nothing and says so.
 """
@@ -32,6 +36,10 @@ from proactive.states import REACTIONS, transition
 log = logging.getLogger("proactive.reactions")
 
 SNOOZE_DAYS = 7
+#: The job that brings a dossier's mark for one finding up to date
+#: (`proactive/tasks/topics.py`), and the statuses a dossier records.
+DOSSIER_MARK = "dossier_mark"
+MARKED = frozenset({"done", "dismissed"})
 
 
 def owner_of(finding_id: str) -> str | None:
@@ -69,6 +77,8 @@ async def react(user: str, finding_id: str, action: str, *, channel: str) -> str
         if nxt is None:
             return None
         changes: dict = {"status": nxt}
+        if nxt != f.status:
+            changes["status_changed"] = clock.local_now().isoformat(timespec="minutes")
         if action == "relevant":
             changes["marked_relevant"] = True
         elif action in ("dismiss", "never", "wrong", "done"):
@@ -111,6 +121,14 @@ async def react(user: str, finding_id: str, action: str, *, channel: str) -> str
         from proactive import jobs
 
         jobs.enqueue("deep_dive", user, {"finding_id": finding_id}, dedupe_key=f"deep_dive:{finding_id}")
+    if f.topic and before["status"] != f.status and (
+            f.status in MARKED or before["status"] in MARKED):
+        # Its dossier says what the user did (or no longer does): a deadline
+        # paid is no longer "still to pay" there. The worker writes it.
+        from proactive import jobs
+
+        jobs.enqueue(DOSSIER_MARK, user, {"finding_id": finding_id},
+                     dedupe_key=f"{DOSSIER_MARK}:{user}:{finding_id}:{f.status}")
     if action == "wrong":
         # Prompt tuning material: which extraction was wrong, nothing else.
         log.warning(
