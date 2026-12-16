@@ -431,7 +431,7 @@ _TOOL_GROUPS: list[tuple[str, str, list[str]]] = [
     ),
     ("email", "email", ["search_emails"]),
     ("calendar", "calendar_month", ["search_calendar"]),
-    ("web", "public", ["web_search", "web_fetch_page"]),
+    ("web", "public", ["web_search", "web_fetch_page", "web_page_images"]),
     ("calculate", "calculate", ["calculate"]),
     ("visual", "visibility", ["view_document_page"]),
     ("memory", "psychology", ["remember_fact", "create_deadline", "search_memory", "update_brain_fact", "delete_brain_fact"]),
@@ -6135,6 +6135,14 @@ window.__openVaultNote = function(noteId) {{
                     accumulated[0] = web_citations.link_web_refs(accumulated[0], _tool_trace)
                 except Exception as exc:
                     _log.warning("web citation linking failed: %s", exc)
+                # ![…](url) of a picture web_page_images listed → the app's own
+                # route; any other external picture → its description only.
+                try:
+                    from services import web_images
+
+                    accumulated[0] = web_images.link_images(accumulated[0], _username, _tool_trace)
+                except Exception as exc:
+                    _log.warning("web picture linking failed: %s", exc)
                 # A marker behind a fact from another page of the same document
                 # is pointed at that page before the answer is stored.
                 try:

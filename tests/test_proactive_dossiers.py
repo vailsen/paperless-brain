@@ -685,3 +685,84 @@ def test_a_rescan_that_cannot_read_a_document_does_not_ask_again(env, remote, mo
     monkeypatch.setattr(internal_client, "dossier", reads_none)
     asyncio.run(_build_or_update("alice", "riester", 0, doc_ids=[10, 11, 12, 14]))
     assert not dossiers.needs_rescan("alice")
+
+
+# ── marks: what the user did with a matter's findings ────────────────────────
+
+
+def test_a_mark_sits_under_the_paragraph_it_concerns():
+    from proactive import dossiers
+
+    state = ("Die Steuererklärung 2024 ist abgegeben.\n\n"
+             "Die Partnerin muss noch 1.234,56 EUR Steuern nachzahlen, fällig am 2026-12-10.\n\n"
+             "Der Bescheid für 2023 ist bestandskräftig.")
+    mark = {"finding": "abc1234", "title": "Steuernachzahlung 1.234,56 EUR zahlen", "status": "done",
+            "by": "alice", "on": "2026-12-08", "deadline": "2026-12-10"}
+    out = dossiers.with_marks(state, [mark])
+    paras = out.split("\n\n")
+    assert paras[1].startswith("Die Partnerin")
+    assert paras[2].startswith("> ✓ Marked done: Steuernachzahlung")   # right under it
+    assert "alice, 2026-12-08" in paras[2] and "<!-- pb:mark abc1234 -->" in paras[2]
+    assert paras[3].startswith("Der Bescheid") and "✓" not in paras[0] + paras[3]
+    assert dossiers._strip_marks(out) == state                    # parse gives the model's text back
+    unrelated = dict(mark, title="Something else entirely", deadline="")
+    assert dossiers.with_marks(state, [unrelated]).endswith("<!-- pb:mark abc1234 -->")  # no match: at the end
+
+
+def test_done_marks_the_dossier_once_and_reopening_takes_it_back(env):
+    from proactive import dossiers, findings, jobs, reactions
+
+    async def go():
+        await dossiers.create_manual("alice", "Steuer")
+        d = dossiers.load("alice", "steuer")
+        d.current_state = "Noch 500 EUR offen, zu zahlen bis 2026-12-10."
+        await dossiers.write("alice", d)
+        await findings.create("alice", _finding("steuer", "t1", kind="deadline", deadline="2026-12-10"))
+        f = findings.get("alice", _fid("t1"))
+        await findings.update("alice", f.finding_id, lambda x: {"title": "500 EUR zahlen"})
+
+        queued = []
+        orig = jobs.enqueue
+        jobs.enqueue = lambda kind, user="", payload=None, **kw: queued.append((kind, payload)) or 1
+        try:
+            await reactions.react("alice", f.finding_id, "done", channel="app")
+        finally:
+            jobs.enqueue = orig
+        assert queued == [("dossier_mark", {"finding_id": f.finding_id})]
+        assert findings.get("alice", f.finding_id).status_changed
+
+        assert await dossiers.sync_marks("alice", f.finding_id) is True
+        d = dossiers.load("alice", "steuer")
+        assert [m["status"] for m in d.marks] == ["done"]
+        assert d.current_state == "Noch 500 EUR offen, zu zahlen bis 2026-12-10."   # the model's text, unchanged
+        text = (env / "alice" / d.rel).read_text()
+        assert "✓ Marked done: 500 EUR zahlen" in text
+        assert "user_marks" in d.existing_payload()                  # a rebuild is told
+        assert await dossiers.sync_marks("alice", f.finding_id) is False   # nothing to do: no write
+
+        await reactions.react("alice", f.finding_id, "restore", channel="app")
+        assert await dossiers.sync_marks("alice", f.finding_id) is True
+        assert dossiers.load("alice", "steuer").marks == []
+
+    asyncio.run(go())
+
+
+def test_backfill_queues_only_findings_whose_dossier_lacks_the_mark(env, monkeypatch):
+    from proactive import dossiers, findings, jobs
+    from proactive.tasks import topics
+
+    async def go():
+        await dossiers.create_manual("alice", "Steuer")
+        await findings.create("alice", _finding("steuer", "b1", status="done"))
+        await findings.create("alice", _finding("steuer", "b2", status="surfaced"))
+        await findings.create("alice", _finding("nodossier", "b3", status="done"))
+        queued = []
+        monkeypatch.setattr(jobs, "enqueue", lambda kind, user="", payload=None, **kw: queued.append(payload) or 1)
+        await topics.dossier_mark_backfill(type("J", (), {"payload": {}, "user": ""})())
+        assert queued == [{"finding_id": _fid("b1")}]
+        await dossiers.sync_marks("alice", _fid("b1"))
+        queued.clear()
+        await topics.dossier_mark_backfill(type("J", (), {"payload": {}, "user": ""})())
+        assert queued == []                                          # recorded: nothing more to do
+
+    asyncio.run(go())

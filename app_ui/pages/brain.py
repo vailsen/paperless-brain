@@ -88,6 +88,15 @@ _PAGE_CSS = """
 .vault-main {
   flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden;
 }
+/* Open, the properties take at most part of the screen and scroll inside:
+   the main column clips (overflow hidden), so a long frontmatter on a phone
+   filled the whole height with nothing to scroll. */
+.vault-props-box .q-expansion-item__content {
+  max-height: 45vh; max-height: 45dvh; overflow-y: auto; overscroll-behavior: contain;
+}
+@media (max-width: 767px) {
+  .vault-props-box .q-expansion-item__content { max-height: 40vh; max-height: 40dvh; }
+}
 .vault-head { flex-wrap: nowrap; }
 .vault-head-tools { flex-wrap: nowrap; flex-shrink: 0; }
 .vault-scrim { display: none; }
@@ -1798,7 +1807,7 @@ def brain_page():
                 # and the properties are mostly machine-managed.
                 props_box = ui.expansion(
                     _("Properties"), icon="list_alt", value=False,
-                ).classes("w-full").style(
+                ).classes("w-full vault-props-box").style(
                     "border-bottom:1px solid var(--c-border); flex-shrink:0"
                 )
                 with props_box:
