@@ -646,6 +646,19 @@ TOOL_DEFINITIONS: list[dict] = [
         },
     },
     {
+        "name": "web_page_images",
+        "description": (
+            "Lists the pictures on a web page (URL from web_search results), each with its description and URL. Use it when the user wants to see a picture from the web; to show one, write ![short description](URL) with a listed URL exactly — any other picture URL is not shown."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "url": {"type": "string", "description": "URL of the web page"},
+            },
+            "required": ["url"],
+        },
+    },
+    {
         "name": "calculate",
         "description": (
             "Evaluates a mathematical expression exactly. Supports +, -, *, /, **, %, parentheses and all math.* functions (sqrt, log, sin, cos, pi, e …)."
@@ -910,7 +923,7 @@ TOOL_DEFINITIONS: list[dict] = [
     {
         "name": "vault_search",
         "description": (
-            "READ-ONLY search of the user's own notes (Obsidian vault). There is no tool to create, edit, rename or delete a note, so never offer to write into one. Three modes: 'query' searches by meaning and by title (title matches first, marked '(title match)'); 'text' finds notes containing exactly these words (any case) — for a word, name or number the user wants found literally; 'pbrain_id' reads one note completely. Not for Paperless documents or memory facts."
+            "READ-ONLY search of the user's own notes (Obsidian vault). There is no tool to create, edit, rename or delete a note, so never offer to write into one. Three modes: 'query' searches by meaning and by title (title matches first, marked '(title match)'); 'text' finds notes containing exactly these words (any case) or named like them — for a word, name, number or file name the user wants found literally; 'pbrain_id' reads one note completely. Not for Paperless documents or memory facts."
         ),
         "input_schema": {
             "type": "object",
@@ -992,6 +1005,7 @@ def _tool_label(name: str) -> str:
         "show_document_image": _("🖼 Showing image..."),
         "web_search": _("🌐 Web search..."),
         "web_fetch_page": _("🌐 Loading web page..."),
+        "web_page_images": _("🖼️ Looking for pictures on the page..."),
         "calculate": _("🧮 Calculating..."),
         "get_current_date": _("📅 Getting date..."),
         "get_actions": _("📌 Loading deadlines..."),
@@ -1105,6 +1119,8 @@ async def _execute_tool_inner(
         return await _tool_analyze_picture(inputs)
     if name == "web_fetch_page":
         return await _tool_web_fetch_page(inputs)
+    if name == "web_page_images":
+        return await _tool_web_page_images(inputs)
     if name == "calculate":
         return _tool_calculate(inputs), []
     if name == "get_current_date":
@@ -2644,6 +2660,20 @@ async def _crawl4ai_fetch(url: str) -> str | None:
         return None
 
 
+async def _tool_web_page_images(inputs: dict) -> tuple[str, list]:
+    """The pictures on a web page (`services/web_images.py`)."""
+    from services import web_images
+
+    url = (inputs.get("url") or "").strip()
+    if not url:
+        return "No URL given.", []
+    try:
+        images = await web_images.list_images(url)
+    except Exception as e:  # noqa: BLE001
+        return f"Could not read the pictures of {url}: {e}", []
+    return web_images.tool_text(url, images), []
+
+
 async def _tool_web_fetch_page(inputs: dict) -> tuple[str, list[DocumentResult]]:
     url = inputs.get("url", "").strip()
     if not url:
@@ -3269,9 +3299,11 @@ async def _tool_delete_brain_fact(inputs: dict) -> tuple[str, list]:
         return f"Error while deleting: {e}", []
 
 
-def _finding_mark(path: str) -> str:
+def _finding_mark(path: str, user: str = "") -> str:
     """A label for a proactive finding/dossier among vault hits: a pointer to
-    documents, never evidence itself (Phase 9; FINDINGS_RULE in the prompt)."""
+    documents, never evidence itself (Phase 9; FINDINGS_RULE in the prompt).
+    A finding says its status — a deadline the user marked done reads "done"
+    here, while its text still says what was due."""
     try:
         from proactive.paths import DOSSIERS, findings_rel, is_findings_path
 
@@ -3280,7 +3312,22 @@ def _finding_mark(path: str) -> str:
         kind = "dossier" if f"/{DOSSIERS}/" in "/" + path.removeprefix(findings_rel()) else "finding"
     except Exception:
         return ""
-    return f" [PaperlessBrain {kind} — not evidence: read and cite the documents it names]"
+    status = ""
+    if kind == "finding" and user:
+        try:
+            from proactive import findings as _pf
+            from proactive.states import display_status
+
+            f = _pf._load_rel(user, path)
+            if f is not None:
+                status = f", status: {display_status(f.status)}"
+                if f.status == "done":
+                    status += " (the user marked it done)"
+                elif f.status == "dismissed":
+                    status += " (the user dismissed it)"
+        except Exception:
+            status = ""
+    return f" [PaperlessBrain {kind}{status} — not evidence: read and cite the documents it names]"
 
 
 def _fmt_note_line(name: str, heading: str, psid: str, dist: float) -> str:
@@ -3318,9 +3365,14 @@ async def _vault_text_matches(user: str, text: str, limit: int = 10) -> tuple[st
         if pid and (pid not in by_note or m.get("chunk_index", 0)
                     < (by_note[pid].get("metadata") or {}).get("chunk_index", 0)):
             by_note[pid] = it
-    if not by_note:
+    # A note named like the text is found too: the user gave its file name.
+    named = [r for r in await _vault_title_matches(user, text, limit) if r.pbrain_id not in by_note]
+    if not by_note and not named:
         return f"No note contains '{text}'.", []
     notes: list[VaultNoteResult] = []
+    for r in named:
+        r.snippet = r.snippet.replace("\n", " ")
+        notes.append(r)
     for pid, it in list(by_note.items())[:limit]:
         m = it.get("metadata") or {}
         doc = it.get("document") or ""
@@ -3332,10 +3384,12 @@ async def _vault_text_matches(user: str, text: str, limit: int = 10) -> tuple[st
             pbrain_id=pid, path=path, title=path.rsplit("/", 1)[-1].removesuffix(".md") if path else pid[:8],
             snippet=snippet, distance=0.0, heading_path=m.get("heading_path", ""), user=user))
     lines = [f"Vault: {len(by_note)} notes contain '{text}'"
-             + (f" (first {limit} shown)" if len(by_note) > limit else "") + "\n"]
+             + (f" (first {limit} shown)" if len(by_note) > limit else "")
+             + (f", {len(named)} named like it" if named else "") + "\n"]
     for r in notes:
+        how = "title match" if r.distance < 0 else "literal match"
         lines.append(f"• [[{r.title}]]" + (f" › {r.heading_path}" if r.heading_path else "")
-                     + f" — pbrain_id: {r.pbrain_id} (literal match)" + _finding_mark(r.path))
+                     + f" — pbrain_id: {r.pbrain_id} ({how})" + _finding_mark(r.path, user))
         lines.append(f"  {r.snippet}")
     return "\n".join(lines), notes
 
@@ -3481,7 +3535,7 @@ async def _tool_vault_search(inputs: dict) -> tuple[str, list]:
         # Lead with the note; put the id in an unmistakable labelled form and the
         # score last as a parenthesised word — NOT a leading "[0.18]" bracket,
         # which weak models copied into the pbrain_id argument.
-        lines.append(_fmt_note_line(r.title, r.heading_path, r.pbrain_id, r.distance) + _finding_mark(r.path))
+        lines.append(_fmt_note_line(r.title, r.heading_path, r.pbrain_id, r.distance) + _finding_mark(r.path, user))
         lines.append(f"  {r.snippet}")
 
     # Brain cross-preview

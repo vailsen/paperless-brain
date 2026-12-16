@@ -278,6 +278,9 @@ class Finding:
     #: A reminder the user asked for ("remind me in 5 days"), ISO date. Sent
     #: by the daily run on top of the fixed offsets, then cleared.
     remind_on: str | None = None
+    #: When the user last changed its status (ISO minute) — the date of the
+    #: mark its dossier gets (`dossiers.sync_marks`).
+    status_changed: str | None = None
     # not in frontmatter
     user: str = ""
     rel: str = ""  # vault-relative path
@@ -324,6 +327,8 @@ class Finding:
             d["pressing"] = True
         if self.remind_on:
             d["remind_on"] = self.remind_on
+        if self.status_changed:
+            d["status_changed"] = self.status_changed
         return d
 
     @property
@@ -423,6 +428,7 @@ def parse(text: str, *, user: str = "", rel: str = "") -> Finding | None:
         marked_relevant=m.get("marked_relevant") is True,
         pressing=m.get("pressing") is True,
         remind_on=_s(m.get("remind_on")),
+        status_changed=_s(m.get("status_changed")),
         user=user,
         rel=rel,
         body=note.body,

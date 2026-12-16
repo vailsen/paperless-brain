@@ -9,6 +9,7 @@ document is new-document work and runs any time.
 from __future__ import annotations
 
 import logging
+from pathlib import Path
 
 from proactive import analysis, clock, dossiers, folder_overview, jobs, llm, prefs, users, windows
 from proactive.jobs import Defer, Job, handler
@@ -223,6 +224,56 @@ async def schedule_topics(user: str) -> None:
         elif d.revisit_after and d.revisit_after <= today:
             jobs.enqueue("dossier_revisit", user, {"topic": d.topic}, model=model,
                          dedupe_key=f"dossier_revisit:{user}:{d.topic}:{today}")
+
+
+@handler("dossier_mark")
+async def dossier_mark(job: Job) -> None:
+    """One finding's mark in its dossier (queued by `reactions.react` when the
+    user marks it done or dismissed, or opens it again). No model; nothing is
+    written when the dossier already says so."""
+    fid = str((job.payload or {}).get("finding_id") or "")
+    if fid:
+        await dossiers.sync_marks(job.user, fid)
+
+
+MARK_BACKFILL = "dossier_mark_backfill"
+
+
+@handler(MARK_BACKFILL)
+async def dossier_mark_backfill(job: Job) -> None:
+    """Findings marked done or dismissed before dossiers recorded it: for each
+    whose dossier does not say so yet, a `dossier_mark` job. Runs at every
+    worker start; once all are recorded it queues nothing."""
+    from proactive import findings
+    from proactive.reactions import DOSSIER_MARK, MARKED
+
+    for user in _vault_users():
+        try:
+            items = findings.list_findings(user)
+        except Exception:  # noqa: BLE001 — one user's broken folder must not stop the rest
+            log.warning("%s: findings not readable for the dossier marks", user, exc_info=True)
+            continue
+        queued = 0
+        for f in items:
+            if f.status in MARKED and dossiers.mark_needed(user, f) is not None:
+                if jobs.enqueue(DOSSIER_MARK, user, {"finding_id": f.finding_id},
+                                dedupe_key=f"{DOSSIER_MARK}:{user}:{f.finding_id}:{f.status}"):
+                    queued += 1
+        if queued:
+            log.info("%s: %d dossier mark(s) queued for findings settled earlier", user, queued)
+
+
+def _vault_users() -> list[str]:
+    """Every user with a findings folder — marks need no Paperless token."""
+    from config.settings import settings
+    from proactive.paths import findings_rel
+
+    root = Path(settings.vault_root)
+    try:
+        rel = findings_rel()
+        return sorted(p.name for p in root.iterdir() if p.is_dir() and (p / rel).is_dir())
+    except (OSError, ValueError):
+        return []
 
 
 STALE_CHECK = "dossier_stale_check"

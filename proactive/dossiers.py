@@ -131,6 +131,12 @@ class Dossier:
     #: code-owned. Not "pending": a rescan would read them no better, and they
     #: kept the dossier under "Rescan pending" for good, rescan after rescan.
     rescanned_docs: list[int] = field(default_factory=list)
+    #: What the user did with the matter's findings — a deadline marked done, a
+    #: finding dismissed — code-owned (`sync_marks`): `{finding, title, status,
+    #: by, on}`. Shown under the paragraph of the state they concern, so the
+    #: dossier no longer reads "still to pay" after the user paid; a rebuild
+    #: gets them as context and never drops them.
+    marks: list[dict] = field(default_factory=list)
     pbrain_id: str = ""
     rel: str = ""
     sha: str = ""
@@ -140,6 +146,10 @@ class Dossier:
             "doc_ids": self.doc_ids, "current_state": self.current_state,
             "timeline": self.timeline, "open_questions": self.open_questions, "lang": self.lang,
         }
+        if self.marks:
+            # What the user settled since: the state must not say it is still open.
+            out["user_marks"] = [f"{m.get('on', '')} {m.get('title', '')}: {MARK_STATUS.get(m.get('status'), m.get('status'))} "
+                                 f"by the user" for m in self.marks]
         if self.insights:
             # Read-only context for the rebuild: the state may reflect what the
             # user saved, but the model cannot edit or drop an insight.
@@ -238,12 +248,138 @@ def render_insight(i: Insight, _=lambda s: s) -> str:
     return "\n".join(lines + src)
 
 
+# ── The user's marks (a finding marked done, dismissed) ───────────────────────
+
+_MARK_RE = re.compile(r"<!-- pb:mark [\w-]+ -->")
+#: Finding statuses a dossier records, and how the rebuild model is told.
+MARK_STATUS = {"done": "marked done", "dismissed": "dismissed"}
+_MARK_WORD_RE = re.compile(r"[^\W\d_]{4,}", re.UNICODE)
+_MARK_NUM_RE = re.compile(r"\d[\d.,']*\d|\d")
+
+
+def _strip_marks(text: str) -> str:
+    """The state as the model wrote it: the code's mark lines taken out."""
+    kept = "\n".join(ln for ln in text.splitlines() if not _MARK_RE.search(ln))
+    return re.sub(r"\n{3,}", "\n\n", kept).strip("\n")
+
+
+def _mark_tokens(text: str) -> tuple[set[str], set[str]]:
+    words = {w.casefold() for w in _MARK_WORD_RE.findall(text)}
+    nums = {re.sub(r"[.,']", "", n) for n in _MARK_NUM_RE.findall(text) if len(re.sub(r"\D", "", n)) >= 2}
+    return words, nums
+
+
+def mark_paragraph(paragraphs: list[str], mark: dict) -> int | None:
+    """Index of the paragraph of the state a mark concerns: the one sharing
+    the most with the finding's title and deadline — an amount or date counts
+    triple. None when no paragraph shares a number or two words."""
+    words, nums = _mark_tokens(f"{mark.get('title', '')} {mark.get('deadline', '')}")
+    best, best_score = None, 0.0
+    for i, para in enumerate(paragraphs):
+        pw, pn = _mark_tokens(para)
+        shared_nums, shared_words = len(nums & pn), len(words & pw)
+        if not shared_nums and shared_words < 2:
+            continue
+        score = 3 * shared_nums + shared_words
+        if score > best_score:
+            best, best_score = i, score
+    return best
+
+
+def mark_line(mark: dict, _=lambda s: s) -> str:
+    status = {"done": _("Marked done"), "dismissed": _("Dismissed")}.get(mark.get("status"), mark.get("status"))
+    who = mark.get("by") or ""
+    when = mark.get("on") or ""
+    tail = ", ".join(x for x in (who, when) if x)
+    return (f"> ✓ {status}: {mark.get('title', '')}" + (f" — {tail}" if tail else "")
+            + f" <!-- pb:mark {mark.get('finding', '')} -->")
+
+
+def with_marks(state: str, marks: list[dict], _=lambda s: s) -> str:
+    """The state with each mark right under the paragraph it concerns; the
+    rest at the end. Written by code on every write, so a rebuilt state gets
+    them again."""
+    if not marks:
+        return state
+    paras = [p for p in re.split(r"\n\s*\n", state) if p.strip()] if state else []
+    under: dict[int, list[str]] = {}
+    rest: list[str] = []
+    for m in marks:
+        i = mark_paragraph(paras, m)
+        (under.setdefault(i, []) if i is not None else rest).append(mark_line(m, _))
+    out = []
+    for i, p in enumerate(paras):
+        out.append(p + ("\n\n" + "\n".join(under[i]) if i in under else ""))
+    if rest:
+        out.append("\n".join(rest))
+    return "\n\n".join(out)
+
+
+def desired_mark(f) -> dict | None:
+    """The mark a finding's current status asks for in its dossier, or None."""
+    status = f.status if f.status in MARK_STATUS else None
+    if status is None:
+        return None
+    on = (getattr(f, "status_changed", "") or "")[:10]
+    m = {"finding": f.finding_id, "title": f.title, "status": status, "by": f.user, "on": on}
+    if getattr(f, "deadline", None):
+        m["deadline"] = str(f.deadline)
+    return m
+
+
+def _same_mark(a: dict | None, b: dict | None) -> bool:
+    keys = ("finding", "status", "title")
+    return (a is None) == (b is None) and (a is None or all(a.get(k) == b.get(k) for k in keys))
+
+
+def mark_needed(user: str, f) -> Dossier | None:
+    """The dossier whose mark for finding `f` is missing or out of date, else
+    None (nothing to do: no dossier, or it already says so)."""
+    if not f.topic:
+        return None
+    topic = resolve_topic(user, f.topic)
+    d = load(user, topic) if topic else None
+    if d is None:
+        return None
+    have = next((m for m in d.marks if m.get("finding") == f.finding_id), None)
+    return None if _same_mark(have, desired_mark(f)) else d
+
+
+async def sync_marks(user: str, finding_id: str) -> bool:
+    """Bring the dossier's mark for one finding in line with its status:
+    added when done or dismissed, removed when reopened. True if it wrote."""
+    from proactive import findings
+
+    f = findings.get(user, finding_id)
+    if f is None:
+        return False
+    d = mark_needed(user, f)
+    if d is None:
+        return False
+    want = desired_mark(f)
+    if want and not want["on"] and f.rel:
+        # Settled before the finding recorded when: the file's last change.
+        try:
+            from datetime import datetime
+
+            from vault.paths import vault_path
+
+            want["on"] = datetime.fromtimestamp((vault_path(user) / f.rel).stat().st_mtime).date().isoformat()
+        except OSError:
+            pass
+    d.marks = [m for m in d.marks if m.get("finding") != f.finding_id] + ([want] if want else [])
+    await write(user, d)
+    log.info("%s: dossier %s — mark for finding %s %s", user, d.topic, finding_id,
+             f"set ({want['status']})" if want else "removed")
+    return True
+
+
 def render_body(d: Dossier) -> str:
     from i18n import translator_for
     from proactive.findings import paperless_link
 
     _ = translator_for(d.lang)
-    out = ["<!-- pb:state -->", f"## {_('Current state')}", "", d.current_state.strip(), "",
+    out = ["<!-- pb:state -->", f"## {_('Current state')}", "", with_marks(d.current_state.strip(), d.marks, _), "",
            "<!-- pb:timeline -->", f"## {_('Timeline')}", ""]
     for t in d.timeline:
         out.append(f"- {t['date']} — {t['event']} — [#{t['doc_id']}]({paperless_link(t['doc_id'])})")
@@ -346,7 +482,7 @@ def parse(text: str, *, rel: str = "") -> Dossier | None:
     return Dossier(
         topic=str(m["topic"]),
         doc_ids=[int(x) for x in m.get("doc_ids") or [] if str(x).isdigit()],
-        current_state="\n".join(sec.get("state", [])).strip(),
+        current_state=_strip_marks("\n".join(sec.get("state", []))).strip(),
         timeline=timeline,
         open_questions=questions,
         last_doc_id=int(m.get("last_doc_id") or 0),
@@ -373,6 +509,7 @@ def parse(text: str, *, rel: str = "") -> Dossier | None:
         merged_into=str(m.get("merged_into") or ""),
         stale=_day(m.get("stale")),
         rescanned_docs=[int(x) for x in m.get("rescanned_docs") or [] if str(x).isdigit()],
+        marks=[x for x in m.get("marks") or [] if isinstance(x, dict) and x.get("finding")],
         pbrain_id=get_id(m),
         rel=rel,
         sha=sha_of(text),
@@ -507,6 +644,8 @@ def _meta(d: Dossier) -> dict:
         meta["added_docs"] = sorted(set(d.added_docs))
     if d.dropped_questions:
         meta["dropped_questions"] = list(d.dropped_questions)
+    if d.marks:
+        meta["marks"] = [dict(m) for m in d.marks]
     for k in _LIFECYCLE:
         v = getattr(d, k)
         if v:
@@ -559,7 +698,7 @@ async def write(user: str, d: Dossier) -> Dossier:
         note = split_note(snap.text)
         meta.pop("pbrain_id", None)  # keep the file's own identity
         remove = tuple(k for k in ("research", "resolved", "label", "expert", "added_docs", "dropped_questions",
-                                   *_LIFECYCLE) if k not in meta)
+                                   "marks", *_LIFECYCLE) if k not in meta)
         text = join_note(type(note)(apply_edits(note.fm_raw, set_=meta, remove=remove), body,
                                     note.open_fence, note.close_fence))
         try:
@@ -602,6 +741,7 @@ def from_result(user: str, topic: str, result: dict, *, lang: str, version: int,
         aliases=list(existing.aliases) if existing else [],
         excluded_docs=list(existing.excluded_docs) if existing else [],
         rescanned_docs=list(existing.rescanned_docs) if existing else [],
+        marks=list(existing.marks) if existing else [],
         pbrain_id=existing.pbrain_id if existing else "",
     )
 
