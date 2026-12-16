@@ -104,6 +104,12 @@ def build_export(
         from services.model_registry import get_providers
 
         creds["llm_providers"] = get_providers(username, token)
+        # Background models live in the user's preferences (services/model_choices.py).
+        from services import model_choices
+
+        for key in model_choices.KEYS:
+            if value := model_choices.get(username, key, token):
+                creds[key] = value
     payload: dict[str, Any] = {
         "_app": APP_ID,
         "_schema": SCHEMA_VERSION,
@@ -271,10 +277,14 @@ def apply_import(
         creds["calendar"] = _merge_calendar(payload["calendar"], creds.get("calendar") or {})
     if isinstance(payload.get("sender_profile"), dict):
         creds["sender_profile"] = payload["sender_profile"]
-    if isinstance(payload.get("dream_model"), str):
-        creds["dream_model"] = payload["dream_model"]
-    if isinstance(payload.get("memo_model"), str):
-        creds["memo_model"] = payload["memo_model"]
+    from services import model_choices
+
+    for key in model_choices.KEYS:
+        if isinstance(payload.get(key), str):
+            if username:
+                model_choices.get(username, key, token)  # an old credential copy goes first
+                model_choices.set(username, key, payload[key])
+            creds.pop(key, None)
 
     if username and token:
         save_credentials(username, token, creds)

@@ -230,43 +230,29 @@ async def _inference_status(username: str = "", token: str = "") -> tuple[bool, 
     """Status of the local inference endpoint for the dashboard row:
     `(reachable, state, info)`.
 
-    The endpoint may be one engine (Ollama, llama.cpp, vLLM, …) or a proxy that
-    routes to several (wol-llm-proxy: Ollama and Basalt on one port). Behind a
-    proxy (`/proxy/status` answers) its view counts — asleep / waking / up /
-    shutting down, and which engines are up; a sleeping host is not an error,
-    it wakes on the next request. A plain server is asked the OpenAI-compatible
-    `/v1/models` every engine serves (`_probe_endpoint`). None = no local
-    endpoint configured."""
+    Any OpenAI-compatible server — one engine or something that routes to
+    several; the app knows none of them by name. A sleeping host behind a
+    wake-on-request proxy (the contract in docs/operations.md, `model_host`)
+    reads asleep / waking / shutting down — not an error, it wakes on the next
+    request. Up, the standard `/v1/models` answers (`_probe_endpoint`).
+    None = no local endpoint configured."""
     srv = _resolve_ollama_server(username, token)
     if not srv:
         return None
     from services import model_host
 
     st = await model_host.proxy_status(srv)
-    if st is None:
+    host = (st or {}).get("host")
+    if st is None or host == "up":
         info = await _probe_endpoint(srv)
         return (info is not None, "up" if info is not None else "offline", info or "")
-    host = st.get("host")
-    if host == "up":
-        engines = [n for n, v in (st.get("services") or {}).items() if v == "up" and _is_engine(n)]
-        return (True, "up", ", ".join(engines))
     state = {"asleep": "asleep", "waking": "waking", "shutting_down": "shutting down"}.get(host, str(host))
     return (True, state, "")
 
 
-#: Upstreams of a proxy that serve speech, not text models (wol-llm-proxy:
-#: speaches, qwen3-tts) — not shown as inference engines.
-_SPEECH_MARKERS = ("speach", "speech", "tts", "whisper", "stt")
-
-
-def _is_engine(name: str) -> bool:
-    return not any(m in name.lower() for m in _SPEECH_MARKERS)
-
-
 async def _probe_endpoint(srv: str) -> str | None:
-    """Reachability of a plain inference server: "" or a short info (Ollama's
-    version, else the number of models `/v1/models` lists), None when it does
-    not answer."""
+    """Reachability of an inference server: "" when the standard `/v1/models`
+    answers, None when it does not."""
     try:
         m = re.search(r"^(https?)://([^:/]+)(?::(\d+))?", srv)
         if not m:
@@ -284,12 +270,6 @@ async def _probe_endpoint(srv: str) -> str | None:
         if root.endswith("/v1"):
             root = root[:-3]
         async with httpx.AsyncClient(timeout=3) as client:
-            try:
-                resp = await client.get(f"{root}/api/version")
-                if resp.status_code == 200 and isinstance(resp.json(), dict) and resp.json().get("version"):
-                    return f"Ollama {resp.json()['version']}"
-            except (httpx.HTTPError, ValueError):
-                pass
             resp = await client.get(f"{root}/v1/models")
             resp.raise_for_status()
             return ""
@@ -1002,10 +982,9 @@ window.__toggleHideAction = function(key) {{
             try:
                 if _stopped():
                     raise _SyncStopped
-                _review_creds = (
-                    load_credentials(_username, _token) if _username and _token else {}
-                )
-                _review_model = _review_creds.get("dream_model", "")
+                from services import model_choices as _mc
+
+                _review_model = _mc.get(_username, "dream_model", _token)
                 if _review_model:
                     from services.action_review import collect_actions, review_actions
                     from werkbank.llm_lane import create_llm as _mk_llm
@@ -1186,12 +1165,12 @@ window.__toggleHideAction = function(key) {{
         from services.brain_cleanup import apply as _cleanup_apply
         from services.brain_cleanup import run as _cleanup_run
         from services.clients import brain as _brain_svc
-        from services.credential_store import load_credentials as _lc
         from werkbank.llm_lane import create_llm as _create_llm
 
         # Resolve dream model
-        _creds = _lc(_username, _token) if _username and _token else {}
-        _dream_model_name = _creds.get("dream_model", "")
+        from services import model_choices as _mc
+
+        _dream_model_name = _mc.get(_username, "dream_model", _token)
         if not _dream_model_name:
             ui.notify(
                 _("No model configured for dreaming. Please set one in Settings > Memory maintenance."),
@@ -1486,21 +1465,19 @@ window.__toggleHideAction = function(key) {{
         _refresh_outdated()
 
         # Compute lines under "Local inference": our own request log (both
-        # processes, any engine), Ollama's /api/ps where there is one, and a
-        # proxy's engine on the GPU.
+        # processes, any engine) and what the server says is in memory
+        # (`inference_activity.loaded_models`: the standard model list).
         _infer_srv = _resolve_ollama_server(_username, _token)
 
         async def _refresh_compute() -> None:
             from app_ui.inference_status import lines
-            from services import inference_activity, model_host
+            from services import inference_activity
 
             if not _infer_srv or compute_box.is_deleted:
                 return
-            models, proxy = await asyncio.gather(
-                inference_activity.loaded_models(_infer_srv), model_host.proxy_status(_infer_srv))
+            models = await inference_activity.loaded_models(_infer_srv)
             snap = inference_activity.snapshot(inference_activity.host_of(_infer_srv))
-            holder = (proxy or {}).get("gpu_holder") if (proxy or {}).get("host") == "up" else None
-            rows = lines(_, models, snap, time.time(), gpu_holder=holder)
+            rows = lines(_, models, snap, time.time())
             if rows != compute_rows["rows"]:
                 compute_rows["rows"] = rows
                 compute_view.refresh()

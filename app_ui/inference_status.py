@@ -1,9 +1,7 @@
 """The dashboard's compute lines under "Local inference": generating or idle,
-which engine holds the GPU (behind a proxy that switches engines), what is in
-memory, and how fast the last generation was. Pure formatting — the data comes
-from `services.inference_activity` (every engine: the app times its own
-requests), Ollama's `/api/ps` (Ollama only; None elsewhere) and the proxy's
-`/proxy/status` (`gpu_holder`)."""
+what is in memory, and how fast the last generation was. Pure formatting — the
+data comes from `services.inference_activity`: the app times its own requests
+(any engine), and the server's standard model list says what is loaded."""
 
 from __future__ import annotations
 
@@ -26,14 +24,9 @@ def _duration(secs: float) -> str:
     return f"{secs // 60}:{secs % 60:02d}"
 
 
-def lines(_, models: list[dict] | None, snap: dict, now_ts: float,
-          gpu_holder: str | None = None) -> list[tuple[str, str]]:
-    """(icon, text) rows, most important first.
-
-    `models` is Ollama's `/api/ps` (None: no such endpoint — another engine, or
-    the host is down); `gpu_holder` the engine a proxy gave the card to. When
-    that is not Ollama, `/api/ps` says nothing about what is loaded."""
-    ollama_view = models is not None and (not gpu_holder or gpu_holder == "ollama")
+def lines(_, models: list[dict] | None, snap: dict, now_ts: float) -> list[tuple[str, str]]:
+    """(icon, text) rows, most important first. `models`: what the server says
+    is in memory (`inference_activity.loaded_models`), None when it says nothing."""
     out: list[tuple[str, str]] = []
     running = snap.get("running") or []
     if running:
@@ -45,14 +38,15 @@ def lines(_, models: list[dict] | None, snap: dict, now_ts: float,
         if len(running) > 1:
             text += " · " + _("{n} more").format(n=len(running) - 1)
         out.append(("bolt", text))
-    elif models is not None or gpu_holder:
+    elif models is not None:
         out.append(("hourglass_empty", _("Idle")))
-    if gpu_holder:
-        out.append(("developer_board", _("Engine on the GPU: {engine}").format(engine=gpu_holder)))
-    if models and ollama_view:
+    if models:
         parts = []
         for m in models:
             p = m.get("name") or m.get("model") or "?"
+            if m.get("asleep"):  # the engine freed its VRAM; back in seconds
+                parts.append(p + " · " + _("asleep, in RAM"))
+                continue
             vram = m.get("size_vram") or 0
             if vram:
                 p += " · " + _("{gb} GB").format(gb=f"{vram / 1e9:.1f}")
@@ -62,7 +56,7 @@ def lines(_, models: list[dict] | None, snap: dict, now_ts: float,
                 p += " · " + _("CPU share: {pct} %").format(pct=cpu)
             parts.append(p)
         out.append(("memory", _("In memory: {models}").format(models="; ".join(parts))))
-    elif ollama_view:
+    elif models is not None:
         out.append(("memory", _("No model in memory")))
     last = snap.get("last")
     if last:

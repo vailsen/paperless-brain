@@ -173,7 +173,7 @@ def voice_memo_setting(username: str = "", token: str = "") -> None:
     ui.checkbox(
         _("Enable voice memos"),
         value=bool(get_pref("voice_memos_enabled", True)),
-        on_change=lambda e: set_memo_enabled(e.value),
+        on_change=lambda e: _apply_and_reload(set_memo_enabled, e.value),
     ).classes("text-sm text-gray-300")
     _hint(
         _(
@@ -183,7 +183,7 @@ def voice_memo_setting(username: str = "", token: str = "") -> None:
             "selected AI model, and you review the text before anything is saved. "
             "Memos are stored as "
             "Markdown files in the <code>{folder}</code> folder of your vault and "
-            "are searchable in chat. Reload the page after changing this."
+            "are searchable in chat."
         ).format(folder=settings.memo_subfolder)
     )
 
@@ -191,7 +191,7 @@ def voice_memo_setting(username: str = "", token: str = "") -> None:
         options={"": _("Server default"), **DICTATION_LANGUAGES},
         value=get_pref("dictation_language", ""),
         label=_("Dictation language"),
-        on_change=lambda e: set_dictation_language(e.value),
+        on_change=lambda e: _apply_and_reload(set_dictation_language, e.value),
     ).props("outlined dark dense").classes("w-full mt-3")
     _hint(
         _(
@@ -202,8 +202,7 @@ def voice_memo_setting(username: str = "", token: str = "") -> None:
             "language, which otherwise defaults to English and drops every "
             "German word. <i>Server default</i> uses "
             "<code>WHISPER_LANGUAGE</code> from the installation's "
-            "<code>.env</code> (currently: <code>{lang}</code>). "
-            "Reload the page after changing this."
+            "<code>.env</code> (currently: <code>{lang}</code>)."
         ).format(lang=settings.whisper_language or "auto")
     )
 
@@ -211,7 +210,7 @@ def voice_memo_setting(username: str = "", token: str = "") -> None:
         options={"whisper": _("Transcription service"), "browser": _("Browser dictation")},
         value=chat_mic_engine(),
         label=_("Microphone in chat"),
-        on_change=lambda e: set_chat_mic_engine(e.value),
+        on_change=lambda e: _apply_and_reload(set_chat_mic_engine, e.value),
     ).props("outlined dark dense").classes("w-full mt-3")
     _hint(
         _(
@@ -225,20 +224,17 @@ def voice_memo_setting(username: str = "", token: str = "") -> None:
             "and send yourself; it is noticeably less accurate, and Firefox "
             "does not offer it at all, in which case the transcription service "
             "is used anyway. Either way the chat mic inserts your words "
-            "unchanged; only memos are tidied up by AI. Reload the page after "
-            "changing this."
+            "unchanged; only memos are tidied up by AI."
         )
     )
 
     if not (username and token):
         return
 
-    from services.credential_store import load_credentials as _lc_memo
-    from services.credential_store import save_credentials as _sc_memo
+    from services import model_choices as _mc
     from services.model_registry import get_models as _get_models_memo
 
-    _memo_creds = _lc_memo(username, token)
-    _cur_memo_model = _memo_creds.get("memo_model", "")
+    _cur_memo_model = _mc.get(username, "memo_model", token)
     from app_ui.model_picker import model_select
 
     ui.switch(
@@ -257,10 +253,12 @@ def voice_memo_setting(username: str = "", token: str = "") -> None:
     _memo_sel = (
         model_select(
             _get_models_memo(username, token),
-            _cur_memo_model or None,
+            _cur_memo_model,
             label=_("Model for memo cleanup"),
+            allow_empty=True,
+            empty_label=_("Chat model"),
         )
-        .props("outlined dark dense clearable")
+        .props("outlined dark dense")
         .classes("w-full mt-3")
     )
     from app_ui import model_tasks_settings as _mts_m
@@ -276,19 +274,26 @@ def voice_memo_setting(username: str = "", token: str = "") -> None:
         )
     )
 
-    def _save_memo_model() -> None:
-        c = _lc_memo(username, token)
-        c["memo_model"] = _memo_sel.value or ""
-        _sc_memo(username, token, c)
-        _mts_m.mirror("memo", _memo_sel.value or "", source=_memo_sel)
+    def _on_memo_model(e) -> None:
+        if _mts_m.mirrored(_memo_sel):
+            return
+        _mc.set(username, "memo_model", e.value or "")
+        _mts_m.mirror("memo", e.value or "", source=_memo_sel)
         ui.notify(_("Saved."), type="positive")
 
-    ui.button(_("Save"), icon="save", on_click=_save_memo_model).props(
-        "unelevated dark dense"
-    ).classes("bg-primary text-white mt-3")
+    _memo_sel.on_value_change(_on_memo_model)
 
 
 # ── Tiny UI helpers ───────────────────────────────────────────────────────────
+
+
+def _apply_and_reload(setter, value) -> None:
+    """A voice setting the header's mic and the chat input read when the page
+    is built: store it and reload, so it applies at once (the group stays open,
+    it is in the address)."""
+    setter(value)
+    ui.notify(get_translator()("Saved."), type="positive")
+    ui.timer(0.6, ui.navigate.reload, once=True)
 
 
 def _section_header(icon: str, title: str, subtitle: str) -> None:
@@ -382,6 +387,7 @@ _SETTINGS_CSS = """
 .pb-set-nav{grid-column:1;justify-self:end;width:240px;padding:24px 16px;display:flex;flex-direction:column;
   gap:2px;overflow-y:auto;min-height:0;box-sizing:border-box}
 .pb-set-nav .pb-set-title{font-size:1.25rem;font-weight:700;color:var(--c-text);padding:0 10px 10px}
+.pb-set-nav .pb-set-rule{font-size:.72rem;line-height:1.35;color:var(--c-text-muted);padding:0 10px 12px;max-width:220px}
 .pb-set-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;cursor:pointer;
   color:var(--c-text-2);font-size:.9rem;min-width:0}
 .pb-set-item:hover{background:var(--c-surface-2)}
@@ -401,7 +407,7 @@ _SETTINGS_CSS = """
   .pb-set-nav{grid-column:1;justify-self:stretch;width:auto;flex-direction:row;overflow-x:auto;overflow-y:hidden;
     scrollbar-width:none;gap:0;padding:0 8px;border-bottom:1px solid var(--c-border);background:var(--c-bg)}
   .pb-set-nav::-webkit-scrollbar{display:none}
-  .pb-set-nav .pb-set-title{display:none}
+  .pb-set-nav .pb-set-title,.pb-set-nav .pb-set-rule{display:none}
   .pb-set-item{flex-shrink:0;border-radius:0;padding:12px 12px 10px;font-size:.85rem;gap:6px;
     border-bottom:2px solid transparent;margin-bottom:-1px}
   .pb-set-item:hover{background:transparent}
@@ -443,6 +449,9 @@ async def settings_page(s: str = "") -> None:
         _nav = ui.element("nav").classes("pb-set-nav")
         with _nav:
             ui.label(_("Settings")).classes("pb-set-title")
+            # One rule for saving, said once (it used to differ card by card).
+            ui.label(_("A single choice is saved at once. Fields that belong together "
+                       "have a Save button.")).classes("pb-set-rule")
         with ui.element("div").classes("pb-set-scroll"):
             _main = ui.element("div").classes("pb-set-main")
     with _main:
@@ -643,143 +652,11 @@ async def settings_page(s: str = "") -> None:
             )
             model_tasks_setting(username, token)
 
-        # ── Verarbeitung neuer Dokumente ──────────────────────────────────────
+        # ── Processing new documents: global, set in /admin (read-only here) ─
         with _card("docs"):
-            from werkbank import settings_store as _ws
-            from services.model_registry import get_models as _get_models
+            from app_ui.global_settings import ingestion_section
 
-            _section_header(
-                "document_scanner",
-                _("Processing new documents"),
-                _("Vision model, extraction rules and summary language for newly synced documents"),
-            )
-
-            _ingest_models = _get_models(username, token)
-            _model_opts = {m["name"]: m["name"] for m in _ingest_models if m.get("enabled", True)}
-
-            _cur_ingest_server = _ws.get_ingest_server()
-            _cur_ingest_model  = _ws.get_ingest_model()
-
-            # Pre-select by stored registry name; fall back to matching the model
-            # id for installs configured before the name was recorded. Two entries
-            # can share a model id with different servers or keys, so the name is
-            # the reliable one.
-            _cur_ingest_name = _ws.get_ingest_model_name()
-            _cur_sel: str | None = next(
-                (m["name"] for m in _ingest_models if m["name"] == _cur_ingest_name),
-                None,
-            ) or next(
-                (m["name"] for m in _ingest_models if m.get("model") == _cur_ingest_model),
-                None,
-            )
-
-            if _model_opts:
-                from app_ui.model_picker import model_select
-
-                _ingest_select = model_select(_ingest_models, _cur_sel, label=_("Vision model"))
-            else:
-                _ingest_select = ui.select(
-                    {"": _("— No models configured yet —")}, label=_("Vision model"), value=_cur_sel
-                )
-            _ingest_select.props("outlined dark dense").classes("w-full")
-            from app_ui import model_tasks_settings as _mts
-
-            _mts.register("ingest", _ingest_select)
-
-            with ui.column().classes("gap-0 mt-1 mb-3"):
-                _info_server = ui.label(_("Server: {server}").format(server=_cur_ingest_server)).classes(
-                    "text-xs text-gray-500 font-mono"
-                )
-                _info_model = ui.label(_("Model ID: {model}").format(model=_cur_ingest_model)).classes(
-                    "text-xs text-gray-500 font-mono"
-                )
-
-            def _on_ingest_model_change(e, _models=_ingest_models):
-                sel = next((m for m in _models if m["name"] == e.value), None)
-                if not sel:
-                    return
-                base = (sel.get("base_url") or "").rstrip("/")
-                server = base.removesuffix("/v1") if base else _cur_ingest_server
-                _info_server.set_text(_("Server: {server}").format(server=server))
-                _info_model.set_text(_("Model ID: {model}").format(model=sel.get('model', '')))
-
-            _ingest_select.on_value_change(_on_ingest_model_change)
-
-            _hint(
-                _(
-                    "Any model <b>with image processing</b> from <i>AI models</i> — a local one "
-                    "via Ollama (qwen2.5-vl, qwen3.6, llava …) or a cloud one (Claude, GPT, "
-                    "MiniMax …). A model without vision will fail on the first page."
-                )
-            )
-
-            from werkbank.settings_store import get_no_ingest_tag as _get_no_ingest_tag
-            _no_ingest_field = _paperless_pick(_("No-ingest tag"), _get_no_ingest_tag(), "tags")
-            _hint(
-                _("Documents with this Paperless tag are <b>not</b> embedded into ChromaDB during sync.")
-            )
-
-            # Extraction profile + summary language. Both used to be .env-only and
-            # invisible, so a missing line silently switched a German archive to
-            # the generic English rule set with nothing in the UI to show it.
-            from config.extraction_rules import (
-                AVAILABLE_PROFILES as _PROFILES,
-                get_active_profile as _get_active_profile,
-            )
-            from i18n import SUPPORTED_LANGUAGES as _LANGS
-            from werkbank.settings_store import get_archive_language as _get_arch_lang
-
-            _profile_select = ui.select(
-                {p: p for p in _PROFILES},
-                label=_("Extraction profile"),
-                value=_get_active_profile(),
-            ).props("outlined dark dense").classes("w-full mt-3")
-            _hint(
-                _(
-                    "Which set of per-document-type extraction prompts to use. This follows the "
-                    "<b>names of your document types in Paperless</b>, not the language of the "
-                    "documents themselves — an English invoice filed as <i>Rechnung</i> still "
-                    "matches the <code>de</code> rules. <code>de</code> covers ~46 German "
-                    "legal/administrative types, <code>en</code> ~13 common international ones."
-                )
-            )
-
-            _arch_lang_select = ui.select(
-                dict(_LANGS),
-                label=_("Language of generated summaries"),
-                value=_get_arch_lang() if _get_arch_lang() in _LANGS else "en",
-            ).props("outlined dark dense").classes("w-full mt-3")
-            _hint(
-                _(
-                    "Summaries and image descriptions are written in this language, whatever the "
-                    "document's own language is — that keeps every summary searchable with the "
-                    "same query language. The extracted page text is always kept verbatim in the "
-                    "original language."
-                )
-            )
-
-            def _save_ingest_cfg():
-                # Server, model id and registry name — the same store the
-                # "Model per task" card (AI) writes.
-                sel = _mts.save_ingest_model(username, token, _ingest_select.value or "")
-                if not sel:
-                    ui.notify(_("No model selected."), type="warning")
-                    return
-                _mts.mirror("ingest", sel["name"], source=_ingest_select)
-                _ws.set_value(_ws.TAG_NO_INGEST, (_no_ingest_field.value or "").strip())
-                _ws.set_value(_ws.EXTRACTION_PROFILE, _profile_select.value or "")
-                _ws.set_value(_ws.ARCHIVE_LANGUAGE, _arch_lang_select.value or "")
-                ui.notify(_("Processing settings saved."), type="positive")
-                # Only affects documents ingested from here on — existing sidecars
-                # keep the rules and language they were extracted with.
-                ui.notify(
-                    _("Applies to newly ingested documents; existing ones keep their extraction."),
-                    type="info",
-                )
-
-            ui.button(_("Save"), icon="save", on_click=_save_ingest_cfg).props(
-                "unelevated dark dense"
-            ).classes("bg-primary text-white")
+            ingestion_section(username, token, editable=False)
 
         # Search & memory thresholds moved to the admin area (/admin): they
         # apply to every user, and the hint distances belong to the embedding model.
@@ -791,18 +668,18 @@ async def settings_page(s: str = "") -> None:
                 _("Memory maintenance (dreaming)"),
                 _("Model for memory cleanup and for reviewing extracted deadlines"),
             )
+            from services import model_choices as _mc_d
             from services.model_registry import get_models as _get_models_dream
-            from services.credential_store import load_credentials as _lc_dream, save_credentials as _sc_dream
 
-            _dream_creds = _lc_dream(username, token) if username and token else {}
-            _cur_dream_model = _dream_creds.get("dream_model", "")
-            _dream_model_opts = {m["name"]: m["name"] for m in _get_models_dream(username, token) if m.get("enabled", True)}
+            _cur_dream_model = _mc_d.get(username, "dream_model", token)
             from app_ui.model_picker import model_select
 
             _dream_sel = model_select(
                 _get_models_dream(username, token),
-                _cur_dream_model if _cur_dream_model in _dream_model_opts else next(iter(_dream_model_opts), None),
+                _cur_dream_model,
                 label=_("Model for memory cleanup"),
+                allow_empty=True,
+                empty_label=_("None"),
             ).props("outlined dark dense").classes("w-full mt-2")
             from app_ui import model_tasks_settings as _mts_d
 
@@ -817,26 +694,19 @@ async def settings_page(s: str = "") -> None:
                     "Used for two things: tidying up memory entries, and reviewing the "
                     "deadlines found during sync — junk and duplicates are dropped before "
                     "they reach the dashboard. Can be a local or a cloud model. "
-                    "<b>Without a model here, deadline review is skipped.</b>"
+                    "<b>Without a model here, deadline review is skipped.</b> A new model "
+                    "judges only deadlines found from now on; earlier verdicts are kept."
                 )
             )
 
-            def _save_dream_cfg():
-                c = _lc_dream(username, token)
-                c["dream_model"] = _dream_sel.value
-                _sc_dream(username, token, c)
-                _mts_d.mirror("dream", _dream_sel.value or "", source=_dream_sel)
+            def _on_dream_model(e) -> None:
+                if _mts_d.mirrored(_dream_sel):
+                    return
+                _mc_d.set(username, "dream_model", e.value or "")
+                _mts_d.mirror("dream", e.value or "", source=_dream_sel)
                 ui.notify(_("Saved."), type="positive")
-                # Verdicts are cached per action, so a model change only affects
-                # deadlines that have not been judged yet.
-                ui.notify(
-                    _("Applies to newly found deadlines; existing verdicts are kept."),
-                    type="info",
-                )
 
-            ui.button(_("Save"), icon="save", on_click=_save_dream_cfg).props(
-                "unelevated dark dense"
-            ).classes("bg-primary text-white mt-3")
+            _dream_sel.on_value_change(_on_dream_model)
 
         # ── IMAP ──────────────────────────────────────────────────────────────
         with _card("connect"):
@@ -1082,49 +952,11 @@ async def settings_page(s: str = "") -> None:
 
             reingest_section(_, username)
 
-        # ── PDF → Paperless: Standard-Tags ───────────────────────────────────
+        # ── PDF → Paperless defaults: global, set in /admin ──────────────────
         with _card("docs"):
-            from werkbank.settings_store import (
-                get_tag_inbox as _get_tag_inbox,
-                get_tag_ai_generated as _get_tag_ai,
-                get_ingest_correspondent as _get_correspondent,
-                get_ingest_doc_type as _get_doc_type,
-            )
-            from werkbank import settings_store as _ws2
+            from app_ui.global_settings import pdf_defaults_section
 
-            _section_header(
-                "label",
-                _("PDF → Paperless: default tags"),
-                _("Tags, correspondent and document type for AI-generated documents"),
-            )
-
-            with ui.row().classes("w-full gap-3 no-wrap"):
-                _pt_inbox = _paperless_pick(_("Tag: Inbox"), _get_tag_inbox(), "tags")
-                _pt_ai = _paperless_pick(_("Tag: AI-generated"), _get_tag_ai(), "tags")
-
-            with ui.row().classes("w-full gap-3 no-wrap"):
-                _pt_correspondent = _paperless_pick(
-                    _("Correspondent"), _get_correspondent(), "correspondents", creatable=True)
-                _pt_doctype = _paperless_pick(
-                    _("Document type"), _get_doc_type(), "document_types", creatable=True)
-
-            _hint(
-                _(
-                    "Tags are picked from Paperless. Correspondent and document type: pick one, or type a "
-                    "new name — it is created in Paperless on the first upload."
-                )
-            )
-
-            def _save_pdf_tags():
-                _ws2.set_value(_ws2.TAG_INBOX, (_pt_inbox.value or "").strip())
-                _ws2.set_value(_ws2.TAG_AI_GENERATED, (_pt_ai.value or "").strip())
-                _ws2.set_value(_ws2.INGEST_CORRESPONDENT, (_pt_correspondent.value or "").strip())
-                _ws2.set_value(_ws2.INGEST_DOC_TYPE, (_pt_doctype.value or "").strip())
-                ui.notify(_("Tags saved."), type="positive")
-
-            ui.button(_("Save"), icon="save", on_click=_save_pdf_tags).props(
-                "unelevated dark dense"
-            ).classes("bg-primary text-white")
+            pdf_defaults_section(editable=False)
 
         # ── Chat instructions → Experts ───────────────────────────────────────
         # The personality text moved to the Universal expert (services/experts.py,
@@ -1152,85 +984,11 @@ async def settings_page(s: str = "") -> None:
                     on_click=lambda: ui.navigate.to("/experts?e=universal"),
                 ).props("unelevated dark dense no-caps").classes("bg-primary text-white")
 
-        # ── KI-Tiefenrecherche ───────────────────────────────────────────────────────
+        # ── Deep research roles: global, set in /admin ───────────────────────
         with _card("ai"):
-            _section_header(
-                "auto_awesome",
-                _("AI deep research"),
-                _("System prompts and token limits for the pipeline roles"),
-            )
+            from app_ui.global_settings import research_section
 
-            from werkbank.v2 import prompts as _wb2p
-
-            ui.label(
-                _("These prompts change what a role is asked. They cannot change "
-                  "what is verified — the evidence checks run in code after the "
-                  "model has answered.")
-            ).classes("text-xs mb-3").style("color:var(--c-text-muted)")
-
-            _role_labels = {
-                "briefer": _("Briefing"),
-                "planner": _("Planner"),
-                "plan_critic": _("Plan critic"),
-                "fact_critic": _("Fact critic"),
-                "contradiction_checker": _("Contradiction checker"),
-                "writer": _("Writer"),
-            }
-
-            ui.label(_("Token limits per role")).classes(
-                "text-xs text-gray-500 tracking-wide mt-2 mb-1"
-            )
-            _token_inputs: dict[str, ui.number] = {}
-            with ui.grid(columns=3).classes("w-full gap-2 mb-3"):
-                for _role, _rlabel in _role_labels.items():
-                    _token_inputs[_role] = ui.number(
-                        label=_rlabel, value=_wb2p.token_limit(_role),
-                        min=1000, step=1000, format="%.0f",
-                    ).props("outlined dark dense").classes("w-full")
-
-            ui.separator().classes("my-2")
-
-            _prompt_inputs: dict[str, ui.textarea] = {}
-            for _role, _rlabel in _role_labels.items():
-                with ui.expansion(_rlabel).classes("w-full text-gray-300").props("dark"):
-                    ta = ui.textarea(
-                        label=_("System prompt: {role}").format(role=_rlabel),
-                        value=_wb2p.system_prompt(_role),
-                    ).classes("w-full").style(
-                        "min-height:140px; font-family:monospace; font-size:11px;"
-                        " background:var(--c-bg); color:var(--c-text-2);"
-                    ).props("dark outlined")
-                    _prompt_inputs[_role] = ta
-
-                    def _reset(r=_role, t=ta):
-                        t.set_value(_wb2p.default_text(r))
-                        _wb2p.set_override(r, "")
-                        ui.notify(_("Prompt reset."), type="info")
-
-                    ui.button(_("Reset to default"), icon="refresh", on_click=_reset).props(
-                        "flat dark dense"
-                    ).classes("text-gray-500 mt-1")
-
-            def _save_werkbank():
-                for role, tn in _token_inputs.items():
-                    _wb2p.set_token_limit(role, int(tn.value or 12000))
-                for role, ta in _prompt_inputs.items():
-                    _wb2p.set_override(role, ta.value)
-                ui.notify(_("Deep research settings saved."), type="positive")
-
-            with ui.row().classes("gap-2 mt-3"):
-                def _reset_all_prompts():
-                    for role, ta in _prompt_inputs.items():
-                        ta.set_value(_wb2p.default_text(role))
-                        _wb2p.set_override(role, "")
-                    ui.notify(_("All prompts reset."), type="info")
-
-                ui.button(_("Reset all"), icon="refresh", on_click=_reset_all_prompts).props(
-                    "flat dark dense"
-                ).classes("text-gray-500")
-                ui.button(_("Save"), icon="save", on_click=_save_werkbank).props(
-                    "unelevated dark dense"
-                ).classes("bg-primary text-white")
+            research_section(editable=False)
 
         # ── Import / Export ───────────────────────────────────────────────────
         with _card("data"):
