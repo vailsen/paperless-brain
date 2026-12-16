@@ -121,7 +121,7 @@ async def react(user: str, finding_id: str, action: str, *, channel: str) -> str
         from proactive import jobs
 
         jobs.enqueue("deep_dive", user, {"finding_id": finding_id}, dedupe_key=f"deep_dive:{finding_id}")
-    if f.topic and before["status"] != f.status and (
+    if before["status"] != f.status and (
             f.status in MARKED or before["status"] in MARKED):
         # Its dossier says what the user did (or no longer does): a deadline
         # paid is no longer "still to pay" there. The worker writes it.

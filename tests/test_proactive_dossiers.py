@@ -766,3 +766,27 @@ def test_backfill_queues_only_findings_whose_dossier_lacks_the_mark(env, monkeyp
         assert queued == []                                          # recorded: nothing more to do
 
     asyncio.run(go())
+
+
+def test_a_deadline_with_another_topic_marks_the_dossier_holding_its_letter(env):
+    """The real case: the dossier is "steuererklaerung", the deadline's topic came
+    from its letter's analysis ("einkommensteuer-2024") — the letter is in the dossier."""
+    from proactive import dossiers, findings
+
+    async def go():
+        await dossiers.create_manual("alice", "Steuererklärung")
+        d = dossiers.list_dossiers("alice")[0]
+        await dossiers.add_documents("alice", d.topic, [12])
+        d = dossiers.load("alice", d.topic)
+        d.current_state = "Die Partnerin muss noch 507,81 EUR nachzahlen."
+        await dossiers.write("alice", d)
+        await findings.create("alice", _finding("einkommensteuer-2024", "z1", status="done",
+                                                kind="deadline", deadline="2026-11-10", docs=(12,)))
+        await findings.update("alice", _fid("z1"), lambda x: {"title": "507,81 EUR nachzahlen"})
+        assert await dossiers.sync_marks("alice", _fid("z1")) is True
+        d = dossiers.load("alice", d.topic)
+        assert [m["finding"] for m in d.marks] == [_fid("z1")]
+        text = (env / "alice" / d.rel).read_text()
+        assert "507,81 EUR nachzahlen." in text and "✓ Marked done: 507,81 EUR nachzahlen" in text
+
+    asyncio.run(go())

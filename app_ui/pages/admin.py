@@ -591,6 +591,11 @@ async def admin_page():
         # ── Settings for every user (were in each user's Settings) ───────────
         _global_sections(_, user)
 
+        # ── The proactive worker's queue (only with PROACTIVE_ENABLED) ───────
+        from app_ui.worker_admin import worker_section
+
+        worker_section(_)
+
         # ── Ingestion profiles ───────────────────────────────────────────────
         _ingest_section(_)
 
