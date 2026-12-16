@@ -154,3 +154,30 @@ async def doc_image_info(doc_id: int, page: int, i: int | None = None):
         out["description"] = str(pics[i].get("description") or "")
         out["context"] = str(pics[i].get("context") or "")
     return JSONResponse(out, headers={"Cache-Control": "private, max-age=3600"})
+
+
+# ── Pictures from web pages ──────────────────────────────────────────────────
+# GET /api/web-image?u=<url>&s=<signature> — a picture `web_page_images` listed
+# and the answer showed (`services.web_images`): loaded by the server, so the
+# user's browser never talks to the site; signed for the signed-in user, public
+# addresses and real image types only.
+
+
+@ng_app.get("/api/web-image")
+async def web_image(u: str = "", s: str = ""):
+    from services import web_images
+
+    try:
+        token = get_session_token()
+        user = ng_app.storage.user.get("paperless_user", "") if token else ""
+    except Exception:  # no session context
+        user = ""
+    got = await web_images.fetch(user, u, s) if user and u else None
+    if got is None:
+        return _not_found()
+    data, ctype = got
+    return Response(content=data, media_type=ctype, headers={
+        "Cache-Control": "private, max-age=86400",
+        "Content-Security-Policy": "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'",
+        "X-Content-Type-Options": "nosniff",
+    })

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-16 09:09+0000\n"
+"POT-Creation-Date: 2026-12-16 10:28+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -104,16 +104,16 @@ msgstr ""
 #: app_ui/pages/admin.py:380 app_ui/pages/admin.py:404
 #: app_ui/pages/admin.py:423 app_ui/pages/admin.py:506
 #: app_ui/pages/admin.py:564 app_ui/pages/benchmark.py:1150
-#: app_ui/pages/benchmark.py:1236 app_ui/pages/brain.py:381
-#: app_ui/pages/brain.py:395 app_ui/pages/brain.py:873
-#: app_ui/pages/brain.py:1126 app_ui/pages/brain.py:1178
-#: app_ui/pages/brain.py:1304 app_ui/pages/brain.py:1485
+#: app_ui/pages/benchmark.py:1236 app_ui/pages/brain.py:390
+#: app_ui/pages/brain.py:404 app_ui/pages/brain.py:882
+#: app_ui/pages/brain.py:1135 app_ui/pages/brain.py:1187
+#: app_ui/pages/brain.py:1313 app_ui/pages/brain.py:1494
 #: app_ui/pages/chat.py:2473 app_ui/pages/chat.py:2564
 #: app_ui/pages/chat.py:2591 app_ui/pages/chat.py:2610
 #: app_ui/pages/chat.py:2639 app_ui/pages/chat.py:2820
 #: app_ui/pages/chat.py:4833 app_ui/pages/chat.py:5231
-#: app_ui/pages/chat.py:5337 app_ui/pages/dashboard.py:1135
-#: app_ui/pages/dashboard.py:1340 app_ui/pages/experts.py:878
+#: app_ui/pages/chat.py:5337 app_ui/pages/dashboard.py:1145
+#: app_ui/pages/dashboard.py:1350 app_ui/pages/experts.py:878
 #: app_ui/pages/experts.py:898 app_ui/pages/experts.py:919
 #: app_ui/pages/findings.py:1641 app_ui/pages/findings.py:1701
 #: app_ui/pages/findings.py:1988 app_ui/pages/findings.py:2026
@@ -334,8 +334,8 @@ msgstr ""
 #: app_ui/ai_models_settings.py:423 app_ui/ai_models_settings.py:491
 #: app_ui/ai_models_settings.py:532 app_ui/benchmark_case_dialog.py:156
 #: app_ui/pages/admin.py:438 app_ui/pages/admin.py:882
-#: app_ui/pages/benchmark.py:1570 app_ui/pages/brain.py:396
-#: app_ui/pages/brain.py:1359 app_ui/pages/brain.py:1773
+#: app_ui/pages/benchmark.py:1570 app_ui/pages/brain.py:405
+#: app_ui/pages/brain.py:1368 app_ui/pages/brain.py:1782
 #: app_ui/pages/chat.py:2266 app_ui/pages/experts.py:820
 #: app_ui/pages/experts.py:899 app_ui/pages/findings.py:2524
 #: werkbank/v2/ui/page.py:283
@@ -535,7 +535,7 @@ msgid "Cards"
 msgstr ""
 
 #: app_ui/cluster_dialog.py:202 app_ui/pages/findings.py:1818
-#: proactive/dossiers.py:247
+#: proactive/dossiers.py:383
 msgid "Timeline"
 msgstr ""
 
@@ -597,9 +597,9 @@ msgid "Sender"
 msgstr ""
 
 #: app_ui/compose_dialogs.py:263 app_ui/compose_dialogs.py:273
-#: app_ui/pages/admin.py:810 app_ui/pages/brain.py:718
-#: app_ui/pages/brain.py:836 app_ui/pages/brain.py:1187
-#: app_ui/pages/brain.py:1205 app_ui/pages/brain.py:1251
+#: app_ui/pages/admin.py:810 app_ui/pages/brain.py:727
+#: app_ui/pages/brain.py:845 app_ui/pages/brain.py:1196
+#: app_ui/pages/brain.py:1214 app_ui/pages/brain.py:1260
 #: app_ui/pages/experts.py:306 app_ui/pages/experts.py:771
 #: app_ui/pages/experts.py:862 app_ui/pages/experts.py:905
 #: app_ui/pages/findings.py:1305 app_ui/pages/findings.py:2606
@@ -671,7 +671,7 @@ msgstr ""
 
 #: app_ui/compose_dialogs.py:309 app_ui/pages/chat.py:1331
 #: app_ui/pages/chat.py:1491 app_ui/pages/chat.py:5224
-#: app_ui/pages/chat.py:5333 app_ui/pages/dashboard.py:1335
+#: app_ui/pages/chat.py:5333 app_ui/pages/dashboard.py:1345
 #: app_ui/pages/settings.py:370 app_ui/similar_dialog.py:124
 #, python-brace-format
 msgid "Error: {err}"
@@ -921,8 +921,8 @@ msgstr ""
 
 #: app_ui/document_dialog.py:480 app_ui/document_dialog.py:575
 #: proactive/deadlines.py:110 proactive/deadlines.py:111
-#: proactive/deep_dive_app.py:120 proactive/findings.py:464
-#: proactive/findings.py:873 proactive/findings.py:874
+#: proactive/deep_dive_app.py:120 proactive/findings.py:470
+#: proactive/findings.py:879 proactive/findings.py:880
 msgid "Summary"
 msgstr ""
 
@@ -986,7 +986,7 @@ msgstr ""
 msgid "Actions"
 msgstr ""
 
-#: app_ui/document_dialog.py:667 app_ui/pages/dashboard.py:1799
+#: app_ui/document_dialog.py:667 app_ui/pages/dashboard.py:1809
 msgid "Description"
 msgstr ""
 
@@ -995,7 +995,7 @@ msgstr ""
 msgid "Deadline"
 msgstr ""
 
-#: app_ui/document_dialog.py:681 app_ui/pages/dashboard.py:1755
+#: app_ui/document_dialog.py:681 app_ui/pages/dashboard.py:1765
 msgid "Certain"
 msgstr ""
 
@@ -1122,7 +1122,7 @@ msgid "Re-ingest (extraction + embedding)"
 msgstr ""
 
 #: app_ui/dossier_save.py:30 app_ui/pages/findings.py:2138
-#: proactive/dossiers.py:229
+#: proactive/dossiers.py:239
 msgid "documents"
 msgstr ""
 
@@ -1296,7 +1296,7 @@ msgstr ""
 msgid "Could not save."
 msgstr ""
 
-#: app_ui/dossier_save.py:288 app_ui/pages/brain.py:637
+#: app_ui/dossier_save.py:288 app_ui/pages/brain.py:646
 #, python-brace-format
 msgid "Could not save: {err}"
 msgstr ""
@@ -1643,7 +1643,7 @@ msgid "New field rule"
 msgstr ""
 
 #: app_ui/field_rules_settings.py:348 app_ui/pages/chat.py:4188
-#: app_ui/pages/dashboard.py:1204 app_ui/pages/dashboard.py:1231
+#: app_ui/pages/dashboard.py:1214 app_ui/pages/dashboard.py:1241
 #: app_ui/pages/findings.py:372 app_ui/title_rename_settings.py:231
 #: app_ui/title_rename_settings.py:266 app_ui/title_rename_settings.py:268
 #: werkbank/v2/ui/board.py:139
@@ -2091,14 +2091,14 @@ msgid "Relevant"
 msgstr ""
 
 #: app_ui/findings_view.py:30 app_ui/multi_pick.py:155
-#: app_ui/pages/brain.py:982 app_ui/pages/browser.py:367
+#: app_ui/pages/brain.py:991 app_ui/pages/browser.py:367
 #: app_ui/pages/chat.py:2711 app_ui/pages/findings.py:1099
 #: app_ui/pages/findings.py:1408 proactive/notify/__init__.py:36
 msgid "Done"
 msgstr ""
 
 #: app_ui/findings_view.py:31 app_ui/pages/findings.py:1100
-#: app_ui/pages/findings.py:1408
+#: app_ui/pages/findings.py:1408 proactive/dossiers.py:290
 msgid "Dismissed"
 msgstr ""
 
@@ -2379,7 +2379,7 @@ msgstr ""
 msgid "Open document"
 msgstr ""
 
-#: app_ui/glossary_dialog.py:208 app_ui/pages/dashboard.py:407
+#: app_ui/glossary_dialog.py:208 app_ui/pages/dashboard.py:417
 #: services/briefings.py:264
 msgid "Glossary"
 msgstr ""
@@ -2458,7 +2458,7 @@ msgid "Show {n} more"
 msgstr ""
 
 #: app_ui/glossary_dialog.py:281 app_ui/glossary_dialog.py:312
-#: app_ui/pages/brain.py:406 app_ui/proactive_settings.py:174
+#: app_ui/pages/brain.py:415 app_ui/proactive_settings.py:174
 #: app_ui/proactive_settings.py:549 app_ui/proactive_settings.py:577
 msgid "Saved"
 msgstr ""
@@ -2489,8 +2489,8 @@ msgstr ""
 msgid "No term matches."
 msgstr ""
 
-#: app_ui/glossary_dialog.py:359 app_ui/pages/brain.py:464
-#: app_ui/pages/brain.py:487 app_ui/pages/experts.py:213
+#: app_ui/glossary_dialog.py:359 app_ui/pages/brain.py:473
+#: app_ui/pages/brain.py:496 app_ui/pages/experts.py:213
 msgid "Shared by others"
 msgstr ""
 
@@ -2514,7 +2514,7 @@ msgid ""
 "documents."
 msgstr ""
 
-#: app_ui/help_dialog.py:21 app_ui/modules.py:34 app_ui/pages/dashboard.py:405
+#: app_ui/help_dialog.py:21 app_ui/modules.py:34 app_ui/pages/dashboard.py:415
 #: tests/test_i18n.py:119
 msgid "Dashboard"
 msgstr ""
@@ -2813,7 +2813,7 @@ msgstr ""
 msgid "System"
 msgstr ""
 
-#: app_ui/layout.py:504 app_ui/pages/dashboard.py:537
+#: app_ui/layout.py:504 app_ui/pages/dashboard.py:547
 msgid "Open Paperless-ngx"
 msgstr ""
 
@@ -3110,7 +3110,7 @@ msgstr ""
 msgid "{n} chosen"
 msgstr ""
 
-#: app_ui/note_voice_dialog.py:130 app_ui/pages/brain.py:1763
+#: app_ui/note_voice_dialog.py:130 app_ui/pages/brain.py:1772
 msgid "Edit note by voice"
 msgstr ""
 
@@ -3523,7 +3523,7 @@ msgid "Modules"
 msgstr ""
 
 #: app_ui/pages/chat.py:1393 app_ui/pages/chat.py:4918
-#: app_ui/pages/dashboard.py:447 app_ui/pages/experts.py:128
+#: app_ui/pages/dashboard.py:457 app_ui/pages/experts.py:128
 #: app_ui/pages/findings.py:1076 app_ui/pages/findings.py:1820
 #: app_ui/pages/settings.py:507 app_ui/quick_switcher.py:112
 #: app_ui/quick_switcher.py:124 app_ui/quick_switcher.py:140
@@ -4210,7 +4210,7 @@ msgid "raw-conversation.md"
 msgstr ""
 
 #: app_ui/pages/chat.py:2054 app_ui/pages/chat.py:5804
-#: app_ui/pages/chat.py:6252 app_ui/tool_trace.py:420
+#: app_ui/pages/chat.py:6260 app_ui/tool_trace.py:420
 msgid "Behind the answer"
 msgstr ""
 
@@ -4264,7 +4264,7 @@ msgstr ""
 msgid "Before the answer. Its time is part of the final answer's model time."
 msgstr ""
 
-#: app_ui/pages/brain.py:921 app_ui/tool_trace.py:586 app_ui/tool_trace.py:669
+#: app_ui/pages/brain.py:930 app_ui/tool_trace.py:586 app_ui/tool_trace.py:669
 msgid "Copied"
 msgstr ""
 
@@ -4277,7 +4277,7 @@ msgstr ""
 msgid "{chars} characters · {tok} tokens (estimate)"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:1228 app_ui/tool_trace.py:592
+#: app_ui/pages/dashboard.py:1238 app_ui/tool_trace.py:592
 #: app_ui/tool_trace.py:635 app_ui/tool_trace.py:671
 msgid "(empty)"
 msgstr ""
@@ -5307,7 +5307,7 @@ msgstr ""
 msgid "{m} models × {k} settings = {r} runs of {n} tests ({t})"
 msgstr ""
 
-#: app_ui/pages/benchmark.py:1151 app_ui/pages/dashboard.py:1145
+#: app_ui/pages/benchmark.py:1151 app_ui/pages/dashboard.py:1155
 #: werkbank/v2/ui/brief_dialog.py:159
 msgid "Start"
 msgstr ""
@@ -5522,7 +5522,7 @@ msgstr ""
 msgid "Legend"
 msgstr ""
 
-#: app_ui/pages/benchmark.py:1440 app_ui/pages/dashboard.py:1707
+#: app_ui/pages/benchmark.py:1440 app_ui/pages/dashboard.py:1717
 #: app_ui/pages/findings.py:2168
 msgid "Show all"
 msgstr ""
@@ -5669,7 +5669,7 @@ msgstr ""
 msgid "Marked as correct by you (code check: {s})"
 msgstr ""
 
-#: app_ui/pages/benchmark.py:1669 app_ui/pages/brain.py:1791
+#: app_ui/pages/benchmark.py:1669 app_ui/pages/brain.py:1800
 #: app_ui/pages/chat.py:2710
 msgid "Undo"
 msgstr ""
@@ -5782,477 +5782,477 @@ msgstr ""
 msgid "document not visible to you"
 msgstr ""
 
-#: app_ui/pages/brain.py:382 app_ui/pages/findings.py:2598
+#: app_ui/pages/brain.py:391 app_ui/pages/findings.py:2598
 #: app_ui/pages/findings.py:2676
 msgid "OK"
 msgstr ""
 
-#: app_ui/pages/brain.py:407
+#: app_ui/pages/brain.py:416
 msgid "Saving …"
 msgstr ""
 
-#: app_ui/pages/brain.py:408
+#: app_ui/pages/brain.py:417
 msgid "Unsaved changes"
 msgstr ""
 
-#: app_ui/pages/brain.py:409
+#: app_ui/pages/brain.py:418
 msgid "Merged changes from disk"
 msgstr ""
 
-#: app_ui/pages/brain.py:410
+#: app_ui/pages/brain.py:419
 msgid "Reloaded — changed on disk"
 msgstr ""
 
-#: app_ui/pages/brain.py:411
+#: app_ui/pages/brain.py:420
 msgid "Changed on disk"
 msgstr ""
 
-#: app_ui/pages/brain.py:412
+#: app_ui/pages/brain.py:421
 msgid "Properties were reformatted"
 msgstr ""
 
-#: app_ui/pages/brain.py:493 app_ui/pages/brain.py:1704
+#: app_ui/pages/brain.py:502 app_ui/pages/brain.py:1713
 msgid "Not indexed yet"
 msgstr ""
 
-#: app_ui/pages/brain.py:550
+#: app_ui/pages/brain.py:559
 msgid "This note no longer exists."
 msgstr ""
 
-#: app_ui/pages/brain.py:709
+#: app_ui/pages/brain.py:718
 msgid "The note could not be found anywhere in the vault."
 msgstr ""
 
-#: app_ui/pages/brain.py:718 app_ui/pages/brain.py:743
+#: app_ui/pages/brain.py:727 app_ui/pages/brain.py:752
 msgid "Save as new note"
 msgstr ""
 
-#: app_ui/pages/brain.py:738
+#: app_ui/pages/brain.py:747
 msgid "This note no longer exists on disk."
 msgstr ""
 
-#: app_ui/pages/brain.py:742
+#: app_ui/pages/brain.py:751
 msgid "Find it"
 msgstr ""
 
-#: app_ui/pages/brain.py:747
+#: app_ui/pages/brain.py:756
 msgid "This note changed on disk while you were editing."
 msgstr ""
 
-#: app_ui/pages/brain.py:753
+#: app_ui/pages/brain.py:762
 msgid "On disk"
 msgstr ""
 
-#: app_ui/pages/brain.py:753
+#: app_ui/pages/brain.py:762
 msgid "Yours"
 msgstr ""
 
-#: app_ui/pages/brain.py:758
+#: app_ui/pages/brain.py:767
 msgid "Reload from disk"
 msgstr ""
 
-#: app_ui/pages/brain.py:759
+#: app_ui/pages/brain.py:768
 msgid "Save as copy"
 msgstr ""
 
-#: app_ui/pages/brain.py:760
+#: app_ui/pages/brain.py:769
 msgid "Overwrite"
 msgstr ""
 
-#: app_ui/pages/brain.py:836 app_ui/pages/brain.py:977
+#: app_ui/pages/brain.py:845 app_ui/pages/brain.py:986
 msgid "Add property"
 msgstr ""
 
-#: app_ui/pages/brain.py:842
+#: app_ui/pages/brain.py:851
 msgid "That property already exists."
 msgstr ""
 
-#: app_ui/pages/brain.py:845
+#: app_ui/pages/brain.py:854
 #, python-brace-format
 msgid "{key} is assigned automatically."
 msgstr ""
 
-#: app_ui/pages/brain.py:860
+#: app_ui/pages/brain.py:869
 msgid "Edit properties as YAML"
 msgstr ""
 
-#: app_ui/pages/brain.py:868
+#: app_ui/pages/brain.py:877
 #, python-brace-format
 msgid "{key} is managed by PaperlessBrain and stays unchanged."
 msgstr ""
 
-#: app_ui/pages/brain.py:874 app_ui/pages/settings.py:1104
+#: app_ui/pages/brain.py:883 app_ui/pages/settings.py:1104
 msgid "Apply"
 msgstr ""
 
-#: app_ui/pages/brain.py:884
+#: app_ui/pages/brain.py:893
 #, python-brace-format
 msgid "Invalid YAML: {err}"
 msgstr ""
 
-#: app_ui/pages/brain.py:887
+#: app_ui/pages/brain.py:896
 msgid "Properties must be a mapping of keys to values."
 msgstr ""
 
-#: app_ui/pages/brain.py:927
+#: app_ui/pages/brain.py:936
 msgid "Assigned when indexed"
 msgstr ""
 
-#: app_ui/pages/brain.py:941
+#: app_ui/pages/brain.py:950
 msgid "Excluded from the search index."
 msgstr ""
 
-#: app_ui/pages/brain.py:959
+#: app_ui/pages/brain.py:968
 msgid ""
 "Shared with every user: their chat can use it, and it is listed under "
 "Shared by others. The file stays in your vault."
 msgstr ""
 
-#: app_ui/pages/brain.py:971
+#: app_ui/pages/brain.py:980
 #, python-brace-format
 msgid "Has no effect here — only facts in {folder} can be shared."
 msgstr ""
 
-#: app_ui/pages/brain.py:980
+#: app_ui/pages/brain.py:989
 msgid "Edit YAML"
 msgstr ""
 
-#: app_ui/pages/brain.py:1019
+#: app_ui/pages/brain.py:1028
 msgid "Shared with everyone"
 msgstr ""
 
-#: app_ui/pages/brain.py:1019
+#: app_ui/pages/brain.py:1028
 msgid "Only you"
 msgstr ""
 
-#: app_ui/pages/brain.py:1026
+#: app_ui/pages/brain.py:1035
 msgid "Notes with this tag"
 msgstr ""
 
-#: app_ui/pages/brain.py:1034
+#: app_ui/pages/brain.py:1043
 msgid "No properties."
 msgstr ""
 
-#: app_ui/pages/brain.py:1038
+#: app_ui/pages/brain.py:1047
 msgid "Identity"
 msgstr ""
 
-#: app_ui/pages/brain.py:1043
+#: app_ui/pages/brain.py:1052
 msgid "Edit properties"
 msgstr ""
 
-#: app_ui/pages/brain.py:1106
+#: app_ui/pages/brain.py:1115
 msgid "This is the chat's memory. Changes take effect in the next chat."
 msgstr ""
 
-#: app_ui/pages/brain.py:1107
+#: app_ui/pages/brain.py:1116
 msgid ""
 "Findings and dossiers are managed on the Findings page. Editing the file "
 "can change their state."
 msgstr ""
 
-#: app_ui/pages/brain.py:1109
+#: app_ui/pages/brain.py:1118
 msgid ""
 "Experts are edited on the Experts page. Editing the file directly can "
 "break the expert."
 msgstr ""
 
-#: app_ui/pages/brain.py:1111
+#: app_ui/pages/brain.py:1120
 msgid ""
 "Skills are edited on the Experts page. Editing the file directly can "
 "break the skill."
 msgstr ""
 
-#: app_ui/pages/brain.py:1113
+#: app_ui/pages/brain.py:1122
 msgid "A report written by a deep-research run. A rerun of that run rewrites it."
 msgstr ""
 
-#: app_ui/pages/brain.py:1115
+#: app_ui/pages/brain.py:1124
 msgid "Open Findings"
 msgstr ""
 
-#: app_ui/pages/brain.py:1116 app_ui/pages/brain.py:1117
+#: app_ui/pages/brain.py:1125 app_ui/pages/brain.py:1126
 #: app_ui/pages/settings.py:983
 msgid "Open Experts"
 msgstr ""
 
-#: app_ui/pages/brain.py:1121
+#: app_ui/pages/brain.py:1130
 msgid "Edit a managed note?"
 msgstr ""
 
-#: app_ui/pages/brain.py:1123
+#: app_ui/pages/brain.py:1132
 msgid "The note stays unlocked until you open another one."
 msgstr ""
 
-#: app_ui/pages/brain.py:1129
+#: app_ui/pages/brain.py:1138
 msgid "Edit the file"
 msgstr ""
 
-#: app_ui/pages/brain.py:1152
+#: app_ui/pages/brain.py:1161
 msgid "Managed by PaperlessBrain · read-only"
 msgstr ""
 
-#: app_ui/pages/brain.py:1155
+#: app_ui/pages/brain.py:1164
 msgid "Unlock to edit"
 msgstr ""
 
-#: app_ui/pages/brain.py:1159
+#: app_ui/pages/brain.py:1168
 msgid "Unlocked — you are editing a managed note"
 msgstr ""
 
-#: app_ui/pages/brain.py:1161
+#: app_ui/pages/brain.py:1170
 msgid "Lock again"
 msgstr ""
 
-#: app_ui/pages/brain.py:1166
+#: app_ui/pages/brain.py:1175
 #, python-brace-format
 msgid "{action} in {folder}"
 msgstr ""
 
-#: app_ui/pages/brain.py:1167
+#: app_ui/pages/brain.py:1176
 #, python-brace-format
 msgid "{action} in the vault root"
 msgstr ""
 
-#: app_ui/pages/brain.py:1175
+#: app_ui/pages/brain.py:1184
 #, python-brace-format
 msgid ""
 "This is inside a folder PaperlessBrain manages ({folder}). Change it "
 "anyway?"
 msgstr ""
 
-#: app_ui/pages/brain.py:1179
+#: app_ui/pages/brain.py:1188
 msgid "Change it"
 msgstr ""
 
-#: app_ui/pages/brain.py:1187 app_ui/pages/brain.py:1667
+#: app_ui/pages/brain.py:1196 app_ui/pages/brain.py:1676
 msgid "New note"
 msgstr ""
 
-#: app_ui/pages/brain.py:1205 app_ui/pages/brain.py:1670
+#: app_ui/pages/brain.py:1214 app_ui/pages/brain.py:1679
 #: app_ui/pages/chat.py:2300 app_ui/pages/chat.py:2571
 #: app_ui/pages/findings.py:1115 app_ui/pages/findings.py:2617
 msgid "New folder"
 msgstr ""
 
-#: app_ui/pages/brain.py:1219
+#: app_ui/pages/brain.py:1228
 #, python-brace-format
 msgid ""
 "{folder} is managed by PaperlessBrain — it cannot be renamed, moved or "
 "deleted."
 msgstr ""
 
-#: app_ui/pages/brain.py:1223
+#: app_ui/pages/brain.py:1232
 msgid "Shared notes are read-only."
 msgstr ""
 
-#: app_ui/pages/brain.py:1242
+#: app_ui/pages/brain.py:1251
 #, python-brace-format
 msgid "Updated links in {n} notes."
 msgstr ""
 
-#: app_ui/pages/brain.py:1251 app_ui/pages/brain.py:1357
-#: app_ui/pages/brain.py:1750 app_ui/pages/brain.py:1771
+#: app_ui/pages/brain.py:1260 app_ui/pages/brain.py:1366
+#: app_ui/pages/brain.py:1759 app_ui/pages/brain.py:1780
 #: app_ui/pages/chat.py:2261 app_ui/pages/chat.py:2321
 #: app_ui/pages/findings.py:1807
 msgid "Rename"
 msgstr ""
 
-#: app_ui/pages/brain.py:1297
+#: app_ui/pages/brain.py:1306
 msgid "Vault root"
 msgstr ""
 
-#: app_ui/pages/brain.py:1299
+#: app_ui/pages/brain.py:1308
 #, python-brace-format
 msgid "Move “{name}” to …"
 msgstr ""
 
-#: app_ui/pages/brain.py:1305 app_ui/pages/chat.py:2611
+#: app_ui/pages/brain.py:1314 app_ui/pages/chat.py:2611
 #: app_ui/pages/chat.py:2640 app_ui/pages/findings.py:2339
 msgid "Move"
 msgstr ""
 
-#: app_ui/pages/brain.py:1315
+#: app_ui/pages/brain.py:1324
 #, python-brace-format
 msgid "Delete “{name}” permanently?"
 msgstr ""
 
-#: app_ui/pages/brain.py:1343
+#: app_ui/pages/brain.py:1352
 msgid "Managed by PaperlessBrain — cannot be renamed, moved or deleted."
 msgstr ""
 
-#: app_ui/pages/brain.py:1353
+#: app_ui/pages/brain.py:1362
 msgid "New note here"
 msgstr ""
 
-#: app_ui/pages/brain.py:1354
+#: app_ui/pages/brain.py:1363
 msgid "New folder here"
 msgstr ""
 
-#: app_ui/pages/brain.py:1356 app_ui/pages/brain.py:1862
+#: app_ui/pages/brain.py:1365 app_ui/pages/brain.py:1871
 msgid "Open"
 msgstr ""
 
-#: app_ui/pages/brain.py:1358 app_ui/pages/brain.py:1772
+#: app_ui/pages/brain.py:1367 app_ui/pages/brain.py:1781
 #: app_ui/pages/findings.py:2252
 msgid "Move to …"
 msgstr ""
 
-#: app_ui/pages/brain.py:1395
+#: app_ui/pages/brain.py:1404
 #, python-brace-format
 msgid "Indexing failed: {err}"
 msgstr ""
 
-#: app_ui/pages/brain.py:1402
+#: app_ui/pages/brain.py:1411
 msgid "Vault indexed."
 msgstr ""
 
-#: app_ui/pages/brain.py:1431
+#: app_ui/pages/brain.py:1440
 msgid "Select a note first."
 msgstr ""
 
-#: app_ui/pages/brain.py:1434
+#: app_ui/pages/brain.py:1443
 msgid "Unlock the note first."
 msgstr ""
 
-#: app_ui/pages/brain.py:1482
+#: app_ui/pages/brain.py:1491
 #, python-brace-format
 msgid "“{name}” does not exist yet. Create it?"
 msgstr ""
 
-#: app_ui/pages/brain.py:1486
+#: app_ui/pages/brain.py:1495
 msgid "Create note"
 msgstr ""
 
-#: app_ui/pages/brain.py:1522
+#: app_ui/pages/brain.py:1531
 #, python-brace-format
 msgid "{n} notes"
 msgstr ""
 
-#: app_ui/pages/brain.py:1538
+#: app_ui/pages/brain.py:1547
 msgid "No note contains that."
 msgstr ""
 
-#: app_ui/pages/brain.py:1579
+#: app_ui/pages/brain.py:1588
 #, python-brace-format
 msgid "Linked mentions ({n})"
 msgstr ""
 
-#: app_ui/pages/brain.py:1582
+#: app_ui/pages/brain.py:1591
 msgid "No other note links here."
 msgstr ""
 
-#: app_ui/pages/brain.py:1615 app_ui/pages/brain.py:1877
+#: app_ui/pages/brain.py:1624 app_ui/pages/brain.py:1886
 msgid "Open a note …"
 msgstr ""
 
-#: app_ui/pages/brain.py:1659 app_ui/pages/chat.py:1400
+#: app_ui/pages/brain.py:1668 app_ui/pages/chat.py:1400
 #: app_ui/pages/experts.py:129
 msgid "Vault"
 msgstr ""
 
-#: app_ui/pages/brain.py:1664
+#: app_ui/pages/brain.py:1673
 msgid "Open a note (Ctrl+O)"
 msgstr ""
 
-#: app_ui/pages/brain.py:1676
+#: app_ui/pages/brain.py:1685
 msgid "Hide PaperlessBrain's folders"
 msgstr ""
 
-#: app_ui/pages/brain.py:1677
+#: app_ui/pages/brain.py:1686
 msgid ""
 "Show PaperlessBrain's folders (memory, research, experts, skills, "
 "findings)"
 msgstr ""
 
-#: app_ui/pages/brain.py:1690
+#: app_ui/pages/brain.py:1699
 msgid "Search in notes …"
 msgstr ""
 
-#: app_ui/pages/brain.py:1717
+#: app_ui/pages/brain.py:1726
 msgid "Index now"
 msgstr ""
 
-#: app_ui/pages/brain.py:1719
+#: app_ui/pages/brain.py:1728
 msgid ""
 "Make edited notes findable by the chat right away. Happens on its own "
 "with the next chat message."
 msgstr ""
 
-#: app_ui/pages/brain.py:1768
+#: app_ui/pages/brain.py:1777
 msgid "Live preview"
 msgstr ""
 
-#: app_ui/pages/brain.py:1769
+#: app_ui/pages/brain.py:1778
 msgid "Source mode"
 msgstr ""
 
-#: app_ui/pages/brain.py:1775
+#: app_ui/pages/brain.py:1784
 msgid "Open a note … (Ctrl+O)"
 msgstr ""
 
-#: app_ui/pages/brain.py:1786
+#: app_ui/pages/brain.py:1795
 msgid "Heading"
 msgstr ""
 
-#: app_ui/pages/brain.py:1786
+#: app_ui/pages/brain.py:1795
 msgid "Bold"
 msgstr ""
 
-#: app_ui/pages/brain.py:1787
+#: app_ui/pages/brain.py:1796
 msgid "Italic"
 msgstr ""
 
-#: app_ui/pages/brain.py:1788 app_ui/pages/browser.py:705
+#: app_ui/pages/brain.py:1797 app_ui/pages/browser.py:705
 #: app_ui/pages/findings.py:966
 msgid "List"
 msgstr ""
 
-#: app_ui/pages/brain.py:1789
+#: app_ui/pages/brain.py:1798
 msgid "Checkbox"
 msgstr ""
 
-#: app_ui/pages/brain.py:1790
+#: app_ui/pages/brain.py:1799
 msgid "Link to a note"
 msgstr ""
 
-#: app_ui/pages/brain.py:1791
+#: app_ui/pages/brain.py:1800
 msgid "Redo"
 msgstr ""
 
-#: app_ui/pages/brain.py:1800
+#: app_ui/pages/brain.py:1809
 msgid "Properties"
 msgstr ""
 
-#: app_ui/pages/brain.py:1839
+#: app_ui/pages/brain.py:1848
 #, python-brace-format
 msgid "Shared by {user} — read-only. Only they can change it."
 msgstr ""
 
-#: app_ui/pages/brain.py:1844
+#: app_ui/pages/brain.py:1853
 #, python-brace-format
 msgid "Due: {date}"
 msgstr ""
 
-#: app_ui/pages/brain.py:1858
+#: app_ui/pages/brain.py:1867
 msgid "Attachments are read-only."
 msgstr ""
 
-#: app_ui/pages/brain.py:1870
+#: app_ui/pages/brain.py:1879
 msgid "Select a note to edit it."
 msgstr ""
 
-#: app_ui/pages/brain.py:1875
+#: app_ui/pages/brain.py:1884
 msgid "Show notes"
 msgstr ""
 
-#: app_ui/pages/browser.py:261 app_ui/pages/dashboard.py:339
+#: app_ui/pages/browser.py:261 app_ui/pages/dashboard.py:349
 #: app_ui/pages/findings.py:837
 #, python-brace-format
 msgid "#{id} unpinned"
 msgstr ""
 
-#: app_ui/pages/browser.py:265 app_ui/pages/dashboard.py:342
+#: app_ui/pages/browser.py:265 app_ui/pages/dashboard.py:352
 #: app_ui/pages/findings.py:841
 #, python-brace-format
 msgid "#{id} pinned"
@@ -6359,7 +6359,7 @@ msgstr ""
 msgid "Group by"
 msgstr ""
 
-#: app_ui/pages/browser.py:746 app_ui/pages/dashboard.py:734
+#: app_ui/pages/browser.py:746 app_ui/pages/dashboard.py:744
 #, python-brace-format
 msgid "Could not load the document list: {err}"
 msgstr ""
@@ -6411,7 +6411,7 @@ msgstr ""
 msgid "Calendar entry"
 msgstr ""
 
-#: app_ui/pages/chat.py:359 proactive/findings.py:474 proactive/findings.py:879
+#: app_ui/pages/chat.py:359 proactive/findings.py:480 proactive/findings.py:885
 #: werkbank/v2/ui/board.py:105
 msgid "Sources"
 msgstr ""
@@ -6434,7 +6434,7 @@ msgstr ""
 msgid "The model stopped answering — no response for several minutes."
 msgstr ""
 
-#: app_ui/pages/chat.py:1395 app_ui/pages/dashboard.py:617
+#: app_ui/pages/chat.py:1395 app_ui/pages/dashboard.py:627
 #: app_ui/pages/experts.py:128 app_ui/pages/settings.py:792
 msgid "Calendar"
 msgstr ""
@@ -7016,7 +7016,7 @@ msgstr ""
 msgid "Cc"
 msgstr ""
 
-#: app_ui/pages/chat.py:4119 app_ui/pages/dashboard.py:1797
+#: app_ui/pages/chat.py:4119 app_ui/pages/dashboard.py:1807
 #: proactive/deadlines.py:51
 msgid "Date"
 msgstr ""
@@ -7369,11 +7369,11 @@ msgid ""
 "it faster."
 msgstr ""
 
-#: app_ui/pages/chat.py:6156
+#: app_ui/pages/chat.py:6164
 msgid "The model ended without an answer. Please send your message again."
 msgstr ""
 
-#: app_ui/pages/chat.py:6243
+#: app_ui/pages/chat.py:6251
 msgid "The answer is still being written …"
 msgstr ""
 
@@ -7382,390 +7382,390 @@ msgstr ""
 msgid "… +{n} more"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:309
+#: app_ui/pages/dashboard.py:319
 msgid "January"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:309
+#: app_ui/pages/dashboard.py:319
 msgid "February"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:309
+#: app_ui/pages/dashboard.py:319
 msgid "March"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:309
+#: app_ui/pages/dashboard.py:319
 msgid "April"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:310
+#: app_ui/pages/dashboard.py:320
 msgid "May"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:310
+#: app_ui/pages/dashboard.py:320
 msgid "June"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:310
+#: app_ui/pages/dashboard.py:320
 msgid "July"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:310
+#: app_ui/pages/dashboard.py:320
 msgid "August"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:311
+#: app_ui/pages/dashboard.py:321
 msgid "September"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:311
+#: app_ui/pages/dashboard.py:321
 msgid "October"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:311
+#: app_ui/pages/dashboard.py:321
 msgid "November"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:311
+#: app_ui/pages/dashboard.py:321
 msgid "December"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:422
+#: app_ui/pages/dashboard.py:432
 #, python-brace-format
 msgid "{n} terms from your documents for your glossary"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:424 werkbank/v2/ui/page.py:490
+#: app_ui/pages/dashboard.py:434 werkbank/v2/ui/page.py:490
 msgid "Review"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:448
+#: app_ui/pages/dashboard.py:458
 msgid "Loading..."
 msgstr ""
 
-#: app_ui/pages/dashboard.py:452 app_ui/pages/dashboard.py:1099
+#: app_ui/pages/dashboard.py:462 app_ui/pages/dashboard.py:1109
 #, python-brace-format
 msgid "Last sync: {ts}"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:468
+#: app_ui/pages/dashboard.py:478
 msgid "Synchronize Paperless now"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:474
+#: app_ui/pages/dashboard.py:484
 msgid "Stop the sync after the current document"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:481 app_ui/pages/dashboard.py:803
+#: app_ui/pages/dashboard.py:491 app_ui/pages/dashboard.py:813
 msgid "Sync log"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:484
+#: app_ui/pages/dashboard.py:494
 msgid "Brain vault"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:491
+#: app_ui/pages/dashboard.py:501
 msgid "Tidy up memory"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:495
+#: app_ui/pages/dashboard.py:505
 msgid "Analyze and clean up memory"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:506
+#: app_ui/pages/dashboard.py:516
 msgid "System status"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:516
+#: app_ui/pages/dashboard.py:526
 msgid "Local inference"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:522
+#: app_ui/pages/dashboard.py:532
 msgid "SearXNG (web search)"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:524
+#: app_ui/pages/dashboard.py:534
 msgid "Whisper (transcription)"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:526
+#: app_ui/pages/dashboard.py:536
 msgid "Proactive worker"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:551
+#: app_ui/pages/dashboard.py:561
 msgid "Activity of the last two weeks"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:591
+#: app_ui/pages/dashboard.py:601
 msgid "Optional services"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:608 app_ui/pages/settings.py:715
+#: app_ui/pages/dashboard.py:618 app_ui/pages/settings.py:715
 msgid "Email (IMAP)"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:626
+#: app_ui/pages/dashboard.py:636
 msgid "Deadlines"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:652
+#: app_ui/pages/dashboard.py:662
 msgid "Calendar & deadlines"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:720
+#: app_ui/pages/dashboard.py:730
 msgid "No longer in Paperless."
 msgstr ""
 
-#: app_ui/pages/dashboard.py:844
+#: app_ui/pages/dashboard.py:854
 #, python-brace-format
 msgid "⚠ {n} docs with outdated prompt version (current v{v})"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:856
+#: app_ui/pages/dashboard.py:866
 msgid "Sync already running…"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:931
+#: app_ui/pages/dashboard.py:941
 #, python-brace-format
 msgid "✓ #{id} imported"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:934
+#: app_ui/pages/dashboard.py:944
 #, python-brace-format
 msgid "✗ #{id} error"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:944
+#: app_ui/pages/dashboard.py:954
 #, python-brace-format
 msgid "#{id} removed"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:1080
+#: app_ui/pages/dashboard.py:1090
 msgid "Sync stopped"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:1083
+#: app_ui/pages/dashboard.py:1093
 msgid "Sync complete"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:1090
+#: app_ui/pages/dashboard.py:1100
 #, python-brace-format
 msgid "{new} new, {removed} removed"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:1104 app_ui/pages/dashboard.py:1398
+#: app_ui/pages/dashboard.py:1114 app_ui/pages/dashboard.py:1408
 #, python-brace-format, python-format
 msgid "{pct} % indexed in ChromaDB"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:1109
+#: app_ui/pages/dashboard.py:1119
 #, python-brace-format
 msgid "Sync error: {err}"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:1123
+#: app_ui/pages/dashboard.py:1133
 msgid "Sync"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:1126
+#: app_ui/pages/dashboard.py:1136
 msgid ""
 "New documents are always ingested. Additionally, outdated documents (old "
 "prompt version) are re-ingested — up to how many? Empty = all. Large "
 "numbers can take a long time."
 msgstr ""
 
-#: app_ui/pages/dashboard.py:1130
+#: app_ui/pages/dashboard.py:1140
 msgid "Max. re-ingests (empty = all)"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:1159
+#: app_ui/pages/dashboard.py:1169
 msgid "Stopping after the current document…"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:1176
+#: app_ui/pages/dashboard.py:1186
 msgid ""
 "No model configured for dreaming. Please set one in Settings > Memory "
 "maintenance."
 msgstr ""
 
-#: app_ui/pages/dashboard.py:1185
+#: app_ui/pages/dashboard.py:1195
 msgid "No memory entries available."
 msgstr ""
 
-#: app_ui/pages/dashboard.py:1198
+#: app_ui/pages/dashboard.py:1208
 msgid "Error during memory analysis"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:1219
+#: app_ui/pages/dashboard.py:1229
 msgid "Memory analysis"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:1222
+#: app_ui/pages/dashboard.py:1232
 msgid "No actions suggested."
 msgstr ""
 
-#: app_ui/pages/dashboard.py:1225
+#: app_ui/pages/dashboard.py:1235
 msgid "LLM response (debug)"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:1246
+#: app_ui/pages/dashboard.py:1256
 msgid "Memory cleanup"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:1250
+#: app_ui/pages/dashboard.py:1260
 #, python-brace-format
 msgid "{n} actions suggested — deselect to skip"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:1270
+#: app_ui/pages/dashboard.py:1280
 msgid "🗑 Delete"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:1271
+#: app_ui/pages/dashboard.py:1281
 msgid "✏️ Update"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:1273
+#: app_ui/pages/dashboard.py:1283
 msgid "🏷️ Update tags"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:1291
+#: app_ui/pages/dashboard.py:1301
 #, python-brace-format
 msgid "Current: {text}"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:1298
+#: app_ui/pages/dashboard.py:1308
 #, python-brace-format
 msgid "New: {text}"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:1309
+#: app_ui/pages/dashboard.py:1319
 #, python-brace-format
 msgid "Tags old: {tags}"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:1312
+#: app_ui/pages/dashboard.py:1322
 #, python-brace-format
 msgid "Tags new: {tags}"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:1321
+#: app_ui/pages/dashboard.py:1331
 msgid "No actions selected."
 msgstr ""
 
-#: app_ui/pages/dashboard.py:1329
+#: app_ui/pages/dashboard.py:1339
 #, python-brace-format
 msgid "Cleanup complete: {d} deleted, {u} updated."
 msgstr ""
 
-#: app_ui/pages/dashboard.py:1344
+#: app_ui/pages/dashboard.py:1354
 msgid "Run selected"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:1379 app_ui/pages/dashboard.py:1409
-#: app_ui/pages/dashboard.py:1413
+#: app_ui/pages/dashboard.py:1389 app_ui/pages/dashboard.py:1419
+#: app_ui/pages/dashboard.py:1423
 msgid "Offline"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:1382 app_ui/pages/dashboard.py:1413
+#: app_ui/pages/dashboard.py:1392 app_ui/pages/dashboard.py:1423
 msgid "Online"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:1383
+#: app_ui/pages/dashboard.py:1393
 msgid "Asleep — wakes on request"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:1383
+#: app_ui/pages/dashboard.py:1393
 msgid "Waking up…"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:1384
+#: app_ui/pages/dashboard.py:1394
 msgid "Shutting down…"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:1401
+#: app_ui/pages/dashboard.py:1411
 msgid "Paperless not reachable"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:1405
+#: app_ui/pages/dashboard.py:1415
 msgid "Running"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:1405
+#: app_ui/pages/dashboard.py:1415
 msgid "No sign of life"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:1416
+#: app_ui/pages/dashboard.py:1426
 #, python-brace-format
 msgid "{n} docs"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:1416
+#: app_ui/pages/dashboard.py:1426
 msgid "Error"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:1437
+#: app_ui/pages/dashboard.py:1447
 #, python-brace-format
 msgid "{up} of {n} online"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:1504 app_ui/pages/dashboard.py:1506
-#: app_ui/pages/dashboard.py:1519
+#: app_ui/pages/dashboard.py:1514 app_ui/pages/dashboard.py:1516
+#: app_ui/pages/dashboard.py:1529
 msgid "Not configured"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:1515
+#: app_ui/pages/dashboard.py:1525
 #, python-brace-format
 msgid "iCal ({n} calendars)"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:1590
+#: app_ui/pages/dashboard.py:1600
 msgid "upcoming"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:1592
+#: app_ui/pages/dashboard.py:1602
 #, python-brace-format
 msgid "{n} overdue"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:1594
+#: app_ui/pages/dashboard.py:1604
 msgid "Show overdue deadlines only"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:1693
+#: app_ui/pages/dashboard.py:1703
 msgid "No deadlines found."
 msgstr ""
 
-#: app_ui/pages/dashboard.py:1704
+#: app_ui/pages/dashboard.py:1714
 msgid "Overdue only"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:1719
+#: app_ui/pages/dashboard.py:1729
 #, python-brace-format
 msgid "{n} hidden"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:1722
+#: app_ui/pages/dashboard.py:1732
 msgid "Show"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:1722 app_ui/pages/dashboard.py:1772
+#: app_ui/pages/dashboard.py:1732 app_ui/pages/dashboard.py:1782
 msgid "Hide"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:1755
+#: app_ui/pages/dashboard.py:1765
 msgid "Uncertain"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:1772
+#: app_ui/pages/dashboard.py:1782
 msgid "Show again"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:1800
+#: app_ui/pages/dashboard.py:1810
 msgid "Doc"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:1829
+#: app_ui/pages/dashboard.py:1839
 #, python-brace-format
 msgid "Page {page} / {total}  ·  {count} entries"
 msgstr ""
@@ -8280,7 +8280,7 @@ msgid "Searching …"
 msgstr ""
 
 #: app_ui/pages/findings.py:1071 app_ui/pages/findings.py:1819
-#: proactive/dossiers.py:256
+#: proactive/dossiers.py:392
 msgid "Insights"
 msgstr ""
 
@@ -8478,7 +8478,7 @@ msgstr ""
 msgid "Move to another dossier"
 msgstr ""
 
-#: app_ui/pages/findings.py:1476 proactive/reactions.py:56
+#: app_ui/pages/findings.py:1476 proactive/reactions.py:64
 msgid "This item no longer exists."
 msgstr ""
 
@@ -8516,7 +8516,7 @@ msgstr ""
 msgid "Apply “{action}” to this item?"
 msgstr ""
 
-#: app_ui/pages/findings.py:1552 proactive/reactions.py:55
+#: app_ui/pages/findings.py:1552 proactive/reactions.py:63
 msgid "Already handled."
 msgstr ""
 
@@ -8690,7 +8690,7 @@ msgstr ""
 msgid "Delete dossier"
 msgstr ""
 
-#: app_ui/pages/findings.py:1820 proactive/dossiers.py:259
+#: app_ui/pages/findings.py:1820 proactive/dossiers.py:395
 msgid "Research"
 msgstr ""
 
@@ -8819,7 +8819,7 @@ msgstr ""
 msgid "File"
 msgstr ""
 
-#: app_ui/pages/findings.py:2043 proactive/dossiers.py:246
+#: app_ui/pages/findings.py:2043 proactive/dossiers.py:382
 msgid "Current state"
 msgstr ""
 
@@ -8840,7 +8840,7 @@ msgstr ""
 msgid "All {n}"
 msgstr ""
 
-#: app_ui/pages/findings.py:2061 proactive/dossiers.py:250
+#: app_ui/pages/findings.py:2061 proactive/dossiers.py:386
 msgid "Open questions"
 msgstr ""
 
@@ -8906,7 +8906,7 @@ msgstr ""
 msgid "Remove insight"
 msgstr ""
 
-#: app_ui/pages/findings.py:2189 proactive/dossiers.py:236
+#: app_ui/pages/findings.py:2189 proactive/dossiers.py:246
 #, python-brace-format
 msgid "unconfirmed numbers: {n}"
 msgstr ""
@@ -9866,8 +9866,8 @@ msgstr ""
 msgid "Renewal"
 msgstr ""
 
-#: proactive/deadlines.py:108 proactive/findings.py:843
-#: proactive/findings.py:871
+#: proactive/deadlines.py:108 proactive/findings.py:849
+#: proactive/findings.py:877
 #, python-brace-format
 msgid "Seen in {n} documents: {docs}"
 msgstr ""
@@ -9885,18 +9885,22 @@ msgstr ""
 msgid "Due today."
 msgstr ""
 
-#: proactive/dossiers.py:224
+#: proactive/dossiers.py:234
 msgid "conversation"
 msgstr ""
 
-#: proactive/dossiers.py:232
+#: proactive/dossiers.py:242
 #, python-brace-format
 msgid "evidence: {e}"
 msgstr ""
 
-#: proactive/dossiers.py:234
+#: proactive/dossiers.py:244
 #, python-brace-format
 msgid "merged by {m}"
+msgstr ""
+
+#: proactive/dossiers.py:290
+msgid "Marked done"
 msgstr ""
 
 #: proactive/findings.py:125
@@ -9909,51 +9913,51 @@ msgstr ""
 msgid "Original finding ({date})"
 msgstr ""
 
-#: proactive/findings.py:466
+#: proactive/findings.py:472
 msgid "Evidence"
 msgstr ""
 
-#: proactive/findings.py:480
+#: proactive/findings.py:486
 msgid "Open points"
 msgstr ""
 
-#: proactive/findings.py:482 proactive/findings.py:875
+#: proactive/findings.py:488 proactive/findings.py:881
 msgid "Recommendation"
 msgstr ""
 
-#: proactive/findings.py:550
+#: proactive/findings.py:556
 msgid "Not financial or investment advice. Check the recommendation yourself."
 msgstr ""
 
-#: proactive/reactions.py:47
+#: proactive/reactions.py:55
 msgid "Noted — a closer look is being prepared."
 msgstr ""
 
-#: proactive/reactions.py:48
+#: proactive/reactions.py:56
 msgid "Snoozed for a week."
 msgstr ""
 
-#: proactive/reactions.py:49
+#: proactive/reactions.py:57
 msgid "Kept in view — a reminder will bring it back."
 msgstr ""
 
-#: proactive/reactions.py:50
+#: proactive/reactions.py:58
 msgid "Dismissed."
 msgstr ""
 
-#: proactive/reactions.py:51
+#: proactive/reactions.py:59
 msgid "Understood — no more messages on this topic."
 msgstr ""
 
-#: proactive/reactions.py:52
+#: proactive/reactions.py:60
 msgid "Marked as done."
 msgstr ""
 
-#: proactive/reactions.py:53
+#: proactive/reactions.py:61
 msgid "Thanks — marked as wrongly detected."
 msgstr ""
 
-#: proactive/reactions.py:54
+#: proactive/reactions.py:62
 msgid "Restored — open again."
 msgstr ""
 
@@ -10121,103 +10125,107 @@ msgstr ""
 msgid "no text could be read from it"
 msgstr ""
 
-#: services/chat_service.py:984
+#: services/chat_service.py:997
 msgid "🔍 Searching documents..."
 msgstr ""
 
-#: services/chat_service.py:985
+#: services/chat_service.py:998
 msgid "🔎 Analytical search..."
 msgstr ""
 
-#: services/chat_service.py:986
+#: services/chat_service.py:999
 msgid "🧲 Searching similar documents..."
 msgstr ""
 
-#: services/chat_service.py:987
+#: services/chat_service.py:1000
 msgid "📋 Loading document details..."
 msgstr ""
 
-#: services/chat_service.py:988
+#: services/chat_service.py:1001
 msgid "📊 Loading table..."
 msgstr ""
 
-#: services/chat_service.py:989
+#: services/chat_service.py:1002
 msgid "📄 Reading page text..."
 msgstr ""
 
-#: services/chat_service.py:990
+#: services/chat_service.py:1003
 msgid "👁 Visual analysis..."
 msgstr ""
 
-#: services/chat_service.py:991
+#: services/chat_service.py:1004
 msgid "🔍 Looking at the picture..."
 msgstr ""
 
-#: services/chat_service.py:992
+#: services/chat_service.py:1005
 msgid "🖼 Showing image..."
 msgstr ""
 
-#: services/chat_service.py:993
+#: services/chat_service.py:1006
 msgid "🌐 Web search..."
 msgstr ""
 
-#: services/chat_service.py:994
+#: services/chat_service.py:1007
 msgid "🌐 Loading web page..."
 msgstr ""
 
-#: services/chat_service.py:995
+#: services/chat_service.py:1008
+msgid "🖼️ Looking for pictures on the page..."
+msgstr ""
+
+#: services/chat_service.py:1009
 msgid "🧮 Calculating..."
 msgstr ""
 
-#: services/chat_service.py:996
+#: services/chat_service.py:1010
 msgid "📅 Getting date..."
 msgstr ""
 
-#: services/chat_service.py:997
+#: services/chat_service.py:1011
 msgid "📌 Loading deadlines..."
 msgstr ""
 
-#: services/chat_service.py:998
+#: services/chat_service.py:1012
 msgid "📌 Creating deadline..."
 msgstr ""
 
-#: services/chat_service.py:999
+#: services/chat_service.py:1013
 msgid "🗒 Saving note..."
 msgstr ""
 
-#: services/chat_service.py:1000
+#: services/chat_service.py:1014
 msgid "📧 Searching emails..."
 msgstr ""
 
-#: services/chat_service.py:1001
+#: services/chat_service.py:1015
 msgid "📅 Searching calendar..."
 msgstr ""
 
-#: services/chat_service.py:1002
+#: services/chat_service.py:1016
 msgid "🧠 Saving fact..."
 msgstr ""
 
-#: services/chat_service.py:1003
+#: services/chat_service.py:1017
 msgid "🧠 Searching memory..."
 msgstr ""
 
-#: services/chat_service.py:1004
+#: services/chat_service.py:1018
 msgid "🧠 Updating fact..."
 msgstr ""
 
-#: services/chat_service.py:1005
+#: services/chat_service.py:1019
 msgid "🧠 Deleting fact..."
 msgstr ""
 
-#: services/chat_service.py:1006
+#: services/chat_service.py:1020
 msgid "📓 Searching notes..."
 msgstr ""
 
-#: services/chat_service.py:1007
+#: services/chat_service.py:1021
 msgid "Loading skill..."
 msgstr ""
 
-#: services/chat_service.py:4140
+#: services/chat_service.py:4194
 msgid ""
 "*I could not finish an answer within the steps one question may take. Ask"
 " again, perhaps more narrowly.*"
