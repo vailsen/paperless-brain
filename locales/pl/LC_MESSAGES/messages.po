@@ -7547,3 +7547,36 @@ msgstr "Terminy z Twoich dokumentów do słownika: {n}"
 
 msgid "Show {n} more"
 msgstr "Pokaż kolejne ({n})"
+
+#: app_ui/pages/dashboard.py:65 app_ui/inference_timeline.py
+msgid "Mon"
+msgstr "Pn"
+
+#: app_ui/pages/dashboard.py:65 app_ui/inference_timeline.py
+msgid "Tue"
+msgstr "Wt"
+
+#: app_ui/pages/dashboard.py:65 app_ui/inference_timeline.py
+msgid "Wed"
+msgstr "Śr"
+
+#: app_ui/pages/dashboard.py:65 app_ui/inference_timeline.py
+msgid "Thu"
+msgstr "Cz"
+
+#: app_ui/pages/dashboard.py:65 app_ui/inference_timeline.py
+msgid "Fri"
+msgstr "Pt"
+
+#: app_ui/pages/dashboard.py:65 app_ui/inference_timeline.py
+msgid "Sat"
+msgstr "So"
+
+#: app_ui/pages/dashboard.py:65 app_ui/inference_timeline.py
+msgid "Sun"
+msgstr "Nd"
+
+#: app_ui/pages/dashboard.py
+#, python-brace-format
+msgid "… +{n} more"
+msgstr "… +{n} więcej"

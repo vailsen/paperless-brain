@@ -985,3 +985,25 @@ def test_behind_the_mean_single_runs_spread_and_their_sort():
     assert "data-bm-expand='b'" in row and "bm-sd" in row and "±10.0" in row
     assert "bm-sd" not in rank_row_html(2, single, 1, "score", {k: k for k in _SORT_KEYS})
     assert "Run 2" in run_row_html(2, batch["members"][1], 0, "score", {k: k for k in _SORT_KEYS}, "Run {i}")
+
+
+def test_ranking_bar_follows_the_sort_column():
+    from app_ui.pages.benchmark import _bar, bar_scale, bar_value
+
+    fast = {"score": 0.9, "done": 10, "passed": 9, "total_ms": 60_000, "median_ms": 5000,
+            "median_ttft_ms": 800, "load_ms": None, "tool_calls": 20, "out_tokens": 3000, "runs": 1}
+    slow = {**fast, "score": 0.8, "total_ms": 120_000}
+    assert bar_value(fast, "total") == 60_000 and bar_value(fast, "load") is None
+    assert bar_scale([fast, slow], "total") == 120_000 and bar_scale([fast], "score") == 100.0
+    html = _bar(fast, "red", "total", bar_scale([fast, slow], "total"))
+    assert "width:50.0%" in html and "bm-pass-line" not in html and "90" in html  # score kept beside
+    assert "bm-pass-line" in _bar(fast, "red")  # sorted by score: as before
+    assert "width:0.0%" in _bar(fast, "red", "load", 1000.0)  # not measured: no bar
+
+
+def test_best_setting_only_keeps_each_models_top_score():
+    from app_ui.pages.benchmark import best_setting_only
+
+    rows = [{"model_id": "a", "score": 0.7, "run_id": 1}, {"model_id": "a", "score": 0.9, "run_id": 2},
+            {"model_id": "b", "score": 0.5, "run_id": 3}, {"model_id": "a", "score": 0.8, "run_id": 4}]
+    assert [r["run_id"] for r in best_setting_only(rows)] == [2, 3]
