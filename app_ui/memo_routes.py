@@ -23,7 +23,6 @@ from nicegui import app as ng_app
 
 from config.settings import settings
 from services import memo_service, transcription
-from services.credential_store import load_credentials
 from services.session_auth import get_session_token
 from services.user_prefs import get_pref
 
@@ -83,12 +82,9 @@ def _memo_model(username: str, token: str) -> str:
     back to the chat model so the feature still works before anyone visits
     settings.
     """
-    try:
-        creds = load_credentials(username, token) if username and token else {}
-    except Exception:  # a broken credential file must not kill the transcript
-        _log.warning("could not read credentials for %s", username, exc_info=True)
-        creds = {}
-    return (creds.get("memo_model") or "").strip() or get_pref("chat_model_name", "")
+    from services import model_choices
+
+    return model_choices.get(username, "memo_model", token).strip() or get_pref("chat_model_name", "")
 
 
 def memo_ai_enabled(username: str) -> bool:

@@ -548,7 +548,8 @@ def _reminders_section(username: str) -> None:
         inp.set_value(", ".join(str(n) for n in offsets))
         ui.notify(_("Saved"), type="positive")
 
-    ui.button(_("Save"), on_click=_save).props("flat dense size=sm")
+    ui.button(_("Save"), icon="save", on_click=_save).props("unelevated dark dense").classes(
+        "bg-primary text-white self-start")
 
     # ── Quiet hours ──────────────────────────────────────────────────────────
     ui.label(_("Quiet hours")).classes("text-sm font-semibold text-gray-200 mt-4")
@@ -575,7 +576,8 @@ def _reminders_section(username: str) -> None:
             return
         ui.notify(_("Saved"), type="positive")
 
-    ui.button(_("Save"), on_click=_save_quiet).props("flat dense size=sm")
+    ui.button(_("Save"), icon="save", on_click=_save_quiet).props("unelevated dark dense").classes(
+        "bg-primary text-white self-start")
 
     # ── Findings language ────────────────────────────────────────────────────
     from i18n import SUPPORTED_LANGUAGES

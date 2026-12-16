@@ -252,14 +252,11 @@ def rename_references(username: str, token: str, old: str, new: str) -> None:
     """
     if not old or old == new:
         return
-    creds = load_credentials(username, token)
-    changed = False
-    for key in ("memo_model", "dream_model"):
-        if creds.get(key) == old:
-            creds[key] = new
-            changed = True
-    if changed:
-        save_credentials(username, token, creds)
+    from services import model_choices
+
+    model_choices.get(username, "dream_model", token)  # moves an old credential copy first
+    model_choices.get(username, "memo_model", token)
+    model_choices.rename(username, old, new)
 
 
 def new_provider(

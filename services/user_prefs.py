@@ -97,6 +97,12 @@ def pref_of(username: str, key: str, default: Any = None) -> Any:
     return _stored(username).get(key, default) if username else default
 
 
+def set_pref_of(username: str, key: str, value: Any) -> None:
+    """Store `key` for `username`, outside any session (a migration, a rename)."""
+    if username:
+        _prefs(username)[key] = value
+
+
 def get_pref(key: str, default: Any = None) -> Any:
     """The signed-in user's value for `key`, else `default`."""
     username = _username()

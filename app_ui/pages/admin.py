@@ -588,6 +588,9 @@ async def admin_page():
 
             ui.button(_("Save"), on_click=_save_max).props("unelevated dark dense").classes("bg-primary text-white")
 
+        # ── Settings for every user (were in each user's Settings) ───────────
+        _global_sections(_, user)
+
         # ── Ingestion profiles ───────────────────────────────────────────────
         _ingest_section(_)
 
@@ -733,6 +736,22 @@ async def admin_page():
                                             note = _("only here") if only else (
                                                 "" if move == 0 else (f"↑{move}" if move > 0 else f"↓{-move}"))
                                             ui.label(f"{d['distance']:.3f} {note}".strip()).classes("d")
+
+
+def _global_sections(_, user: str) -> None:
+    """Processing of new documents, the defaults of filed PDFs and the deep
+    research roles — every user's Settings shows them read-only
+    (`app_ui/global_settings.py`)."""
+    from app_ui import global_settings as gs
+    from services.session_auth import get_session_token
+
+    token = get_session_token() or ""
+    for build in (lambda: gs.ingestion_section(user, token, editable=True),
+                  lambda: gs.pdf_defaults_section(editable=True),
+                  lambda: gs.research_section(editable=True)):
+        ui.separator().classes("mt-2")
+        with ui.column().classes("w-full gap-0"):
+            build()
 
 
 def _ingest_section(_) -> None:

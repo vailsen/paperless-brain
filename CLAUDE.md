@@ -690,12 +690,14 @@ model)` (shared file `data/inference_activity.json`, `flock`, written at start a
 only). A new call path to a model goes through `track` too, or the dashboard calls the
 host idle while it works. Tracking never fails a request.
 
-**The row is "Local inference", not "Ollama"** (2026-12-16): the endpoint may be one engine or a
-proxy that routes to several (wol-llm-proxy: Ollama and Basalt on one port, chosen by model
-name). Behind a proxy its `/proxy/status` decides (host state, the engines that are up, and
-`gpu_holder` as a compute line — `/api/ps` is Ollama's alone and says nothing while Basalt
-holds the card); a plain server is probed with `/v1/models`, which every engine serves. Tokens/s
-is engine-independent: the app times its own requests (`track`).
+**The row is "Local inference", not "Ollama"** (2026-12-16), and the app knows no engine or proxy
+by name: any OpenAI-compatible endpoint. Up or not is the standard `/v1/models` (plus the
+sleeping-host contract's asleep / waking, `model_host`). **What is in memory comes from that
+same list**: a server that marks each model `"status": {"value": "loaded"}` (`"asleep"` when its
+engine freed the VRAM) — llama.cpp's router, or a proxy in front of several engines that follows
+it (wol-llm-proxy does, Basalt included) — else Ollama's `/api/ps`
+(`inference_activity.loaded_models`). Never a proxy-specific field. Tokens/s is the app's own
+timing of its requests (`track`), whatever answers.
 **Every tracked request leaves a history line** (`data/inference_history.jsonl`,
 `inference_activity.history`, 14 days, pruned under the same lock): start, duration, model,
 purpose, user (`inference_activity.user`, else the chat turn's owner), tokens, ok. The
@@ -1152,10 +1154,24 @@ matching), `services/field_rules.py` (the rule engine, pure), `pipelines/field_f
 - **The chat never offers to change a finding or dossier** (`chat._CTX_READ_ONLY`
   in both context blocks): no tool does it, so "shall I update the finding?"
   ended in nothing. In the dock, "Save to dossier" is a button of its own.
+- **What applies to every user is set in /admin, never in Settings** (2026-12-16,
+  `app_ui/global_settings.py`): processing of new documents (vision model, no-ingest tag,
+  extraction profile, summary language), the defaults of filed PDFs, the deep research roles'
+  prompts and token limits — all global `werkbank_settings`. Settings shows each read-only at
+  its old place ("set by the admin", a link for an admin); one user's change used to change
+  everyone's.
+- **Settings save by one rule**, said at the top of the menu: a single choice saves at once
+  (with "Saved"); fields that belong together (an account, a sender profile, reminder times,
+  quiet hours, token limits, a prompt) have one Save button. A voice setting the page reads when
+  it is built reloads the page itself.
+- **Background models are preferences, not credentials** (`services/model_choices.py`:
+  `dream_model`, `memo_model`): the credential file is encrypted with the Paperless token, so a
+  new token lost them. The first read with the token moves an old value over and drops the copy.
 - **Settings > AI > "Model per task"** (`app_ui/model_tasks_settings.py`) shows every model
   choice side by side — chat, ingestion, dreaming, memo cleanup, proactive — writing the same
   stores as their own sections, which keep their pickers. Pickers of one task `register` and
-  `mirror` each other on the page; a mirrored change never saves twice (`mirrored`).
+  `mirror` each other on the page; a mirrored change never saves twice (`mirrored`). The
+  ingestion row is read-only there too.
 - **Settings are a menu and one pane** (`settings._group` / `_show`, `?s=<group>`):
   a fixed layout where only the pane scrolls, tabs on a phone — the expansion
   panels had become one long scroll.

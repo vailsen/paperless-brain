@@ -198,17 +198,62 @@ def test_timeline_colours_only_the_five_busiest_models():
     assert sorted(out["models"]) == out["models"]  # slots by name, not by rank
 
 
-def test_compute_lines_name_the_engine_on_the_gpu():
+def test_a_server_that_marks_nothing_still_shows_the_speed():
     from app_ui.inference_status import lines
 
     now = time.time()
-    rows = lines(lambda s: s, [], {"running": [], "last": None}, now, gpu_holder="basalt")
-    assert ("developer_board", "Engine on the GPU: basalt") in rows
-    assert all("No model in memory" not in t for _i, t in rows)  # /api/ps is Ollama's only
-    # A plain non-Ollama server: no /api/ps, the speed still shows.
     last = {"tps": 40, "kind": "stream", "purpose": "chat", "at": now}
     rows = lines(lambda s: s, None, {"running": [], "last": last}, now)
     assert len(rows) == 1 and rows[0][0] == "speed"
+
+
+def _serve(monkeypatch, routes):
+    import httpx
+
+    def handler(request):
+        body = routes.get(request.url.path)
+        return httpx.Response(200, json=body) if body is not None else httpx.Response(404)
+
+    real = httpx.AsyncClient
+
+    class Client(real):
+        def __init__(self, *a, **kw):
+            kw["transport"] = httpx.MockTransport(handler)
+            super().__init__(*a, **kw)
+
+    monkeypatch.setattr(httpx, "AsyncClient", Client)
+
+
+def test_loaded_models_come_from_the_standard_model_list(monkeypatch):
+    from services import inference_activity as ia
+
+    _serve(monkeypatch, {"/v1/models": {"data": [
+        {"id": "basalt-qwen4", "status": {"value": "loaded"}, "asleep": True},
+        {"id": "qwen3.8:27b", "status": {"value": "unloaded"}}]},
+        "/api/ps": {"models": [{"name": "never-asked"}]}})
+    assert asyncio.run(ia.loaded_models(HOST)) == [{"name": "basalt-qwen4", "asleep": True}]
+
+
+def test_a_list_without_status_falls_back_to_api_ps(monkeypatch):
+    from services import inference_activity as ia
+
+    _serve(monkeypatch, {"/v1/models": {"data": [{"id": "qwen3.8:27b"}]},
+                         "/api/ps": {"models": [{"name": "qwen3.8:27b", "size_vram": 1}]}})
+    assert asyncio.run(ia.loaded_models(HOST)) == [{"name": "qwen3.8:27b", "size_vram": 1}]
+
+
+def test_a_server_that_says_nothing_gives_none(monkeypatch):
+    from services import inference_activity as ia
+
+    _serve(monkeypatch, {})
+    assert asyncio.run(ia.loaded_models(HOST)) is None
+
+
+def test_an_asleep_model_reads_so():
+    from app_ui.inference_status import lines
+
+    rows = lines(lambda s: s, [{"name": "basalt-x", "asleep": True}], {"running": [], "last": None}, time.time())
+    assert ("memory", "In memory: basalt-x · asleep, in RAM") in rows
 
 
 def test_only_an_admin_sees_who_sent_a_request():
@@ -225,3 +270,4 @@ def test_only_an_admin_sees_who_sent_a_request():
     admin_view = summarize(for_viewer(entries, admin=True), now=noon + 60)
     assert "alice" in timeline_html(lambda s: s, admin_view, lambda d: "Wed")
     assert entries[0]["user"] == "alice"  # the history itself is untouched
+
