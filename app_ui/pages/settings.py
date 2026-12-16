@@ -263,6 +263,9 @@ def voice_memo_setting(username: str = "", token: str = "") -> None:
         .props("outlined dark dense clearable")
         .classes("w-full mt-3")
     )
+    from app_ui import model_tasks_settings as _mts_m
+
+    _mts_m.register("memo", _memo_sel)
     _hint(
         _(
             "Rewrites the raw dictation into readable Markdown and names it. "
@@ -277,6 +280,7 @@ def voice_memo_setting(username: str = "", token: str = "") -> None:
         c = _lc_memo(username, token)
         c["memo_model"] = _memo_sel.value or ""
         _sc_memo(username, token, c)
+        _mts_m.mirror("memo", _memo_sel.value or "", source=_memo_sel)
         ui.notify(_("Saved."), type="positive")
 
     ui.button(_("Save"), icon="save", on_click=_save_memo_model).props(
@@ -490,13 +494,13 @@ async def settings_page(s: str = "") -> None:
                 )
 
         _group("general", "tune", _("General"), _("Language and appearance"), opened=True)
-        _group("ai", "smart_toy", _("AI"), _("Models, providers and deep research"))
+        _group("ai", "smart_toy", _("AI"), _("Models, which model does what, and deep research"))
         _group("docs", "description", _("Documents"), _("Processing, write-back and tags"))
         _group(
             "memory",
             "psychology",
             _("Search & memory"),
-            _("Thresholds, memory maintenance and vault"),
+            _("Memory maintenance and vault"),
         )
         _group("voice", "mic", _("Voice"), _("Voice memos and dictation"))
         _group("connect", "hub", _("Connections"), _("Email, calendar and sender profile"))
@@ -628,6 +632,17 @@ async def settings_page(s: str = "") -> None:
 
             ai_models_setting(username, token)
 
+        # ── Model per task: every model choice side by side ──────────────────
+        with _card("ai"):
+            from app_ui.model_tasks_settings import model_tasks_setting
+
+            _section_header(
+                "alt_route",
+                _("Model per task"),
+                _("Which model does what — the same choices as in their own sections"),
+            )
+            model_tasks_setting(username, token)
+
         # ── Verarbeitung neuer Dokumente ──────────────────────────────────────
         with _card("docs"):
             from werkbank import settings_store as _ws
@@ -636,7 +651,7 @@ async def settings_page(s: str = "") -> None:
             _section_header(
                 "document_scanner",
                 _("Processing new documents"),
-                _("Vision model for OCR / page extraction (ChromaDB embeddings)"),
+                _("Vision model, extraction rules and summary language for newly synced documents"),
             )
 
             _ingest_models = _get_models(username, token)
@@ -667,6 +682,9 @@ async def settings_page(s: str = "") -> None:
                     {"": _("— No models configured yet —")}, label=_("Vision model"), value=_cur_sel
                 )
             _ingest_select.props("outlined dark dense").classes("w-full")
+            from app_ui import model_tasks_settings as _mts
+
+            _mts.register("ingest", _ingest_select)
 
             with ui.column().classes("gap-0 mt-1 mb-3"):
                 _info_server = ui.label(_("Server: {server}").format(server=_cur_ingest_server)).classes(
@@ -741,22 +759,13 @@ async def settings_page(s: str = "") -> None:
             )
 
             def _save_ingest_cfg():
-                sel = next(
-                    (m for m in _get_models(username, token) if m["name"] == _ingest_select.value),
-                    None,
-                )
+                # Server, model id and registry name — the same store the
+                # "Model per task" card (AI) writes.
+                sel = _mts.save_ingest_model(username, token, _ingest_select.value or "")
                 if not sel:
                     ui.notify(_("No model selected."), type="warning")
                     return
-                base = (sel.get("base_url") or "").rstrip("/")
-                server = base.removesuffix("/v1") if base else settings.ollama_server
-                _ws.set_value(_ws.INGEST_SERVER, server)
-                _ws.set_value(_ws.INGEST_MODEL, sel.get("model", ""))
-                # The registry NAME as well: the transport and the API key live on
-                # the registry entry, and the key is encrypted per user, so it
-                # cannot be copied into this global store. build_vision_client()
-                # re-resolves the entry from the signed-in user at ingest time.
-                _ws.set_value(_ws.INGEST_MODEL_NAME, sel.get("name", ""))
+                _mts.mirror("ingest", sel["name"], source=_ingest_select)
                 _ws.set_value(_ws.TAG_NO_INGEST, (_no_ingest_field.value or "").strip())
                 _ws.set_value(_ws.EXTRACTION_PROFILE, _profile_select.value or "")
                 _ws.set_value(_ws.ARCHIVE_LANGUAGE, _arch_lang_select.value or "")
@@ -795,6 +804,9 @@ async def settings_page(s: str = "") -> None:
                 _cur_dream_model if _cur_dream_model in _dream_model_opts else next(iter(_dream_model_opts), None),
                 label=_("Model for memory cleanup"),
             ).props("outlined dark dense").classes("w-full mt-2")
+            from app_ui import model_tasks_settings as _mts_d
+
+            _mts_d.register("dream", _dream_sel)
 
             # This model has a second job that its name does not suggest: the
             # final step of every sync reviews extracted deadlines with it,
@@ -813,6 +825,7 @@ async def settings_page(s: str = "") -> None:
                 c = _lc_dream(username, token)
                 c["dream_model"] = _dream_sel.value
                 _sc_dream(username, token, c)
+                _mts_d.mirror("dream", _dream_sel.value or "", source=_dream_sel)
                 ui.notify(_("Saved."), type="positive")
                 # Verdicts are cached per action, so a model change only affects
                 # deadlines that have not been judged yet.

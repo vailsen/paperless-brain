@@ -429,6 +429,11 @@ def brain_page():
             if n.get("dir") and managed.managed_root(n["id"]):
                 n["lock"] = managed.is_locked(n["id"] + "/x.md")
                 n["root"] = True
+        # The write-locked ones are hidden unless the user shows them (pref
+        # `vault_show_system`); memos are the user's own and always shown. Their
+        # notes stay reachable through search and quick open.
+        if not get_pref("vault_show_system", False):
+            nodes = [n for n in nodes if not (n.get("root") and n.get("lock"))]
         shared_node = await _shared_node()
         if shared_node:
             nodes.append(shared_node)
@@ -1663,6 +1668,25 @@ def brain_page():
                     ui.button(icon="create_new_folder", on_click=lambda: _new_folder()).props(
                         "flat dense round size=sm"
                     ).classes("card-action-btn").tooltip(_("New folder"))
+
+                    def _sys_icon() -> str:
+                        return "visibility" if get_pref("vault_show_system", False) else "visibility_off"
+
+                    def _sys_tip() -> str:
+                        return (_("Hide PaperlessBrain's folders") if get_pref("vault_show_system", False)
+                                else _("Show PaperlessBrain's folders (memory, research, experts, skills, findings)"))
+
+                    async def _toggle_system() -> None:
+                        set_pref("vault_show_system", not get_pref("vault_show_system", False))
+                        sys_btn.props(f"icon={_sys_icon()}")
+                        sys_tip.text = _sys_tip()
+                        await _refresh_tree(keep_pending=True)
+
+                    sys_btn = ui.button(icon=_sys_icon(), on_click=_toggle_system).props(
+                        "flat dense round size=sm"
+                    ).classes("card-action-btn")
+                    with sys_btn:
+                        sys_tip = ui.tooltip(_sys_tip())
                 search = ui.input(placeholder=_("Search in notes …")).props(
                     "outlined dense clearable debounce=300"
                 ).classes("mx-2 mb-1")

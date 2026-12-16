@@ -96,6 +96,8 @@ _CSS = """<style>
 .bm-row .num { text-align: right; font-variant-numeric: tabular-nums; color: var(--c-text-2); font-size: 13px; }
 .bm-row .num.is-sort { color: var(--c-text); font-weight: 600; }
 .bm-row .big { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; color: var(--c-text); }
+.bm-bar-head { display: flex; justify-content: space-between; gap: 8px; }
+.bm-row .bm-bar-score { font-size: 11px; font-variant-numeric: tabular-nums; min-width: 2.2em; text-align: right; }
 .bm-head { cursor: default; font-size: 11px; color: var(--c-text-muted); padding-top: 6px; padding-bottom: 6px; }
 .bm-head:hover { background: none; }
 .bm-row.bm-head > span { font-size: 11px; color: var(--c-text-muted); }
@@ -370,8 +372,59 @@ def _cells(r: dict) -> dict[str, str]:
             "pps": f"{v:,.0f}" if (v := tok_rate(r, "prefill")) else "–"}
 
 
-def _bar(r: dict, colour: str) -> str:
-    """The score bar; a batch also shows mean ± standard deviation on it."""
+def bar_value(r: dict, key: str = "score") -> float | None:
+    """The length of a row's bar for the ranking's sort key (`_SORT_KEYS`):
+    score, passed share and spread in points; times in ms; tools and tokens per
+    test; speeds in tok/s. None: not measured."""
+    n = max(r.get("done") or 0, 1)
+    if key == "score":
+        return (r.get("score") or 0) * 100
+    if key == "passed":
+        return (r.get("passed") or 0) / n * 100 if r.get("done") else None
+    if key == "sd":
+        return (r.get("sd") or 0) * 100 if (r.get("runs") or 1) > 1 else None
+    if key == "speed":
+        return r.get("median_ms") or None
+    if key == "total":
+        return r.get("total_ms") or None
+    if key == "ttft":
+        return r.get("median_ttft_ms") or None
+    if key == "load":
+        return r.get("load_ms") or None
+    if key == "tools":
+        return (r.get("tool_calls") or 0) / n
+    if key == "tokens":
+        return (r.get("out_tokens") or 0) / n
+    if key == "tps":
+        return tok_rate(r, "out")
+    if key == "pps":
+        return tok_rate(r, "prefill")
+    raise KeyError(key)
+
+
+def bar_scale(rows: list[dict], key: str) -> float:
+    """The full length of the bars for `key`: 100 for shares and the score,
+    else the largest value shown (a run's own values included)."""
+    if key in ("score", "passed"):
+        return 100.0
+    vals = [v for r in rows for x in [r, *(r.get("members") or [])]
+            if (v := bar_value(x, key)) is not None]
+    return max(vals, default=0.0)
+
+
+def _bar(r: dict, colour: str, key: str = "score", scale: float = 100.0) -> str:
+    """The bar of the ranking's sort key: the score (with a batch's mean ±
+    standard deviation and the pass mark) or, sorted by another column, that
+    column's value against the largest one shown."""
+    if key != "score":
+        v = bar_value(r, key)
+        width = (v / scale * 100) if (v is not None and scale) else 0.0
+        text = _cells(r)[key] if v is not None else "–"
+        return (f"<div class='bar' style='display:flex;align-items:center;gap:8px'>"
+                f"<div class='bm-track' style='flex:1'><div class='bm-fill' "
+                f"style='width:{min(width, 100.0):.1f}%;background:{colour}'></div></div>"
+                f"<span class='big'>{text}</span>"
+                f"<span class='bm-muted bm-bar-score' title='Score'>{_pct(r['score'])}</span></div>")
     score = (r["score"] or 0) * 100
     band = ""
     if (r.get("runs") or 1) > 1 and r.get("sd"):
@@ -384,8 +437,20 @@ def _bar(r: dict, colour: str) -> str:
             f"<span class='big'>{_pct(r['score'])}</span></div>")
 
 
+def best_setting_only(rows: list[dict]) -> list[dict]:
+    """Per model (`model_id`), only its best-scoring setting — the other
+    temperatures and switches it was tested with are left out. Order kept."""
+    best: dict[str, dict] = {}
+    for r in rows:
+        cur = best.get(r["model_id"])
+        if cur is None or (r.get("score") or 0) > (cur.get("score") or 0):
+            best[r["model_id"]] = r
+    keep = {id(r) for r in best.values()}
+    return [r for r in rows if id(r) in keep]
+
+
 def rank_row_html(i: int | str, r: dict, series_ix, key: str, labels: dict[str, str], setting: str = "",
-                  expand: str = "") -> str:
+                  expand: str = "", scale: float = 100.0) -> str:
     """One model of the ranking: the table's cells (wide screen) and the same
     numbers as a strip under the score bar (phone, `.stats`). One HTML element:
     NiceGUI wraps every ui.html in a div, which would break the row's grid.
@@ -404,14 +469,15 @@ def rank_row_html(i: int | str, r: dict, series_ix, key: str, labels: dict[str, 
         f"<span>{html.escape(r['model_name'] or '')}</span>{toggle}</div>"
         f"<div class='bm-mono bm-muted'>{html.escape(r['model_id'])}"
         + (f" · {html.escape(setting)}" if setting else "") + "</div></div>"
-        + _bar(r, series_colour(series_ix))
+        + _bar(r, series_colour(series_ix), key, scale)
         + "".join(f"<span class='num{sort(k)}'>{cells[k]}</span>" for k in _STAT_KEYS)
         + "<div class='stats'>" + "".join(
             f"<div class='st{sort(k)}'><b>{cells[k]}</b><span>{html.escape(labels[k])}</span></div>"
             for k in _STAT_KEYS) + "</div>")
 
 
-def run_row_html(i: int, run: dict, series_ix, key: str, labels: dict[str, str], label: str) -> str:
+def run_row_html(i: int, run: dict, series_ix, key: str, labels: dict[str, str], label: str,
+                 scale: float = 100.0) -> str:
     """One single run of a batch, under its mean: its own score and numbers."""
     cells = {**_cells(run), "sd": ""}
     sort = lambda k: " is-sort" if k == key else ""  # noqa: E731
@@ -420,7 +486,7 @@ def run_row_html(i: int, run: dict, series_ix, key: str, labels: dict[str, str],
         f"<span class='rank'></span>"
         f"<div class='name'><div class='nm'><span>{html.escape(label.format(i=i))}</span></div>"
         f"<div class='bm-mono bm-muted'>{html.escape(when)}</div></div>"
-        + _bar(run, series_colour(series_ix))
+        + _bar(run, series_colour(series_ix), key, scale)
         + "".join(f"<span class='num{sort(k)}'>{cells[k]}</span>" for k in _STAT_KEYS)
         + "<div class='stats'>" + "".join(
             f"<div class='st{sort(k)}'><b>{cells[k]}</b><span>{html.escape(labels[k])}</span></div>"
@@ -853,6 +919,7 @@ async def benchmark_page(run: str = ""):
     st: dict = {"run": run, "view": get_pref("bench_view", "results"), "heat": get_pref("bench_heat", "category"),
                 "sort": (_sk, bool(get_pref("bench_sort_desc", _SORT_DESC[_sk]))),
                 "notice": "", "last_status": None, "group": bool(get_pref("bench_group", True)),
+                "best_only": bool(get_pref("bench_best_only", False)),
                 "expanded": set(), "scatter": get_pref("bench_scatter", "mean"),
                 "x": get_pref("bench_x", "median") if get_pref("bench_x", "median") in X_METRICS else "median",
                 # The chart's layers and its filter (series keys hidden from it).
@@ -1214,8 +1281,12 @@ async def benchmark_page(run: str = ""):
                 return tuple(-x for x in v) if isinstance(v, tuple) and desc else (-v if desc else v)
 
             several = len({r["model_id"] for r in best}) < len(best)
-            groups = (grouped(best, order_key) if st["group"] and several
-                      else [[r] for r in sorted(best, key=order_key)])
+            # "Best setting only": a model's other temperatures and switches,
+            # which scored lower, leave the ranking (chart and tables keep them).
+            ranked = best_setting_only(best) if st["best_only"] and several else best
+            groups = (grouped(ranked, order_key) if st["group"] and several and not st["best_only"]
+                      else [[r] for r in sorted(ranked, key=order_key)])
+            scale = bar_scale(ranked, key)
             with ui.row().classes("w-full items-center justify-between gap-2 mt-1"):
                 ui.label(_("Tested models")).classes("text-sm font-semibold")
                 if several:
@@ -1224,8 +1295,19 @@ async def benchmark_page(run: str = ""):
                         set_pref("bench_group", st["group"])
                         body.refresh()
 
-                    ui.switch(_("Group by model"), value=st["group"], on_change=_set_group).props(
-                        "dense").classes("text-xs")
+                    def _set_best(e) -> None:
+                        st["best_only"] = bool(e.value)
+                        set_pref("bench_best_only", st["best_only"])
+                        body.refresh()
+
+                    with ui.row().classes("items-center gap-3"):
+                        ui.switch(_("Best setting only"), value=st["best_only"], on_change=_set_best).props(
+                            "dense").classes("text-xs").tooltip(
+                            _("Show each model once, with the setting (temperature, thinking) that scored "
+                              "highest; the chart and the tables below keep every setting."))
+                        if not st["best_only"]:
+                            ui.switch(_("Group by model"), value=st["group"], on_change=_set_group).props(
+                                "dense").classes("text-xs")
 
             arrow = " ▾" if desc else " ▴"
             ui.html("<div class='bm-chips'>" + "".join(
@@ -1242,8 +1324,14 @@ async def benchmark_page(run: str = ""):
             # Each row is one HTML element: NiceGUI wraps every ui.html in a
             # div of its own, which would put the cells out of the row's grid.
             with ui.element("div").classes("bm-card"):
+                # The bar shows the sort column; sorted by another one, its head
+                # names that column and keeps "Score" above the score beside it,
+                # so the score is one tap away again.
+                bar_head = (head("score", *heads["score"], "bar") if key == "score" else
+                            "<span class='bar bm-bar-head'>" + head(key, *heads[key], "")
+                            + head("score", *heads["score"], "bm-bar-score-h") + "</span>")
                 ui.html("<span></span>" + f"<span>{html.escape(_('Model'))}</span>"
-                        + head("score", *heads["score"], "bar")
+                        + bar_head
                         + "".join(head(k, *heads[k], "num") for k in _STAT_KEYS)
                         ).classes("bm-row bm-head")
                 labels = {k: lab for k, (lab, _t) in heads.items()}
@@ -1254,18 +1342,20 @@ async def benchmark_page(run: str = ""):
                         r["_open"] = many and store.batch_of(r) in st["expanded"]
                         ui.html(rank_row_html(i if j == 0 else "", r, mark, key, labels,
                                               " · ".join(x for x in (r["setting"], repeat_text(r, _)) if x),
-                                              expand=_("{k} runs").format(k=r["runs"]) if many else "")
+                                              expand=_("{k} runs").format(k=r["runs"]) if many else "",
+                                              scale=scale)
                                 ).classes("bm-row" + (" bm-sub" if j else "")).on(
                             "click", lambda _e, rid=r["run_id"]: _open(rid))
                         if r["_open"]:  # oldest first: run 1, 2, 3
                             for n, m in enumerate(reversed(r["members"]), 1):
-                                ui.html(run_row_html(n, m, mark, key, labels, _("Run {i}"))).classes(
+                                ui.html(run_row_html(n, m, mark, key, labels, _("Run {i}"), scale)).classes(
                                     "bm-row bm-run").on("click", lambda _e, rid=m["run_id"]: _open(rid))
             ui.label(_("Score 0–100: facts 60 %, cited documents 30 %, wording 10 %. The dashed line is the pass "
                        "mark. Median: time per answer; total: all tests' answers added up (no warm-up, no "
                        "judge); first word: until the answer starts; load: loading the model after another one "
                        "ran, not in the total; tools and tokens: per test; tok/s: writing speed; prefill: "
-                       "prompt reading speed. Tap a column to sort.")).classes("text-xs bm-muted")
+                       "prompt reading speed. Tap a column to sort; the bar then shows that column (the score stays "
+                       "beside it).")).classes("text-xs bm-muted")
             any_batch = any((r.get("runs") or 1) > 1 for r in best)
             if any_batch:
                 ui.label(_("A model run several times shows the mean of its latest runs. Spread (±) is the "
