@@ -154,7 +154,13 @@ def _model_section(username: str, token: str, p) -> None:
         else:
             warn.set_visibility(False)
 
+    from app_ui import model_tasks_settings as mts
+
+    holder: dict = {}
+
     def _on_change(e) -> None:
+        if holder.get("sel") is not None and mts.mirrored(holder["sel"]):
+            return
         name = e.value or ""
         if name and name not in {m["name"] for m in allowed_registry_models(username, token)}:
             ui.notify(_("This model is not allowed for proactive jobs."), type="negative")
@@ -164,9 +170,10 @@ def _model_section(username: str, token: str, p) -> None:
         _snapshot_from_session(cur)
         pprefs.save(cur)
         _show_cloud_warning()
+        mts.mirror("proactive", name, source=holder.get("sel"))
         ui.notify(_("Saved"), type="positive")
 
-    model_select(
+    holder["sel"] = model_select(
         allowed,
         p.model if p.model in {m["name"] for m in allowed} else "",
         label=_("Model for reminders and insights"),
@@ -174,6 +181,7 @@ def _model_section(username: str, token: str, p) -> None:
         allow_empty=True,
         empty_label=_("Default ({model})").format(model=fallback),
     ).props("outlined dark dense").classes("w-full")
+    mts.register("proactive", holder["sel"])
     if p.model and p.model not in {m["name"] for m in allowed}:
         ui.label(
             _("Your earlier choice {model} is not allowed any more; the default is used.").format(

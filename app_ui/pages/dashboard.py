@@ -54,16 +54,18 @@ class _SyncStopped(Exception):
 # ── helpers ──────────────────────────────────────────────────────────────────
 
 
-_DOW_DE = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
-
-
 def _month_html(year: int, month: int, day_data: dict[int, list[dict]]) -> str:
-    """Render calendar month. day_data: {day: [{description, paperless_id}, ...]}"""
+    """Render calendar month. day_data: {day: [{description, paperless_id}, ...]}
+
+    Runs at render time, inside the page: weekday labels and the tooltip's
+    "more" line follow the user's language (issue #112)."""
+    _ = get_translator()
     cal = calendar.monthcalendar(year, month)
     today = date.today()
+    dow = [_("Mon"), _("Tue"), _("Wed"), _("Thu"), _("Fri"), _("Sat"), _("Sun")]
     header = "".join(
-        f'<th style="width:32px;padding:4px 0;font-size:.7rem;color:var(--c-text-muted);">{d}</th>'
-        for d in _DOW_DE
+        f'<th style="width:32px;padding:4px 0;font-size:.7rem;color:var(--c-text-muted);">{_html.escape(d)}</th>'
+        for d in dow
     )
     rows = []
     for week in cal:
@@ -96,7 +98,7 @@ def _month_html(year: int, month: int, day_data: dict[int, list[dict]]) -> str:
                         desc = desc[:57] + "…"
                     tooltip_lines.append(desc)
                 if len(actions) > 5:
-                    tooltip_lines.append(f"… +{len(actions) - 5} weitere")
+                    tooltip_lines.append(_("… +{n} more").format(n=len(actions) - 5))
                 tooltip = _html.escape("\n".join(tooltip_lines))
 
                 # first doc id for click handler
@@ -224,13 +226,17 @@ async def _fetch_paperless_count() -> int | None:
         return None
 
 
-async def _ollama_status(username: str = "", token: str = "") -> tuple[bool, str] | None:
-    """Status of the local model host for the dashboard row.
+async def _inference_status(username: str = "", token: str = "") -> tuple[bool, str, str] | None:
+    """Status of the local inference endpoint for the dashboard row:
+    `(reachable, state, info)`.
 
-    Behind a wake-on-request proxy (`/proxy/status` answers): its view —
-    asleep / waking / up / shutting down. A sleeping host is not an error, it
-    wakes on the next request. Otherwise the plain probe (`_check_ollama`).
-    None = no local model host configured."""
+    The endpoint may be one engine (Ollama, llama.cpp, vLLM, …) or a proxy that
+    routes to several (wol-llm-proxy: Ollama and Basalt on one port). Behind a
+    proxy (`/proxy/status` answers) its view counts — asleep / waking / up /
+    shutting down, and which engines are up; a sleeping host is not an error,
+    it wakes on the next request. A plain server is asked the OpenAI-compatible
+    `/v1/models` every engine serves (`_probe_endpoint`). None = no local
+    endpoint configured."""
     srv = _resolve_ollama_server(username, token)
     if not srv:
         return None
@@ -238,22 +244,35 @@ async def _ollama_status(username: str = "", token: str = "") -> tuple[bool, str
 
     st = await model_host.proxy_status(srv)
     if st is None:
-        ver = await _check_ollama(username, token)
-        return (ver is not None, ver or "")
+        info = await _probe_endpoint(srv)
+        return (info is not None, "up" if info is not None else "offline", info or "")
     host = st.get("host")
     if host == "up":
-        ver = await _check_ollama(username, token)
-        return (True, ver or "up")
-    return (True, {"asleep": "asleep", "waking": "waking", "shutting_down": "shutting down"}.get(host, str(host)))
+        engines = [n for n, v in (st.get("services") or {}).items() if v == "up" and _is_engine(n)]
+        return (True, "up", ", ".join(engines))
+    state = {"asleep": "asleep", "waking": "waking", "shutting_down": "shutting down"}.get(host, str(host))
+    return (True, state, "")
 
 
-async def _check_ollama(username: str = "", token: str = "") -> str | None:
+#: Upstreams of a proxy that serve speech, not text models (wol-llm-proxy:
+#: speaches, qwen3-tts) — not shown as inference engines.
+_SPEECH_MARKERS = ("speach", "speech", "tts", "whisper", "stt")
+
+
+def _is_engine(name: str) -> bool:
+    return not any(m in name.lower() for m in _SPEECH_MARKERS)
+
+
+async def _probe_endpoint(srv: str) -> str | None:
+    """Reachability of a plain inference server: "" or a short info (Ollama's
+    version, else the number of models `/v1/models` lists), None when it does
+    not answer."""
     try:
-        srv = _resolve_ollama_server(username, token)
-        m = re.search(r"://([^:/]+)(?::(\d+))?", srv)
+        m = re.search(r"^(https?)://([^:/]+)(?::(\d+))?", srv)
         if not m:
             return None
-        host, port = m.group(1), int(m.group(2) or 11434)
+        host = m.group(2)
+        port = int(m.group(3) or (443 if m.group(1) == "https" else 80))
         # asyncio.open_connection respects wait_for cancellation even on DROP firewalls;
         # httpx's connect timeout does not reliably fire against silent packet drops.
         _, writer = await asyncio.wait_for(
@@ -261,10 +280,19 @@ async def _check_ollama(username: str = "", token: str = "") -> str | None:
         )
         writer.close()
         await writer.wait_closed()
+        root = srv.rstrip("/")
+        if root.endswith("/v1"):
+            root = root[:-3]
         async with httpx.AsyncClient(timeout=3) as client:
-            resp = await client.get(f"{srv.rstrip('/')}/api/version")
+            try:
+                resp = await client.get(f"{root}/api/version")
+                if resp.status_code == 200 and isinstance(resp.json(), dict) and resp.json().get("version"):
+                    return f"Ollama {resp.json()['version']}"
+            except (httpx.HTTPError, ValueError):
+                pass
+            resp = await client.get(f"{root}/v1/models")
             resp.raise_for_status()
-            return resp.json().get("version", "ok")
+            return ""
     except Exception:
         return None
 
@@ -505,7 +533,7 @@ async def dashboard():
                         _services = [
                             ("Paperless NGX", "paperless"),
                             ("ChromaDB", "chroma"),
-                            (_("Ollama (Local LLM)"), "ollama"),
+                            (_("Local inference"), "inference"),
                         ]
                         # Optional services: only the ones this installation uses,
                         # folded below the core so the card stays a glance.
@@ -532,10 +560,19 @@ async def dashboard():
                                         "text-gray-300 text-sm flex-1"
                                     )
                                 badge = ui.label("…").classes("text-gray-500 text-xs")
+                                if key == "inference":
+                                    from app_ui import inference_timeline
+
+                                    ui.button(
+                                        icon="timeline",
+                                        on_click=lambda: inference_timeline.open_dialog(_),
+                                    ).props("flat round dense size=sm").classes(
+                                        "card-action-btn"
+                                    ).tooltip(_("Activity of the last two weeks"))
                             _status_items.append((dot, badge, key))
-                            if key == "ollama":
+                            if key == "inference":
                                 # Generating or idle, what is loaded, last speed —
-                                # filled by the compute timer once Ollama answers.
+                                # filled by the compute timer once the endpoint answers.
                                 compute_rows: dict = {"rows": []}
 
                                 @ui.refreshable
@@ -1358,11 +1395,14 @@ window.__toggleHideAction = function(key) {{
     async def _load_status() -> None:
         from services import service_status as _svc
 
-        def _ollama_label(st: tuple[bool, str] | None) -> str:
-            if not st or not st[0]:
+        def _inference_label(st: tuple | None) -> str:
+            if not st or not st[0] or len(st) < 3:
                 return _("Offline")
+            state, info = st[1], st[2]
+            if state == "up":
+                return f"{_('Online')} · {info}" if info else _("Online")
             return {"asleep": _("Asleep — wakes on request"), "waking": _("Waking up…"),
-                    "shutting down": _("Shutting down…")}.get(st[1], st[1])
+                    "shutting down": _("Shutting down…")}.get(state, state)
 
         # The last answers (`_STATUS_CACHE`) are painted at once, then each row
         # again as soon as its own probe answers — no row waits for another.
@@ -1395,18 +1435,18 @@ window.__toggleHideAction = function(key) {{
             if "chroma_count" in res:
                 cc = res["chroma_count"]
                 status_data["chroma"] = (cc is not None, _("{n} docs").format(n=cc) if cc is not None else _("Error"))
-            if "ollama" in res:
-                ov = res["ollama"]
+            if "inference" in res:
+                iv = res["inference"]
                 # A sleeping host does not answer now, so its dot is red like an
                 # offline one (the label says it wakes on request); waking is amber.
-                status_data["ollama"] = (bool(ov and ov[0]) and ov[1] not in ("asleep", "shutting down"),
-                                         _ollama_label(ov))
-            ollama_waking = bool(res.get("ollama") and res["ollama"][0] and res["ollama"][1] == "waking")
+                status_data["inference"] = (bool(iv and iv[0]) and iv[1] not in ("asleep", "shutting down"),
+                                            _inference_label(iv))
+            inference_waking = bool(res.get("inference") and res["inference"][0] and res["inference"][1] == "waking")
             for dot_el, badge_el, key in _status_items:
                 if key not in status_data:
                     continue
                 ok, detail = status_data[key]
-                colour = "#f59e0b" if key == "ollama" and ollama_waking else ("#22c55e" if ok else "#ef4444")
+                colour = "#f59e0b" if key == "inference" and inference_waking else ("#22c55e" if ok else "#ef4444")
                 dot_el.style(
                     f"width:8px;height:8px;border-radius:50%;flex-shrink:0;"
                     f"background:{colour};"
@@ -1437,7 +1477,7 @@ window.__toggleHideAction = function(key) {{
         await asyncio.gather(
             _probe("paperless_count", _fetch_paperless_count()),
             _probe("chroma_count", _safe_chroma_count()),
-            _probe("ollama", _ollama_status(_username, _token)),
+            _probe("inference", _inference_status(_username, _token)),
             _probe("paperless_st", _svc.paperless()),
             _probe("searxng", _svc.searxng()),
             _probe("whisper", _svc.whisper()),
@@ -1445,24 +1485,28 @@ window.__toggleHideAction = function(key) {{
         _STATUS_CACHE[_username] = dict(res)
         _refresh_outdated()
 
-        # Compute line under Ollama: our own request log (both processes) + /api/ps.
-        _ollama_srv = _resolve_ollama_server(_username, _token)
+        # Compute lines under "Local inference": our own request log (both
+        # processes, any engine), Ollama's /api/ps where there is one, and a
+        # proxy's engine on the GPU.
+        _infer_srv = _resolve_ollama_server(_username, _token)
 
         async def _refresh_compute() -> None:
             from app_ui.inference_status import lines
-            from services import inference_activity
+            from services import inference_activity, model_host
 
-            if not _ollama_srv or compute_box.is_deleted:
+            if not _infer_srv or compute_box.is_deleted:
                 return
-            models = await inference_activity.loaded_models(_ollama_srv)
-            snap = inference_activity.snapshot(inference_activity.host_of(_ollama_srv))
-            rows = lines(_, models, snap, time.time()) if models is not None else []
+            models, proxy = await asyncio.gather(
+                inference_activity.loaded_models(_infer_srv), model_host.proxy_status(_infer_srv))
+            snap = inference_activity.snapshot(inference_activity.host_of(_infer_srv))
+            holder = (proxy or {}).get("gpu_holder") if (proxy or {}).get("host") == "up" else None
+            rows = lines(_, models, snap, time.time(), gpu_holder=holder)
             if rows != compute_rows["rows"]:
                 compute_rows["rows"] = rows
                 compute_view.refresh()
             compute_box.set_visibility(bool(rows))
 
-        if _ollama_srv:
+        if _infer_srv:
             await _refresh_compute()
             ui.timer(5.0, _refresh_compute)
 

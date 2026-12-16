@@ -216,6 +216,7 @@ async def start_run(
     from services import inference_activity
 
     inference_activity.purpose.set("werkbank")  # the dashboard names who uses the model
+    inference_activity.user.set(user_id or "")
     ctx = context_for(user_id, model, run_id)
     prompt_log = PromptLog()
     caps = registry.user_capabilities(user_id, token_for(user_id))

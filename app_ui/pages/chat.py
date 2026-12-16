@@ -2289,13 +2289,18 @@ async def chat(finding: str = "", expert: str = "", dossier: str = "", embed: in
                     "color:var(--c-text-muted)")
             pinned = [c for c in convs if c.get("pinned")]
             folders = _chat_hist.list_pin_folders(_username) if _username else []
-            if pinned or (folders and not q):
+            # The section is always there (outside a search), so "New folder" is
+            # too — with nothing pinned yet it says what the section is for.
+            if pinned or not q:
                 with ui.row().classes("chat-hist-group items-center no-wrap w-full"):
                     ui.icon("push_pin").style("font-size:13px")
                     ui.label(_("Pinned")).classes("flex-1 min-w-0")
                     ui.label(str(len(pinned))).classes("chat-hist-count")
                     ui.button(icon="create_new_folder", on_click=lambda: _new_pin_folder()).props(
                         "flat dense round size=xs").classes("card-action-btn").tooltip(_("New folder"))
+                if not pinned and not folders:
+                    ui.label(_("Pin a conversation to keep it here, or file it into a folder.")).classes(
+                        "text-xs px-2 pb-1").style("color:var(--c-text-muted)")
                 closed = set(get_pref("chat_pin_folders_closed", []) or [])
                 for f in folders:
                     inside = [c for c in pinned if c.get("pin_folder") == f["id"]]

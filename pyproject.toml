@@ -25,7 +25,9 @@ classifiers = [
 # Floors = versions the app was last smoke-tested with (2026-07-19).
 dependencies = [
     # 3.19: ui.upload path-escape and ui.select chip-click fixes.
-    "nicegui>=4.1,<5",
+    # 4.2: upstream performance updates; `auto_route`
+    # of source elements deprecated — this code does not use it.
+    "nicegui>=4.2,<5",
     "fastapi>=0.143,<1",
     "aiohttp>=3.14.5,<4",
     "httpx>=0.28,<1",

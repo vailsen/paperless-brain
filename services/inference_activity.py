@@ -17,6 +17,11 @@ Speed is the generation rate, tokens per second:
   counts its tokens over the whole request, prompt reading included, and is
   marked as an estimate.
 
+Every finished request also leaves one line in a history file
+(`data/inference_history.jsonl`, `HISTORY_DAYS` kept): when, how long, which
+model on which host, for what and for whom — the dashboard's activity timeline.
+The same lock guards it.
+
 Nothing here may fail a request: every error is swallowed.
 """
 
@@ -42,6 +47,13 @@ purpose: contextvars.ContextVar[str] = contextvars.ContextVar("inference_purpose
 STALE_S = 30 * 60
 #: How long a speed sample stays worth showing.
 SAMPLE_MAX_AGE_S = 24 * 3600
+#: Days of request history the timeline can show.
+HISTORY_DAYS = 14
+
+#: Who the request is for (a username), when the caller knows it. The chat's own
+#: turn owner is read as a fallback (`_who`).
+user: contextvars.ContextVar[str] = contextvars.ContextVar("inference_user", default="")
+_last_prune = [0.0]
 
 
 def _path() -> Path:
@@ -80,6 +92,72 @@ def _locked():
             tmp.replace(p)
         finally:
             fcntl.flock(lock, fcntl.LOCK_UN)
+
+
+def _history_path() -> Path:
+    return _path().with_name("inference_history.jsonl")
+
+
+def _who() -> str:
+    """The user a request runs for: set here, else the chat turn's owner."""
+    u = user.get()
+    if u:
+        return u
+    import sys
+
+    cs = sys.modules.get("services.chat_service")
+    try:
+        return (cs._current_owner.get() or "") if cs else ""
+    except Exception:  # noqa: BLE001
+        return ""
+
+
+def _append_history(entry: dict, now: float) -> None:
+    """One line per request; called with the lock held. Older lines than
+    `HISTORY_DAYS` are dropped at most once an hour per process."""
+    p = _history_path()
+    with open(p, "a", encoding="utf-8") as fh:
+        fh.write(json.dumps(entry, separators=(",", ":")) + "\n")
+    if now - _last_prune[0] < 3600:
+        return
+    _last_prune[0] = now
+    cutoff = now - HISTORY_DAYS * 86400
+    try:
+        lines = p.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return
+    keep = []
+    for line in lines:
+        try:
+            if float(json.loads(line).get("t") or 0) >= cutoff:
+                keep.append(line)
+        except (ValueError, AttributeError):
+            continue
+    if len(keep) != len(lines):
+        tmp = p.with_suffix(".tmp")
+        tmp.write_text("".join(x + "\n" for x in keep), encoding="utf-8")
+        tmp.replace(p)
+
+
+def history(days: int = HISTORY_DAYS, now: float | None = None) -> list[dict]:
+    """Finished requests of the last `days` days, oldest first:
+    `{"t": start, "d": seconds, "host", "model", "purpose", "user", "tok", "tps", "ok"}`."""
+    now = now or time.time()
+    cutoff = now - days * 86400
+    out: list[dict] = []
+    try:
+        with open(_history_path(), encoding="utf-8") as fh:
+            for line in fh:
+                try:
+                    e = json.loads(line)
+                except ValueError:
+                    continue
+                if isinstance(e, dict) and float(e.get("t") or 0) >= cutoff:
+                    out.append(e)
+    except OSError:
+        return []
+    out.sort(key=lambda e: e.get("t") or 0)
+    return out
 
 
 def _default_purpose() -> str:
@@ -139,6 +217,9 @@ async def track(base_url: str, model: str, what: str = ""):
     """Bracket one request to `base_url`. Yields a `Request`."""
     rid = uuid.uuid4().hex[:12]
     req = Request(rid, host_of(base_url), model, what or purpose.get() or _default_purpose())
+    started_at = time.time()
+    who = _who()
+    ok = False
     try:
         with _locked() as st:
             st["inflight"][rid] = {"host": req.host, "model": model, "purpose": req.what,
@@ -147,6 +228,7 @@ async def track(base_url: str, model: str, what: str = ""):
         log.debug("inference activity not recorded", exc_info=True)
     try:
         yield req
+        ok = True
     finally:
         ended = time.monotonic()
         try:
@@ -155,6 +237,12 @@ async def track(base_url: str, model: str, what: str = ""):
                 s = req.sample(ended)
                 if s:
                     st["last"][req.host] = s
+                now = time.time()
+                _append_history({
+                    "t": round(started_at, 1), "d": round(ended - req.started, 1),
+                    "host": req.host, "model": req.model, "purpose": req.what, "user": who,
+                    "tok": req.tokens, "tps": s["tps"] if s else None, "ok": ok,
+                }, now)
         except Exception:  # noqa: BLE001
             log.debug("inference activity not recorded", exc_info=True)
 
