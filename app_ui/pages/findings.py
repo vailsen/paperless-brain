@@ -2041,8 +2041,11 @@ async def _workspace(*, dossier: str, finding: str, tab: str, view: str, action:
     def _tab_overview(d, items) -> None:
         with ui.element("div").classes("pbm-card"):
             ui.label(_("Current state")).classes("pbm-label")
-            if d.current_state.strip():
-                ui.markdown(_in_app_links(d.current_state, user), extras=MD_EXTRAS).classes("chat-md finding-md w-full")
+            # The file's marks are taken out of the state on read (the rebuild
+            # model must not take them for its own text); shown, they go back in.
+            state = dmod.with_marks(d.current_state.strip(), d.marks, _)
+            if state.strip():
+                ui.markdown(_in_app_links(state, user), extras=MD_EXTRAS).classes("chat-md finding-md w-full")
             else:
                 ui.label(_("Not written yet — it is built from the documents of this matter.")
                          if d.origin != "user" else _("Save insights from the chat to fill this dossier.")).classes("pbm-hint")
@@ -2473,7 +2476,8 @@ async def _workspace(*, dossier: str, finding: str, tab: str, view: str, action:
                                                      on_click=lambda x=d: _purge(x))
                     if d.current_state.strip():
                         with ui.expansion(_("Last state"), icon="notes").classes("w-full").props("dense"):
-                            ui.markdown(_in_app_links(d.current_state, user), extras=MD_EXTRAS).classes("chat-md finding-md w-full")
+                            ui.markdown(_in_app_links(dmod.with_marks(d.current_state.strip(), d.marks, _), user),
+                                        extras=MD_EXTRAS).classes("chat-md finding-md w-full")
 
     async def _shelf_do(fn, d, done: str) -> None:
         try:
