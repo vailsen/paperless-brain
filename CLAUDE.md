@@ -1163,7 +1163,8 @@ matching), `services/field_rules.py` (the rule engine, pure), `pipelines/field_f
   comes from its letter's analysis and need not be the dossier's key) — under the paragraph
   of the state it concerns (`mark_paragraph`: shared amounts/dates count triple, else at the state's end;
   `with_marks` on every write, `_strip_marks` on parse, so a rebuilt state gets them again and
-  the rebuild model is told via `user_marks`). Nothing is written when the dossier already says
+  the rebuild model is told via `user_marks`; the dossier page shows the state through `with_marks`
+  too — the parsed state has none). Nothing is written when the dossier already says
   so. `dossier_mark_backfill` runs at every worker start and queues only findings whose dossier
   lacks the mark. A vault hit of a finding names its status (`chat._finding_mark`), and
   `vault_search`'s `text` also finds a note by its file name.
