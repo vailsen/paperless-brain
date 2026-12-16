@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-16 10:28+0000\n"
+"POT-Creation-Date: 2026-12-16 12:30+0000\n"
 "PO-Revision-Date: 2026-07-18 19:48+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -135,8 +135,8 @@ msgstr "Abbrechen"
 #: app_ui/global_settings.py:203 app_ui/global_settings.py:223
 #: app_ui/memo_dialog.py:302 app_ui/memory_save.py:145
 #: app_ui/pages/admin.py:507 app_ui/pages/admin.py:565
-#: app_ui/pages/admin.py:589 app_ui/pages/admin.py:878
-#: app_ui/pages/admin.py:933 app_ui/pages/chat.py:2480
+#: app_ui/pages/admin.py:589 app_ui/pages/admin.py:883
+#: app_ui/pages/admin.py:938 app_ui/pages/chat.py:2480
 #: app_ui/pages/chat.py:2565 app_ui/pages/experts.py:376
 #: app_ui/pages/experts.py:517 app_ui/pages/experts.py:579
 #: app_ui/pages/experts.py:822 app_ui/pages/findings.py:1642
@@ -356,7 +356,7 @@ msgstr "Dienst gelöscht."
 
 #: app_ui/ai_models_settings.py:423 app_ui/ai_models_settings.py:491
 #: app_ui/ai_models_settings.py:532 app_ui/benchmark_case_dialog.py:156
-#: app_ui/pages/admin.py:438 app_ui/pages/admin.py:882
+#: app_ui/pages/admin.py:438 app_ui/pages/admin.py:887
 #: app_ui/pages/benchmark.py:1570 app_ui/pages/brain.py:405
 #: app_ui/pages/brain.py:1368 app_ui/pages/brain.py:1782
 #: app_ui/pages/chat.py:2266 app_ui/pages/experts.py:820
@@ -572,7 +572,7 @@ msgid "Cards"
 msgstr "Karten"
 
 #: app_ui/cluster_dialog.py:202 app_ui/pages/findings.py:1818
-#: proactive/dossiers.py:383
+#: proactive/dossiers.py:402
 msgid "Timeline"
 msgstr "Zeitachse"
 
@@ -636,7 +636,7 @@ msgid "Sender"
 msgstr "Absender"
 
 #: app_ui/compose_dialogs.py:263 app_ui/compose_dialogs.py:273
-#: app_ui/pages/admin.py:810 app_ui/pages/brain.py:727
+#: app_ui/pages/admin.py:815 app_ui/pages/brain.py:727
 #: app_ui/pages/brain.py:845 app_ui/pages/brain.py:1196
 #: app_ui/pages/brain.py:1214 app_ui/pages/brain.py:1260
 #: app_ui/pages/experts.py:306 app_ui/pages/experts.py:771
@@ -1628,7 +1628,7 @@ msgstr "Letzter Lauf: {n} Wert(e) geschrieben, {m} Dokument(e) umbenannt."
 msgid "No rules yet."
 msgstr "Noch keine Regeln."
 
-#: app_ui/field_rules_settings.py:193 app_ui/pages/admin.py:812
+#: app_ui/field_rules_settings.py:193 app_ui/pages/admin.py:817
 msgid "active"
 msgstr "aktiv"
 
@@ -2311,8 +2311,8 @@ msgid "Change in the admin area"
 msgstr "Im Admin-Bereich ändern"
 
 #: app_ui/global_settings.py:57 app_ui/model_tasks_settings.py:116
-#: app_ui/pages/admin.py:585 app_ui/pages/admin.py:862
-#: app_ui/pages/admin.py:931 app_ui/pages/experts.py:372
+#: app_ui/pages/admin.py:585 app_ui/pages/admin.py:867
+#: app_ui/pages/admin.py:936 app_ui/pages/experts.py:372
 #: app_ui/pages/experts.py:514 app_ui/pages/experts.py:576
 #: app_ui/pages/experts.py:809 app_ui/pages/settings.py:282
 #: app_ui/pages/settings.py:707
@@ -2989,6 +2989,7 @@ msgid "By user"
 msgstr "Nach Nutzer"
 
 #: app_ui/inference_timeline.py:308 app_ui/reingest_settings.py:261
+#: app_ui/worker_admin.py:147 app_ui/worker_admin.py:179
 msgid "User"
 msgstr "Nutzer"
 
@@ -3327,6 +3328,7 @@ msgstr "Sag, was sich ändern soll — oder diktiere einfach, was dazukommt."
 
 #: app_ui/note_voice_dialog.py:177 app_ui/pages/chat.py:1436
 #: app_ui/pages/chat.py:1963 app_ui/pages/chat.py:2703
+#: app_ui/worker_admin.py:148
 msgid "Note"
 msgstr "Notiz"
 
@@ -3768,7 +3770,7 @@ msgstr "Module"
 msgid "Documents"
 msgstr "Dokumente"
 
-#: app_ui/pages/admin.py:731 app_ui/quick_switcher.py:112
+#: app_ui/pages/admin.py:736 app_ui/quick_switcher.py:112
 #, python-brace-format
 msgid "Document #{id}"
 msgstr "Dokument #{id}"
@@ -3853,11 +3855,11 @@ msgstr "Verfügbar bis {t}."
 msgid "Before profiles"
 msgstr "Vor den Profilen"
 
-#: app_ui/pages/admin.py:775 app_ui/reingest_settings.py:35
+#: app_ui/pages/admin.py:780 app_ui/reingest_settings.py:35
 msgid "Default"
 msgstr "Standard"
 
-#: app_ui/pages/admin.py:775 app_ui/reingest_settings.py:35
+#: app_ui/pages/admin.py:780 app_ui/reingest_settings.py:35
 msgid "Thorough"
 msgstr "Gründlich"
 
@@ -3889,7 +3891,7 @@ msgstr "Filter (Nummer oder Titel)"
 msgid "Version"
 msgstr "Version"
 
-#: app_ui/pages/admin.py:794 app_ui/pages/experts.py:268
+#: app_ui/pages/admin.py:799 app_ui/pages/experts.py:268
 #: app_ui/reingest_settings.py:54
 msgid "Profile"
 msgstr "Profil"
@@ -4679,6 +4681,294 @@ msgstr "Ergebnis · {n} Zeichen"
 msgid "Copy result"
 msgstr "Ergebnis kopieren"
 
+#: app_ui/worker_admin.py:23
+msgid "Analyse a new document"
+msgstr "Neues Dokument analysieren"
+
+#: app_ui/worker_admin.py:24
+msgid "Analyse a document again"
+msgstr "Dokument erneut analysieren"
+
+#: app_ui/worker_admin.py:25
+msgid "Plan the night's analysis"
+msgstr "Nächtliche Analyse planen"
+
+#: app_ui/worker_admin.py:26
+msgid "Analyse an existing document"
+msgstr "Vorhandenes Dokument analysieren"
+
+#: app_ui/worker_admin.py:27
+msgid "Analyse now (user request)"
+msgstr "Jetzt analysieren (Nutzeranfrage)"
+
+#: app_ui/worker_admin.py:28
+msgid "Deep dive (research)"
+msgstr "Tiefenrecherche"
+
+#: app_ui/worker_admin.py:29
+msgid "Wait for a deep dive's result"
+msgstr "Auf das Ergebnis einer Tiefenrecherche warten"
+
+#: app_ui/worker_admin.py:30
+msgid "Update a dossier with a new document"
+msgstr "Dossier um ein neues Dokument ergänzen"
+
+#: app_ui/worker_admin.py:31
+msgid "Rescan a dossier"
+msgstr "Dossier neu einlesen"
+
+#: app_ui/worker_admin.py:32
+msgid "Build a dossier"
+msgstr "Dossier aufbauen"
+
+#: app_ui/worker_admin.py:33
+msgid "Revisit a dossier"
+msgstr "Dossier erneut prüfen"
+
+#: app_ui/worker_admin.py:34
+msgid "Note a settled finding in its dossier"
+msgstr "Erledigten Fund im Dossier vermerken"
+
+#: app_ui/worker_admin.py:35
+msgid "Check dossiers for settled findings"
+msgstr "Dossiers auf erledigte Funde prüfen"
+
+#: app_ui/worker_admin.py:36
+msgid "Queue pending dossier rescans"
+msgstr "Ausstehende Dossier-Rescans einreihen"
+
+#: app_ui/worker_admin.py:37
+msgid "Write a folder overview"
+msgstr "Ordnerübersicht schreiben"
+
+#: app_ui/worker_admin.py:38
+msgid "Turn analyses into findings"
+msgstr "Analysen in Funde umsetzen"
+
+#: app_ui/worker_admin.py:39
+msgid "Look for new documents"
+msgstr "Nach neuen Dokumenten suchen"
+
+#: app_ui/worker_admin.py:40
+msgid "Send due reminders"
+msgstr "Fällige Erinnerungen senden"
+
+#: app_ui/worker_admin.py:41
+msgid "Daily run"
+msgstr "Täglicher Lauf"
+
+#: app_ui/worker_admin.py:42
+msgid "Send a message"
+msgstr "Nachricht senden"
+
+#: app_ui/worker_admin.py:43
+msgid "Send a push message"
+msgstr "Push-Nachricht senden"
+
+#: app_ui/worker_admin.py:44
+msgid "Send a test message"
+msgstr "Testnachricht senden"
+
+#: app_ui/worker_admin.py:45
+msgid "Send an email confirmation code"
+msgstr "E-Mail-Bestätigungscode senden"
+
+#: app_ui/worker_admin.py:46
+msgid "Send what waited out quiet hours"
+msgstr "Nach den Ruhezeiten Wartendes senden"
+
+#: app_ui/worker_admin.py:47
+msgid "Index changed notes"
+msgstr "Geänderte Notizen indizieren"
+
+#: app_ui/worker_admin.py:48
+msgid "Heartbeat"
+msgstr "Lebenszeichen"
+
+#: app_ui/worker_admin.py:68
+msgid "now"
+msgstr "jetzt"
+
+#: app_ui/worker_admin.py:70
+#, python-brace-format
+msgid "{n} min"
+msgstr "{n} Min."
+
+#: app_ui/worker_admin.py:70
+#, python-brace-format
+msgid "{n} h"
+msgstr "{n} Std."
+
+#: app_ui/worker_admin.py:71
+#, python-brace-format
+msgid "in {t}"
+msgstr "in {t}"
+
+#: app_ui/worker_admin.py:71
+#, python-brace-format
+msgid "{t} ago"
+msgstr "vor {t}"
+
+#: app_ui/worker_admin.py:94
+msgid "Background worker"
+msgstr "Hintergrund-Worker"
+
+#: app_ui/worker_admin.py:95
+msgid ""
+"Its queue: what waits, what runs, what failed — for every user. Topics "
+"and documents of a job are not shown."
+msgstr ""
+"Seine Warteschlange: was wartet, was läuft, was fehlschlug — für alle "
+"Nutzer. Themen und Dokumente eines Jobs werden nicht gezeigt."
+
+#: app_ui/worker_admin.py:104
+#, python-brace-format
+msgid "The queue could not be read: {err}"
+msgstr "Die Warteschlange konnte nicht gelesen werden: {err}"
+
+#: app_ui/worker_admin.py:113
+msgid "The worker shows no sign of life — nothing runs until it is started again."
+msgstr ""
+"Der Worker zeigt kein Lebenszeichen — nichts läuft, bis er wieder "
+"gestartet ist."
+
+#: app_ui/worker_admin.py:116
+#, python-brace-format
+msgid ""
+"Worker running — it looks at the queue every {s} s (last sign {age} s "
+"ago)."
+msgstr ""
+"Worker läuft — er sieht alle {s} s in die Warteschlange (letztes "
+"Lebenszeichen vor {age} s)."
+
+#: app_ui/worker_admin.py:119
+#, python-brace-format
+msgid "Model jobs paused by {who} until {until}; jobs without a model still run."
+msgstr ""
+"Modell-Jobs pausiert von {who} bis {until}; Jobs ohne Modell laufen "
+"weiter."
+
+#: app_ui/worker_admin.py:123
+msgid "Someone is using the model in the app — model jobs wait for it."
+msgstr "Jemand nutzt das Modell in der App — Modell-Jobs warten darauf."
+
+#: app_ui/worker_admin.py:124
+#, python-brace-format
+msgid "Sweep window open until {end}."
+msgstr "Analysefenster offen bis {end}."
+
+#: app_ui/worker_admin.py:125
+msgid ""
+"No sweep window open: model jobs run only while the model host is awake, "
+"or when a user asked for them."
+msgstr ""
+"Kein Analysefenster offen: Modell-Jobs laufen nur, solange der Modell-"
+"Host wach ist, oder wenn ein Nutzer sie angefordert hat."
+
+#: app_ui/worker_admin.py:137
+#, python-brace-format
+msgid ""
+"{open} open — {running} running, {due} due, {later} waiting · {failed} "
+"failed in 7 days"
+msgstr ""
+"{open} offen — {running} laufen, {due} fällig, {later} warten · {failed} "
+"fehlgeschlagen in 7 Tagen"
+
+#: app_ui/worker_admin.py:147 app_ui/worker_admin.py:179
+msgid "Job"
+msgstr "Job"
+
+#: app_ui/worker_admin.py:147
+msgid "State"
+msgstr "Zustand"
+
+#: app_ui/worker_admin.py:147
+msgid "Due"
+msgstr "Fällig"
+
+#: app_ui/worker_admin.py:148 app_ui/worker_admin.py:179
+msgid "Tries"
+msgstr "Versuche"
+
+#: app_ui/pages/benchmark.py:1542 app_ui/worker_admin.py:152
+#: werkbank/v2/ui/style.py:99
+msgid "running"
+msgstr "läuft"
+
+#: app_ui/pages/findings.py:298 app_ui/worker_admin.py:153
+msgid "due"
+msgstr "fällig"
+
+#: app_ui/worker_admin.py:153 werkbank/v2/ui/style.py:98
+msgid "waiting"
+msgstr "wartet"
+
+#: app_ui/worker_admin.py:155
+msgid "model"
+msgstr "Modell"
+
+#: app_ui/worker_admin.py:165
+msgid "Due now"
+msgstr "Jetzt fällig"
+
+#: app_ui/worker_admin.py:168
+#, python-brace-format
+msgid "… and {n} more."
+msgstr "… und {n} weitere."
+
+#: app_ui/worker_admin.py:171
+msgid "Nothing in the queue."
+msgstr "Nichts in der Warteschlange."
+
+#: app_ui/worker_admin.py:175
+msgid "Failed (last 7 days)"
+msgstr "Fehlgeschlagen (letzte 7 Tage)"
+
+#: app_ui/pages/chat.py:4125 app_ui/worker_admin.py:179
+msgid "When"
+msgstr "Wann"
+
+#: app_ui/pages/dashboard.py:1426 app_ui/worker_admin.py:180
+msgid "Error"
+msgstr "Fehler"
+
+#: app_ui/worker_admin.py:190
+msgid "Retry"
+msgstr "Erneut versuchen"
+
+#: app_ui/worker_admin.py:194
+msgid "Done — the worker picks it up within a minute."
+msgstr "Erledigt — der Worker nimmt es innerhalb einer Minute auf."
+
+#: app_ui/worker_admin.py:195
+msgid "This job has changed meanwhile."
+msgstr "Dieser Job hat sich inzwischen geändert."
+
+#: app_ui/worker_admin.py:200
+msgid "Queued — the worker checks every dossier within a minute."
+msgstr "Eingereiht — der Worker prüft innerhalb einer Minute jedes Dossier."
+
+#: app_ui/worker_admin.py:201
+msgid "Already queued."
+msgstr "Bereits eingereiht."
+
+#: app_ui/worker_admin.py:205
+msgid "Refresh"
+msgstr "Aktualisieren"
+
+#: app_ui/worker_admin.py:206
+msgid "Check dossiers for settled findings now"
+msgstr "Dossiers jetzt auf erledigte Funde prüfen"
+
+#: app_ui/worker_admin.py:207
+msgid ""
+"Queues the check the worker runs at every start: each finding marked done"
+" or dismissed whose dossier does not say so yet gets its note. No model."
+msgstr ""
+"Reiht die Prüfung ein, die der Worker bei jedem Start macht: Jeder "
+"erledigte oder verworfene Fund, dessen Dossier das noch nicht sagt, "
+"bekommt seinen Vermerk. Ohne Modell."
+
 #: app_ui/pages/admin.py:70
 msgid "Admins only"
 msgstr "Nur für Admins"
@@ -4804,7 +5094,7 @@ msgstr ""
 "solange er aus ist, findet die Suche nichts. Oben jederzeit auf diesen "
 "Server umstellbar."
 
-#: app_ui/pages/admin.py:173 app_ui/pages/admin.py:640
+#: app_ui/pages/admin.py:173 app_ui/pages/admin.py:645
 msgid "Compare"
 msgstr "Vergleichen"
 
@@ -5153,11 +5443,11 @@ msgstr "Max. Suchergebnisse"
 msgid "Enter a number."
 msgstr "Eine Zahl eintragen."
 
-#: app_ui/pages/admin.py:614
+#: app_ui/pages/admin.py:619
 msgid "Compare indexes"
 msgstr "Indizes vergleichen"
 
-#: app_ui/pages/admin.py:615
+#: app_ui/pages/admin.py:620
 msgid ""
 "Semantic search only, no language model: which documents each index "
 "finds, and how fast. One model after the other, each alone in RAM."
@@ -5165,69 +5455,69 @@ msgstr ""
 "Nur semantische Suche, kein Sprachmodell: welche Dokumente jeder Index "
 "findet und wie schnell. Ein Modell nach dem anderen, jedes allein im RAM."
 
-#: app_ui/pages/admin.py:625
+#: app_ui/pages/admin.py:630
 msgid "Two models with an index are needed. Add a model and build its index."
 msgstr ""
 "Dafür braucht es zwei Modelle mit Index. Ein Modell hinzufügen und seinen"
 " Index aufbauen."
 
-#: app_ui/pages/admin.py:636
+#: app_ui/pages/admin.py:641
 msgid "Questions, one per line"
 msgstr "Fragen, eine pro Zeile"
 
-#: app_ui/pages/admin.py:638
+#: app_ui/pages/admin.py:643
 msgid "Documents per question"
 msgstr "Dokumente pro Frage"
 
-#: app_ui/pages/admin.py:646
+#: app_ui/pages/admin.py:651
 msgid "Enter questions and pick two different models."
 msgstr "Fragen eingeben und zwei verschiedene Modelle wählen."
 
-#: app_ui/pages/admin.py:651
+#: app_ui/pages/admin.py:656
 msgid "Running — loading a model can take a minute …"
 msgstr "Läuft — ein Modell zu laden kann eine Minute dauern …"
 
-#: app_ui/pages/admin.py:686
+#: app_ui/pages/admin.py:691
 msgid "One of the two indexes could not be searched."
 msgstr "Einer der beiden Indizes ließ sich nicht durchsuchen."
 
-#: app_ui/pages/admin.py:704
+#: app_ui/pages/admin.py:709
 #, python-brace-format
 msgid "Load {s} s · query embedding {e} ms · vector search {v} ms (median)"
 msgstr "Laden {s} s · Anfrage einbetten {e} ms · Vektorsuche {v} ms (Median)"
 
-#: app_ui/pages/admin.py:708
+#: app_ui/pages/admin.py:713
 #, python-brace-format
 msgid "Distance of the best document {f}, of the last {l} (median) · {n} chunks"
 msgstr ""
 "Distanz des besten Dokuments {f}, des letzten {l} (Median) · {n} "
 "Abschnitte"
 
-#: app_ui/pages/admin.py:712
+#: app_ui/pages/admin.py:717
 #, python-brace-format
 msgid "Same documents in both lists, on average: {pct} %"
 msgstr "Gleiche Dokumente in beiden Listen, im Schnitt: {pct} %"
 
-#: app_ui/pages/admin.py:715
+#: app_ui/pages/admin.py:720
 msgid "Documents you cannot see in Paperless are shown by number only."
 msgstr ""
 "Dokumente, die du in Paperless nicht sehen kannst, stehen nur mit Nummer "
 "da."
 
-#: app_ui/pages/admin.py:726
+#: app_ui/pages/admin.py:731
 #, python-brace-format
 msgid "{e} ms + {v} ms"
 msgstr "{e} ms + {v} ms"
 
-#: app_ui/pages/admin.py:736
+#: app_ui/pages/admin.py:741
 msgid "only here"
 msgstr "nur hier"
 
-#: app_ui/pages/admin.py:766
+#: app_ui/pages/admin.py:771
 msgid "Ingestion profile"
 msgstr "Einlese-Profil"
 
-#: app_ui/pages/admin.py:767
+#: app_ui/pages/admin.py:772
 msgid ""
 "How thoroughly a document is read when it is ingested, for every user. "
 "Documents already read keep how they were read; a re-ingest uses the "
@@ -5237,29 +5527,29 @@ msgstr ""
 " Bereits gelesene Dokumente bleiben, wie sie gelesen wurden; ein erneutes"
 " Einlesen nutzt das aktive Profil."
 
-#: app_ui/pages/admin.py:787
+#: app_ui/pages/admin.py:792
 #, python-brace-format
 msgid "Ingestion now uses \"{name}\"."
 msgstr "Das Einlesen nutzt jetzt „{name}“."
 
-#: app_ui/pages/admin.py:792
+#: app_ui/pages/admin.py:797
 #, python-brace-format
 msgid "{name} (active)"
 msgstr "{name} (aktiv)"
 
-#: app_ui/pages/admin.py:798
+#: app_ui/pages/admin.py:803
 msgid "Use for ingestion"
 msgstr "Zum Einlesen verwenden"
 
-#: app_ui/pages/admin.py:808
+#: app_ui/pages/admin.py:813
 msgid "shipped, read-only"
 msgstr "mitgeliefert, schreibgeschützt"
 
-#: app_ui/pages/admin.py:822
+#: app_ui/pages/admin.py:827
 msgid "Close look at charts, diagrams and drawings"
 msgstr "Genauer Blick auf Diagramme und Zeichnungen"
 
-#: app_ui/pages/admin.py:823
+#: app_ui/pages/admin.py:828
 msgid ""
 "Each is cut out of the page at high resolution and described again: one "
 "more vision call per picture. Reads axis values and small labels the page"
@@ -5269,11 +5559,11 @@ msgstr ""
 "beschrieben: ein zusätzlicher Vision-Aufruf pro Bild. Liest Achsenwerte "
 "und kleine Beschriftungen, die in der Seitenansicht fehlen."
 
-#: app_ui/pages/admin.py:826
+#: app_ui/pages/admin.py:831
 msgid "Close look at large photos"
 msgstr "Genauer Blick auf große Fotos"
 
-#: app_ui/pages/admin.py:827
+#: app_ui/pages/admin.py:832
 msgid ""
 "The same for photos covering at least the share of the page below: "
 "markings and cracks on a test piece are a few pixels on the page."
@@ -5282,20 +5572,20 @@ msgstr ""
 " einnehmen: Markierungen und Risse an einem Prüfling sind auf der Seite "
 "nur wenige Pixel groß."
 
-#: app_ui/pages/admin.py:831
+#: app_ui/pages/admin.py:836
 msgid "Photos from (percent of the page)"
 msgstr "Fotos ab (Prozent der Seite)"
 
-#: app_ui/pages/admin.py:833
+#: app_ui/pages/admin.py:838
 #, python-brace-format
 msgid "Default: {n} %"
 msgstr "Standard: {n} %"
 
-#: app_ui/pages/admin.py:835
+#: app_ui/pages/admin.py:840
 msgid "Link pictures to the document"
 msgstr "Bilder mit dem Dokument verknüpfen"
 
-#: app_ui/pages/admin.py:836
+#: app_ui/pages/admin.py:841
 msgid ""
 "One text-only call per document with pictures: each picture gets a "
 "sentence saying what it shows in this document (\"test piece 5 at 120 "
@@ -5307,16 +5597,16 @@ msgstr ""
 "angezeigt nach seiner Beschreibung und durchsuchbar. Zahlen, die nicht im"
 " Dokument stehen, werden verworfen."
 
-#: app_ui/pages/admin.py:841
+#: app_ui/pages/admin.py:846
 msgid "Page resolution (long side, px)"
 msgstr "Seitenauflösung (lange Seite, px)"
 
-#: app_ui/pages/admin.py:844
+#: app_ui/pages/admin.py:849
 #, python-brace-format
 msgid "Default: {n} px"
 msgstr "Standard: {n} px"
 
-#: app_ui/pages/admin.py:845
+#: app_ui/pages/admin.py:850
 msgid ""
 "Pages are rendered at this size for the vision model (150–300 dpi). "
 "Larger reads small print better and takes longer."
@@ -5324,24 +5614,24 @@ msgstr ""
 "Seiten werden in dieser Größe für das Vision-Modell gerendert (150–300 "
 "dpi). Größer liest Kleingedrucktes besser und dauert länger."
 
-#: app_ui/pages/admin.py:866
+#: app_ui/pages/admin.py:871
 #, python-brace-format
 msgid "Copy of {name}"
 msgstr "Kopie von {name}"
 
-#: app_ui/pages/admin.py:873
+#: app_ui/pages/admin.py:878
 msgid "Deleted."
 msgstr "Gelöscht."
 
-#: app_ui/pages/admin.py:880 app_ui/pages/experts.py:835
+#: app_ui/pages/admin.py:885 app_ui/pages/experts.py:835
 msgid "Duplicate"
 msgstr "Duplizieren"
 
-#: app_ui/pages/admin.py:895 app_ui/pages/admin.py:904
+#: app_ui/pages/admin.py:900 app_ui/pages/admin.py:909
 msgid "Debug mode"
 msgstr "Debug-Modus"
 
-#: app_ui/pages/admin.py:896
+#: app_ui/pages/admin.py:901
 msgid ""
 "Adds \"Download debug data\" to the document dialog, for admins only: the"
 " extraction, the indexed chunks, the thumbnail and every record kept "
@@ -5351,19 +5641,19 @@ msgstr ""
 "Admins: die Extraktion, die indexierten Chunks, das Vorschaubild und alle"
 " Einträge zum Dokument, als ZIP. Nie das PDF."
 
-#: app_ui/pages/admin.py:902
+#: app_ui/pages/admin.py:907
 msgid "Debug mode on."
 msgstr "Debug-Modus an."
 
-#: app_ui/pages/admin.py:902
+#: app_ui/pages/admin.py:907
 msgid "Debug mode off."
 msgstr "Debug-Modus aus."
 
-#: app_ui/pages/admin.py:921 app_ui/pages/benchmark.py:961
+#: app_ui/pages/admin.py:926 app_ui/pages/benchmark.py:961
 msgid "Model benchmark"
 msgstr "Modell-Benchmark"
 
-#: app_ui/pages/admin.py:922
+#: app_ui/pages/admin.py:927
 msgid ""
 "Tests for every user (page Benchmark). Documents with the test tag are "
 "hidden everywhere except in a benchmark run."
@@ -5371,15 +5661,15 @@ msgstr ""
 "Tests für alle Nutzer (Seite Benchmark). Dokumente mit dem Test-Tag sind "
 "überall verborgen, außer in einem Benchmark-Lauf."
 
-#: app_ui/pages/admin.py:925
+#: app_ui/pages/admin.py:930
 msgid "Test document tag"
 msgstr "Tag für Testdokumente"
 
-#: app_ui/pages/admin.py:936
+#: app_ui/pages/admin.py:941
 msgid "English test set"
 msgstr "Englischer Testsatz"
 
-#: app_ui/pages/admin.py:937
+#: app_ui/pages/admin.py:942
 #, python-brace-format
 msgid ""
 "{d} invented documents (one a scan without text) and {c} tests: single "
@@ -5390,7 +5680,7 @@ msgstr ""
 "einzelne Fakten, Tabellen, Seite 2, Rechnen, Verwechslungsgefahr und "
 "Fragen, die die Dokumente nicht beantworten."
 
-#: app_ui/pages/admin.py:946
+#: app_ui/pages/admin.py:951
 #, python-brace-format
 msgid ""
 "In Paperless: {i} of {d} documents · read by the vision model: {r} · "
@@ -5399,12 +5689,12 @@ msgstr ""
 "In Paperless: {i} von {d} Dokumenten · vom Vision-Modell gelesen: {r} · "
 "Tests: {c} von {t}"
 
-#: app_ui/pages/admin.py:959
+#: app_ui/pages/admin.py:964
 #, python-brace-format
 msgid "Uploading {i} of {n}: {title}"
 msgstr "Lade {i} von {n} hoch: {title}"
 
-#: app_ui/pages/admin.py:961
+#: app_ui/pages/admin.py:966
 #, python-brace-format
 msgid ""
 "Paperless is reading the documents (OCR, after anything else it is "
@@ -5413,27 +5703,27 @@ msgstr ""
 "Paperless liest die Dokumente (OCR, nach allem, was es gerade sonst "
 "importiert): {done} von {n} fertig · {m} min"
 
-#: app_ui/pages/admin.py:964
+#: app_ui/pages/admin.py:969
 msgid "Starting …"
 msgstr "Startet …"
 
-#: app_ui/pages/admin.py:973
+#: app_ui/pages/admin.py:978
 msgid "The install hit problems — see below."
 msgstr "Bei der Installation gab es Probleme – siehe unten."
 
-#: app_ui/pages/admin.py:975
+#: app_ui/pages/admin.py:980
 msgid "Test set installed. The next sync reads the documents."
 msgstr "Testsatz installiert. Der nächste Sync liest die Dokumente."
 
-#: app_ui/pages/admin.py:981
+#: app_ui/pages/admin.py:986
 msgid "An install is already running."
 msgstr "Eine Installation läuft bereits."
 
-#: app_ui/pages/admin.py:983
+#: app_ui/pages/admin.py:988
 msgid "Install or repair"
 msgstr "Installieren oder reparieren"
 
-#: app_ui/pages/admin.py:985
+#: app_ui/pages/admin.py:990
 msgid ""
 "Uploaded without an owner, so every user can read them, and tagged with "
 "the test tag; documents already there are not uploaded again. It runs in "
@@ -5443,16 +5733,16 @@ msgstr ""
 "dem Test-Tag versehen; vorhandene Dokumente werden nicht erneut "
 "hochgeladen. Läuft im Hintergrund – du kannst die Seite verlassen."
 
-#: app_ui/pages/admin.py:995
+#: app_ui/pages/admin.py:1000
 #, python-brace-format
 msgid "Tests for everyone ({n})"
 msgstr "Tests für alle ({n})"
 
-#: app_ui/pages/admin.py:996 app_ui/pages/benchmark.py:1770
+#: app_ui/pages/admin.py:1001 app_ui/pages/benchmark.py:1770
 msgid "New test"
 msgstr "Neuer Test"
 
-#: app_ui/pages/admin.py:999
+#: app_ui/pages/admin.py:1004
 msgid ""
 "A test on a real document is shown only to users who can open that "
 "document."
@@ -5460,11 +5750,11 @@ msgstr ""
 "Ein Test zu einem echten Dokument wird nur Nutzern gezeigt, die dieses "
 "Dokument öffnen können."
 
-#: app_ui/pages/admin.py:1006 app_ui/pages/benchmark.py:1797
+#: app_ui/pages/admin.py:1011 app_ui/pages/benchmark.py:1797
 msgid "not included"
 msgstr "nicht enthalten"
 
-#: app_ui/pages/admin.py:1012 app_ui/pages/benchmark.py:1776
+#: app_ui/pages/admin.py:1017 app_ui/pages/benchmark.py:1776
 msgid "Tests for everyone"
 msgstr "Tests für alle"
 
@@ -6048,10 +6338,6 @@ msgstr "Alle Läufe ({n})"
 #: app_ui/pages/benchmark.py:1542 werkbank/v2/ui/style.py:100
 msgid "done"
 msgstr "fertig"
-
-#: app_ui/pages/benchmark.py:1542 werkbank/v2/ui/style.py:99
-msgid "running"
-msgstr "läuft"
 
 #: app_ui/pages/benchmark.py:1542
 msgid "stopped"
@@ -7536,10 +7822,6 @@ msgstr "Datum"
 msgid "Folder"
 msgstr "Ordner"
 
-#: app_ui/pages/chat.py:4125
-msgid "When"
-msgstr "Wann"
-
 #: app_ui/pages/chat.py:4126
 msgid "Location"
 msgstr "Ort"
@@ -8232,10 +8514,6 @@ msgstr "Kein Lebenszeichen"
 msgid "{n} docs"
 msgstr "{n} Docs"
 
-#: app_ui/pages/dashboard.py:1426
-msgid "Error"
-msgstr "Fehler"
-
 #: app_ui/pages/dashboard.py:1447
 #, python-brace-format
 msgid "{up} of {n} online"
@@ -8791,10 +9069,6 @@ msgstr "Alle Status"
 msgid "open"
 msgstr "offen"
 
-#: app_ui/pages/findings.py:298
-msgid "due"
-msgstr "fällig"
-
 #: app_ui/pages/findings.py:309 app_ui/pages/findings.py:386
 #: app_ui/pages/findings.py:1433
 msgid "No topic"
@@ -8853,7 +9127,7 @@ msgid "Searching …"
 msgstr "Suche …"
 
 #: app_ui/pages/findings.py:1071 app_ui/pages/findings.py:1819
-#: proactive/dossiers.py:392
+#: proactive/dossiers.py:411
 msgid "Insights"
 msgstr "Erkenntnisse"
 
@@ -9283,7 +9557,7 @@ msgstr "Zurücksetzen — löschen und Dokumente neu lesen"
 msgid "Delete dossier"
 msgstr "Dossier löschen"
 
-#: app_ui/pages/findings.py:1820 proactive/dossiers.py:395
+#: app_ui/pages/findings.py:1820 proactive/dossiers.py:414
 msgid "Research"
 msgstr "Recherche"
 
@@ -9438,7 +9712,7 @@ msgstr "Abgelegt in „{name}“."
 msgid "File"
 msgstr "Ablegen"
 
-#: app_ui/pages/findings.py:2043 proactive/dossiers.py:382
+#: app_ui/pages/findings.py:2043 proactive/dossiers.py:401
 msgid "Current state"
 msgstr "Aktueller Stand"
 
@@ -9459,7 +9733,7 @@ msgstr "Neueste Erkenntnis"
 msgid "All {n}"
 msgstr "Alle {n}"
 
-#: app_ui/pages/findings.py:2061 proactive/dossiers.py:386
+#: app_ui/pages/findings.py:2061 proactive/dossiers.py:405
 msgid "Open questions"
 msgstr "Offene Fragen"
 
@@ -11370,10 +11644,6 @@ msgstr "Agenten"
 #: werkbank/v2/ui/page.py:580
 msgid "New run"
 msgstr "Neuer Lauf"
-
-#: werkbank/v2/ui/style.py:98
-msgid "waiting"
-msgstr "wartet"
 
 #: werkbank/v2/ui/style.py:101
 msgid "partial"
