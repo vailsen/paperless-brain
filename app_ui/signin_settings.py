@@ -143,6 +143,17 @@ def passkeys_section(username: str) -> None:
                 "not offer them."))
     ui.run_javascript("window.__pbPasskey && window.__pbPasskey.supported() && "
                       "window.__pbPasskey.prepare('register')")
+    from app_ui.pages.login import PASSKEY_OFFER_PREF
+    from services.user_prefs import get_pref, set_pref
+
+    def _offer(e) -> None:
+        set_pref(PASSKEY_OFFER_PREF, bool(e.value))
+        ui.notify(_("Saved."), type="positive")
+
+    ui.switch(_("Offer a passkey after signing in another way"),
+              value=bool(get_pref(PASSKEY_OFFER_PREF, True)), on_change=_offer).classes("mt-2")
+    _hint(_("Asked only on a device that stays signed in. Off: sign in with a code or another "
+            "device without being asked; add a passkey here whenever you like."))
     _hint(_("A passkey signs you in with your fingerprint, face or device PIN. It is stored by your "
             "browser or password manager (Google, iCloud, Windows Hello, KeePass …) and synced "
             "where that one syncs. On a device that is not yours, sign in with a code instead."))

@@ -31,6 +31,10 @@ from i18n import get_translator
 from services import auth_approvals, auth_codes, auth_flow, auth_store, session_auth
 from services.auth_settings import email_codes_available, password_enabled
 from services.paperless import is_placeholder_url
+from services.user_prefs import get_pref, set_pref
+
+#: Per-user pref: offer a passkey after a sign-in by other means (default on).
+PASSKEY_OFFER_PREF = "passkey_offer"
 
 _LOGIN_LOGO_HTML = (
     '<div style="display:flex;justify-content:center;">' + wordmark_html(1.45, 36, bg="var(--c-bg)") + '</div>'
@@ -51,6 +55,7 @@ body.pb-pk-yes .pb-pk-none{display:none!important}
 .pb-login-number{font-size:3rem;font-weight:700;letter-spacing:.1em;color:var(--c-text);text-align:center}
 .pb-login-or{display:flex;align-items:center;gap:8px;color:var(--c-text-muted);font-size:.75rem;width:100%}
 .pb-login-or::before,.pb-login-or::after{content:"";flex:1;border-top:1px solid var(--c-border)}
+.pb-login-alt{min-height:40px}
 </style>
 <script>
 document.addEventListener('DOMContentLoaded',function(){
@@ -163,9 +168,8 @@ async def login_page(step: str = "") -> None:
 def _sign_in_view(_) -> None:
     card = _card()
     ua, ip = _request_info()
-    st = {"view": "start", "user": "", "req": None, "token_user": "", "token": ""}
+    st = {"view": "start", "user": "", "req": None, "token_user": "", "token": "", "purpose": ""}
     store = ng_app.storage.user
-    store.setdefault(REMEMBER_KEY, True)
 
     def _go_after(username: str, sid: str, stored: str = "") -> None:
         session_auth.sign_in(username, sid)
@@ -174,7 +178,8 @@ def _sign_in_view(_) -> None:
         ui.navigate.to("/login?step=after")
 
     def _remember() -> bool:
-        return bool(store.get(REMEMBER_KEY, True))
+        # Off by default: a device stays signed in only when its user says so.
+        return bool(store.get(REMEMBER_KEY, False))
 
     with card:
         if is_placeholder_url(settings.paperless_url):
@@ -198,6 +203,8 @@ def _sign_in_view(_) -> None:
         v = st["view"]
         if v == "start":
             _start()
+        elif v == "user":
+            _user()
         elif v == "token":
             _token()
         elif v == "code":
@@ -208,12 +215,16 @@ def _sign_in_view(_) -> None:
             _password()
 
     # ── start ────────────────────────────────────────────────────────────────
-    def _start() -> None:
-        ui.label(_("Sign in")).classes("text-gray-300 text-sm text-center w-full")
+    def _remember_box() -> None:
         ui.checkbox(_("Stay signed in on this device"), value=_remember(),
                     on_change=lambda e: store.__setitem__(REMEMBER_KEY, bool(e.value))).props(
             "dense dark").classes("text-xs").tooltip(
-            _("Turn off on a device that is not yours: the sign-in then ends after 12 hours."))
+            _("Leave it off on a device that is not yours: the sign-in then ends after 12 hours. "
+              "Only a device that stays signed in can approve another device."))
+
+    def _start() -> None:
+        ui.label(_("Sign in")).classes("text-gray-300 text-sm text-center w-full")
+        _remember_box()
         err = _error_label()
 
         async def _passkey_done(e) -> None:
@@ -241,25 +252,51 @@ def _sign_in_view(_) -> None:
                 ui.label(_("or"))
         ui.run_javascript("window.__pbPasskey && window.__pbPasskey.supported() && window.__pbPasskey.prepare('login')")
 
-        user_in = ui.input(_("Username"), value=st["user"]).props("dark outlined dense autocomplete=username").classes("w-full")
+        # One column of equal buttons; the username is asked for only after a choice.
+        with ui.column().classes("w-full gap-2"):
+            if email_codes_available():
+                ui.button(_("Email me a code"), icon="mail",
+                          on_click=lambda: (st.update(purpose="email"), _set("user"))).props(
+                    "outline dark no-caps").classes("w-full pb-login-alt")
+            ui.button(_("Approve on another device"), icon="devices",
+                      on_click=lambda: (st.update(purpose="approve"), _set("user"))).props(
+                "outline dark no-caps").classes("w-full pb-login-alt")
 
-        def _need_user() -> str:
+        # The API token (and the password, when allowed) only on asking: it is the
+        # way back in, and it should not be the obvious choice on a network that
+        # inspects HTTPS.
+        more = ui.column().classes("w-full items-center gap-1 mt-1")
+        with more:
+            def _reveal() -> None:
+                more.clear()
+                with more:
+                    _muted(_("Your Paperless API token always works. Avoid it on a network you do "
+                             "not trust."), "text-center")
+                    _link(_("Sign in with your API token"), lambda: _set("token"))
+                    if password_enabled():
+                        _link(_("Sign in with your password"), lambda: _set("password"))
+
+            _link(_("Can't use any of these?"), _reveal)
+
+    # ── username, for a code or an approval ──────────────────────────────────
+    def _user() -> None:
+        purpose = st.get("purpose", "email")
+        ui.label(_("Email me a code") if purpose == "email" else _("Approve on another device")).classes(
+            "text-gray-300 text-sm text-center w-full")
+        user_in = ui.input(_("Paperless username"), value=st["user"]).props(
+            "dark outlined dense autocomplete=username autofocus").classes("w-full")
+        err = _error_label()
+
+        async def _go() -> None:
             name = (user_in.value or "").strip()
             st["user"] = name
             if not name:
-                _show_error(err, _("Enter your Paperless username first."))
-            return name
-
-        async def _email() -> None:
-            name = _need_user()
-            if not name:
+                _show_error(err, _("Enter your Paperless username."))
                 return
-            await auth_codes.request_code(name, ip=ip)
-            _set("code")
-
-        def _approve_start() -> None:
-            name = _need_user()
-            if not name:
+            if purpose == "email":
+                btn.props(add="loading")
+                await auth_codes.request_code(name, ip=ip)
+                _set("code")
                 return
             req = auth_approvals.create(name, user_agent=ua, ip=ip, remember=_remember())
             if req is None:
@@ -268,17 +305,10 @@ def _sign_in_view(_) -> None:
             st["req"] = req.id
             _set("approve")
 
-        with ui.row().classes("w-full gap-2 no-wrap"):
-            if email_codes_available():
-                ui.button(_("Email me a code"), icon="mail", on_click=_email).props(
-                    "outline dark no-caps dense").classes("flex-1")
-            ui.button(_("Approve on another device"), icon="devices", on_click=_approve_start).props(
-                "outline dark no-caps dense").classes("flex-1")
-
-        with ui.column().classes("w-full items-center gap-1 mt-1"):
-            _link(_("Sign in with your API token"), lambda: _set("token"))
-            if password_enabled():
-                _link(_("Sign in with your password"), lambda: _set("password"))
+        btn = ui.button(_("Send code") if purpose == "email" else _("Continue"), on_click=_go).props(
+            "dark no-caps").classes("w-full bg-primary text-white")
+        user_in.on("keydown.enter", _go)
+        _link(_("Back"), lambda: _set("start"))
 
     # ── token ────────────────────────────────────────────────────────────────
     def _token() -> None:
@@ -481,7 +511,14 @@ def _after_view(_) -> None:
     stored = str(store.pop(_AFTER_KEY, "") or "")
     pend = auth_store.pending(user)
     has_pending = bool(pend["passkeys"] or pend["email"])
-    offer_passkey = (rec or {}).get("method") != "passkey"
+    # A passkey is offered after signing in another way only on a device that
+    # stays signed in (a foreign one should not keep a key), and only while the
+    # user has not said "Don't ask again" (Settings → Sign-in turns it back on).
+    offer_passkey = (
+        (rec or {}).get("method") != "passkey"
+        and (rec or {}).get("kind") == "remember"
+        and bool(get_pref(PASSKEY_OFFER_PREF, True))
+    )
     if not (has_pending or offer_passkey or stored == "new"):
         ui.navigate.to(take_login_target())
         return
@@ -556,6 +593,13 @@ def _after_view(_) -> None:
                 ui.button(_("Create passkey"), icon="key").props("dark no-caps").classes(
                     "w-full bg-primary text-white").on(
                     "click", _pk_done, js_handler="() => window.__pbPasskey.register('').then(r => emit(r))")
+
+                def _never() -> None:
+                    set_pref(PASSKEY_OFFER_PREF, False)
+                    ui.notify(_("Not asked again. Settings → Sign-in turns it back on."), type="info")
+                    _continue()
+
+                _link(_("Don't ask again"), _never)
             ui.run_javascript("window.__pbPasskey && window.__pbPasskey.supported() && "
                               "window.__pbPasskey.prepare('register')")
             with ui.column().classes("w-full gap-1 pb-pk-none"):
