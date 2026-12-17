@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-17 12:32+0000\n"
+"POT-Creation-Date: 2026-12-17 13:57+0000\n"
 "PO-Revision-Date: 2026-07-18 19:48+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -125,7 +125,7 @@ msgstr "Dienst gespeichert."
 #: app_ui/pages/findings.py:2679 app_ui/pages/settings.py:1137
 #: app_ui/reingest_settings.py:188 app_ui/save_chooser.py:68
 #: app_ui/signin_settings.py:62 app_ui/signin_settings.py:117
-#: app_ui/signin_settings.py:207 app_ui/title_rename_settings.py:79
+#: app_ui/signin_settings.py:218 app_ui/title_rename_settings.py:79
 #: app_ui/title_rename_settings.py:186 app_ui/title_rename_settings.py:245
 #: werkbank/v2/ui/brief_dialog.py:158 werkbank/v2/ui/page.py:546
 msgid "Cancel"
@@ -564,10 +564,11 @@ msgid "↓ Newest"
 msgstr "↓ Neuestes"
 
 #: app_ui/cluster_dialog.py:172 app_ui/pages/findings.py:1328
-#: app_ui/pages/login.py:309 app_ui/pages/login.py:341
-#: app_ui/pages/login.py:364 app_ui/pages/login.py:372
-#: app_ui/pages/login.py:398 app_ui/pages/login.py:405
-#: app_ui/pages/login.py:431 app_ui/skill_wizard_dialog.py:43
+#: app_ui/pages/login.py:311 app_ui/pages/login.py:339
+#: app_ui/pages/login.py:371 app_ui/pages/login.py:394
+#: app_ui/pages/login.py:402 app_ui/pages/login.py:428
+#: app_ui/pages/login.py:435 app_ui/pages/login.py:461
+#: app_ui/skill_wizard_dialog.py:43
 msgid "Back"
 msgstr "Zurück"
 
@@ -1932,7 +1933,7 @@ msgstr "Bereich zeichnen"
 #: app_ui/pages/chat.py:2701 app_ui/pages/chat.py:3489
 #: app_ui/pages/findings.py:2213 app_ui/pages/findings.py:2575
 #: app_ui/proactive_settings.py:371 app_ui/signin_settings.py:68
-#: app_ui/signin_settings.py:103 app_ui/signin_settings.py:171
+#: app_ui/signin_settings.py:103 app_ui/signin_settings.py:182
 msgid "Remove"
 msgstr "Entfernen"
 
@@ -2321,6 +2322,7 @@ msgstr "Im Admin-Bereich ändern"
 #: app_ui/pages/experts.py:372 app_ui/pages/experts.py:514
 #: app_ui/pages/experts.py:576 app_ui/pages/experts.py:809
 #: app_ui/pages/settings.py:282 app_ui/pages/settings.py:743
+#: app_ui/signin_settings.py:151
 msgid "Saved."
 msgstr "Gespeichert."
 
@@ -3023,7 +3025,7 @@ msgstr "Einstellungen"
 msgid "Admin"
 msgstr "Admin"
 
-#: app_ui/layout.py:599 app_ui/pages/login.py:470 app_ui/signin_settings.py:245
+#: app_ui/layout.py:599 app_ui/pages/login.py:500 app_ui/signin_settings.py:256
 msgid "Sign out"
 msgstr "Abmelden"
 
@@ -3524,7 +3526,7 @@ msgstr "Zu viele Codes gesendet. Versuche es in {n} Minuten erneut."
 msgid "A code is on its way to {address}."
 msgstr "Ein Code ist unterwegs an {address}."
 
-#: app_ui/proactive_settings.py:257
+#: app_ui/pages/login.py:308 app_ui/proactive_settings.py:257
 msgid "Send code"
 msgstr "Code senden"
 
@@ -3541,7 +3543,7 @@ msgid "Email address confirmed."
 msgstr "E-Mail-Adresse bestätigt."
 
 #: app_ui/pages/findings.py:1550 app_ui/proactive_settings.py:269
-#: app_ui/signin_settings.py:206
+#: app_ui/signin_settings.py:217
 msgid "Confirm"
 msgstr "Bestätigen"
 
@@ -4196,11 +4198,11 @@ msgstr ""
 msgid "Rename passkey"
 msgstr "Passkey umbenennen"
 
-#: app_ui/pages/login.py:546 app_ui/signin_settings.py:126
+#: app_ui/pages/login.py:583 app_ui/signin_settings.py:126
 msgid "Passkey added."
 msgstr "Passkey hinzugefügt."
 
-#: app_ui/pages/login.py:552 app_ui/signin_settings.py:131
+#: app_ui/pages/login.py:589 app_ui/signin_settings.py:131
 msgid "This device already has a passkey for you."
 msgstr "Dieses Gerät hat schon einen Passkey für dich."
 
@@ -4220,7 +4222,7 @@ msgstr "z. B. Laptop, KeePass"
 msgid "Add a passkey"
 msgstr "Passkey hinzufügen"
 
-#: app_ui/pages/login.py:562 app_ui/signin_settings.py:142
+#: app_ui/pages/login.py:606 app_ui/signin_settings.py:142
 msgid ""
 "Passkeys need HTTPS and a host name (or localhost). On this address the "
 "browser does not offer them."
@@ -4228,7 +4230,20 @@ msgstr ""
 "Passkeys brauchen HTTPS und einen Hostnamen (oder localhost). Unter "
 "dieser Adresse bietet der Browser sie nicht an."
 
-#: app_ui/signin_settings.py:146
+#: app_ui/signin_settings.py:153
+msgid "Offer a passkey after signing in another way"
+msgstr "Nach einer anderen Anmeldung einen Passkey anbieten"
+
+#: app_ui/signin_settings.py:155
+msgid ""
+"Asked only on a device that stays signed in. Off: sign in with a code or "
+"another device without being asked; add a passkey here whenever you like."
+msgstr ""
+"Gefragt wird nur auf einem Gerät, das angemeldet bleibt. Aus: Du meldest "
+"dich mit Code oder über ein anderes Gerät an, ohne gefragt zu werden; "
+"einen Passkey kannst du hier jederzeit hinzufügen."
+
+#: app_ui/signin_settings.py:157
 msgid ""
 "A passkey signs you in with your fingerprint, face or device PIN. It is "
 "stored by your browser or password manager (Google, iCloud, Windows "
@@ -4241,7 +4256,7 @@ msgstr ""
 "synchronisiert. Auf einem Gerät, das nicht dir gehört, melde dich lieber "
 "mit einem Code an."
 
-#: app_ui/signin_settings.py:154
+#: app_ui/signin_settings.py:165
 msgid ""
 "The server has no mailbox set up (SMTP_* in .env), so sign-in codes by "
 "email are not available."
@@ -4249,54 +4264,54 @@ msgstr ""
 "Auf dem Server ist kein Postfach eingerichtet (SMTP_* in .env), daher "
 "gibt es keine Anmeldecodes per E-Mail."
 
-#: app_ui/signin_settings.py:167
+#: app_ui/signin_settings.py:178
 msgid "Sign-in codes go to this address."
 msgstr "Anmeldecodes gehen an diese Adresse."
 
-#: app_ui/signin_settings.py:169
+#: app_ui/signin_settings.py:180
 msgid "Remove this address?"
 msgstr "Diese Adresse entfernen?"
 
-#: app_ui/signin_settings.py:169
+#: app_ui/signin_settings.py:180
 msgid "Codes can then no longer be sent to it."
 msgstr "Dann können keine Codes mehr an sie gesendet werden."
 
-#: app_ui/signin_settings.py:172
+#: app_ui/signin_settings.py:183
 msgid "Use another address"
 msgstr "Andere Adresse verwenden"
 
-#: app_ui/signin_settings.py:177
+#: app_ui/signin_settings.py:188
 msgid "Email address"
 msgstr "E-Mail-Adresse"
 
-#: app_ui/signin_settings.py:183
+#: app_ui/signin_settings.py:194
 msgid "Could not send a code to this address. Check it, or try again later."
 msgstr ""
 "An diese Adresse konnte kein Code gesendet werden. Prüfe sie oder versuch"
 " es später noch einmal."
 
-#: app_ui/signin_settings.py:189
+#: app_ui/signin_settings.py:200
 msgid "Send confirmation code"
 msgstr "Bestätigungscode senden"
 
-#: app_ui/signin_settings.py:192
+#: app_ui/signin_settings.py:203
 msgid "A code is on its way. Enter it here within 5 minutes."
 msgstr "Ein Code ist unterwegs. Gib ihn innerhalb von 5 Minuten hier ein."
 
-#: app_ui/pages/login.py:348 app_ui/signin_settings.py:193
+#: app_ui/pages/login.py:378 app_ui/signin_settings.py:204
 msgid "Code"
 msgstr "Code"
 
-#: app_ui/pages/login.py:356 app_ui/signin_settings.py:198
+#: app_ui/pages/login.py:386 app_ui/signin_settings.py:209
 msgid "That code is not right or has expired."
 msgstr "Dieser Code stimmt nicht oder ist abgelaufen."
 
-#: app_ui/signin_settings.py:202
+#: app_ui/signin_settings.py:213
 #, python-brace-format
 msgid "Confirmed. Sign-in codes go to {address}."
 msgstr "Bestätigt. Anmeldecodes gehen an {address}."
 
-#: app_ui/signin_settings.py:211
+#: app_ui/signin_settings.py:222
 msgid ""
 "On a device without your passkey you can then sign in with a code sent "
 "here. Whoever reads this mailbox can sign in as you — use an address only"
@@ -4306,55 +4321,55 @@ msgstr ""
 "anmelden, der hierher geschickt wird. Wer dieses Postfach liest, kann "
 "sich als du anmelden – nimm eine Adresse, die nur du lesen kannst."
 
-#: app_ui/signin_settings.py:224
+#: app_ui/signin_settings.py:235
 msgid "passkey"
 msgstr "Passkey"
 
-#: app_ui/signin_settings.py:224
+#: app_ui/signin_settings.py:235
 msgid "email code"
 msgstr "E-Mail-Code"
 
-#: app_ui/signin_settings.py:224
+#: app_ui/signin_settings.py:235
 msgid "another device"
 msgstr "anderem Gerät"
 
-#: app_ui/pages/login.py:320 app_ui/pages/settings.py:569
-#: app_ui/signin_settings.py:225
+#: app_ui/pages/login.py:350 app_ui/pages/settings.py:569
+#: app_ui/signin_settings.py:236
 msgid "API token"
 msgstr "API-Token"
 
-#: app_ui/signin_settings.py:225
+#: app_ui/signin_settings.py:236
 msgid "password"
 msgstr "Passwort"
 
-#: app_ui/signin_settings.py:235
+#: app_ui/signin_settings.py:246
 #, python-brace-format
 msgid "{device} — this device"
 msgstr "{device} – dieses Gerät"
 
-#: app_ui/signin_settings.py:237
+#: app_ui/signin_settings.py:248
 msgid "stays signed in"
 msgstr "bleibt angemeldet"
 
-#: app_ui/signin_settings.py:237
+#: app_ui/signin_settings.py:248
 msgid "ends after 12 hours"
 msgstr "endet nach 12 Stunden"
 
-#: app_ui/signin_settings.py:238
+#: app_ui/signin_settings.py:249
 #, python-brace-format
 msgid "Signed in {when} with {method} · {kind} · last seen {seen} · IP {ip}"
 msgstr "Angemeldet {when} mit {method} · {kind} · zuletzt aktiv {seen} · IP {ip}"
 
-#: app_ui/signin_settings.py:249
+#: app_ui/signin_settings.py:260
 #, python-brace-format
 msgid "Signed out on {n} other devices."
 msgstr "Auf {n} anderen Geräten abgemeldet."
 
-#: app_ui/signin_settings.py:252
+#: app_ui/signin_settings.py:263
 msgid "Sign out everywhere else"
 msgstr "Überall sonst abmelden"
 
-#: app_ui/signin_settings.py:258
+#: app_ui/signin_settings.py:269
 msgid ""
 "This device stays signed in, so it can approve a sign-in from another "
 "device (“Approve on another device” on the login page)."
@@ -4363,7 +4378,7 @@ msgstr ""
 " Geräts bestätigen („Auf einem anderen Gerät bestätigen“ auf der "
 "Anmeldeseite)."
 
-#: app_ui/signin_settings.py:261
+#: app_ui/signin_settings.py:272
 msgid ""
 "This device signed in for a short time only; it cannot approve other "
 "devices."
@@ -4371,7 +4386,7 @@ msgstr ""
 "Dieses Gerät ist nur für kurze Zeit angemeldet; es kann keine anderen "
 "Geräte bestätigen."
 
-#: app_ui/signin_settings.py:270
+#: app_ui/signin_settings.py:281
 msgid ""
 "Your Paperless token changed. These were set up with the old one and sign"
 " nobody in until you keep them. A token is usually replaced because it "
@@ -4382,17 +4397,17 @@ msgstr ""
 " meist ersetzt, weil es nach außen gelangt ist – behalte nur, was du "
 "wiedererkennst."
 
-#: app_ui/pages/login.py:507 app_ui/signin_settings.py:275
+#: app_ui/pages/login.py:544 app_ui/signin_settings.py:286
 #, python-brace-format
 msgid "Passkey “{name}”, added {date}"
 msgstr "Passkey „{name}“, hinzugefügt am {date}"
 
-#: app_ui/pages/login.py:514 app_ui/signin_settings.py:280
+#: app_ui/pages/login.py:551 app_ui/signin_settings.py:291
 #, python-brace-format
 msgid "Sign-in codes to {address}"
 msgstr "Anmeldecodes an {address}"
 
-#: app_ui/signin_settings.py:288
+#: app_ui/signin_settings.py:299
 msgid "Keep the ticked ones, remove the rest"
 msgstr "Angehakte behalten, den Rest entfernen"
 
@@ -6680,9 +6695,10 @@ msgstr "nicht mehr vergleichbar"
 msgid "Could not continue: {e}"
 msgstr "Fortsetzen nicht möglich: {e}"
 
-#: app_ui/pages/benchmark.py:1563 app_ui/pages/login.py:307
-#: app_ui/pages/login.py:339 app_ui/pages/login.py:463
-#: app_ui/pages/login.py:574 werkbank/v2/ui/page.py:560
+#: app_ui/pages/benchmark.py:1563 app_ui/pages/login.py:308
+#: app_ui/pages/login.py:337 app_ui/pages/login.py:369
+#: app_ui/pages/login.py:493 app_ui/pages/login.py:618
+#: werkbank/v2/ui/page.py:560
 msgid "Continue"
 msgstr "Weiter"
 
@@ -10468,7 +10484,7 @@ msgstr "Standard-Experte für den Chat dieses Dossiers"
 msgid "Talk about the selection"
 msgstr "Über die Auswahl sprechen"
 
-#: app_ui/pages/login.py:75
+#: app_ui/pages/login.py:80
 msgid ""
 "PaperlessBrain is not configured: set PAPERLESS_URL in .env to your "
 "Paperless-ngx address and restart."
@@ -10476,7 +10492,7 @@ msgstr ""
 "PaperlessBrain ist nicht konfiguriert: Trage PAPERLESS_URL in der .env "
 "auf deine Paperless-ngx-Adresse ein und starte neu."
 
-#: app_ui/pages/login.py:79
+#: app_ui/pages/login.py:84
 #, python-brace-format
 msgid ""
 "Cannot reach Paperless-ngx at {url} — check the address, the network and "
@@ -10485,7 +10501,7 @@ msgstr ""
 "Paperless-ngx unter {url} nicht erreichbar — prüfe Adresse, Netzwerk und "
 "ob Paperless läuft."
 
-#: app_ui/pages/login.py:83
+#: app_ui/pages/login.py:88
 #, python-brace-format
 msgid ""
 "Paperless-ngx answered with an error. Check its logs and that {url} is "
@@ -10494,23 +10510,23 @@ msgstr ""
 "Paperless-ngx hat mit einem Fehler geantwortet. Prüfe dessen Logs und ob "
 "{url} wirklich eine Paperless-Instanz ist."
 
-#: app_ui/pages/login.py:86 app_ui/pages/login.py:266
+#: app_ui/pages/login.py:91 app_ui/pages/login.py:303
 msgid "Too many attempts. Wait a few minutes and try again."
 msgstr "Zu viele Versuche. Warte ein paar Minuten und versuch es dann noch einmal."
 
-#: app_ui/pages/login.py:87 app_ui/pages/login.py:404
+#: app_ui/pages/login.py:92 app_ui/pages/login.py:434
 msgid "Signing in with the password is turned off."
 msgstr "Die Anmeldung mit Passwort ist ausgeschaltet."
 
-#: app_ui/pages/login.py:88
+#: app_ui/pages/login.py:93
 msgid "This token belongs to another Paperless user."
 msgstr "Dieses Token gehört einem anderen Paperless-Nutzer."
 
-#: app_ui/pages/login.py:182
+#: app_ui/pages/login.py:187
 msgid "Not configured yet"
 msgstr "Noch nicht konfiguriert"
 
-#: app_ui/pages/login.py:184
+#: app_ui/pages/login.py:189
 msgid ""
 "PAPERLESS_URL still points at the example address. Set it and "
 "PAPERLESS_SUPERUSER_TOKEN in your .env, then restart the container."
@@ -10519,30 +10535,31 @@ msgstr ""
 "PAPERLESS_SUPERUSER_TOKEN in deiner .env ein und starte den Container "
 "neu."
 
-#: app_ui/pages/login.py:212 app_ui/pages/login.py:361
-#: app_ui/pages/login.py:427
-msgid "Sign in"
-msgstr "Anmelden"
-
-#: app_ui/pages/login.py:213
+#: app_ui/pages/login.py:219
 msgid "Stay signed in on this device"
 msgstr "Auf diesem Gerät angemeldet bleiben"
 
-#: app_ui/pages/login.py:216
+#: app_ui/pages/login.py:222
 msgid ""
-"Turn off on a device that is not yours: the sign-in then ends after 12 "
-"hours."
+"Leave it off on a device that is not yours: the sign-in then ends after "
+"12 hours. Only a device that stays signed in can approve another device."
 msgstr ""
-"Auf einem Gerät, das nicht dir gehört, ausschalten: Die Anmeldung endet "
-"dann nach 12 Stunden."
+"Auf einem Gerät, das nicht dir gehört, ausgeschaltet lassen: Die "
+"Anmeldung endet dann nach 12 Stunden. Nur ein Gerät, das angemeldet "
+"bleibt, kann ein anderes Gerät bestätigen."
 
-#: app_ui/pages/login.py:228
+#: app_ui/pages/login.py:226 app_ui/pages/login.py:391
+#: app_ui/pages/login.py:457
+msgid "Sign in"
+msgstr "Anmelden"
+
+#: app_ui/pages/login.py:239
 msgid "This passkey is not known here. Sign in another way and add it again."
 msgstr ""
 "Dieser Passkey ist hier nicht bekannt. Melde dich anders an und füge ihn "
 "neu hinzu."
 
-#: app_ui/pages/login.py:229
+#: app_ui/pages/login.py:240
 msgid ""
 "This passkey was set up with an older Paperless token. Sign in another "
 "way and keep it in the review."
@@ -10550,68 +10567,80 @@ msgstr ""
 "Dieser Passkey wurde mit einem älteren Paperless-Token eingerichtet. "
 "Melde dich anders an und behalte ihn in der Prüfung."
 
-#: app_ui/pages/login.py:231
+#: app_ui/pages/login.py:242
 msgid "This browser cannot use passkeys here. Passkeys need HTTPS."
 msgstr ""
 "Dieser Browser kann hier keine Passkeys verwenden. Passkeys brauchen "
 "HTTPS."
 
-#: app_ui/pages/login.py:232
+#: app_ui/pages/login.py:243
 msgid "Passkeys need HTTPS (or localhost)."
 msgstr "Passkeys brauchen HTTPS (oder localhost)."
 
-#: app_ui/pages/login.py:233
+#: app_ui/pages/login.py:244
 msgid "Signing in with the passkey did not work. Try again."
 msgstr "Die Anmeldung mit dem Passkey hat nicht geklappt. Versuch es noch einmal."
 
-#: app_ui/pages/login.py:236
+#: app_ui/pages/login.py:247
 msgid "Sign in with passkey"
 msgstr "Mit Passkey anmelden"
 
-#: app_ui/pages/login.py:241
+#: app_ui/pages/login.py:252
 msgid "or"
 msgstr "oder"
 
-#: app_ui/pages/login.py:244 app_ui/pages/login.py:407
-#: app_ui/pages/settings.py:862
-msgid "Username"
-msgstr "Benutzername"
-
-#: app_ui/pages/login.py:250
-msgid "Enter your Paperless username first."
-msgstr "Gib zuerst deinen Paperless-Benutzernamen ein."
-
-#: app_ui/pages/login.py:273
+#: app_ui/pages/login.py:258 app_ui/pages/login.py:284
 msgid "Email me a code"
 msgstr "Code per E-Mail"
 
-#: app_ui/pages/login.py:275 app_ui/pages/login.py:369
+#: app_ui/pages/login.py:261 app_ui/pages/login.py:284
+#: app_ui/pages/login.py:399
 msgid "Approve on another device"
 msgstr "Auf einem anderen Gerät bestätigen"
 
-#: app_ui/pages/login.py:279 app_ui/pages/login.py:285
+#: app_ui/pages/login.py:273
+msgid ""
+"Your Paperless API token always works. Avoid it on a network you do not "
+"trust."
+msgstr ""
+"Dein Paperless-API-Token funktioniert immer. Vermeide es in einem Netz, "
+"dem du nicht traust."
+
+#: app_ui/pages/login.py:275 app_ui/pages/login.py:315
 msgid "Sign in with your API token"
 msgstr "Mit deinem API-Token anmelden"
 
-#: app_ui/pages/login.py:281
+#: app_ui/pages/login.py:277
 msgid "Sign in with your password"
 msgstr "Mit deinem Passwort anmelden"
 
-#: app_ui/pages/login.py:287
+#: app_ui/pages/login.py:279
+msgid "Can't use any of these?"
+msgstr "Nichts davon möglich?"
+
+#: app_ui/pages/login.py:286
+msgid "Paperless username"
+msgstr "Paperless-Benutzername"
+
+#: app_ui/pages/login.py:294
+msgid "Enter your Paperless username."
+msgstr "Gib deinen Paperless-Benutzernamen ein."
+
+#: app_ui/pages/login.py:317
 #, python-brace-format
 msgid "You are {name}."
 msgstr "Du bist {name}."
 
-#: app_ui/pages/login.py:289
+#: app_ui/pages/login.py:319
 msgid "Continue to sign in as this Paperless user."
 msgstr "Weiter, um dich als dieser Paperless-Nutzer anzumelden."
 
-#: app_ui/pages/login.py:301 app_ui/pages/login.py:333
-#: app_ui/pages/login.py:461
+#: app_ui/pages/login.py:331 app_ui/pages/login.py:363
+#: app_ui/pages/login.py:491
 msgid "This token is not valid."
 msgstr "Dieses Token ist ungültig."
 
-#: app_ui/pages/login.py:312
+#: app_ui/pages/login.py:342
 msgid ""
 "In Paperless-ngx: your name at the top right → My Profile → API Auth "
 "Token. Copy it and paste it here."
@@ -10619,7 +10648,7 @@ msgstr ""
 "In Paperless-ngx: dein Name oben rechts → Mein Profil → API-Auth-Token. "
 "Kopiere es und füge es hier ein."
 
-#: app_ui/pages/login.py:317
+#: app_ui/pages/login.py:347
 msgid ""
 "Avoid this on a network you do not trust (a company or hotel network): "
 "whoever can read the connection could copy the token. Passkeys and codes "
@@ -10629,15 +10658,15 @@ msgstr ""
 " Wer die Verbindung mitlesen kann, könnte das Token kopieren. Passkeys "
 "und Codes lassen sich nicht wiederverwenden."
 
-#: app_ui/pages/login.py:327
+#: app_ui/pages/login.py:357
 msgid "Paste your API token first."
 msgstr "Füge zuerst dein API-Token ein."
 
-#: app_ui/pages/login.py:345
+#: app_ui/pages/login.py:375
 msgid "Sign-in code"
 msgstr "Anmeldecode"
 
-#: app_ui/pages/login.py:346
+#: app_ui/pages/login.py:376
 #, python-brace-format
 msgid ""
 "If {name} has a confirmed email address, a code is on its way. It works "
@@ -10646,11 +10675,11 @@ msgstr ""
 "Wenn {name} eine bestätigte E-Mail-Adresse hat, ist ein Code unterwegs. "
 "Er gilt einmal, 5 Minuten lang."
 
-#: app_ui/pages/login.py:371
+#: app_ui/pages/login.py:401
 msgid "The request has expired."
 msgstr "Die Anfrage ist abgelaufen."
 
-#: app_ui/pages/login.py:375
+#: app_ui/pages/login.py:405
 #, python-brace-format
 msgid ""
 "Open PaperlessBrain on a device where you are signed in (and stayed "
@@ -10659,39 +10688,43 @@ msgstr ""
 "Öffne PaperlessBrain auf einem Gerät, auf dem du angemeldet bist (und "
 "angemeldet geblieben bist). Es fragt, ob du das bist – wähle dort {n}."
 
-#: app_ui/pages/login.py:378
+#: app_ui/pages/login.py:408
 msgid "Waiting … (2 minutes)"
 msgstr "Warte … (2 Minuten)"
 
-#: app_ui/pages/login.py:384
+#: app_ui/pages/login.py:414
 msgid "The request has expired. Start again."
 msgstr "Die Anfrage ist abgelaufen. Starte neu."
 
-#: app_ui/pages/login.py:388
+#: app_ui/pages/login.py:418
 msgid "The request was declined."
 msgstr "Die Anfrage wurde abgelehnt."
 
-#: app_ui/pages/login.py:402
+#: app_ui/pages/login.py:432
 msgid "Paperless login"
 msgstr "Paperless-Anmeldung"
 
-#: app_ui/pages/login.py:409 app_ui/pages/settings.py:865
+#: app_ui/pages/login.py:437 app_ui/pages/settings.py:862
+msgid "Username"
+msgstr "Benutzername"
+
+#: app_ui/pages/login.py:439 app_ui/pages/settings.py:865
 msgid "Password"
 msgstr "Passwort"
 
-#: app_ui/pages/login.py:416
+#: app_ui/pages/login.py:446
 msgid "Please enter username and password."
 msgstr "Bitte Benutzername und Passwort eingeben."
 
-#: app_ui/pages/login.py:425
+#: app_ui/pages/login.py:455
 msgid "Login failed. Please check your details."
 msgstr "Anmeldung fehlgeschlagen. Bitte prüfen."
 
-#: app_ui/pages/login.py:445 app_ui/pages/login.py:502
+#: app_ui/pages/login.py:475 app_ui/pages/login.py:539
 msgid "Your Paperless token changed"
 msgstr "Dein Paperless-Token hat sich geändert"
 
-#: app_ui/pages/login.py:446
+#: app_ui/pages/login.py:476
 #, python-brace-format
 msgid ""
 "Paperless no longer accepts the API token stored for {name} — it was "
@@ -10702,11 +10735,11 @@ msgstr ""
 "es wurde wohl neu erzeugt. Füge das neue ein (Paperless → Mein Profil → "
 "API-Auth-Token)."
 
-#: app_ui/pages/login.py:448
+#: app_ui/pages/login.py:478
 msgid "New API token"
 msgstr "Neues API-Token"
 
-#: app_ui/pages/login.py:503
+#: app_ui/pages/login.py:540
 msgid ""
 "These were set up with the old token. A token is usually replaced because"
 " it leaked — keep only what you recognise. The rest is removed."
@@ -10715,16 +10748,16 @@ msgstr ""
 "ersetzt, weil es nach außen gelangt ist – behalte nur, was du "
 "wiedererkennst. Der Rest wird entfernt."
 
-#: app_ui/pages/login.py:527
+#: app_ui/pages/login.py:564
 msgid "Keep the ticked ones"
 msgstr "Angehakte behalten"
 
-#: app_ui/pages/login.py:532
+#: app_ui/pages/login.py:569
 #, python-brace-format
 msgid "Welcome, {name}"
 msgstr "Willkommen, {name}"
 
-#: app_ui/pages/login.py:533
+#: app_ui/pages/login.py:570
 msgid ""
 "Your API token is stored on this server, sealed. You will not need it "
 "again unless you lose every other way to sign in."
@@ -10732,11 +10765,11 @@ msgstr ""
 "Dein API-Token liegt verschlüsselt auf diesem Server. Du brauchst es erst"
 " wieder, wenn du jede andere Art der Anmeldung verlierst."
 
-#: app_ui/pages/login.py:538
+#: app_ui/pages/login.py:575
 msgid "Create a passkey for this device?"
 msgstr "Einen Passkey für dieses Gerät anlegen?"
 
-#: app_ui/pages/login.py:539
+#: app_ui/pages/login.py:576
 msgid ""
 "Next time you sign in with your fingerprint, face or device PIN — nothing"
 " anyone could copy and reuse. Skip it on a device that is not yours."
@@ -10745,25 +10778,35 @@ msgstr ""
 "PIN an – nichts, was jemand kopieren und wiederverwenden könnte. Lass es "
 "auf einem Gerät aus, das nicht dir gehört."
 
-#: app_ui/pages/login.py:553
+#: app_ui/pages/login.py:590
 msgid "Creating the passkey did not work. Try again in Settings → Sign-in."
 msgstr ""
 "Der Passkey konnte nicht angelegt werden. Versuch es noch einmal unter "
 "Einstellungen → Anmeldung."
 
-#: app_ui/pages/login.py:556
+#: app_ui/pages/login.py:593
 msgid "Create passkey"
 msgstr "Passkey anlegen"
 
-#: app_ui/pages/login.py:567
+#: app_ui/pages/login.py:599
+msgid "Not asked again. Settings → Sign-in turns it back on."
+msgstr ""
+"Wird nicht mehr gefragt. Unter Einstellungen → Anmeldung lässt es sich "
+"wieder einschalten."
+
+#: app_ui/pages/login.py:602
+msgid "Don't ask again"
+msgstr "Nicht mehr fragen"
+
+#: app_ui/pages/login.py:611
 msgid "More ways to sign in"
 msgstr "Weitere Wege zur Anmeldung"
 
-#: app_ui/pages/login.py:569
+#: app_ui/pages/login.py:613
 msgid "• Email codes: add your address in Settings → Sign-in."
 msgstr "• E-Mail-Codes: Trage deine Adresse unter Einstellungen → Anmeldung ein."
 
-#: app_ui/pages/login.py:570
+#: app_ui/pages/login.py:614
 msgid ""
 "• Approve on another device: once you are signed in on a second device "
 "and stayed signed in there, a new device can ask it."
@@ -10772,7 +10815,7 @@ msgstr ""
 "angemeldet und dort angemeldet geblieben bist, kann ein neues Gerät dort "
 "nachfragen."
 
-#: app_ui/pages/login.py:572
+#: app_ui/pages/login.py:616
 msgid ""
 "• Your API token always works, but avoid typing it on networks you do not"
 " trust."

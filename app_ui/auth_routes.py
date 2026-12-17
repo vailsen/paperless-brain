@@ -86,7 +86,7 @@ async def passkey_login_verify(request: Request) -> JSONResponse:
         return _err(exc.code, 401)
     res = await auth_flow.finish(
         # The login page's "Stay signed in" box, kept in this browser's storage.
-        username, method="passkey", remember=bool(ng_app.storage.user.get(REMEMBER_KEY, True)),
+        username, method="passkey", remember=bool(ng_app.storage.user.get(REMEMBER_KEY, False)),
         user_agent=request.headers.get("user-agent", ""), ip=client_ip(request), passkey_id=cred_id,
     )
     session_auth.sign_in(username, res.sid)
