@@ -17,8 +17,13 @@ Status: built (2026-12-17), Phases 0–5. What differs from the plan below:
   proactive with push set up; open pages show the request without it.
 - The stored token is asked again every 15 minutes while it is used; a rejected one sends
   every session to the "paste the new token" page.
+- **After trying it (2026-12-17):** "Stay signed in" is off by default; the login card asks
+  for the username only after "Email me a code" or "Approve on another device" is chosen; the
+  API token and the password sit behind "Can't use any of these?"; a passkey is offered after
+  another sign-in only on a remembered device, with "Don't ask again" (pref `passkey_offer`,
+  switch in Settings → Sign-in).
 - End-to-end check: `tests/e2e/signin_server.py` + `tests/e2e/signin_e2e.mjs` (Chromium,
-  virtual authenticator) — 20 steps, all passing.
+  virtual authenticator) — 22 steps, all passing.
 
 ## Why
 

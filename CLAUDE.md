@@ -360,8 +360,15 @@ pages `app_ui/pages/login.py`, `app_ui/signin_settings.py` (Settings > Sign-in),
   username; the record holds the id only as a hash. **`get_session_token()` keeps its
   signature** — every caller is unchanged. A browser from the password era (sealed token in
   its storage) is converted on its first request, never signed out by the update.
-- **Sessions:** "Stay signed in" = 90 days without use (the session cookie's `max_age` in
-  `main.py` matches); off = 12 hours and it cannot approve other devices. The stored token is
+- **Sessions:** "Stay signed in" (off by default, remembered per browser) = 90 days without
+  use (the session cookie's `max_age` in `main.py` matches); off = 12 hours and it cannot
+  approve other devices.
+- **The login card asks nothing up front**: passkey, then "Email me a code" / "Approve on
+  another device" (one column, equal buttons) — the username only after one is chosen. The
+  API token (and the password, when allowed) sit behind "Can't use any of these?".
+- **A passkey is offered after another sign-in only on a remembered device and while the
+  user's pref `passkey_offer` is on** ("Don't ask again" turns it off; Settings > Sign-in
+  turns it back on). The stored token is
   asked again every 15 min (`_maybe_recheck`); rejected → every session sends the user to
   /login, which asks for the new token.
 - **Generations:** a different token bumps `generation`. Old sessions end; passkeys and the
