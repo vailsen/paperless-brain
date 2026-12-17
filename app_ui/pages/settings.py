@@ -420,6 +420,13 @@ _SETTINGS_CSS = """
 """
 
 
+def auth_store_pending(username: str) -> bool:
+    from services import auth_store
+
+    p = auth_store.pending(username)
+    return bool(p["passkeys"] or p["email"])
+
+
 @ui.page("/settings")
 async def settings_page(s: str = "") -> None:
     if not require_auth():
@@ -503,6 +510,7 @@ async def settings_page(s: str = "") -> None:
                 )
 
         _group("general", "tune", _("General"), _("Language and appearance"), opened=True)
+        _group("signin", "key", _("Sign-in"), _("Passkeys, sign-in codes and your devices"))
         _group("ai", "smart_toy", _("AI"), _("Models, which model does what, and deep research"))
         _group("docs", "description", _("Documents"), _("Processing, write-back and tags"))
         _group(
@@ -537,6 +545,34 @@ async def settings_page(s: str = "") -> None:
                     _("Deadline reminders and insights while you are away"),
                 )
                 proactive_setting(username, token)
+
+        # ── Sign-in (docs/passwordless-login-plan.md) ─────────────────────────
+        from app_ui import signin_settings as _signin
+
+        if auth_store_pending(username):
+            with _card("signin"):
+                _section_header("rule", _("Review after a token change"),
+                                _("Set up with your old Paperless token"))
+                _signin.review_section(username)
+        with _card("signin"):
+            _section_header("key", _("Passkeys"), _("Sign in without typing anything"))
+            _signin.passkeys_section(username)
+        with _card("signin"):
+            _section_header("mail", _("Sign-in codes by email"),
+                            _("For a device without your passkey"))
+            _signin.email_section(username)
+        with _card("signin"):
+            _section_header("devices", _("Signed-in devices"),
+                            _("Where you are signed in, and signing them out"))
+            _signin.sessions_section(username)
+        with _card("signin"):
+            _section_header("vpn_key", _("API token"), _("The way back in"))
+            _hint(_(
+                "Your Paperless API token is stored on this server, sealed, and is how you signed up. "
+                "It always signs you in — after losing every passkey, for example — but avoid typing "
+                "it on networks you do not trust. Regenerating it in Paperless signs out every device "
+                "and asks you to review your passkeys and email address."
+            ))
 
         # ── Sprache / Language ─────────────────────────────────────────────────
         with _card("general"):

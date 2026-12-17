@@ -94,6 +94,37 @@ def authenticate(
     return (token, "") if token else (None, AUTH_SERVER_ERROR)
 
 
+def who_is(base_url: str, token: str, *, timeout: float = 5) -> tuple[str | None, str]:
+    """The Paperless username behind an API token: (username, "") or (None, reason).
+
+    `/api/ui_settings/` is what Paperless' own web app asks first; it answers
+    `{"user": {"username": …}}` for the token's user (paperless-ngx
+    `UiSettingsView`). A wrong token answers 401 — AUTH_INVALID.
+    """
+    if is_placeholder_url(base_url):
+        return None, AUTH_NOT_CONFIGURED
+    token = (token or "").strip()
+    if not token or any(c.isspace() for c in token) or len(token) > 200:
+        return None, AUTH_INVALID
+    try:
+        r = httpx.get(
+            f"{base_url.rstrip('/')}/api/ui_settings/",
+            headers={"Authorization": f"Token {token}", "Accept": "application/json"},
+            timeout=timeout,
+        )
+    except Exception:
+        return None, AUTH_UNREACHABLE
+    if r.status_code in (400, 401, 403):
+        return None, AUTH_INVALID
+    if r.status_code >= 400:
+        return None, AUTH_SERVER_ERROR
+    try:
+        name = (r.json().get("user") or {}).get("username")
+    except Exception:
+        return None, AUTH_SERVER_ERROR
+    return (str(name), "") if name else (None, AUTH_SERVER_ERROR)
+
+
 def get_token(base_url: str, username: str, password: str) -> str | None:
     """Token or None. Use authenticate() when the failure reason matters."""
     return authenticate(base_url, username, password)[0]

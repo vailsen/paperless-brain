@@ -129,8 +129,13 @@ the directory holding your notes — one subfolder per Paperless user
 Left unchanged, the app creates an empty vault and your real notes are never
 indexed.
 
-Then open `http://localhost:8080` and log in with your **Paperless-ngx username
-and password** — users, permissions and sessions come from Paperless itself.
+Then open `http://localhost:8080` and sign in with your **Paperless-ngx API
+token** (Paperless → My Profile → API Auth Token) — users and permissions come
+from Paperless itself. After that, sign in with a passkey (over HTTPS), an
+email code or by approving on a device that is already signed in; the password
+never crosses the network. An admin can allow the old password sign-in in
+/admin, e.g. for a home install on plain http
+([docs/passwordless-login-plan.md](docs/passwordless-login-plan.md)).
 
 First boot downloads the embedding model (~2.2 GB) into a Docker volume, so the
 container needs internet access once. The default image includes headless
