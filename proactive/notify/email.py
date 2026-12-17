@@ -1,8 +1,7 @@
 """Email notifications through the one system mailbox (architecture §7.2).
 
-Plain SMTP via the standard library, run in a thread: the spec suggested
-`aiosmtplib`, but a notification rate of a few per user per week does not
-justify a new dependency, and `smtplib` does STARTTLS, SSL and plain alike.
+Sending is `services/mailer.py` (plain SMTP in a thread), shared with the
+sign-in codes; this module builds the notification messages.
 
 Send-only, like push: title, urgency and one link to the finding, where the
 answers are. Nothing reads the mailbox — replies were parsed once (IMAP) and
@@ -11,14 +10,10 @@ that moved the user's own mail; removed 2026-10-27.
 
 from __future__ import annotations
 
-import asyncio
 import html
 import logging
-import secrets
-import smtplib
-import ssl
 from email.message import EmailMessage
-from email.utils import formatdate, parseaddr
+from email.utils import formatdate
 
 from proactive.notify import Notification
 
@@ -27,15 +22,15 @@ log = logging.getLogger("proactive.email")
 
 
 def from_domain() -> str:
-    from config.proactive import proactive_settings
+    from services import mailer
 
-    addr = parseaddr(proactive_settings().smtp_from)[1]
-    return addr.rpartition("@")[2] or "paperlessbrain.local"
+    return mailer.from_domain()
 
 
 def message_id(finding_id: str = "") -> str:
-    prefix = finding_id or "msg"
-    return f"<{prefix}.{secrets.token_hex(6)}@{from_domain()}>"
+    from services import mailer
+
+    return mailer.message_id(finding_id)
 
 
 def build(to: str, n: Notification, *, full_text: bool) -> EmailMessage:
@@ -63,40 +58,21 @@ def build(to: str, n: Notification, *, full_text: bool) -> EmailMessage:
 
 
 def plain(to: str, subject: str, text: str) -> EmailMessage:
-    from config.proactive import proactive_settings
+    from services import mailer
 
-    msg = EmailMessage()
-    msg["From"] = proactive_settings().smtp_from
-    msg["To"] = to
-    msg["Subject"] = subject
-    msg["Date"] = formatdate(localtime=True)
-    msg["Message-ID"] = message_id()
-    msg["Auto-Submitted"] = "auto-generated"
-    msg.set_content(text)
-    return msg
+    return mailer.plain(to, subject, text)
 
 
 def _send_sync(msg: EmailMessage) -> None:
-    from config.proactive import proactive_settings
+    from services import mailer
 
-    cfg = proactive_settings()
-    if not cfg.email_available:
-        raise RuntimeError("email is not configured")
-    ctx = ssl.create_default_context()
-    if cfg.smtp_security == "ssl":
-        server = smtplib.SMTP_SSL(cfg.smtp_host, cfg.smtp_port, context=ctx, timeout=30)
-    else:
-        server = smtplib.SMTP(cfg.smtp_host, cfg.smtp_port, timeout=30)
-    with server:
-        if cfg.smtp_security == "starttls":
-            server.starttls(context=ctx)
-        if cfg.smtp_user:
-            server.login(cfg.smtp_user, cfg.smtp_password)
-        server.send_message(msg)
+    mailer.send_sync(msg)
 
 
 async def send_message(msg: EmailMessage) -> None:
-    await asyncio.to_thread(_send_sync, msg)
+    from services import mailer
+
+    await mailer.send_message(msg)
 
 
 async def send(to: str, n: Notification, *, full_text: bool) -> str:

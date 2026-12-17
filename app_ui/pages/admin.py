@@ -588,6 +588,9 @@ async def admin_page():
 
             ui.button(_("Save"), on_click=_save_max).props("unelevated dark dense").classes("bg-primary text-white")
 
+        # ── Sign-in: the password switch ─────────────────────────────────────
+        _signin_section(_)
+
         # ── Settings for every user (were in each user's Settings) ───────────
         _global_sections(_, user)
 
@@ -741,6 +744,35 @@ async def admin_page():
                                             note = _("only here") if only else (
                                                 "" if move == 0 else (f"↑{move}" if move > 0 else f"↓{-move}"))
                                             ui.label(f"{d['distance']:.3f} {note}".strip()).classes("d")
+
+
+def _signin_section(_) -> None:
+    """Signing in with the Paperless password — off by default
+    (docs/passwordless-login-plan.md). Here, not in `.env`: token sign-up always
+    works, so an admin can always get in to change it."""
+    from services.auth_settings import email_codes_available, password_enabled, set_password_enabled
+
+    ui.separator().classes("mt-2")
+    with ui.row().classes("items-center gap-3 no-wrap"):
+        ui.icon("key", size="sm").classes("text-gray-400")
+        with ui.column().classes("gap-0 min-w-0"):
+            ui.label(_("Sign-in")).classes("text-base font-semibold text-gray-100")
+            ui.label(_("How users sign in, for every user")).classes("text-xs text-gray-500")
+
+    def _toggle(e) -> None:
+        set_password_enabled(bool(e.value))
+        ui.notify(_("Saved."), type="positive")
+
+    ui.switch(_("Allow signing in with the Paperless password"), value=password_enabled(),
+              on_change=_toggle).props("dark")
+    ui.label(_("Off: users sign in with a passkey, an email code, another signed-in device or their API "
+               "token — the password never crosses the network. On: for an install on plain http at "
+               "home, where browsers offer no passkeys. On a network that inspects HTTPS (a company "
+               "proxy) the password can be read; keep it off when the app is reachable from outside.")
+             ).classes("text-xs text-gray-500")
+    ui.label(_("Email codes: {state}").format(
+        state=_("available (system mailbox set up)") if email_codes_available()
+        else _("not available — set SMTP_* in .env"))).classes("text-xs text-gray-500")
 
 
 def _global_sections(_, user: str) -> None:

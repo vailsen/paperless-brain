@@ -1,6 +1,24 @@
 # Passwordless sign-in — plan
 
-Status: planned (2026-12-17), nothing built yet.
+Status: built (2026-12-17), Phases 0–5. What differs from the plan below:
+
+- **Phase 0:** `/api/ui_settings/` answers `{"user": {"username": …}}` for the token's user
+  (paperless-ngx `UiSettingsView`) — `services/paperless.who_is`.
+- **Sessions of an older token are not part of the review**: they simply end. The review
+  lists passkeys and the email address; leaving the review page without pressing its
+  button settles it the same way (unticked = removed).
+- **Passkeys need a host name**, not only HTTPS: browsers refuse an IP address (even
+  `127.0.0.1`) as a passkey's domain. The login page offers passkeys only where they can
+  work; elsewhere it says why.
+- **The username keeps the spelling this app already has** (`auth_store.canonical`): an
+  existing record, else stored preferences — a user who typed their name in another case
+  on the old login page keeps their data.
+- **Push for a sign-in request** goes through the worker's `push_event` job, so it needs
+  proactive with push set up; open pages show the request without it.
+- The stored token is asked again every 15 minutes while it is used; a rejected one sends
+  every session to the "paste the new token" page.
+- End-to-end check: `tests/e2e/signin_server.py` + `tests/e2e/signin_e2e.mjs` (Chromium,
+  virtual authenticator) — 20 steps, all passing.
 
 ## Why
 

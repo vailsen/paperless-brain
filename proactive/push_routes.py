@@ -31,7 +31,12 @@ def _same_origin(request: Request) -> bool:
 
 
 def _user() -> str:
+    """The signed-in user — a live session, not just a remembered name."""
     try:
+        from services.session_auth import get_session_token
+
+        if not get_session_token():
+            return ""
         return ng_app.storage.user.get("paperless_user", "")
     except Exception:
         return ""
