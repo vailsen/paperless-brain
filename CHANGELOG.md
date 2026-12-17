@@ -7,6 +7,20 @@ Versioning is [semantic](https://semver.org/) from `v0.2.0` onward.
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking: sign-in without the Paperless password.** The login page asks
+  for your Paperless API token once (Paperless → My Profile → API Auth Token);
+  after that you sign in with a passkey (HTTPS and a host name), an email code
+  (when `SMTP_*` is set) or by approving on a device that is already signed
+  in, picking the number it shows. Settings → Sign-in lists passkeys, the
+  email address and every signed-in device. Regenerating the token in
+  Paperless signs every device out and asks you to review what was set up
+  with the old one. Password sign-in is off by default; an admin can switch
+  it back on in /admin. Nothing changes in `.env`, and browsers signed in
+  before the update stay signed in. New dependency: `webauthn`.
+  ([docs/passwordless-login-plan.md](docs/passwordless-login-plan.md))
+
 ### Removed
 
 - **The voice memo's conversation mode** (Memo / Conversation switch, speaker

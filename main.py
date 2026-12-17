@@ -17,6 +17,7 @@ import app_ui.pages.dashboard  # noqa: F401
 import app_ui.pages.experts  # noqa: F401
 import app_ui.pages.login  # noqa: F401
 import app_ui.pages.settings  # noqa: F401
+import app_ui.auth_routes  # noqa: F401  — passkey ceremonies (/api/auth/passkey/…)
 import app_ui.memo_routes  # noqa: F401  — registers POST /api/memo/transcribe
 import app_ui.vault_routes  # noqa: F401  — registers GET /api/vault/file
 import app_ui.doc_image_routes  # noqa: F401  — GET /api/doc-image, /api/doc-words, /api/doc-download
@@ -237,6 +238,11 @@ ui.run(
     # only Chrome-mobile showed the generic NiceGUI logo.
     favicon=str(settings.app_path / "app_ui" / "static" / f"icon-{ICON_VERSION}-192.png"),
     storage_secret=settings.storage_secret,
+    # The browser's session cookie (NiceGUI's storage id) lives as long as a
+    # remembered sign-in may (90 days without use, services/auth_store.py);
+    # Starlette's default of 14 days ended it sooner. A "Not my device" sign-in
+    # ends on its own after 12 hours — its record says so, not the cookie.
+    session_middleware_kwargs={"max_age": 90 * 24 * 3600},
     reload=False,
     port=settings.port,
     proxy_headers=True,

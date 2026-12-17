@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-16 12:30+0000\n"
+"POT-Creation-Date: 2026-12-17 12:32+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -117,13 +117,14 @@ msgstr ""
 #: app_ui/pages/experts.py:898 app_ui/pages/experts.py:919
 #: app_ui/pages/findings.py:1641 app_ui/pages/findings.py:1701
 #: app_ui/pages/findings.py:1988 app_ui/pages/findings.py:2026
-#: app_ui/pages/findings.py:2209 app_ui/pages/findings.py:2338
-#: app_ui/pages/findings.py:2381 app_ui/pages/findings.py:2597
-#: app_ui/pages/findings.py:2675 app_ui/pages/settings.py:1101
+#: app_ui/pages/findings.py:2212 app_ui/pages/findings.py:2341
+#: app_ui/pages/findings.py:2384 app_ui/pages/findings.py:2601
+#: app_ui/pages/findings.py:2679 app_ui/pages/settings.py:1137
 #: app_ui/reingest_settings.py:188 app_ui/save_chooser.py:68
-#: app_ui/title_rename_settings.py:79 app_ui/title_rename_settings.py:186
-#: app_ui/title_rename_settings.py:245 werkbank/v2/ui/brief_dialog.py:158
-#: werkbank/v2/ui/page.py:546
+#: app_ui/signin_settings.py:62 app_ui/signin_settings.py:117
+#: app_ui/signin_settings.py:207 app_ui/title_rename_settings.py:79
+#: app_ui/title_rename_settings.py:186 app_ui/title_rename_settings.py:245
+#: werkbank/v2/ui/brief_dialog.py:158 werkbank/v2/ui/page.py:546
 msgid "Cancel"
 msgstr ""
 
@@ -132,15 +133,15 @@ msgstr ""
 #: app_ui/global_settings.py:203 app_ui/global_settings.py:223
 #: app_ui/memo_dialog.py:302 app_ui/memory_save.py:145
 #: app_ui/pages/admin.py:507 app_ui/pages/admin.py:565
-#: app_ui/pages/admin.py:589 app_ui/pages/admin.py:883
-#: app_ui/pages/admin.py:938 app_ui/pages/chat.py:2480
+#: app_ui/pages/admin.py:589 app_ui/pages/admin.py:915
+#: app_ui/pages/admin.py:970 app_ui/pages/chat.py:2480
 #: app_ui/pages/chat.py:2565 app_ui/pages/experts.py:376
 #: app_ui/pages/experts.py:517 app_ui/pages/experts.py:579
 #: app_ui/pages/experts.py:822 app_ui/pages/findings.py:1642
-#: app_ui/pages/settings.py:784 app_ui/pages/settings.py:889
-#: app_ui/pages/settings.py:940 app_ui/proactive_settings.py:551
+#: app_ui/pages/settings.py:820 app_ui/pages/settings.py:925
+#: app_ui/pages/settings.py:976 app_ui/proactive_settings.py:551
 #: app_ui/proactive_settings.py:579 app_ui/save_chooser.py:43
-#: werkbank/ui/archetype_dialog.py:183
+#: app_ui/signin_settings.py:118 werkbank/ui/archetype_dialog.py:183
 msgid "Save"
 msgstr ""
 
@@ -333,11 +334,11 @@ msgstr ""
 
 #: app_ui/ai_models_settings.py:423 app_ui/ai_models_settings.py:491
 #: app_ui/ai_models_settings.py:532 app_ui/benchmark_case_dialog.py:156
-#: app_ui/pages/admin.py:438 app_ui/pages/admin.py:887
+#: app_ui/pages/admin.py:438 app_ui/pages/admin.py:919
 #: app_ui/pages/benchmark.py:1570 app_ui/pages/brain.py:405
 #: app_ui/pages/brain.py:1368 app_ui/pages/brain.py:1782
 #: app_ui/pages/chat.py:2266 app_ui/pages/experts.py:820
-#: app_ui/pages/experts.py:899 app_ui/pages/findings.py:2524
+#: app_ui/pages/experts.py:899 app_ui/pages/findings.py:2528
 #: werkbank/v2/ui/page.py:283
 msgid "Delete"
 msgstr ""
@@ -526,7 +527,10 @@ msgid "↓ Newest"
 msgstr ""
 
 #: app_ui/cluster_dialog.py:172 app_ui/pages/findings.py:1328
-#: app_ui/skill_wizard_dialog.py:43
+#: app_ui/pages/login.py:309 app_ui/pages/login.py:341
+#: app_ui/pages/login.py:364 app_ui/pages/login.py:372
+#: app_ui/pages/login.py:398 app_ui/pages/login.py:405
+#: app_ui/pages/login.py:431 app_ui/skill_wizard_dialog.py:43
 msgid "Back"
 msgstr ""
 
@@ -597,14 +601,14 @@ msgid "Sender"
 msgstr ""
 
 #: app_ui/compose_dialogs.py:263 app_ui/compose_dialogs.py:273
-#: app_ui/pages/admin.py:815 app_ui/pages/brain.py:727
+#: app_ui/pages/admin.py:847 app_ui/pages/brain.py:727
 #: app_ui/pages/brain.py:845 app_ui/pages/brain.py:1196
 #: app_ui/pages/brain.py:1214 app_ui/pages/brain.py:1260
 #: app_ui/pages/experts.py:306 app_ui/pages/experts.py:771
 #: app_ui/pages/experts.py:862 app_ui/pages/experts.py:905
-#: app_ui/pages/findings.py:1305 app_ui/pages/findings.py:2606
-#: app_ui/pages/findings.py:2627 app_ui/skill_wizard_dialog.py:93
-#: werkbank/ui/archetype_dialog.py:118
+#: app_ui/pages/findings.py:1305 app_ui/pages/findings.py:2610
+#: app_ui/pages/findings.py:2631 app_ui/signin_settings.py:109
+#: app_ui/skill_wizard_dialog.py:93 werkbank/ui/archetype_dialog.py:118
 msgid "Name"
 msgstr ""
 
@@ -617,12 +621,12 @@ msgid "Street"
 msgstr ""
 
 #: app_ui/compose_dialogs.py:267 app_ui/compose_dialogs.py:276
-#: app_ui/pages/settings.py:911
+#: app_ui/pages/settings.py:947
 msgid "Postcode"
 msgstr ""
 
 #: app_ui/compose_dialogs.py:268 app_ui/compose_dialogs.py:277
-#: app_ui/pages/settings.py:913
+#: app_ui/pages/settings.py:949
 msgid "City"
 msgstr ""
 
@@ -880,8 +884,8 @@ msgstr ""
 
 #: app_ui/doc_library.py:329 app_ui/pages/browser.py:366
 #: app_ui/pages/browser.py:553 app_ui/pages/experts.py:191
-#: app_ui/pages/findings.py:1794 app_ui/pages/findings.py:2264
-#: app_ui/pages/findings.py:2448
+#: app_ui/pages/findings.py:1794 app_ui/pages/findings.py:2267
+#: app_ui/pages/findings.py:2451
 #, python-brace-format
 msgid "{n} documents"
 msgstr ""
@@ -1121,16 +1125,16 @@ msgstr ""
 msgid "Re-ingest (extraction + embedding)"
 msgstr ""
 
-#: app_ui/dossier_save.py:30 app_ui/pages/findings.py:2138
+#: app_ui/dossier_save.py:30 app_ui/pages/findings.py:2141
 #: proactive/dossiers.py:239
 msgid "documents"
 msgstr ""
 
-#: app_ui/dossier_save.py:30 app_ui/pages/findings.py:2138
+#: app_ui/dossier_save.py:30 app_ui/pages/findings.py:2141
 msgid "web"
 msgstr ""
 
-#: app_ui/dossier_save.py:30 app_ui/pages/findings.py:2138
+#: app_ui/dossier_save.py:30 app_ui/pages/findings.py:2141
 msgid "documents + web"
 msgstr ""
 
@@ -1147,8 +1151,8 @@ msgid "Save to dossier"
 msgstr ""
 
 #: app_ui/dossier_save.py:79 app_ui/pages/findings.py:965
-#: app_ui/pages/findings.py:2002 app_ui/pages/findings.py:2323
-#: app_ui/pages/findings.py:2367
+#: app_ui/pages/findings.py:2002 app_ui/pages/findings.py:2326
+#: app_ui/pages/findings.py:2370
 msgid "Dossier"
 msgstr ""
 
@@ -1291,8 +1295,8 @@ msgid "Give the dossier a name."
 msgstr ""
 
 #: app_ui/dossier_save.py:283 app_ui/pages/findings.py:2017
-#: app_ui/pages/findings.py:2330 app_ui/pages/findings.py:2374
-#: app_ui/pages/findings.py:2590
+#: app_ui/pages/findings.py:2333 app_ui/pages/findings.py:2377
+#: app_ui/pages/findings.py:2594
 msgid "Could not save."
 msgstr ""
 
@@ -1555,7 +1559,7 @@ msgstr ""
 msgid "No rules yet."
 msgstr ""
 
-#: app_ui/field_rules_settings.py:193 app_ui/pages/admin.py:817
+#: app_ui/field_rules_settings.py:193 app_ui/pages/admin.py:849
 msgid "active"
 msgstr ""
 
@@ -1596,7 +1600,7 @@ msgstr ""
 msgid "New rule"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:209 app_ui/pages/findings.py:2401
+#: app_ui/field_rules_settings.py:209 app_ui/pages/findings.py:2404
 msgid "Rescan all"
 msgstr ""
 
@@ -1828,8 +1832,9 @@ msgstr ""
 
 #: app_ui/field_rules_settings.py:479 app_ui/glossary_dialog.py:323
 #: app_ui/pages/chat.py:2701 app_ui/pages/chat.py:3489
-#: app_ui/pages/findings.py:2210 app_ui/pages/findings.py:2571
-#: app_ui/proactive_settings.py:371
+#: app_ui/pages/findings.py:2213 app_ui/pages/findings.py:2575
+#: app_ui/proactive_settings.py:371 app_ui/signin_settings.py:68
+#: app_ui/signin_settings.py:103 app_ui/signin_settings.py:171
 msgid "Remove"
 msgstr ""
 
@@ -2193,11 +2198,11 @@ msgid "Change in the admin area"
 msgstr ""
 
 #: app_ui/global_settings.py:57 app_ui/model_tasks_settings.py:116
-#: app_ui/pages/admin.py:585 app_ui/pages/admin.py:867
-#: app_ui/pages/admin.py:936 app_ui/pages/experts.py:372
-#: app_ui/pages/experts.py:514 app_ui/pages/experts.py:576
-#: app_ui/pages/experts.py:809 app_ui/pages/settings.py:282
-#: app_ui/pages/settings.py:707
+#: app_ui/pages/admin.py:585 app_ui/pages/admin.py:764
+#: app_ui/pages/admin.py:899 app_ui/pages/admin.py:968
+#: app_ui/pages/experts.py:372 app_ui/pages/experts.py:514
+#: app_ui/pages/experts.py:576 app_ui/pages/experts.py:809
+#: app_ui/pages/settings.py:282 app_ui/pages/settings.py:743
 msgid "Saved."
 msgstr ""
 
@@ -2530,7 +2535,7 @@ msgstr ""
 #: app_ui/help_dialog.py:25 app_ui/inference_status.py:13
 #: app_ui/inference_timeline.py:31 app_ui/model_tasks_settings.py:122
 #: app_ui/modules.py:35 app_ui/pages/chat.py:3092 app_ui/pages/experts.py:262
-#: app_ui/pages/findings.py:979 app_ui/pages/settings.py:563
+#: app_ui/pages/findings.py:979 app_ui/pages/settings.py:599
 #: app_ui/pwa_manifest.py:34
 msgid "Chat"
 msgstr ""
@@ -2623,7 +2628,7 @@ msgid "Ingest"
 msgstr ""
 
 #: app_ui/inference_status.py:16 app_ui/inference_timeline.py:34
-#: app_ui/pages/settings.py:524
+#: app_ui/pages/settings.py:532
 msgid "Proactive"
 msgstr ""
 
@@ -2826,7 +2831,7 @@ msgstr ""
 msgid "Help"
 msgstr ""
 
-#: app_ui/layout.py:568 app_ui/pages/settings.py:451
+#: app_ui/layout.py:568 app_ui/pages/settings.py:458
 #: app_ui/quick_switcher.py:143 app_ui/quick_switcher.py:152
 msgid "Settings"
 msgstr ""
@@ -2835,15 +2840,15 @@ msgstr ""
 msgid "Admin"
 msgstr ""
 
-#: app_ui/layout.py:599
+#: app_ui/layout.py:599 app_ui/pages/login.py:470 app_ui/signin_settings.py:245
 msgid "Sign out"
 msgstr ""
 
-#: app_ui/layout.py:637
+#: app_ui/layout.py:641
 msgid "This module is hidden in your settings."
 msgstr ""
 
-#: app_ui/layout.py:637
+#: app_ui/layout.py:641
 msgid "Show it again"
 msgstr ""
 
@@ -2929,7 +2934,7 @@ msgstr ""
 msgid "The memo is empty."
 msgstr ""
 
-#: app_ui/memo_dialog.py:429 app_ui/pages/settings.py:1181
+#: app_ui/memo_dialog.py:429 app_ui/pages/settings.py:1217
 #: app_ui/proactive_settings.py:61
 msgid "Not signed in."
 msgstr ""
@@ -3062,7 +3067,7 @@ msgid ""
 msgstr ""
 
 #: app_ui/model_tasks_settings.py:147 app_ui/pages/benchmark.py:1019
-#: app_ui/pages/settings.py:682
+#: app_ui/pages/settings.py:718
 msgid "None"
 msgstr ""
 
@@ -3317,6 +3322,7 @@ msgid "Email address confirmed."
 msgstr ""
 
 #: app_ui/pages/findings.py:1550 app_ui/proactive_settings.py:269
+#: app_ui/signin_settings.py:206
 msgid "Confirm"
 msgstr ""
 
@@ -3519,7 +3525,7 @@ msgstr ""
 msgid "New voice memo"
 msgstr ""
 
-#: app_ui/pages/settings.py:580 app_ui/quick_switcher.py:110
+#: app_ui/pages/settings.py:616 app_ui/quick_switcher.py:110
 #: app_ui/quick_switcher.py:151
 msgid "Modules"
 msgstr ""
@@ -3527,13 +3533,13 @@ msgstr ""
 #: app_ui/pages/chat.py:1393 app_ui/pages/chat.py:4918
 #: app_ui/pages/dashboard.py:457 app_ui/pages/experts.py:128
 #: app_ui/pages/findings.py:1076 app_ui/pages/findings.py:1820
-#: app_ui/pages/settings.py:507 app_ui/quick_switcher.py:112
+#: app_ui/pages/settings.py:515 app_ui/quick_switcher.py:112
 #: app_ui/quick_switcher.py:124 app_ui/quick_switcher.py:140
 #: app_ui/quick_switcher.py:151
 msgid "Documents"
 msgstr ""
 
-#: app_ui/pages/admin.py:736 app_ui/quick_switcher.py:112
+#: app_ui/pages/admin.py:739 app_ui/quick_switcher.py:112
 #, python-brace-format
 msgid "Document #{id}"
 msgstr ""
@@ -3553,27 +3559,27 @@ msgstr ""
 msgid "Untitled"
 msgstr ""
 
-#: app_ui/pages/settings.py:505 app_ui/quick_switcher.py:140
+#: app_ui/pages/settings.py:512 app_ui/quick_switcher.py:140
 msgid "General"
 msgstr ""
 
-#: app_ui/pages/settings.py:506 app_ui/quick_switcher.py:140
+#: app_ui/pages/settings.py:514 app_ui/quick_switcher.py:140
 msgid "AI"
 msgstr ""
 
-#: app_ui/pages/settings.py:511 app_ui/quick_switcher.py:141
+#: app_ui/pages/settings.py:519 app_ui/quick_switcher.py:141
 msgid "Search & memory"
 msgstr ""
 
-#: app_ui/pages/settings.py:514 app_ui/quick_switcher.py:141
+#: app_ui/pages/settings.py:522 app_ui/quick_switcher.py:141
 msgid "Voice"
 msgstr ""
 
-#: app_ui/pages/settings.py:515 app_ui/quick_switcher.py:142
+#: app_ui/pages/settings.py:523 app_ui/quick_switcher.py:142
 msgid "Connections"
 msgstr ""
 
-#: app_ui/pages/settings.py:516 app_ui/quick_switcher.py:142
+#: app_ui/pages/settings.py:524 app_ui/quick_switcher.py:142
 msgid "Backup"
 msgstr ""
 
@@ -3610,11 +3616,11 @@ msgstr ""
 msgid "Before profiles"
 msgstr ""
 
-#: app_ui/pages/admin.py:780 app_ui/reingest_settings.py:35
+#: app_ui/pages/admin.py:812 app_ui/reingest_settings.py:35
 msgid "Default"
 msgstr ""
 
-#: app_ui/pages/admin.py:780 app_ui/reingest_settings.py:35
+#: app_ui/pages/admin.py:812 app_ui/reingest_settings.py:35
 msgid "Thorough"
 msgstr ""
 
@@ -3646,7 +3652,7 @@ msgstr ""
 msgid "Version"
 msgstr ""
 
-#: app_ui/pages/admin.py:799 app_ui/pages/experts.py:268
+#: app_ui/pages/admin.py:831 app_ui/pages/experts.py:268
 #: app_ui/reingest_settings.py:54
 msgid "Profile"
 msgstr ""
@@ -3846,6 +3852,257 @@ msgstr ""
 
 #: app_ui/save_chooser.py:56
 msgid "To save only part of it, select that text first, then open “Save…”."
+msgstr ""
+
+#: app_ui/signin_requests.py:51 services/auth_approvals.py:166
+msgid "Sign-in request"
+msgstr ""
+
+#: app_ui/signin_requests.py:52
+#, python-brace-format
+msgid "{device} wants to sign in as you."
+msgstr ""
+
+#: app_ui/signin_requests.py:54
+#, python-brace-format
+msgid "IP {ip} · {time}"
+msgstr ""
+
+#: app_ui/signin_requests.py:56
+msgid "If it is you, pick the number the other device shows. If not, decline."
+msgstr ""
+
+#: app_ui/signin_requests.py:63
+msgid "The other device is signed in."
+msgstr ""
+
+#: app_ui/signin_requests.py:65
+msgid "Declined. Nobody was signed in."
+msgstr ""
+
+#: app_ui/signin_requests.py:67
+msgid "The request had expired."
+msgstr ""
+
+#: app_ui/signin_requests.py:73
+msgid "That's not me"
+msgstr ""
+
+#: app_ui/signin_settings.py:82
+msgid "No passkey yet."
+msgstr ""
+
+#: app_ui/signin_settings.py:90
+#, python-brace-format
+msgid "{name} (signed in with it)"
+msgstr ""
+
+#: app_ui/signin_settings.py:92
+#, python-brace-format
+msgid "Added {added} · last used {used}"
+msgstr ""
+
+#: app_ui/signin_settings.py:94
+msgid "never"
+msgstr ""
+
+#: app_ui/pages/brain.py:1260 app_ui/pages/brain.py:1366
+#: app_ui/pages/brain.py:1759 app_ui/pages/brain.py:1780
+#: app_ui/pages/chat.py:2261 app_ui/pages/chat.py:2321
+#: app_ui/pages/findings.py:1807 app_ui/signin_settings.py:97
+msgid "Rename"
+msgstr ""
+
+#: app_ui/signin_settings.py:99
+msgid "Remove this passkey?"
+msgstr ""
+
+#: app_ui/signin_settings.py:100
+#, python-brace-format
+msgid ""
+"“{name}” can then no longer sign you in. The copy in your password "
+"manager stays there — delete it there too."
+msgstr ""
+
+#: app_ui/signin_settings.py:108
+msgid "Rename passkey"
+msgstr ""
+
+#: app_ui/pages/login.py:546 app_ui/signin_settings.py:126
+msgid "Passkey added."
+msgstr ""
+
+#: app_ui/pages/login.py:552 app_ui/signin_settings.py:131
+msgid "This device already has a passkey for you."
+msgstr ""
+
+#: app_ui/signin_settings.py:132
+msgid "Creating the passkey did not work. Try again."
+msgstr ""
+
+#: app_ui/signin_settings.py:135
+msgid "Name (optional)"
+msgstr ""
+
+#: app_ui/signin_settings.py:135
+msgid "e.g. Laptop, KeePass"
+msgstr ""
+
+#: app_ui/signin_settings.py:137
+msgid "Add a passkey"
+msgstr ""
+
+#: app_ui/pages/login.py:562 app_ui/signin_settings.py:142
+msgid ""
+"Passkeys need HTTPS and a host name (or localhost). On this address the "
+"browser does not offer them."
+msgstr ""
+
+#: app_ui/signin_settings.py:146
+msgid ""
+"A passkey signs you in with your fingerprint, face or device PIN. It is "
+"stored by your browser or password manager (Google, iCloud, Windows "
+"Hello, KeePass …) and synced where that one syncs. On a device that is "
+"not yours, sign in with a code instead."
+msgstr ""
+
+#: app_ui/signin_settings.py:154
+msgid ""
+"The server has no mailbox set up (SMTP_* in .env), so sign-in codes by "
+"email are not available."
+msgstr ""
+
+#: app_ui/signin_settings.py:167
+msgid "Sign-in codes go to this address."
+msgstr ""
+
+#: app_ui/signin_settings.py:169
+msgid "Remove this address?"
+msgstr ""
+
+#: app_ui/signin_settings.py:169
+msgid "Codes can then no longer be sent to it."
+msgstr ""
+
+#: app_ui/signin_settings.py:172
+msgid "Use another address"
+msgstr ""
+
+#: app_ui/signin_settings.py:177
+msgid "Email address"
+msgstr ""
+
+#: app_ui/signin_settings.py:183
+msgid "Could not send a code to this address. Check it, or try again later."
+msgstr ""
+
+#: app_ui/signin_settings.py:189
+msgid "Send confirmation code"
+msgstr ""
+
+#: app_ui/signin_settings.py:192
+msgid "A code is on its way. Enter it here within 5 minutes."
+msgstr ""
+
+#: app_ui/pages/login.py:348 app_ui/signin_settings.py:193
+msgid "Code"
+msgstr ""
+
+#: app_ui/pages/login.py:356 app_ui/signin_settings.py:198
+msgid "That code is not right or has expired."
+msgstr ""
+
+#: app_ui/signin_settings.py:202
+#, python-brace-format
+msgid "Confirmed. Sign-in codes go to {address}."
+msgstr ""
+
+#: app_ui/signin_settings.py:211
+msgid ""
+"On a device without your passkey you can then sign in with a code sent "
+"here. Whoever reads this mailbox can sign in as you — use an address only"
+" you can read."
+msgstr ""
+
+#: app_ui/signin_settings.py:224
+msgid "passkey"
+msgstr ""
+
+#: app_ui/signin_settings.py:224
+msgid "email code"
+msgstr ""
+
+#: app_ui/signin_settings.py:224
+msgid "another device"
+msgstr ""
+
+#: app_ui/pages/login.py:320 app_ui/pages/settings.py:569
+#: app_ui/signin_settings.py:225
+msgid "API token"
+msgstr ""
+
+#: app_ui/signin_settings.py:225
+msgid "password"
+msgstr ""
+
+#: app_ui/signin_settings.py:235
+#, python-brace-format
+msgid "{device} — this device"
+msgstr ""
+
+#: app_ui/signin_settings.py:237
+msgid "stays signed in"
+msgstr ""
+
+#: app_ui/signin_settings.py:237
+msgid "ends after 12 hours"
+msgstr ""
+
+#: app_ui/signin_settings.py:238
+#, python-brace-format
+msgid "Signed in {when} with {method} · {kind} · last seen {seen} · IP {ip}"
+msgstr ""
+
+#: app_ui/signin_settings.py:249
+#, python-brace-format
+msgid "Signed out on {n} other devices."
+msgstr ""
+
+#: app_ui/signin_settings.py:252
+msgid "Sign out everywhere else"
+msgstr ""
+
+#: app_ui/signin_settings.py:258
+msgid ""
+"This device stays signed in, so it can approve a sign-in from another "
+"device (“Approve on another device” on the login page)."
+msgstr ""
+
+#: app_ui/signin_settings.py:261
+msgid ""
+"This device signed in for a short time only; it cannot approve other "
+"devices."
+msgstr ""
+
+#: app_ui/signin_settings.py:270
+msgid ""
+"Your Paperless token changed. These were set up with the old one and sign"
+" nobody in until you keep them. A token is usually replaced because it "
+"leaked — keep only what you recognise."
+msgstr ""
+
+#: app_ui/pages/login.py:507 app_ui/signin_settings.py:275
+#, python-brace-format
+msgid "Passkey “{name}”, added {date}"
+msgstr ""
+
+#: app_ui/pages/login.py:514 app_ui/signin_settings.py:280
+#, python-brace-format
+msgid "Sign-in codes to {address}"
+msgstr ""
+
+#: app_ui/signin_settings.py:288
+msgid "Keep the ticked ones, remove the rest"
 msgstr ""
 
 #: app_ui/similar_dialog.py:125
@@ -4270,7 +4527,7 @@ msgstr ""
 msgid "Copied"
 msgstr ""
 
-#: app_ui/pages/settings.py:1057 app_ui/tool_trace.py:587
+#: app_ui/pages/settings.py:1093 app_ui/tool_trace.py:587
 msgid "Copy"
 msgstr ""
 
@@ -4335,7 +4592,7 @@ msgid ""
 msgstr ""
 
 #: app_ui/pages/benchmark.py:1751 app_ui/pages/chat.py:4761
-#: app_ui/pages/findings.py:2090 app_ui/tool_trace.py:634
+#: app_ui/pages/findings.py:2093 app_ui/tool_trace.py:634
 msgid "Answer"
 msgstr ""
 
@@ -4749,7 +5006,7 @@ msgid ""
 "it is off, search finds nothing. Switch to this server above at any time."
 msgstr ""
 
-#: app_ui/pages/admin.py:173 app_ui/pages/admin.py:645
+#: app_ui/pages/admin.py:173 app_ui/pages/admin.py:648
 msgid "Compare"
 msgstr ""
 
@@ -5061,132 +5318,166 @@ msgstr ""
 msgid "Enter a number."
 msgstr ""
 
-#: app_ui/pages/admin.py:619
+#: app_ui/pages/admin.py:622
 msgid "Compare indexes"
 msgstr ""
 
-#: app_ui/pages/admin.py:620
+#: app_ui/pages/admin.py:623
 msgid ""
 "Semantic search only, no language model: which documents each index "
 "finds, and how fast. One model after the other, each alone in RAM."
 msgstr ""
 
-#: app_ui/pages/admin.py:630
+#: app_ui/pages/admin.py:633
 msgid "Two models with an index are needed. Add a model and build its index."
 msgstr ""
 
-#: app_ui/pages/admin.py:641
+#: app_ui/pages/admin.py:644
 msgid "Questions, one per line"
 msgstr ""
 
-#: app_ui/pages/admin.py:643
+#: app_ui/pages/admin.py:646
 msgid "Documents per question"
 msgstr ""
 
-#: app_ui/pages/admin.py:651
+#: app_ui/pages/admin.py:654
 msgid "Enter questions and pick two different models."
 msgstr ""
 
-#: app_ui/pages/admin.py:656
+#: app_ui/pages/admin.py:659
 msgid "Running — loading a model can take a minute …"
 msgstr ""
 
-#: app_ui/pages/admin.py:691
+#: app_ui/pages/admin.py:694
 msgid "One of the two indexes could not be searched."
 msgstr ""
 
-#: app_ui/pages/admin.py:709
+#: app_ui/pages/admin.py:712
 #, python-brace-format
 msgid "Load {s} s · query embedding {e} ms · vector search {v} ms (median)"
 msgstr ""
 
-#: app_ui/pages/admin.py:713
+#: app_ui/pages/admin.py:716
 #, python-brace-format
 msgid "Distance of the best document {f}, of the last {l} (median) · {n} chunks"
 msgstr ""
 
-#: app_ui/pages/admin.py:717
+#: app_ui/pages/admin.py:720
 #, python-brace-format
 msgid "Same documents in both lists, on average: {pct} %"
 msgstr ""
 
-#: app_ui/pages/admin.py:720
+#: app_ui/pages/admin.py:723
 msgid "Documents you cannot see in Paperless are shown by number only."
 msgstr ""
 
-#: app_ui/pages/admin.py:731
+#: app_ui/pages/admin.py:734
 #, python-brace-format
 msgid "{e} ms + {v} ms"
 msgstr ""
 
-#: app_ui/pages/admin.py:741
+#: app_ui/pages/admin.py:744
 msgid "only here"
 msgstr ""
 
-#: app_ui/pages/admin.py:771
+#: app_ui/pages/admin.py:759 app_ui/pages/settings.py:513
+msgid "Sign-in"
+msgstr ""
+
+#: app_ui/pages/admin.py:760
+msgid "How users sign in, for every user"
+msgstr ""
+
+#: app_ui/pages/admin.py:766
+msgid "Allow signing in with the Paperless password"
+msgstr ""
+
+#: app_ui/pages/admin.py:768
+msgid ""
+"Off: users sign in with a passkey, an email code, another signed-in "
+"device or their API token — the password never crosses the network. On: "
+"for an install on plain http at home, where browsers offer no passkeys. "
+"On a network that inspects HTTPS (a company proxy) the password can be "
+"read; keep it off when the app is reachable from outside."
+msgstr ""
+
+#: app_ui/pages/admin.py:773
+#, python-brace-format
+msgid "Email codes: {state}"
+msgstr ""
+
+#: app_ui/pages/admin.py:774
+msgid "available (system mailbox set up)"
+msgstr ""
+
+#: app_ui/pages/admin.py:775
+msgid "not available — set SMTP_* in .env"
+msgstr ""
+
+#: app_ui/pages/admin.py:803
 msgid "Ingestion profile"
 msgstr ""
 
-#: app_ui/pages/admin.py:772
+#: app_ui/pages/admin.py:804
 msgid ""
 "How thoroughly a document is read when it is ingested, for every user. "
 "Documents already read keep how they were read; a re-ingest uses the "
 "active profile."
 msgstr ""
 
-#: app_ui/pages/admin.py:792
+#: app_ui/pages/admin.py:824
 #, python-brace-format
 msgid "Ingestion now uses \"{name}\"."
 msgstr ""
 
-#: app_ui/pages/admin.py:797
+#: app_ui/pages/admin.py:829
 #, python-brace-format
 msgid "{name} (active)"
 msgstr ""
 
-#: app_ui/pages/admin.py:803
+#: app_ui/pages/admin.py:835
 msgid "Use for ingestion"
 msgstr ""
 
-#: app_ui/pages/admin.py:813
+#: app_ui/pages/admin.py:845
 msgid "shipped, read-only"
 msgstr ""
 
-#: app_ui/pages/admin.py:827
+#: app_ui/pages/admin.py:859
 msgid "Close look at charts, diagrams and drawings"
 msgstr ""
 
-#: app_ui/pages/admin.py:828
+#: app_ui/pages/admin.py:860
 msgid ""
 "Each is cut out of the page at high resolution and described again: one "
 "more vision call per picture. Reads axis values and small labels the page"
 " view misses."
 msgstr ""
 
-#: app_ui/pages/admin.py:831
+#: app_ui/pages/admin.py:863
 msgid "Close look at large photos"
 msgstr ""
 
-#: app_ui/pages/admin.py:832
+#: app_ui/pages/admin.py:864
 msgid ""
 "The same for photos covering at least the share of the page below: "
 "markings and cracks on a test piece are a few pixels on the page."
 msgstr ""
 
-#: app_ui/pages/admin.py:836
+#: app_ui/pages/admin.py:868
 msgid "Photos from (percent of the page)"
 msgstr ""
 
-#: app_ui/pages/admin.py:838
+#: app_ui/pages/admin.py:870
 #, python-brace-format
 msgid "Default: {n} %"
 msgstr ""
 
-#: app_ui/pages/admin.py:840
+#: app_ui/pages/admin.py:872
 msgid "Link pictures to the document"
 msgstr ""
 
-#: app_ui/pages/admin.py:841
+#: app_ui/pages/admin.py:873
 msgid ""
 "One text-only call per document with pictures: each picture gets a "
 "sentence saying what it shows in this document (\"test piece 5 at 120 "
@@ -5194,72 +5485,72 @@ msgid ""
 "document are dropped."
 msgstr ""
 
-#: app_ui/pages/admin.py:846
+#: app_ui/pages/admin.py:878
 msgid "Page resolution (long side, px)"
 msgstr ""
 
-#: app_ui/pages/admin.py:849
+#: app_ui/pages/admin.py:881
 #, python-brace-format
 msgid "Default: {n} px"
 msgstr ""
 
-#: app_ui/pages/admin.py:850
+#: app_ui/pages/admin.py:882
 msgid ""
 "Pages are rendered at this size for the vision model (150–300 dpi). "
 "Larger reads small print better and takes longer."
 msgstr ""
 
-#: app_ui/pages/admin.py:871
+#: app_ui/pages/admin.py:903
 #, python-brace-format
 msgid "Copy of {name}"
 msgstr ""
 
-#: app_ui/pages/admin.py:878
+#: app_ui/pages/admin.py:910
 msgid "Deleted."
 msgstr ""
 
-#: app_ui/pages/admin.py:885 app_ui/pages/experts.py:835
+#: app_ui/pages/admin.py:917 app_ui/pages/experts.py:835
 msgid "Duplicate"
 msgstr ""
 
-#: app_ui/pages/admin.py:900 app_ui/pages/admin.py:909
+#: app_ui/pages/admin.py:932 app_ui/pages/admin.py:941
 msgid "Debug mode"
 msgstr ""
 
-#: app_ui/pages/admin.py:901
+#: app_ui/pages/admin.py:933
 msgid ""
 "Adds \"Download debug data\" to the document dialog, for admins only: the"
 " extraction, the indexed chunks, the thumbnail and every record kept "
 "about the document, as a zip. Never the PDF."
 msgstr ""
 
-#: app_ui/pages/admin.py:907
+#: app_ui/pages/admin.py:939
 msgid "Debug mode on."
 msgstr ""
 
-#: app_ui/pages/admin.py:907
+#: app_ui/pages/admin.py:939
 msgid "Debug mode off."
 msgstr ""
 
-#: app_ui/pages/admin.py:926 app_ui/pages/benchmark.py:961
+#: app_ui/pages/admin.py:958 app_ui/pages/benchmark.py:961
 msgid "Model benchmark"
 msgstr ""
 
-#: app_ui/pages/admin.py:927
+#: app_ui/pages/admin.py:959
 msgid ""
 "Tests for every user (page Benchmark). Documents with the test tag are "
 "hidden everywhere except in a benchmark run."
 msgstr ""
 
-#: app_ui/pages/admin.py:930
+#: app_ui/pages/admin.py:962
 msgid "Test document tag"
 msgstr ""
 
-#: app_ui/pages/admin.py:941
+#: app_ui/pages/admin.py:973
 msgid "English test set"
 msgstr ""
 
-#: app_ui/pages/admin.py:942
+#: app_ui/pages/admin.py:974
 #, python-brace-format
 msgid ""
 "{d} invented documents (one a scan without text) and {c} tests: single "
@@ -5267,72 +5558,72 @@ msgid ""
 "documents do not answer."
 msgstr ""
 
-#: app_ui/pages/admin.py:951
+#: app_ui/pages/admin.py:983
 #, python-brace-format
 msgid ""
 "In Paperless: {i} of {d} documents · read by the vision model: {r} · "
 "tests: {c} of {t}"
 msgstr ""
 
-#: app_ui/pages/admin.py:964
+#: app_ui/pages/admin.py:996
 #, python-brace-format
 msgid "Uploading {i} of {n}: {title}"
 msgstr ""
 
-#: app_ui/pages/admin.py:966
+#: app_ui/pages/admin.py:998
 #, python-brace-format
 msgid ""
 "Paperless is reading the documents (OCR, after anything else it is "
 "importing): {done} of {n} ready · {m} min"
 msgstr ""
 
-#: app_ui/pages/admin.py:969
+#: app_ui/pages/admin.py:1001
 msgid "Starting …"
 msgstr ""
 
-#: app_ui/pages/admin.py:978
+#: app_ui/pages/admin.py:1010
 msgid "The install hit problems — see below."
 msgstr ""
 
-#: app_ui/pages/admin.py:980
+#: app_ui/pages/admin.py:1012
 msgid "Test set installed. The next sync reads the documents."
 msgstr ""
 
-#: app_ui/pages/admin.py:986
+#: app_ui/pages/admin.py:1018
 msgid "An install is already running."
 msgstr ""
 
-#: app_ui/pages/admin.py:988
+#: app_ui/pages/admin.py:1020
 msgid "Install or repair"
 msgstr ""
 
-#: app_ui/pages/admin.py:990
+#: app_ui/pages/admin.py:1022
 msgid ""
 "Uploaded without an owner, so every user can read them, and tagged with "
 "the test tag; documents already there are not uploaded again. It runs in "
 "the background — you may leave this page."
 msgstr ""
 
-#: app_ui/pages/admin.py:1000
+#: app_ui/pages/admin.py:1032
 #, python-brace-format
 msgid "Tests for everyone ({n})"
 msgstr ""
 
-#: app_ui/pages/admin.py:1001 app_ui/pages/benchmark.py:1770
+#: app_ui/pages/admin.py:1033 app_ui/pages/benchmark.py:1770
 msgid "New test"
 msgstr ""
 
-#: app_ui/pages/admin.py:1004
+#: app_ui/pages/admin.py:1036
 msgid ""
 "A test on a real document is shown only to users who can open that "
 "document."
 msgstr ""
 
-#: app_ui/pages/admin.py:1011 app_ui/pages/benchmark.py:1797
+#: app_ui/pages/admin.py:1043 app_ui/pages/benchmark.py:1797
 msgid "not included"
 msgstr ""
 
-#: app_ui/pages/admin.py:1017 app_ui/pages/benchmark.py:1776
+#: app_ui/pages/admin.py:1049 app_ui/pages/benchmark.py:1776
 msgid "Tests for everyone"
 msgstr ""
 
@@ -5798,7 +6089,7 @@ msgid "Legend"
 msgstr ""
 
 #: app_ui/pages/benchmark.py:1440 app_ui/pages/dashboard.py:1717
-#: app_ui/pages/findings.py:2168
+#: app_ui/pages/findings.py:2171
 msgid "Show all"
 msgstr ""
 
@@ -5869,7 +6160,9 @@ msgstr ""
 msgid "Could not continue: {e}"
 msgstr ""
 
-#: app_ui/pages/benchmark.py:1563 werkbank/v2/ui/page.py:560
+#: app_ui/pages/benchmark.py:1563 app_ui/pages/login.py:307
+#: app_ui/pages/login.py:339 app_ui/pages/login.py:463
+#: app_ui/pages/login.py:574 werkbank/v2/ui/page.py:560
 msgid "Continue"
 msgstr ""
 
@@ -6053,8 +6346,8 @@ msgstr ""
 msgid "document not visible to you"
 msgstr ""
 
-#: app_ui/pages/brain.py:391 app_ui/pages/findings.py:2598
-#: app_ui/pages/findings.py:2676
+#: app_ui/pages/brain.py:391 app_ui/pages/findings.py:2602
+#: app_ui/pages/findings.py:2680
 msgid "OK"
 msgstr ""
 
@@ -6152,7 +6445,7 @@ msgstr ""
 msgid "{key} is managed by PaperlessBrain and stays unchanged."
 msgstr ""
 
-#: app_ui/pages/brain.py:883 app_ui/pages/settings.py:1104
+#: app_ui/pages/brain.py:883 app_ui/pages/settings.py:1140
 msgid "Apply"
 msgstr ""
 
@@ -6243,7 +6536,7 @@ msgid "Open Findings"
 msgstr ""
 
 #: app_ui/pages/brain.py:1125 app_ui/pages/brain.py:1126
-#: app_ui/pages/settings.py:983
+#: app_ui/pages/settings.py:1019
 msgid "Open Experts"
 msgstr ""
 
@@ -6302,7 +6595,7 @@ msgstr ""
 
 #: app_ui/pages/brain.py:1214 app_ui/pages/brain.py:1679
 #: app_ui/pages/chat.py:2300 app_ui/pages/chat.py:2571
-#: app_ui/pages/findings.py:1115 app_ui/pages/findings.py:2617
+#: app_ui/pages/findings.py:1115 app_ui/pages/findings.py:2621
 msgid "New folder"
 msgstr ""
 
@@ -6322,13 +6615,6 @@ msgstr ""
 msgid "Updated links in {n} notes."
 msgstr ""
 
-#: app_ui/pages/brain.py:1260 app_ui/pages/brain.py:1366
-#: app_ui/pages/brain.py:1759 app_ui/pages/brain.py:1780
-#: app_ui/pages/chat.py:2261 app_ui/pages/chat.py:2321
-#: app_ui/pages/findings.py:1807
-msgid "Rename"
-msgstr ""
-
 #: app_ui/pages/brain.py:1306
 msgid "Vault root"
 msgstr ""
@@ -6339,7 +6625,7 @@ msgid "Move “{name}” to …"
 msgstr ""
 
 #: app_ui/pages/brain.py:1314 app_ui/pages/chat.py:2611
-#: app_ui/pages/chat.py:2640 app_ui/pages/findings.py:2339
+#: app_ui/pages/chat.py:2640 app_ui/pages/findings.py:2342
 msgid "Move"
 msgstr ""
 
@@ -6365,7 +6651,7 @@ msgid "Open"
 msgstr ""
 
 #: app_ui/pages/brain.py:1367 app_ui/pages/brain.py:1781
-#: app_ui/pages/findings.py:2252
+#: app_ui/pages/findings.py:2255
 msgid "Move to …"
 msgstr ""
 
@@ -6706,7 +6992,7 @@ msgid "The model stopped answering — no response for several minutes."
 msgstr ""
 
 #: app_ui/pages/chat.py:1395 app_ui/pages/dashboard.py:627
-#: app_ui/pages/experts.py:128 app_ui/pages/settings.py:792
+#: app_ui/pages/experts.py:128 app_ui/pages/settings.py:828
 msgid "Calendar"
 msgstr ""
 
@@ -7031,7 +7317,7 @@ msgstr ""
 msgid "Moved to {name}."
 msgstr ""
 
-#: app_ui/pages/chat.py:2693 app_ui/pages/findings.py:2263
+#: app_ui/pages/chat.py:2693 app_ui/pages/findings.py:2266
 #, python-brace-format
 msgid "{n} selected"
 msgstr ""
@@ -7293,7 +7579,7 @@ msgid "Date"
 msgstr ""
 
 #: app_ui/pages/chat.py:4120 app_ui/pages/findings.py:965
-#: app_ui/pages/findings.py:2636
+#: app_ui/pages/findings.py:2640
 msgid "Folder"
 msgstr ""
 
@@ -7767,7 +8053,7 @@ msgstr ""
 msgid "Optional services"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:618 app_ui/pages/settings.py:715
+#: app_ui/pages/dashboard.py:618 app_ui/pages/settings.py:751
 msgid "Email (IMAP)"
 msgstr ""
 
@@ -8162,7 +8448,7 @@ msgid "Saved, but only the first {max} characters are used."
 msgstr ""
 
 #: app_ui/pages/experts.py:387 app_ui/pages/findings.py:1963
-#: app_ui/pages/findings.py:2247
+#: app_ui/pages/findings.py:2250
 msgid "Paperless is not reachable."
 msgstr ""
 
@@ -8552,7 +8838,7 @@ msgstr ""
 msgid "Not in a dossier"
 msgstr ""
 
-#: app_ui/pages/findings.py:1117 app_ui/pages/findings.py:2606
+#: app_ui/pages/findings.py:1117 app_ui/pages/findings.py:2610
 msgid "New dossier"
 msgstr ""
 
@@ -8562,16 +8848,16 @@ msgid ""
 "one yourself."
 msgstr ""
 
-#: app_ui/pages/findings.py:1150 app_ui/pages/findings.py:2399
+#: app_ui/pages/findings.py:1150 app_ui/pages/findings.py:2402
 msgid "Rescan pending"
 msgstr ""
 
-#: app_ui/pages/findings.py:1151 app_ui/pages/findings.py:2431
-#: app_ui/pages/findings.py:2510
+#: app_ui/pages/findings.py:1151 app_ui/pages/findings.py:2434
+#: app_ui/pages/findings.py:2514
 msgid "Archive"
 msgstr ""
 
-#: app_ui/pages/findings.py:1152 app_ui/pages/findings.py:2431
+#: app_ui/pages/findings.py:1152 app_ui/pages/findings.py:2434
 msgid "Deleted dossiers"
 msgstr ""
 
@@ -8645,7 +8931,7 @@ msgid ""
 "your vault first."
 msgstr ""
 
-#: app_ui/pages/findings.py:1288 app_ui/pages/findings.py:2590
+#: app_ui/pages/findings.py:1288 app_ui/pages/findings.py:2594
 msgid "Not a valid folder."
 msgstr ""
 
@@ -8721,7 +9007,7 @@ msgid ""
 "the folder icon; its documents join that dossier."
 msgstr ""
 
-#: app_ui/pages/findings.py:1441 app_ui/pages/findings.py:2438
+#: app_ui/pages/findings.py:1441 app_ui/pages/findings.py:2441
 msgid "Nothing here."
 msgstr ""
 
@@ -8891,9 +9177,9 @@ msgstr ""
 msgid "Pick a day and time …"
 msgstr ""
 
-#: app_ui/pages/findings.py:1785 app_ui/pages/findings.py:2483
-#: app_ui/pages/findings.py:2503 app_ui/pages/findings.py:2517
-#: app_ui/pages/findings.py:2547
+#: app_ui/pages/findings.py:1785 app_ui/pages/findings.py:2487
+#: app_ui/pages/findings.py:2507 app_ui/pages/findings.py:2521
+#: app_ui/pages/findings.py:2551
 msgid "This dossier no longer exists."
 msgstr ""
 
@@ -8902,7 +9188,7 @@ msgstr ""
 msgid "{n} findings"
 msgstr ""
 
-#: app_ui/pages/findings.py:1796 app_ui/pages/findings.py:2452
+#: app_ui/pages/findings.py:1796 app_ui/pages/findings.py:2455
 #, python-brace-format
 msgid "{n} insights"
 msgstr ""
@@ -8920,12 +9206,12 @@ msgstr ""
 msgid "Rescan — rewrite it from all its documents"
 msgstr ""
 
-#: app_ui/pages/findings.py:1805 app_ui/pages/findings.py:2240
-#: app_ui/pages/findings.py:2258
+#: app_ui/pages/findings.py:1805 app_ui/pages/findings.py:2243
+#: app_ui/pages/findings.py:2261
 msgid "Add documents"
 msgstr ""
 
-#: app_ui/pages/findings.py:1808 app_ui/pages/findings.py:2636
+#: app_ui/pages/findings.py:1808 app_ui/pages/findings.py:2640
 msgid "Move to folder"
 msgstr ""
 
@@ -8945,7 +9231,7 @@ msgstr ""
 msgid "Reset — delete and read its documents again"
 msgstr ""
 
-#: app_ui/pages/findings.py:1815 app_ui/pages/findings.py:2470
+#: app_ui/pages/findings.py:1815 app_ui/pages/findings.py:2473
 msgid "Delete dossier"
 msgstr ""
 
@@ -9061,11 +9347,11 @@ msgid ""
 "and are read on the next rescan."
 msgstr ""
 
-#: app_ui/pages/findings.py:2016 app_ui/pages/findings.py:2589
+#: app_ui/pages/findings.py:2016 app_ui/pages/findings.py:2593
 msgid "That name is taken."
 msgstr ""
 
-#: app_ui/pages/findings.py:2016 app_ui/pages/findings.py:2589
+#: app_ui/pages/findings.py:2016 app_ui/pages/findings.py:2593
 msgid "Enter a name."
 msgstr ""
 
@@ -9082,166 +9368,166 @@ msgstr ""
 msgid "Current state"
 msgstr ""
 
-#: app_ui/pages/findings.py:2047
+#: app_ui/pages/findings.py:2050
 msgid "Not written yet — it is built from the documents of this matter."
 msgstr ""
 
-#: app_ui/pages/findings.py:2048
+#: app_ui/pages/findings.py:2051
 msgid "Save insights from the chat to fill this dossier."
 msgstr ""
 
-#: app_ui/pages/findings.py:2055
+#: app_ui/pages/findings.py:2058
 msgid "Latest insight"
 msgstr ""
 
-#: app_ui/pages/findings.py:2057
+#: app_ui/pages/findings.py:2060
 #, python-brace-format
 msgid "All {n}"
 msgstr ""
 
-#: app_ui/pages/findings.py:2061 proactive/dossiers.py:405
+#: app_ui/pages/findings.py:2064 proactive/dossiers.py:405
 msgid "Open questions"
 msgstr ""
 
-#: app_ui/pages/findings.py:2062
+#: app_ui/pages/findings.py:2065
 msgid ""
 "Tick one off when it is answered, ask the chat about it, or remove it. A "
 "rescan never brings back what you ticked or removed."
 msgstr ""
 
-#: app_ui/pages/findings.py:2070
+#: app_ui/pages/findings.py:2073
 msgid "None."
 msgstr ""
 
-#: app_ui/pages/findings.py:2075
+#: app_ui/pages/findings.py:2078
 msgid "Answered"
 msgstr ""
 
-#: app_ui/pages/findings.py:2079
+#: app_ui/pages/findings.py:2082
 msgid "Ask the chat"
 msgstr ""
 
-#: app_ui/pages/findings.py:2082
+#: app_ui/pages/findings.py:2085
 msgid "Not a question here — remove"
 msgstr ""
 
-#: app_ui/pages/findings.py:2087
+#: app_ui/pages/findings.py:2090
 msgid "Open again"
 msgstr ""
 
-#: app_ui/pages/findings.py:2092
+#: app_ui/pages/findings.py:2095
 msgid "Add a question of your own"
 msgstr ""
 
-#: app_ui/pages/findings.py:2106
+#: app_ui/pages/findings.py:2109
 msgid "Open findings"
 msgstr ""
 
-#: app_ui/pages/findings.py:2115
+#: app_ui/pages/findings.py:2118
 msgid "No timeline yet."
 msgstr ""
 
-#: app_ui/pages/findings.py:2131
+#: app_ui/pages/findings.py:2134
 msgid "No findings on this matter."
 msgstr ""
 
-#: app_ui/pages/findings.py:2139
+#: app_ui/pages/findings.py:2142
 msgid "reasoning only"
 msgstr ""
 
-#: app_ui/pages/findings.py:2151
+#: app_ui/pages/findings.py:2154
 msgid "Open the conversation"
 msgstr ""
 
-#: app_ui/pages/findings.py:2156
+#: app_ui/pages/findings.py:2159
 msgid "Insight removed."
 msgstr ""
 
-#: app_ui/pages/findings.py:2161
+#: app_ui/pages/findings.py:2164
 msgid "Remove this insight from the dossier? The chat conversation stays."
 msgstr ""
 
-#: app_ui/pages/findings.py:2162
+#: app_ui/pages/findings.py:2165
 msgid "Remove insight"
 msgstr ""
 
-#: app_ui/pages/findings.py:2189 proactive/dossiers.py:246
+#: app_ui/pages/findings.py:2192 proactive/dossiers.py:246
 #, python-brace-format
 msgid "unconfirmed numbers: {n}"
 msgstr ""
 
-#: app_ui/pages/findings.py:2215
+#: app_ui/pages/findings.py:2218
 msgid ""
 "Saved from chat answers with “Save to dossier”. Sources come from the "
 "answer's own tool calls — the model cannot add any."
 msgstr ""
 
-#: app_ui/pages/findings.py:2218
+#: app_ui/pages/findings.py:2221
 msgid "Ask about this dossier"
 msgstr ""
 
-#: app_ui/pages/findings.py:2239
+#: app_ui/pages/findings.py:2242
 msgid "No documents linked yet."
 msgstr ""
 
-#: app_ui/pages/findings.py:2255 app_ui/pages/findings.py:2353
+#: app_ui/pages/findings.py:2258 app_ui/pages/findings.py:2356
 msgid "Take out"
 msgstr ""
 
-#: app_ui/pages/findings.py:2286
+#: app_ui/pages/findings.py:2289
 msgid "added by you"
 msgstr ""
 
-#: app_ui/pages/findings.py:2287
+#: app_ui/pages/findings.py:2290
 msgid "not read yet"
 msgstr ""
 
-#: app_ui/pages/findings.py:2315
+#: app_ui/pages/findings.py:2318
 msgid "There is no other dossier yet — make one first."
 msgstr ""
 
-#: app_ui/pages/findings.py:2318
+#: app_ui/pages/findings.py:2321
 #, python-brace-format
 msgid "Move {n} documents"
 msgstr ""
 
-#: app_ui/pages/findings.py:2320
+#: app_ui/pages/findings.py:2323
 #, python-brace-format
 msgid ""
 "They leave “{name}” for good — a rescan does not bring them back — and "
 "join the dossier you pick. A finding whose documents all move goes along."
 msgstr ""
 
-#: app_ui/pages/findings.py:2333
+#: app_ui/pages/findings.py:2336
 #, python-brace-format
 msgid "Moved. {n} findings went along."
 msgstr ""
 
-#: app_ui/pages/findings.py:2333
+#: app_ui/pages/findings.py:2336
 msgid "Moved."
 msgstr ""
 
-#: app_ui/pages/findings.py:2348
+#: app_ui/pages/findings.py:2351
 msgid "Taken out of the dossier."
 msgstr ""
 
-#: app_ui/pages/findings.py:2351
+#: app_ui/pages/findings.py:2354
 #, python-brace-format
 msgid ""
 "Take {n} documents out of “{name}”? A rescan does not bring them back; "
 "their findings stay where they are."
 msgstr ""
 
-#: app_ui/pages/findings.py:2358
+#: app_ui/pages/findings.py:2361
 msgid "There is no other dossier to merge with."
 msgstr ""
 
-#: app_ui/pages/findings.py:2361
+#: app_ui/pages/findings.py:2364
 #, python-brace-format
 msgid "Merge “{name}” into …"
 msgstr ""
 
-#: app_ui/pages/findings.py:2363
+#: app_ui/pages/findings.py:2366
 #, python-brace-format
 msgid ""
 "The dossier you pick takes over its findings, documents, insights, "
@@ -9250,20 +9536,20 @@ msgid ""
 "as a record under “Deleted dossiers”."
 msgstr ""
 
-#: app_ui/pages/findings.py:2377
+#: app_ui/pages/findings.py:2380
 #, python-brace-format
 msgid "Merged into “{name}”."
 msgstr ""
 
-#: app_ui/pages/findings.py:2382
+#: app_ui/pages/findings.py:2385
 msgid "Merge"
 msgstr ""
 
-#: app_ui/pages/findings.py:2388
+#: app_ui/pages/findings.py:2391
 msgid "No research on this matter yet. “Start research” on one of its findings."
 msgstr ""
 
-#: app_ui/pages/findings.py:2403
+#: app_ui/pages/findings.py:2406
 msgid ""
 "Dossiers whose state is out of date: changed by hand — documents added, "
 "moved or taken out, merged — or with documents they do not cover yet. "
@@ -9271,91 +9557,91 @@ msgid ""
 "the night."
 msgstr ""
 
-#: app_ui/pages/findings.py:2407
+#: app_ui/pages/findings.py:2410
 msgid "Nothing pending."
 msgstr ""
 
-#: app_ui/pages/findings.py:2413
+#: app_ui/pages/findings.py:2416
 #, python-brace-format
 msgid "{n} new"
 msgstr ""
 
-#: app_ui/pages/findings.py:2414
+#: app_ui/pages/findings.py:2417
 msgid "rescan queued"
 msgstr ""
 
-#: app_ui/pages/findings.py:2419
+#: app_ui/pages/findings.py:2422
 #, python-brace-format
 msgid ""
 "{n} rescans queued — they run one after another as soon as the model is "
 "free."
 msgstr ""
 
-#: app_ui/pages/findings.py:2433
+#: app_ui/pages/findings.py:2436
 msgid ""
 "Closed matters. Their findings are done, nothing is sent for them; a new "
 "document of the matter is only noted. Unarchive brings everything back."
 msgstr ""
 
-#: app_ui/pages/findings.py:2435
+#: app_ui/pages/findings.py:2438
 msgid ""
 "What was deleted, kept as a record: restore it, or reset it — the worker "
 "then reads its documents again as if new."
 msgstr ""
 
-#: app_ui/pages/findings.py:2445
+#: app_ui/pages/findings.py:2448
 #, python-brace-format
 msgid "archived {date}"
 msgstr ""
 
-#: app_ui/pages/findings.py:2446
+#: app_ui/pages/findings.py:2449
 #, python-brace-format
 msgid "reset {date}"
 msgstr ""
 
-#: app_ui/pages/findings.py:2447
+#: app_ui/pages/findings.py:2450
 #, python-brace-format
 msgid "deleted {date}"
 msgstr ""
 
-#: app_ui/pages/findings.py:2450
+#: app_ui/pages/findings.py:2453
 #, python-brace-format
 msgid "{n} new since"
 msgstr ""
 
-#: app_ui/pages/findings.py:2456
+#: app_ui/pages/findings.py:2459
 msgid "Unarchive"
 msgstr ""
 
-#: app_ui/pages/findings.py:2458 app_ui/pages/findings.py:2463
+#: app_ui/pages/findings.py:2461 app_ui/pages/findings.py:2466
 msgid "Back in your dossiers."
 msgstr ""
 
-#: app_ui/pages/findings.py:2461 proactive/notify/__init__.py:38
+#: app_ui/pages/findings.py:2464 proactive/notify/__init__.py:38
 msgid "Restore"
 msgstr ""
 
-#: app_ui/pages/findings.py:2467
+#: app_ui/pages/findings.py:2470
 msgid "Reset — read its documents again"
 msgstr ""
 
-#: app_ui/pages/findings.py:2472
+#: app_ui/pages/findings.py:2475
 msgid "Remove the record for good"
 msgstr ""
 
-#: app_ui/pages/findings.py:2475
+#: app_ui/pages/findings.py:2478
 msgid "Last state"
 msgstr ""
 
-#: app_ui/pages/findings.py:2482 app_ui/pages/findings.py:2546
+#: app_ui/pages/findings.py:2486 app_ui/pages/findings.py:2550
 msgid "A dossier of that matter exists already — delete or archive it first."
 msgstr ""
 
-#: app_ui/pages/findings.py:2505
+#: app_ui/pages/findings.py:2509
 msgid "Archived. Its findings are done; you find it under Archive."
 msgstr ""
 
-#: app_ui/pages/findings.py:2508
+#: app_ui/pages/findings.py:2512
 #, python-brace-format
 msgid ""
 "Archive “{name}”? Its open findings and deadlines are closed and nothing "
@@ -9363,11 +9649,11 @@ msgid ""
 "You can unarchive it at any time."
 msgstr ""
 
-#: app_ui/pages/findings.py:2519
+#: app_ui/pages/findings.py:2523
 msgid "Deleted. A record is kept under “Deleted dossiers”."
 msgstr ""
 
-#: app_ui/pages/findings.py:2522
+#: app_ui/pages/findings.py:2526
 #, python-brace-format
 msgid ""
 "Delete “{name}”? Its findings stay (they show as not in a dossier), and "
@@ -9375,20 +9661,20 @@ msgid ""
 "under “Deleted dossiers”, so you can restore or reset it later."
 msgstr ""
 
-#: app_ui/pages/findings.py:2530
+#: app_ui/pages/findings.py:2534
 msgid ""
 "Allow background access first (Settings > Proactive) — the worker reads "
 "the documents in the background, as you."
 msgstr ""
 
-#: app_ui/pages/findings.py:2553
+#: app_ui/pages/findings.py:2557
 #, python-brace-format
 msgid ""
 "Reset. {n} documents are queued; the worker reads them as soon as the "
 "model is free, and writes findings — and a dossier — again."
 msgstr ""
 
-#: app_ui/pages/findings.py:2558
+#: app_ui/pages/findings.py:2562
 #, python-brace-format
 msgid ""
 "Reset “{name}”? The dossier and its {n} findings are deleted — notes and "
@@ -9397,20 +9683,20 @@ msgid ""
 " dossiers”."
 msgstr ""
 
-#: app_ui/pages/findings.py:2561
+#: app_ui/pages/findings.py:2565
 msgid "Reset"
 msgstr ""
 
-#: app_ui/pages/findings.py:2566
+#: app_ui/pages/findings.py:2570
 msgid "Record removed."
 msgstr ""
 
-#: app_ui/pages/findings.py:2570
+#: app_ui/pages/findings.py:2574
 #, python-brace-format
 msgid "Remove the record of “{name}” for good? This cannot be undone."
 msgstr ""
 
-#: app_ui/pages/findings.py:2607
+#: app_ui/pages/findings.py:2611
 msgid ""
 "A dossier is a binder for one matter. It starts empty: add documents to "
 "it, file findings into it, or save chat answers to it — then “Rescan” has"
@@ -9419,96 +9705,310 @@ msgid ""
 "themselves."
 msgstr ""
 
-#: app_ui/pages/findings.py:2617
+#: app_ui/pages/findings.py:2621
 msgid "Folder (use / for subfolders)"
 msgstr ""
 
-#: app_ui/pages/findings.py:2618
+#: app_ui/pages/findings.py:2622
 msgid ""
 "Folders only sort your dossiers, like folders in Obsidian (they are "
 "folders in your vault). Nothing reads them, and moving a dossier changes "
 "nothing about what lands in it."
 msgstr ""
 
-#: app_ui/pages/findings.py:2627
+#: app_ui/pages/findings.py:2631
 msgid "Rename dossier"
 msgstr ""
 
-#: app_ui/pages/findings.py:2628
+#: app_ui/pages/findings.py:2632
 msgid ""
 "Only the name changes. The dossier keeps its topic, so new findings and "
 "documents of this matter still land in it."
 msgstr ""
 
-#: app_ui/pages/findings.py:2635
+#: app_ui/pages/findings.py:2639
 msgid "(top level)"
 msgstr ""
 
-#: app_ui/pages/findings.py:2644
+#: app_ui/pages/findings.py:2648
 #, python-brace-format
 msgid "Your default expert ({name})"
 msgstr ""
 
-#: app_ui/pages/findings.py:2649
+#: app_ui/pages/findings.py:2653
 msgid "Default expert for this dossier's chat"
 msgstr ""
 
-#: app_ui/pages/findings.py:2769
+#: app_ui/pages/findings.py:2773
 msgid "Talk about the selection"
 msgstr ""
 
-#: app_ui/pages/login.py:61
-msgid "Paperless login"
-msgstr ""
-
-#: app_ui/pages/login.py:72
-msgid "Not configured yet"
-msgstr ""
-
-#: app_ui/pages/login.py:77
-msgid ""
-"PAPERLESS_URL still points at the example address. Set it and "
-"PAPERLESS_SUPERUSER_TOKEN in your .env, then restart the container."
-msgstr ""
-
-#: app_ui/pages/login.py:87 app_ui/pages/settings.py:826
-msgid "Username"
-msgstr ""
-
-#: app_ui/pages/login.py:90 app_ui/pages/settings.py:829
-msgid "Password"
-msgstr ""
-
-#: app_ui/pages/login.py:100
-msgid "Sign in"
-msgstr ""
-
-#: app_ui/pages/login.py:109
-msgid "Please enter username and password."
-msgstr ""
-
-#: app_ui/pages/login.py:141
+#: app_ui/pages/login.py:75
 msgid ""
 "PaperlessBrain is not configured: set PAPERLESS_URL in .env to your "
 "Paperless-ngx address and restart."
 msgstr ""
 
-#: app_ui/pages/login.py:145
+#: app_ui/pages/login.py:79
 #, python-brace-format
 msgid ""
 "Cannot reach Paperless-ngx at {url} — check the address, the network and "
 "whether Paperless is running."
 msgstr ""
 
-#: app_ui/pages/login.py:149
+#: app_ui/pages/login.py:83
 #, python-brace-format
 msgid ""
 "Paperless-ngx answered with an error. Check its logs and that {url} is "
 "really a Paperless instance."
 msgstr ""
 
-#: app_ui/pages/login.py:154
+#: app_ui/pages/login.py:86 app_ui/pages/login.py:266
+msgid "Too many attempts. Wait a few minutes and try again."
+msgstr ""
+
+#: app_ui/pages/login.py:87 app_ui/pages/login.py:404
+msgid "Signing in with the password is turned off."
+msgstr ""
+
+#: app_ui/pages/login.py:88
+msgid "This token belongs to another Paperless user."
+msgstr ""
+
+#: app_ui/pages/login.py:182
+msgid "Not configured yet"
+msgstr ""
+
+#: app_ui/pages/login.py:184
+msgid ""
+"PAPERLESS_URL still points at the example address. Set it and "
+"PAPERLESS_SUPERUSER_TOKEN in your .env, then restart the container."
+msgstr ""
+
+#: app_ui/pages/login.py:212 app_ui/pages/login.py:361
+#: app_ui/pages/login.py:427
+msgid "Sign in"
+msgstr ""
+
+#: app_ui/pages/login.py:213
+msgid "Stay signed in on this device"
+msgstr ""
+
+#: app_ui/pages/login.py:216
+msgid ""
+"Turn off on a device that is not yours: the sign-in then ends after 12 "
+"hours."
+msgstr ""
+
+#: app_ui/pages/login.py:228
+msgid "This passkey is not known here. Sign in another way and add it again."
+msgstr ""
+
+#: app_ui/pages/login.py:229
+msgid ""
+"This passkey was set up with an older Paperless token. Sign in another "
+"way and keep it in the review."
+msgstr ""
+
+#: app_ui/pages/login.py:231
+msgid "This browser cannot use passkeys here. Passkeys need HTTPS."
+msgstr ""
+
+#: app_ui/pages/login.py:232
+msgid "Passkeys need HTTPS (or localhost)."
+msgstr ""
+
+#: app_ui/pages/login.py:233
+msgid "Signing in with the passkey did not work. Try again."
+msgstr ""
+
+#: app_ui/pages/login.py:236
+msgid "Sign in with passkey"
+msgstr ""
+
+#: app_ui/pages/login.py:241
+msgid "or"
+msgstr ""
+
+#: app_ui/pages/login.py:244 app_ui/pages/login.py:407
+#: app_ui/pages/settings.py:862
+msgid "Username"
+msgstr ""
+
+#: app_ui/pages/login.py:250
+msgid "Enter your Paperless username first."
+msgstr ""
+
+#: app_ui/pages/login.py:273
+msgid "Email me a code"
+msgstr ""
+
+#: app_ui/pages/login.py:275 app_ui/pages/login.py:369
+msgid "Approve on another device"
+msgstr ""
+
+#: app_ui/pages/login.py:279 app_ui/pages/login.py:285
+msgid "Sign in with your API token"
+msgstr ""
+
+#: app_ui/pages/login.py:281
+msgid "Sign in with your password"
+msgstr ""
+
+#: app_ui/pages/login.py:287
+#, python-brace-format
+msgid "You are {name}."
+msgstr ""
+
+#: app_ui/pages/login.py:289
+msgid "Continue to sign in as this Paperless user."
+msgstr ""
+
+#: app_ui/pages/login.py:301 app_ui/pages/login.py:333
+#: app_ui/pages/login.py:461
+msgid "This token is not valid."
+msgstr ""
+
+#: app_ui/pages/login.py:312
+msgid ""
+"In Paperless-ngx: your name at the top right → My Profile → API Auth "
+"Token. Copy it and paste it here."
+msgstr ""
+
+#: app_ui/pages/login.py:317
+msgid ""
+"Avoid this on a network you do not trust (a company or hotel network): "
+"whoever can read the connection could copy the token. Passkeys and codes "
+"cannot be reused."
+msgstr ""
+
+#: app_ui/pages/login.py:327
+msgid "Paste your API token first."
+msgstr ""
+
+#: app_ui/pages/login.py:345
+msgid "Sign-in code"
+msgstr ""
+
+#: app_ui/pages/login.py:346
+#, python-brace-format
+msgid ""
+"If {name} has a confirmed email address, a code is on its way. It works "
+"once, for 5 minutes."
+msgstr ""
+
+#: app_ui/pages/login.py:371
+msgid "The request has expired."
+msgstr ""
+
+#: app_ui/pages/login.py:375
+#, python-brace-format
+msgid ""
+"Open PaperlessBrain on a device where you are signed in (and stayed "
+"signed in). It asks whether this is you — pick {n} there."
+msgstr ""
+
+#: app_ui/pages/login.py:378
+msgid "Waiting … (2 minutes)"
+msgstr ""
+
+#: app_ui/pages/login.py:384
+msgid "The request has expired. Start again."
+msgstr ""
+
+#: app_ui/pages/login.py:388
+msgid "The request was declined."
+msgstr ""
+
+#: app_ui/pages/login.py:402
+msgid "Paperless login"
+msgstr ""
+
+#: app_ui/pages/login.py:409 app_ui/pages/settings.py:865
+msgid "Password"
+msgstr ""
+
+#: app_ui/pages/login.py:416
+msgid "Please enter username and password."
+msgstr ""
+
+#: app_ui/pages/login.py:425
 msgid "Login failed. Please check your details."
+msgstr ""
+
+#: app_ui/pages/login.py:445 app_ui/pages/login.py:502
+msgid "Your Paperless token changed"
+msgstr ""
+
+#: app_ui/pages/login.py:446
+#, python-brace-format
+msgid ""
+"Paperless no longer accepts the API token stored for {name} — it was "
+"probably regenerated. Paste the new one (Paperless → My Profile → API "
+"Auth Token)."
+msgstr ""
+
+#: app_ui/pages/login.py:448
+msgid "New API token"
+msgstr ""
+
+#: app_ui/pages/login.py:503
+msgid ""
+"These were set up with the old token. A token is usually replaced because"
+" it leaked — keep only what you recognise. The rest is removed."
+msgstr ""
+
+#: app_ui/pages/login.py:527
+msgid "Keep the ticked ones"
+msgstr ""
+
+#: app_ui/pages/login.py:532
+#, python-brace-format
+msgid "Welcome, {name}"
+msgstr ""
+
+#: app_ui/pages/login.py:533
+msgid ""
+"Your API token is stored on this server, sealed. You will not need it "
+"again unless you lose every other way to sign in."
+msgstr ""
+
+#: app_ui/pages/login.py:538
+msgid "Create a passkey for this device?"
+msgstr ""
+
+#: app_ui/pages/login.py:539
+msgid ""
+"Next time you sign in with your fingerprint, face or device PIN — nothing"
+" anyone could copy and reuse. Skip it on a device that is not yours."
+msgstr ""
+
+#: app_ui/pages/login.py:553
+msgid "Creating the passkey did not work. Try again in Settings → Sign-in."
+msgstr ""
+
+#: app_ui/pages/login.py:556
+msgid "Create passkey"
+msgstr ""
+
+#: app_ui/pages/login.py:567
+msgid "More ways to sign in"
+msgstr ""
+
+#: app_ui/pages/login.py:569
+msgid "• Email codes: add your address in Settings → Sign-in."
+msgstr ""
+
+#: app_ui/pages/login.py:570
+msgid ""
+"• Approve on another device: once you are signed in on a second device "
+"and stayed signed in there, a new device can ask it."
+msgstr ""
+
+#: app_ui/pages/login.py:572
+msgid ""
+"• Your API token always works, but avoid typing it on networks you do not"
+" trust."
 msgstr ""
 
 #: app_ui/pages/settings.py:47
@@ -9519,7 +10019,7 @@ msgstr ""
 msgid "Light"
 msgstr ""
 
-#: app_ui/pages/settings.py:49 app_ui/pages/settings.py:554
+#: app_ui/pages/settings.py:49 app_ui/pages/settings.py:590
 msgid "Appearance"
 msgstr ""
 
@@ -9535,7 +10035,7 @@ msgstr ""
 msgid "The module used last"
 msgstr ""
 
-#: app_ui/pages/settings.py:81 app_ui/pages/settings.py:572
+#: app_ui/pages/settings.py:81 app_ui/pages/settings.py:608
 msgid "Start page"
 msgstr ""
 
@@ -9658,77 +10158,126 @@ msgstr ""
 msgid "Connection successful"
 msgstr ""
 
-#: app_ui/pages/settings.py:453
+#: app_ui/pages/settings.py:460
 msgid ""
 "A single choice is saved at once. Fields that belong together have a Save"
 " button."
 msgstr ""
 
-#: app_ui/pages/settings.py:505
+#: app_ui/pages/settings.py:512
 msgid "Language and appearance"
 msgstr ""
 
-#: app_ui/pages/settings.py:506
-msgid "Models, which model does what, and deep research"
-msgstr ""
-
-#: app_ui/pages/settings.py:507
-msgid "Processing, write-back and tags"
-msgstr ""
-
-#: app_ui/pages/settings.py:512
-msgid "Memory maintenance and vault"
+#: app_ui/pages/settings.py:513
+msgid "Passkeys, sign-in codes and your devices"
 msgstr ""
 
 #: app_ui/pages/settings.py:514
-msgid "Voice memos and dictation"
+msgid "Models, which model does what, and deep research"
 msgstr ""
 
 #: app_ui/pages/settings.py:515
+msgid "Processing, write-back and tags"
+msgstr ""
+
+#: app_ui/pages/settings.py:520
+msgid "Memory maintenance and vault"
+msgstr ""
+
+#: app_ui/pages/settings.py:522
+msgid "Voice memos and dictation"
+msgstr ""
+
+#: app_ui/pages/settings.py:523
 msgid "Email, calendar and sender profile"
 msgstr ""
 
-#: app_ui/pages/settings.py:516
+#: app_ui/pages/settings.py:524
 msgid "Import and export your settings"
 msgstr ""
 
-#: app_ui/pages/settings.py:525
+#: app_ui/pages/settings.py:533
 msgid "Reminders, insights and notification channels"
 msgstr ""
 
-#: app_ui/pages/settings.py:536
+#: app_ui/pages/settings.py:544
 msgid "Proactive system"
 msgstr ""
 
-#: app_ui/pages/settings.py:537
+#: app_ui/pages/settings.py:545
 msgid "Deadline reminders and insights while you are away"
 msgstr ""
 
-#: app_ui/pages/settings.py:545
-msgid "Language"
-msgstr ""
-
-#: app_ui/pages/settings.py:546
-msgid "Display language of the interface"
+#: app_ui/pages/settings.py:554
+msgid "Review after a token change"
 msgstr ""
 
 #: app_ui/pages/settings.py:555
-msgid "Light or dark theme"
+msgid "Set up with your old Paperless token"
 msgstr ""
 
-#: app_ui/pages/settings.py:564
-msgid "What the chat shows when you open the app or switch to it"
+#: app_ui/pages/settings.py:558
+msgid "Passkeys"
 msgstr ""
 
-#: app_ui/pages/settings.py:573
-msgid "Where the installed app and a new sign-in open"
+#: app_ui/pages/settings.py:558
+msgid "Sign in without typing anything"
+msgstr ""
+
+#: app_ui/pages/settings.py:561
+msgid "Sign-in codes by email"
+msgstr ""
+
+#: app_ui/pages/settings.py:562
+msgid "For a device without your passkey"
+msgstr ""
+
+#: app_ui/pages/settings.py:565
+msgid "Signed-in devices"
+msgstr ""
+
+#: app_ui/pages/settings.py:566
+msgid "Where you are signed in, and signing them out"
+msgstr ""
+
+#: app_ui/pages/settings.py:569
+msgid "The way back in"
+msgstr ""
+
+#: app_ui/pages/settings.py:571
+msgid ""
+"Your Paperless API token is stored on this server, sealed, and is how you"
+" signed up. It always signs you in — after losing every passkey, for "
+"example — but avoid typing it on networks you do not trust. Regenerating "
+"it in Paperless signs out every device and asks you to review your "
+"passkeys and email address."
 msgstr ""
 
 #: app_ui/pages/settings.py:581
+msgid "Language"
+msgstr ""
+
+#: app_ui/pages/settings.py:582
+msgid "Display language of the interface"
+msgstr ""
+
+#: app_ui/pages/settings.py:591
+msgid "Light or dark theme"
+msgstr ""
+
+#: app_ui/pages/settings.py:600
+msgid "What the chat shows when you open the app or switch to it"
+msgstr ""
+
+#: app_ui/pages/settings.py:609
+msgid "Where the installed app and a new sign-in open"
+msgstr ""
+
+#: app_ui/pages/settings.py:617
 msgid "Hide what you do not use — chat and dashboard always stay"
 msgstr ""
 
-#: app_ui/pages/settings.py:585
+#: app_ui/pages/settings.py:621
 msgid ""
 "A hidden module leaves the menu and the help. Its links still open — from"
 " a push message, a citation, a bookmark — with a way to show it again, "
@@ -9737,17 +10286,17 @@ msgid ""
 "your experts stay saved."
 msgstr ""
 
-#: app_ui/pages/settings.py:595
+#: app_ui/pages/settings.py:631
 msgid "Source documents"
 msgstr ""
 
-#: app_ui/pages/settings.py:596
+#: app_ui/pages/settings.py:632
 msgid ""
 "Limit the chat, the Werkbank, the document browser and deadlines to one "
 "tag"
 msgstr ""
 
-#: app_ui/pages/settings.py:602
+#: app_ui/pages/settings.py:638
 msgid ""
 "With a tag chosen, only documents carrying it are found, read and cited —"
 " for example to show PaperlessBrain to others while your personal "
@@ -9758,15 +10307,15 @@ msgid ""
 "source."
 msgstr ""
 
-#: app_ui/pages/settings.py:614
+#: app_ui/pages/settings.py:650
 msgid "Paperless-ngx write-back"
 msgstr ""
 
-#: app_ui/pages/settings.py:615
+#: app_ui/pages/settings.py:651
 msgid "What PaperlessBrain may write into your archive"
 msgstr ""
 
-#: app_ui/pages/settings.py:620
+#: app_ui/pages/settings.py:656
 msgid ""
 "After each sync, documents whose AI-extracted text differs from the text "
 "in Paperless-ngx are updated there. This improves the Paperless full-text"
@@ -9775,27 +10324,27 @@ msgid ""
 "Paperless-ngx replaces the text with its own OCR again."
 msgstr ""
 
-#: app_ui/pages/settings.py:650
+#: app_ui/pages/settings.py:686
 msgid "Model per task"
 msgstr ""
 
-#: app_ui/pages/settings.py:651
+#: app_ui/pages/settings.py:687
 msgid "Which model does what — the same choices as in their own sections"
 msgstr ""
 
-#: app_ui/pages/settings.py:668
+#: app_ui/pages/settings.py:704
 msgid "Memory maintenance (dreaming)"
 msgstr ""
 
-#: app_ui/pages/settings.py:669
+#: app_ui/pages/settings.py:705
 msgid "Model for memory cleanup and for reviewing extracted deadlines"
 msgstr ""
 
-#: app_ui/pages/settings.py:680
+#: app_ui/pages/settings.py:716
 msgid "Model for memory cleanup"
 msgstr ""
 
-#: app_ui/pages/settings.py:694
+#: app_ui/pages/settings.py:730
 msgid ""
 "Used for two things: tidying up memory entries, and reviewing the "
 "deadlines found during sync — junk and duplicates are dropped before they"
@@ -9804,27 +10353,27 @@ msgid ""
 "found from now on; earlier verdicts are kept."
 msgstr ""
 
-#: app_ui/pages/settings.py:716
+#: app_ui/pages/settings.py:752
 msgid "Read-only — no emails are sent or modified"
 msgstr ""
 
-#: app_ui/pages/settings.py:719
+#: app_ui/pages/settings.py:755
 msgid "IMAP server"
 msgstr ""
 
-#: app_ui/pages/settings.py:725
+#: app_ui/pages/settings.py:761
 msgid "Port"
 msgstr ""
 
-#: app_ui/pages/settings.py:738
+#: app_ui/pages/settings.py:774
 msgid "Username / email address"
 msgstr ""
 
-#: app_ui/pages/settings.py:741
+#: app_ui/pages/settings.py:777
 msgid "Password / app password"
 msgstr ""
 
-#: app_ui/pages/settings.py:746
+#: app_ui/pages/settings.py:782
 msgid ""
 "<b style='color:var(--c-accent-text)'>Gmail:</b> IMAP must be enabled "
 "(Gmail → Settings → Forwarding and POP/IMAP). Password = Google <b>app "
@@ -9832,43 +10381,43 @@ msgid ""
 "passwords."
 msgstr ""
 
-#: app_ui/pages/settings.py:768 app_ui/pages/settings.py:871
+#: app_ui/pages/settings.py:804 app_ui/pages/settings.py:907
 msgid "Test connection"
 msgstr ""
 
-#: app_ui/pages/settings.py:782
+#: app_ui/pages/settings.py:818
 msgid "IMAP settings saved"
 msgstr ""
 
-#: app_ui/pages/settings.py:793
+#: app_ui/pages/settings.py:829
 msgid "Read-only — no events are created or modified"
 msgstr ""
 
-#: app_ui/pages/settings.py:798
+#: app_ui/pages/settings.py:834
 msgid "Google Calendar (iCal URL)"
 msgstr ""
 
-#: app_ui/pages/settings.py:798
+#: app_ui/pages/settings.py:834
 msgid "CalDAV (Nextcloud, iCloud, …)"
 msgstr ""
 
-#: app_ui/pages/settings.py:800
+#: app_ui/pages/settings.py:836
 msgid "Connection type"
 msgstr ""
 
-#: app_ui/pages/settings.py:805
+#: app_ui/pages/settings.py:841
 msgid "Calendar 1 – iCal URL"
 msgstr ""
 
-#: app_ui/pages/settings.py:807
+#: app_ui/pages/settings.py:843
 msgid "Calendar 2 – iCal URL (optional)"
 msgstr ""
 
-#: app_ui/pages/settings.py:809
+#: app_ui/pages/settings.py:845
 msgid "Calendar 3 – iCal URL (optional)"
 msgstr ""
 
-#: app_ui/pages/settings.py:814
+#: app_ui/pages/settings.py:850
 msgid ""
 "<b style='color:var(--c-accent-text)'>Google Calendar:</b> Calendar "
 "settings &rarr; [select calendar] &rarr; <i>Secret address in iCal "
@@ -9876,11 +10425,11 @@ msgid ""
 " without a password.<br>Up to 3 calendars are searched in parallel."
 msgstr ""
 
-#: app_ui/pages/settings.py:821
+#: app_ui/pages/settings.py:857
 msgid "CalDAV URL"
 msgstr ""
 
-#: app_ui/pages/settings.py:834
+#: app_ui/pages/settings.py:870
 msgid ""
 "<b style='color:var(--c-accent-text)'>iCloud:</b> "
 "<code>https://caldav.icloud.com/</code>, app-specific password.<br><b "
@@ -9888,97 +10437,97 @@ msgid ""
 "from the calendar app."
 msgstr ""
 
-#: app_ui/pages/settings.py:857
+#: app_ui/pages/settings.py:893
 msgid "No URL entered"
 msgstr ""
 
-#: app_ui/pages/settings.py:861
+#: app_ui/pages/settings.py:897
 #, python-brace-format
 msgid "{n} calendars reachable"
 msgstr ""
 
-#: app_ui/pages/settings.py:887
+#: app_ui/pages/settings.py:923
 msgid "Calendar settings saved"
 msgstr ""
 
-#: app_ui/pages/settings.py:897
+#: app_ui/pages/settings.py:933
 msgid "Sender profile"
 msgstr ""
 
-#: app_ui/pages/settings.py:898
+#: app_ui/pages/settings.py:934
 msgid "Used for letter generation (DOCX)"
 msgstr ""
 
-#: app_ui/pages/settings.py:901
+#: app_ui/pages/settings.py:937
 msgid "Full name"
 msgstr ""
 
-#: app_ui/pages/settings.py:904
+#: app_ui/pages/settings.py:940
 msgid "Company / organization (optional)"
 msgstr ""
 
-#: app_ui/pages/settings.py:907
+#: app_ui/pages/settings.py:943
 msgid "Street and number"
 msgstr ""
 
-#: app_ui/pages/settings.py:916
+#: app_ui/pages/settings.py:952
 msgid "Phone (optional)"
 msgstr ""
 
-#: app_ui/pages/settings.py:919
+#: app_ui/pages/settings.py:955
 msgid "Email (optional)"
 msgstr ""
 
-#: app_ui/pages/settings.py:922
+#: app_ui/pages/settings.py:958
 msgid "Default closing"
 msgstr ""
 
-#: app_ui/pages/settings.py:938
+#: app_ui/pages/settings.py:974
 msgid "Sender profile saved"
 msgstr ""
 
-#: app_ui/pages/settings.py:948
+#: app_ui/pages/settings.py:984
 msgid "Re-ingest documents"
 msgstr ""
 
-#: app_ui/pages/settings.py:949
+#: app_ui/pages/settings.py:985
 msgid "Read your documents again, with a profile of your choice"
 msgstr ""
 
-#: app_ui/pages/settings.py:967
+#: app_ui/pages/settings.py:1003
 msgid "Chat instructions"
 msgstr ""
 
-#: app_ui/pages/settings.py:968
+#: app_ui/pages/settings.py:1004
 msgid "Personality and standing instructions now live in Experts"
 msgstr ""
 
-#: app_ui/pages/settings.py:972
+#: app_ui/pages/settings.py:1008
 msgid ""
 "Your standing instructions are the personality of the Universal expert "
 "now. Edit them there — and create experts for single topics, with their "
 "own instructions, skills and document access."
 msgstr ""
 
-#: app_ui/pages/settings.py:978
+#: app_ui/pages/settings.py:1014
 msgid ""
 "To work without experts, hide the Experts module (General > Modules): "
 "every chat is then the Universal expert, and your experts stay saved."
 msgstr ""
 
-#: app_ui/pages/settings.py:999
+#: app_ui/pages/settings.py:1035
 msgid "Import / export settings"
 msgstr ""
 
-#: app_ui/pages/settings.py:1000
+#: app_ui/pages/settings.py:1036
 msgid "Move your personal settings to another installation"
 msgstr ""
 
-#: app_ui/pages/settings.py:1010
+#: app_ui/pages/settings.py:1046
 msgid "Include passwords and API keys"
 msgstr ""
 
-#: app_ui/pages/settings.py:1014
+#: app_ui/pages/settings.py:1050
 msgid ""
 "Without this option the export contains no secrets; on import the "
 "existing passwords and keys are kept. <b style='color:#f87171'>With it, "
@@ -9986,77 +10535,77 @@ msgid ""
 " plain text</b> — treat it like a password."
 msgstr ""
 
-#: app_ui/pages/settings.py:1022
+#: app_ui/pages/settings.py:1058
 msgid "Export string"
 msgstr ""
 
-#: app_ui/pages/settings.py:1051
+#: app_ui/pages/settings.py:1087
 msgid "Copied to clipboard."
 msgstr ""
 
-#: app_ui/pages/settings.py:1054
+#: app_ui/pages/settings.py:1090
 msgid "Create export"
 msgstr ""
 
-#: app_ui/pages/settings.py:1063
+#: app_ui/pages/settings.py:1099
 msgid ""
 "The copy button needs HTTPS or localhost. Otherwise select the text in "
 "the field and copy it manually."
 msgstr ""
 
-#: app_ui/pages/settings.py:1071
+#: app_ui/pages/settings.py:1107
 msgid "Paste export string here"
 msgstr ""
 
-#: app_ui/pages/settings.py:1081 app_ui/pages/settings.py:1116
+#: app_ui/pages/settings.py:1117 app_ui/pages/settings.py:1152
 #, python-brace-format
 msgid "Import failed: {err}"
 msgstr ""
 
-#: app_ui/pages/settings.py:1086
+#: app_ui/pages/settings.py:1122
 msgid "The string contains no importable settings."
 msgstr ""
 
-#: app_ui/pages/settings.py:1090
+#: app_ui/pages/settings.py:1126
 msgid "Apply these settings?"
 msgstr ""
 
-#: app_ui/pages/settings.py:1098
+#: app_ui/pages/settings.py:1134
 msgid "The export contains no secrets — existing passwords and API keys are kept."
 msgstr ""
 
-#: app_ui/pages/settings.py:1126
+#: app_ui/pages/settings.py:1162
 msgid "Settings imported."
 msgstr ""
 
-#: app_ui/pages/settings.py:1134
+#: app_ui/pages/settings.py:1170
 msgid "Import"
 msgstr ""
 
-#: app_ui/pages/settings.py:1140
+#: app_ui/pages/settings.py:1176
 msgid ""
 "Import overwrites the sections contained in the string. Global settings "
 "(processing, tags, search, deep research) are <b>not</b> part of the "
 "export — they apply to all users."
 msgstr ""
 
-#: app_ui/pages/settings.py:1152
+#: app_ui/pages/settings.py:1188
 msgid "Vault / Obsidian synchronization"
 msgstr ""
 
-#: app_ui/pages/settings.py:1153
+#: app_ui/pages/settings.py:1189
 msgid "Where PaperlessBrain expects memory files and your notes"
 msgstr ""
 
-#: app_ui/pages/settings.py:1162
+#: app_ui/pages/settings.py:1198
 msgid "Vault directory (Obsidian vault root)"
 msgstr ""
 
-#: app_ui/pages/settings.py:1165
+#: app_ui/pages/settings.py:1201
 msgid "Memory subfolder (Brain)"
 msgstr ""
 
-#: app_ui/pages/settings.py:1170
+#: app_ui/pages/settings.py:1206
 msgid ""
 "<b>Obsidian / Remotely Save:</b> point synchronization at the vault "
 "directory above.<br>Exclude <code>.git/</code> client-side in Remotely "
@@ -10064,41 +10613,41 @@ msgid ""
 "server-side Git repo is not propagated to devices."
 msgstr ""
 
-#: app_ui/pages/settings.py:1186
+#: app_ui/pages/settings.py:1222
 msgid "Reindexing vault …"
 msgstr ""
 
-#: app_ui/pages/settings.py:1190
+#: app_ui/pages/settings.py:1226
 #, python-brace-format
 msgid "Reindexing vault … {done} of {total} files"
 msgstr ""
 
-#: app_ui/pages/settings.py:1200
+#: app_ui/pages/settings.py:1236
 #, python-brace-format
 msgid "Reindexing failed: {err}"
 msgstr ""
 
-#: app_ui/pages/settings.py:1207
+#: app_ui/pages/settings.py:1243
 #, python-brace-format
 msgid "{n} files reindexed."
 msgstr ""
 
-#: app_ui/pages/settings.py:1209
+#: app_ui/pages/settings.py:1245
 msgid "Vault reindexed."
 msgstr ""
 
-#: app_ui/pages/settings.py:1213
+#: app_ui/pages/settings.py:1249
 msgid "Reindex vault"
 msgstr ""
 
-#: app_ui/pages/settings.py:1217
+#: app_ui/pages/settings.py:1253
 msgid ""
 "Deletes this user's entries in both collections and embeds every Markdown"
 " file again. Runs automatically after an update that changes the "
 "embedding format; use it manually when search results look wrong."
 msgstr ""
 
-#: app_ui/pages/settings.py:1226
+#: app_ui/pages/settings.py:1262
 msgid ""
 "Credentials are stored encrypted and are accessible only to your "
 "Paperless user account. The key is your current Paperless token — if you "
@@ -10304,6 +10853,38 @@ msgid ""
 "\n"
 "Enter it in PaperlessBrain under Settings > Proactive within 10 minutes. "
 "If you did not ask for this, ignore this message."
+msgstr ""
+
+#: services/auth_approvals.py:167
+#, python-brace-format
+msgid "{device} wants to sign in. Open PaperlessBrain to answer."
+msgstr ""
+
+#: services/auth_codes.py:119
+#, python-brace-format
+msgid "Your PaperlessBrain sign-in code: {code}"
+msgstr ""
+
+#: services/auth_codes.py:120
+#, python-brace-format
+msgid ""
+"Your sign-in code is {code}.\n"
+"\n"
+"It works once, for 5 minutes. If you did not try to sign in, ignore this "
+"message — nobody can sign in without the code."
+msgstr ""
+
+#: services/auth_codes.py:154
+msgid "Confirm your email address for PaperlessBrain"
+msgstr ""
+
+#: services/auth_codes.py:155
+#, python-brace-format
+msgid ""
+"Your confirmation code is {code}.\n"
+"\n"
+"Enter it in PaperlessBrain (Settings → Sign-in) within 5 minutes. Sign-in"
+" codes will then come to this address."
 msgstr ""
 
 #: services/briefings.py:118
