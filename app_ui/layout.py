@@ -604,6 +604,10 @@ def page_layout() -> None:
 
 
     _module_extras(_here_mod, username)
+    if username:
+        from app_ui.signin_requests import watch
+
+        watch(username)
 
 
 def _module_extras(mod, username: str) -> None:

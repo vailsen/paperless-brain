@@ -57,6 +57,8 @@ All settings via `.env` file (loaded by `config/settings.py` via pydantic-settin
 - `EMBEDDING_MODEL`, `CHROMA_PATH`, `CHROMA_COLLECTION`, `EXTRACTION_SIDECAR_PATH`, `THUMB_PATH`
   (`EMBEDDING_MODEL` only seeds the admin's model list on the first start)
 - `ADMIN_USERS` — *optional*, Paperless usernames with `/admin`. Never settable in the UI.
+- Sign-in needs nothing in `.env` beyond `STORAGE_SECRET`; email codes use the `SMTP_*` keys
+  when set (see *Sign-in (passwordless)*).
 - **What stays in `.env`**: anything needed before anyone logs in, secrets,
   access to other machines, the file layout, and the addresses of the services
   the server depends on (`PAPERLESS_URL`, `SEARXNG_HOST`, `WHISPER_URL`, …).
@@ -338,6 +340,45 @@ for display.
 recall) and, with proactive on and the user opted in, also a deadline finding
 (`proactive.deadlines.manual`, status `relevant`, key `deadline:manual:<pbrain_id>`) that
 carries only the reminders.
+
+### Sign-in (passwordless)
+
+`docs/passwordless-login-plan.md`. Code: `services/auth_store.py` (the user record),
+`services/session_auth.py` (the browser's session), `services/auth_flow.py` (sign-in steps),
+`auth_passkeys.py`, `auth_codes.py`, `auth_approvals.py`, `auth_settings.py`, `mailer.py`;
+pages `app_ui/pages/login.py`, `app_ui/signin_settings.py` (Settings > Sign-in),
+`app_ui/signin_requests.py`, routes `app_ui/auth_routes.py`.
+
+- **The Paperless password is not how a user signs in.** Sign-up is pasting the API token;
+  Paperless names its user (`paperless.who_is` → `/api/ui_settings/`). Then a passkey, an email
+  code, or approving on another device. The token always works again (recovery). Password
+  sign-in only while an admin switched it on in /admin (`auth_settings.password_enabled`, off
+  by default) — in /admin, not `.env`, by decision: token sign-up always works, so an admin can
+  always get in to change it.
+- **The token is stored once per user, sealed** (`data/auth/<user>.json`, AES-GCM from
+  `STORAGE_SECRET`, username bound in). The browser storage holds a session id and the
+  username; the record holds the id only as a hash. **`get_session_token()` keeps its
+  signature** — every caller is unchanged. A browser from the password era (sealed token in
+  its storage) is converted on its first request, never signed out by the update.
+- **Sessions:** "Stay signed in" = 90 days without use (the session cookie's `max_age` in
+  `main.py` matches); off = 12 hours and it cannot approve other devices. The stored token is
+  asked again every 15 min (`_maybe_recheck`); rejected → every session sends the user to
+  /login, which asks for the new token.
+- **Generations:** a different token bumps `generation`. Old sessions end; passkeys and the
+  email address of an older generation sign nobody in until kept in the review (the session
+  pasting the new token keeps itself and the passkey it used). Default of the review: remove.
+- **Passkeys** are verified by `webauthn` (Duo Labs) — never hand-rolled checks. RP id and
+  origin come from the request (Host, forwarded scheme); discoverable credentials; the user
+  handle is random, never the username. A challenge is per browser, single use, 120 s.
+  Browsers refuse an IP address as RP id, so `__pbPasskey.supported()` needs a host name.
+- **Email codes:** hashed, single use, 5 min, 5 tries; only to an address confirmed with a
+  code; `request_code` answers the same for any username. SMTP is `services/mailer.py`,
+  shared with proactive email, read from the same `SMTP_*` keys whether proactive is on or not.
+- **Approve on another device:** in memory, 2 min, number matching (three numbers, one right;
+  a wrong pick denies). Only *trusted* (remembered) sessions are asked; a request for nobody
+  looks the same. Push via the worker's `push_event` where proactive push is set up.
+- End-to-end check with a virtual authenticator: `tests/e2e/signin_server.py` +
+  `tests/e2e/signin_e2e.mjs` (needs a browser; not run by pytest).
 
 ### Credential store
 
