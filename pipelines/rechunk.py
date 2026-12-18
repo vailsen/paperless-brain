@@ -86,14 +86,27 @@ def metadata(doc_id: int, chunk: Chunk, context: str, title: str | None) -> dict
     }
 
 
+#: Chunks embedded per call in `write_chunks` (on a CPU a batch of 4 is as fast
+#: per chunk as one of 30).
+EMBED_BATCH = 4
+
+
 async def write_chunks(chroma, doc_id: int, chunks: list[Chunk], context: str, title: str | None) -> None:
-    """Upsert the chunks; drop the document's chunks beyond the new count."""
-    if chunks:
+    """Upsert the chunks; drop the document's chunks beyond the new count.
+    Embedded `EMBED_BATCH` at a time, so a reading run can say how far it is."""
+    from services import ingest_progress
+
+    for k in range(0, len(chunks), EMBED_BATCH):
+        part = chunks[k:k + EMBED_BATCH]
+        ingest_progress.report("embed", "chunks", k, len(chunks),
+                               page=getattr(part[0], "page_number", None))
         await chroma.upsert(
-            ids=[f"paperless_{doc_id}_chunk_{c.chunk_index}" for c in chunks],
-            documents=[c.text for c in chunks],
-            metadatas=[metadata(doc_id, c, context, title) for c in chunks],
+            ids=[f"paperless_{doc_id}_chunk_{c.chunk_index}" for c in part],
+            documents=[c.text for c in part],
+            metadatas=[metadata(doc_id, c, context, title) for c in part],
         )
+    if chunks:
+        ingest_progress.report("embed", "chunks", len(chunks), len(chunks))
     old = await chroma.get(where={"paperless_id": {"$eq": doc_id}}, include=["metadatas"])
     stale = [x["id"] for x in old if int((x["metadata"] or {}).get("chunk_index", 0)) >= len(chunks)]
     if stale:

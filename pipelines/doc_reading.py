@@ -119,7 +119,11 @@ async def read(vision, pages: list[dict], *, language: str, rules: str = "",
     groups = parts(pages)
     full_text = "\n\n".join(page_block(p) for p in pages)
     part_summaries = []
+    from services import ingest_progress
+
     for k, group in enumerate(groups):
+        ingest_progress.report("llm", "reading", k, len(groups),
+                               first=group[0].get("page_number"), last=group[-1].get("page_number"))
         text = "\n\n".join(page_block(p) for p in group)[: PART_CHARS * 2]
         many = len(groups) > 1
         prompt = DOCUMENT_READING_PROMPT.format(

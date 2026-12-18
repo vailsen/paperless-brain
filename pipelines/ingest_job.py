@@ -49,6 +49,7 @@ _JOB: dict = {
     # a sample per second of what works — `docs` and `samples` stay after the
     # run until the next one starts.
     "docs": [], "samples": deque(maxlen=SAMPLES_MAX), "tps": None, "phase_started": 0.0,
+    "llm": "", "embedder": "", "eta_rest": 0.0, "eta_cur": 0.0,
 }
 
 #: Documents read and waiting to be embedded, at most: past it the reading
@@ -70,7 +71,12 @@ def state(username: str) -> dict:
                 "eta": 0.0, "finished": _JOB["finished"]}
     j = {k: v for k, v in _JOB.items() if k not in ("log", "docs", "samples")}
     j["log"] = list(_JOB["log"])
-    j["docs"] = [dict(d) for d in _JOB["docs"]]
+    j["docs"] = [{**d, "phases": [list(p) for p in d.get("phases") or []]} for d in _JOB["docs"]]
+    # Counts down while a document is read: the documents after it, plus what
+    # is left of this one's estimate (it stood still on the last document).
+    if _JOB["running"] and _JOB["current"]:
+        left = _JOB["eta_cur"] - (time.monotonic() - _JOB["current_started"])
+        j["eta"] = _JOB["eta_rest"] + max(0.0, left)
     j["samples"] = list(_JOB["samples"])
     j["busy"] = j["running"]
     j["mine"] = True
@@ -158,7 +164,8 @@ async def start(items: list[Item], username: str, token: str, client) -> str | N
     vision = build_vision_client(username, token)
     _JOB.update(running=True, stop=False, user=username, total=len(items), done=0, failed=0,
                 current=None, current_title="", started=time.monotonic(), eta=0.0, removed=0,
-                ingested=0, read=0, embed_waiting=0, tps=None)
+                ingested=0, read=0, embed_waiting=0, tps=None, eta_rest=0.0, eta_cur=0.0,
+                llm=getattr(vision, "model", "") or "", embedder=_embedder_name())
     _JOB["log"].clear()
     _JOB["samples"].clear()
     _JOB["docs"] = [{"id": i.doc_id, "title": i.title, "pages": i.pages, "redo": i.redo,
@@ -167,6 +174,15 @@ async def start(items: list[Item], username: str, token: str, client) -> str | N
     sync_state.stop_requested[0] = False
     _TASK[0] = asyncio.create_task(_run(items, username, token, client, vision))
     return None
+
+
+def _embedder_name() -> str:
+    try:
+        from services import embedding_registry
+
+        return embedding_registry.active_model().get("name") or ""
+    except Exception:  # noqa: BLE001
+        return ""
 
 
 def phase_of(step: str) -> str:
@@ -189,13 +205,35 @@ def _doc(doc_id: int) -> dict:
     return d
 
 
+def _phase(d: dict, kind: str) -> None:
+    """Close the document's open phase and open `kind` ("" = none): the run
+    view colours each document's bar by them."""
+    now = time.time()
+    phases = d.setdefault("phases", [])
+    if phases and phases[-1][2] is None:
+        if phases[-1][0] == kind:
+            return
+        phases[-1][2] = now
+    if kind:
+        phases.append([kind, now, None])
+
+
 def _doc_logger(d: dict):
-    """The run's log, and the document's current step for the run view."""
+    """The run's log, and the document's current step and phase for the run view."""
     def _f(msg: str) -> None:
         _log(msg)
         m = msg.strip().rstrip("…").strip()
         if m and not m.startswith("embedding"):
             d["step"] = m
+    return _f
+
+
+def _reporter(d: dict):
+    """Where the document stands (`services.ingest_progress`): its sub-step
+    for the run view, and the phase its bar is coloured by."""
+    def _f(step: dict) -> None:
+        d["sub"] = step
+        _phase(d, step.get("kind") or "")
     return _f
 
 
@@ -207,12 +245,14 @@ async def _sampler(vision) -> None:
     host = inference_activity.host_of(getattr(vision, "base_url", "") or "")
     while _JOB["running"]:
         reading = next((d for d in _JOB["docs"] if d["state"] == "reading"), None)
+        sub_kind = ((reading or {}).get("sub") or {}).get("kind")
         snap = inference_activity.snapshot(host) if host else {"running": [], "last": None}
         if snap.get("last"):
             _JOB["tps"] = snap["last"].get("tps")
         _JOB["samples"].append((
             round(time.time(), 1),
-            phase_of(reading["step"]) if reading else "",
+            ({"llm": "model"}.get(sub_kind, sub_kind) if sub_kind else
+             phase_of(reading["step"]) if reading else ""),
             any(d["state"] == "embedding" for d in _JOB["docs"]),
             len(snap.get("running") or []),
         ))
@@ -240,7 +280,7 @@ async def _run(items: list[Item], username: str, token: str, client, vision) -> 
     from pipelines.delete import delete_document
     from pipelines.ingest import ingest_document
     from pipelines.paperless_db_sync import check_sync_state
-    from services import ingest_profiles, sync_state
+    from services import ingest_profiles, ingest_progress, sync_state
     from services.clients import (chroma, cross_ref_index, paperless, sidecar_service,
                                   thumbnail_service)
     from services.user_prefs import bind_user, get_pref
@@ -278,22 +318,31 @@ async def _run(items: list[Item], username: str, token: str, client, vision) -> 
                 _JOB.update(current=it.doc_id, current_title=it.title, current_started=time.monotonic())
                 d = _doc(it.doc_id)
                 d.update(state="reading", step="", read_start=time.time(), profile=profile.name)
+                _JOB["eta_rest"] = _eta(items, i)
+                _JOB["eta_cur"] = _eta([it], 0)
                 verb = "Re-ingesting" if it.redo else "Ingesting"
                 _log(f"{verb} #{it.doc_id} ({i}/{len(items)}) — profile \"{profile.name}\"…")
                 try:
                     if it.redo:
                         await delete_document(it.doc_id, chroma, sidecar_service, thumbnail_service)
-                    res = await ingest_document(it.doc_id, paperless, chroma, vision, sidecar_service,
-                                                thumbnail_service, log=_doc_logger(d), profile=profile,
-                                                defer_store=True)
+                    tok = ingest_progress.bind(_reporter(d))
+                    try:
+                        res = await ingest_document(it.doc_id, paperless, chroma, vision, sidecar_service,
+                                                    thumbnail_service, log=_doc_logger(d), profile=profile,
+                                                    defer_store=True)
+                    finally:
+                        ingest_progress.bind(None)
+                        del tok
                     _JOB["read"] += 1
                     _JOB["embed_waiting"] += 1
-                    d.update(state="queued", step="", read_end=time.time(), pages=res.get("pages"),
+                    _phase(d, "")
+                    d.update(state="queued", step="", sub=None, read_end=time.time(), pages=res.get("pages"),
                              routes=res.get("routes"), chunks=res.get("chunks"))
                     await to_store.put((i, it, res["store"]))
                 except Exception as exc:  # noqa: BLE001 — one document never ends the run
                     _JOB["failed"] += 1
                     _JOB["done"] += 1
+                    _phase(d, "")
                     d.update(state="failed", read_end=time.time(), error=str(exc)[:200])
                     _log(f"  ✗ #{it.doc_id}: {exc}")
                     log.warning("ingest #%s failed: %s", it.doc_id, exc)
@@ -307,9 +356,12 @@ async def _run(items: list[Item], username: str, token: str, client, vision) -> 
                 _i, it, store = job
                 d = _doc(it.doc_id)
                 d.update(state="embedding", embed_start=time.time())
+                _phase(d, "embed")
+                ingest_progress.bind(_reporter(d))
                 try:
                     await store()
-                    d.update(state="done", embed_end=time.time())
+                    _phase(d, "")
+                    d.update(state="done", sub=None, embed_end=time.time())
                     _log(f"  ✓ #{it.doc_id}")
                     ingested.append(it.doc_id)
                     _JOB["ingested"] += 1
@@ -321,6 +373,7 @@ async def _run(items: list[Item], username: str, token: str, client, vision) -> 
                         await _rename_enqueue([it.doc_id])
                 except Exception as exc:  # noqa: BLE001
                     _JOB["failed"] += 1
+                    _phase(d, "")
                     d.update(state="failed", embed_end=time.time(), error=str(exc)[:200])
                     _log(f"  ✗ #{it.doc_id} (embedding): {exc}")
                     log.warning("ingest #%s store failed: %s", it.doc_id, exc)

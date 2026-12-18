@@ -486,9 +486,15 @@ rendering), `services/doc_image_service.py` (access gate + cache), `app_ui/doc_i
   button): the two lanes now (reading on the model host with its step and tok/s, the queue,
   embedding on this server), an activity chart of the last 5 minutes (Docling / model requests in
   flight / embedding, one sample a second, `ingest_job._sampler`), and every document on one time
-  axis (reading bar, wait, hatched embedding bar, times, chunks, pages by path); the raw log folds
-  below. While a run works the card shows the last 2 minutes small. Lanes are named and bars differ
-  by pattern, never by colour. The thumbnails in every tab of the reading dialog are Paperless'
+  axis (its Docling / LLM / embedding phases, the wait, times, chunks, pages by path); the raw log
+  folds below. Each lane says how far it is (`services/ingest_progress.py`: the steps report Docling's
+  pages, the number check's and vision's pages, the reading's parts, the embedded chunks into the
+  run's per-task reporter; outside a run nothing listens). docling-serve gets `REMOTE_RUN_MAX`
+  pages per request, so its progress moves. The three kinds of work have a colour each (asked for,
+  always named beside it, embedding hatched); the LLM and embedding lanes carry the model's name.
+  While a run works the card shows the last 2 minutes small. Every vision client's request is
+  tracked (`inference_activity.track`) — the OpenAI-compatible and Anthropic ones were not, so the
+  LLM lane and the dashboard showed nothing while they read. The thumbnails in every tab of the reading dialog are Paperless'
   own (`/api/doc-thumb`) and open the card hover preview.
 - **Reading again (Outdated / Read tabs) is an admin's, or a user's the admin granted it to** (`pipelines/reingest.py`
   `granted`: admins always; others per grant for 1/3/7 days or until revoked, names only — the

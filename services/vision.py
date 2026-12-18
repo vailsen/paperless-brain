@@ -522,13 +522,24 @@ class OpenAICompatibleVisionClient(VisionClient):
             base = f"{base}/v1"
         return f"{base}/chat/completions"
 
+    @property
+    def base_url(self) -> str:
+        return self._base_url
+
     async def _post(self, payload: dict, timeout: int) -> dict:
-        async with httpx.AsyncClient() as client:
+        # Tracked like every model request (services/inference_activity.py):
+        # untracked, the dashboard called the host idle while ingestion read.
+        from services import inference_activity
+
+        async with httpx.AsyncClient() as client, inference_activity.track(
+                self._base_url or self._url(), self.model) as activity:
             response = await client.post(
                 self._url(), json=payload, headers=self._headers(), timeout=timeout
             )
             response.raise_for_status()
-        return response.json()
+            body = response.json()
+            activity.usage(body)
+        return body
 
     async def _vision_json(self, prompt: str, image_b64: str) -> str:
         # strict=False on purpose: strict mode demands additionalProperties:false
@@ -666,13 +677,24 @@ class AnthropicVisionClient(VisionClient):
             },
         }
 
+    @property
+    def base_url(self) -> str:
+        return self._base_url
+
     async def _post(self, payload: dict, timeout: int) -> dict:
-        async with httpx.AsyncClient() as client:
+        # Tracked like every model request (services/inference_activity.py):
+        # untracked, the dashboard called the host idle while ingestion read.
+        from services import inference_activity
+
+        async with httpx.AsyncClient() as client, inference_activity.track(
+                self._base_url or self._url(), self.model) as activity:
             response = await client.post(
                 self._url(), json=payload, headers=self._headers(), timeout=timeout
             )
             response.raise_for_status()
-        return response.json()
+            body = response.json()
+            activity.usage(body)
+        return body
 
     async def _vision_json(self, prompt: str, image_b64: str) -> str:
         # tool_choice forces the model through the schema — the Anthropic

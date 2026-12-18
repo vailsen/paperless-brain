@@ -138,6 +138,7 @@ def ingestion_card(_, username: str, token: str) -> None:
         rv_lanes = ui.html("", sanitize=False).classes("w-full")
         ui.label(_("Activity, last 5 minutes")).classes("text-xs").style("color:var(--c-text-muted)")
         rv_activity = ui.html("", sanitize=False).classes("w-full")
+        rv_legend = ui.html("", sanitize=False).classes("w-full")
         with ui.element("div").classes("w-full").style("flex:1 1 auto;min-height:120px;overflow:auto"):
             rv_docs = ui.html("", sanitize=False).classes("w-full")
             with ui.expansion(_("Log"), icon="article").props("dense").classes("w-full mt-2"):
@@ -158,8 +159,11 @@ def ingestion_card(_, username: str, token: str) -> None:
             over_btn = ui.button(_("Overview"), icon="fact_check").props("outline dense no-caps")
             stop_btn = ui.button(_("Stop"), icon="stop").props("flat dense no-caps")
             stop_btn.set_visibility(False)
-            ui.button(icon="monitoring", on_click=lambda: (log_dlg.open(), _paint_run(force=True))).props(
-                "flat round dense").classes("card-action-btn").tooltip(_("Reading run"))
+            # A labelled button, shown once this session's user has a run to show.
+            run_btn = ui.button(_("Reading run"), icon="timeline",
+                                on_click=lambda: (log_dlg.open(), _paint_run(force=True))).props(
+                "outline dense no-caps")
+            run_btn.set_visibility(bool(ingest_job.state(username).get("docs")))
         progress = ui.linear_progress(value=0, show_value=False).props("rounded color=primary").classes("mt-2")
         progress.set_visibility(False)
         run_line = ui.label("").classes("text-xs mt-1").style("color:var(--c-text-2)")
@@ -168,7 +172,7 @@ def ingestion_card(_, username: str, token: str) -> None:
         # a click opens the run view.
         mini = ui.html("", sanitize=False).classes("w-full mt-1").style("cursor:pointer;max-width:520px")
         mini.on("click", lambda: (log_dlg.open(), _paint_run(force=True)))
-        mini.tooltip(_("Last 2 minutes, top to bottom: Docling · model · embedding"))
+        mini.tooltip(_("Last 2 minutes, top to bottom: Docling · LLM · embedding"))
         mini.set_visibility(False)
 
     def _paint_run(force: bool = False, j: dict | None = None) -> None:
@@ -182,6 +186,7 @@ def ingestion_card(_, username: str, token: str) -> None:
         if j["running"] and j.get("samples"):
             mini.set_content(rv.activity_svg(_, j["samples"], span=120, width=520, compact=True, now=now))
         mini.set_visibility(bool(j["running"] and j.get("samples")))
+        run_btn.set_visibility(bool(j.get("docs")))
         if not (force or log_dlg.value):
             return
         docs = j.get("docs") or []
@@ -196,7 +201,9 @@ def ingestion_card(_, username: str, token: str) -> None:
         rv_summary.set_text(" · ".join(parts))
         rv_lanes.set_content(rv.lanes_html(_, j) if j["running"] else "")
         rv_lanes.set_visibility(bool(j["running"]))
-        rv_activity.set_content(rv.activity_svg(_, j.get("samples") or [], span=300, now=now))
+        rv_activity.set_content(rv.activity_svg(_, j.get("samples") or [], span=300, width=1000, now=now,
+                                                names=rv.lane_names(_, j)))
+        rv_legend.set_content(rv.legend_html(_, j))
         rv_docs.set_content(rv.docs_html(_, docs, now=now))
 
     def _paint_counts() -> None:
