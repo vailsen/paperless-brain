@@ -332,3 +332,25 @@ def test_the_forms_label_lines_bring_no_noise():
 
     text = "spez. Schmutzkapazität: 6,3 mg/cm²\nAutor: 23.11.2026 -ku-\nTermin: KW48/26\nGehäuse: D 044.0101"
     assert [r["value"] for r in label_refs(text)] == ["D 044.0101"]
+
+
+def test_page_counters_and_per_page_form_numbers_are_not_references():
+    from services.cross_ref_index import complete, is_noise
+
+    assert is_noise("00001 von 00004") and is_noise("Blatt 2 von 4") and is_noise("page 3 of 8")
+    assert not is_noise("35813/60237")
+    pages = [{"page_text": f"Steuernummer 35813/60237\nForm.Nr. 03121{k} G 001310101 / 007269"} for k in (4, 5, 6, 7)]
+    refs = complete([{"type": "Form.Nr.", "value": "031214 G 001310101 / 007269"},
+                     {"type": "Steuernummer", "value": "35813/60237"},
+                     {"type": "IdNr.", "value": "73 261 941 050"},
+                     {"type": "IdNr", "value": "73 261 941 050"}], pages)
+    assert [r["value"] for r in refs] == ["35813/60237", "73 261 941 050"]
+
+
+def test_two_invoices_on_one_page_stay():
+    from services.cross_ref_index import complete
+
+    pages = [{"page_text": "Rechnungen RE-2026-000123 und RE-2026-000124"}, {"page_text": "x"}, {"page_text": "y"}]
+    refs = complete([{"type": "Rechnung", "value": "RE-2026-000123"},
+                     {"type": "Rechnung", "value": "RE-2026-000124"}], pages)
+    assert len(refs) == 2

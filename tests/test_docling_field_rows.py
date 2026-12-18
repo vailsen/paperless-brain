@@ -52,3 +52,19 @@ def test_idempotent():
 def test_other_groups_untouched():
     d = _doc(VEHICLE, label=GroupLabel.LIST)
     assert join_field_rows(d, 1) == 0
+
+
+def test_collapsed_tables_are_found():
+    from types import SimpleNamespace as NS
+
+    from services.docling_reader import collapsed_tables
+
+    def table(*cells):
+        return NS(prov=[NS(page_no=1)], data=NS(table_cells=[NS(text=c) for c in cells]))
+
+    block = table("Einkünfte aus nichtselbständiger Arbeit Bruttoarbeitslohn ab Werbungskosten",
+                  "90.645 2.280 1.510 480 138 86.237")
+    rows = table("Bruttoarbeitslohn", "90.645", "Werbungskosten", "2.280")
+    periods = table("Zeitraum", "01.01.2026 31.12.2026", "Zeitraum", "01.01.2025 31.12.2025")
+    assert collapsed_tables(NS(tables=[block, rows, periods]), 1) == 1
+    assert collapsed_tables(NS(tables=[block]), 2) == 0

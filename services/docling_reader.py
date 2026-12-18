@@ -15,6 +15,7 @@ from __future__ import annotations
 import asyncio
 import io
 import logging
+import re
 import threading
 from dataclasses import dataclass, field
 
@@ -250,6 +251,36 @@ def page_markdown(doc, page_no: int) -> str:
         include_picture_classification=False, traverse_pictures=True,
     )
     return re.sub(r"\n{3,}", "\n\n", md).strip()
+
+
+#: A number as a table cell holds it: "20.879,00", "1.148", "86.237", "5,5".
+_CELL_NUM_RE = re.compile(r"^[-+]?\d[\d.,']*%?$")
+_CELL_DATE_RE = re.compile(r"^\d{1,2}[./]\d{1,2}[./]\d{2,4}$")
+
+
+def collapsed_tables(doc, page_no: int) -> int:
+    """Tables on the page that Docling did not read as rows: a scanned form
+    without ruling lines comes back with whole blocks in one cell — "Einkünfte
+    aus nichtselbständiger Arbeit Bruttoarbeitslohn ab Werbungskosten … |
+    90.645 2.280 1.510 480 138 86.237" (#731) — and no value keeps its label.
+    A cell holding three numbers, or two cells holding two each, give it away;
+    a real cell holds one value."""
+    n = 0
+    for tb in getattr(doc, "tables", []) or []:
+        if not tb.prov or tb.prov[0].page_no != page_no:
+            continue
+        multi, heavy = 0, False
+        for c in tb.data.table_cells:
+            k = sum(1 for t in (c.text or "").split()
+                    if _CELL_NUM_RE.match(t) and not _CELL_DATE_RE.match(t)
+                    and sum(ch.isdigit() for ch in t) >= 2)
+            if k >= 3:
+                heavy = True
+            if k >= 2:
+                multi += 1
+        if heavy or multi >= 2:
+            n += 1
+    return n
 
 
 def page_tables(doc, page_no: int) -> list[dict]:
