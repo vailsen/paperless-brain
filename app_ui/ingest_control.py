@@ -14,8 +14,17 @@ view of Paperless.
 from __future__ import annotations
 
 import asyncio
+import logging
 
 from nicegui import ui
+
+log = logging.getLogger(__name__)
+
+_RESIZABLE_CSS = """
+@media (hover: hover) and (pointer: fine) {
+  .q-dialog__inner--minimized > .pb-resizable { resize: both; overflow: auto; min-width: 560px; min-height: 420px; }
+}
+"""
 
 _THUMB_SLOT = r"""
 <q-td :props="props" style="width:56px">
@@ -70,6 +79,7 @@ def ingestion_card(_, username: str, token: str) -> None:
 
     granted = reingest.granted(username)
     st: dict = {"cands": None, "loading": False, "seq": -1, "finished": -1}
+    ui.add_css(_RESIZABLE_CSS)   # the dialog's resize corner (open_ingest_dialog)
 
     # ── log dialog ──
     with ui.dialog() as log_dlg, ui.card().style(
@@ -120,20 +130,45 @@ def ingestion_card(_, username: str, token: str) -> None:
         else:
             status.set_text(_("{read} read · {new} new documents waiting").format(read=n_read, new=n_new))
 
-    async def _load() -> None:
-        if st["loading"]:
-            return
-        st["loading"] = True
+    # The user's client, taken while the page is built: the reloads after a
+    # run come from a timer task.
+    pl_client = get_session_paperless()
+
+    async def _fetch() -> None:
         try:
-            st["cands"] = await ingest_job.candidates(get_session_paperless())
-        except Exception:  # noqa: BLE001
+            st["cands"] = await ingest_job.candidates(pl_client)
+        except Exception as exc:  # noqa: BLE001
+            log.warning("[reading] listing documents for %s failed: %s: %s",
+                        username, type(exc).__name__, exc)
             if not status.is_deleted:
                 status.set_text(_("Paperless did not answer."))
             return
-        finally:
-            st["loading"] = False
         if not status.is_deleted:
             _paint_counts()
+
+    async def _load() -> None:
+        """Fetch the lists; a load already under way is joined, not repeated."""
+        task = st.get("task")
+        if task is None or task.done():
+            task = st["task"] = asyncio.ensure_future(_fetch())
+        st["loading"] = True
+        try:
+            await asyncio.shield(task)
+        finally:
+            st["loading"] = not task.done()
+
+    async def _open(btn, tab_fn) -> None:
+        # Always the current lists: a dialog opened while the first load (or
+        # the one after a run) was under way showed nothing but zeros.
+        btn.props("loading")
+        try:
+            await _load()
+        finally:
+            btn.props(remove="loading")
+        if st["cands"] is None:
+            ui.notify(_("Paperless did not answer."), type="warning")
+            return
+        open_ingest_dialog(_, username, token, st, tab_fn(), _load)
 
     def _poll() -> None:
         from services import ingest_stats
@@ -183,10 +218,9 @@ def ingestion_card(_, username: str, token: str) -> None:
             ui.notify(_("Stopping after the current document…"), type="info")
 
     stop_btn.on_click(_stop)
-    new_btn.on_click(lambda: open_ingest_dialog(_, username, token, st, "new", _load))
-    old_btn.on_click(lambda: open_ingest_dialog(_, username, token, st, "outdated", _load))
-    over_btn.on_click(lambda: open_ingest_dialog(
-        _, username, token, st, "new" if (st["cands"] or {}).get("new") else "read", _load))
+    new_btn.on_click(lambda: _open(new_btn, lambda: "new"))
+    old_btn.on_click(lambda: _open(old_btn, lambda: "outdated"))
+    over_btn.on_click(lambda: _open(over_btn, lambda: "new" if (st["cands"] or {}).get("new") else "read"))
     ui.timer(1.0, _poll)
     ui.timer(0.2, _load, once=True)
 
@@ -255,9 +289,11 @@ def open_ingest_dialog(_, username: str, token: str, st: dict, tab: str, reload)
             })
         return out
 
-    with ui.dialog().props("maximized-mobile") as dlg, ui.card().style(
-        "width:min(980px,96vw);max-width:96vw;height:min(820px,92dvh);background:var(--c-surface);"
-        "display:flex;flex-direction:column;padding:16px;gap:8px;"
+    # With a mouse the dialog is resizable at its lower right corner
+    # (`pb-resizable`); a phone shows it maximized.
+    with ui.dialog().props("maximized-mobile") as dlg, ui.card().classes("pb-resizable").style(
+        "width:min(980px,96vw);max-width:98vw;height:min(820px,92dvh);max-height:96dvh;"
+        "background:var(--c-surface);display:flex;flex-direction:column;padding:16px;gap:8px;"
     ):
         with ui.row().classes("w-full items-center no-wrap"):
             ui.label(_("Document reading")).classes("text-base font-semibold text-gray-100")

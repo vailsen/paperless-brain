@@ -780,35 +780,7 @@ def render_document_body(
                                                     "text-xs text-gray-200 font-medium"
                                                 )
                                             if _matches and related_docs:
-                                                with ui.element("div").style(
-                                                    "margin-top:4px; margin-left:8px;"
-                                                    "display:flex; flex-wrap:wrap; gap:6px 16px;"
-                                                ):
-                                                    for _mid in _matches:
-                                                        _d = related_docs.get(_mid)
-                                                        if _d:
-                                                            _t = (_d.title or "?")[:40]
-                                                            with ui.row().classes(
-                                                                "items-center gap-1 flex-nowrap"
-                                                            ):
-                                                                _id_lbl = ui.label(
-                                                                    f"#{_mid}"
-                                                                ).style(
-                                                                    "font-size:11px;"
-                                                                    "color:var(--c-accent-text);"
-                                                                    "font-family:monospace;"
-                                                                    "font-weight:600;"
-                                                                    "cursor:pointer;"
-                                                                    "text-decoration:underline;"
-                                                                )
-                                                                if navigate_fn:
-                                                                    _id_lbl.on(
-                                                                        "click",
-                                                                        lambda m=_mid: navigate_fn(m),
-                                                                    )
-                                                                ui.label(_t).style(
-                                                                    "font-size:11px;color:var(--c-text-muted);"
-                                                                )
+                                                _related_list(_, _matches, related_docs, _val, navigate_fn)
 
                 # ── Tabellen ──────────────────────────────────────────────────
                 with ui.tab_panel("tabellen").style(
@@ -1136,3 +1108,58 @@ def _render_content(
 
         # ── Body ──────────────────────────────────────────────────────────────
         render_document_body(result, file_url, related_refs=related_refs, related_docs=related_docs, navigate_fn=navigate_fn)
+
+
+#: Related documents shown per reference before "Show all": a direct debit's
+#: mandate reference links every invoice of the sender.
+RELATED_SHOWN = 5
+
+
+def _related_list(_, ids: list[int], related_docs: dict, value: str, navigate_fn) -> None:
+    """The documents sharing one reference: the newest `RELATED_SHOWN`, the
+    rest behind "Show all", and the browser filtered to the reference."""
+    from urllib.parse import urlencode
+
+    from services.cross_ref_index import _normalise
+
+    docs = sorted((related_docs[i] for i in ids if related_docs.get(i)),
+                  key=lambda d: str(d.created or ""), reverse=True)
+    if not docs:
+        return
+
+    def _row(d) -> None:
+        with ui.row().classes("items-center gap-1 flex-nowrap").style("min-width:0;max-width:100%"):
+            lbl = ui.label(f"#{d.id}").style(
+                "font-size:11px;color:var(--c-accent-text);font-family:monospace;font-weight:600;"
+                "cursor:pointer;text-decoration:underline;flex-shrink:0")
+            if navigate_fn:
+                lbl.on("click", lambda m=d.id: navigate_fn(m))
+            ui.label((d.title or "?")[:40]).style(
+                "font-size:11px;color:var(--c-text-muted);white-space:nowrap;overflow:hidden;"
+                "text-overflow:ellipsis;min-width:0")
+
+    box_style = "margin-top:4px;margin-left:8px;display:flex;flex-wrap:wrap;gap:6px 16px;"
+    with ui.element("div").style(box_style):
+        for d in docs[:RELATED_SHOWN]:
+            _row(d)
+    rest = docs[RELATED_SHOWN:]
+    if not rest:
+        return
+    more = ui.element("div").style(box_style)
+    more.set_visibility(False)
+    with more:
+        for d in rest:
+            _row(d)
+    with ui.row().classes("items-center gap-3").style("margin:2px 0 0 8px"):
+        toggle = ui.label(_("Show all {n}").format(n=len(docs))).style(
+            "font-size:11px;color:var(--c-accent-text);cursor:pointer")
+
+        def _flip() -> None:
+            more.set_visibility(not more.visible)
+            toggle.set_text(_("Show fewer") if more.visible else _("Show all {n}").format(n=len(docs)))
+
+        toggle.on("click", _flip)
+        key = _normalise(value)
+        if key:
+            ui.link(_("Open in the browser"), "/browser?" + urlencode([("r", key)])).style(
+                "font-size:11px;color:var(--c-accent-text)")
