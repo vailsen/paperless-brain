@@ -35,8 +35,9 @@ _CODE_RE = re.compile(r"\b[A-ZÄÖÜ]{2,6}\d*\b")
 #: A currency is how an amount is written ("EUR" here, "€" there), not a code.
 _CURRENCIES = {"EUR", "USD", "CHF", "GBP", "PLN", "CZK", "SEK", "NOK", "DKK", "JPY"}
 _WORD_RE = re.compile(r"[^\W\d_]{3,}", re.UNICODE)
-#: Share of the shorter description's words the other must hold (strictly more)
-#: to be a paraphrase.
+#: Share of the shorter description's words the other must hold to be a
+#: paraphrase ("Einspruch gegen den Bescheid innerhalb eines Monats einlegen" /
+#: "Ggf. Einspruch gegen den Steuerbescheid einlegen …" share exactly half).
 _SAME_WORDS = 0.5
 
 
@@ -100,6 +101,12 @@ def same_obligation(a: str, b: str) -> bool:
     when the texts are equal.
     """
     da, db = _distinctive(a), _distinctive(b)
+    if not _amounts(a) or not _amounts(b):
+        # One side names no amount: a year is then context ("Vorauszahlung 2026
+        # entrichten" beside "Vorauszahlung 1.189,00 € … entrichten"), not
+        # another obligation — the day already is the year.
+        da = {t for t in da if not (t[0].isdigit() and _is_year(t))}
+        db = {t for t in db if not (t[0].isdigit() and _is_year(t))}
     if da and db and not (da <= db or db <= da):
         return False
     # The same amount on the same day, one side naming nothing the other does
@@ -112,7 +119,7 @@ def same_obligation(a: str, b: str) -> bool:
     wa, wb = _words(a), _words(b)
     if not wa or not wb:
         return " ".join(a.split()).casefold() == " ".join(b.split()).casefold()
-    return len(wa & wb) / min(len(wa), len(wb)) > _SAME_WORDS
+    return len(wa & wb) / min(len(wa), len(wb)) >= _SAME_WORDS
 
 
 def dedupe_actions(actions: list[dict]) -> list[dict]:
@@ -173,3 +180,16 @@ def dedupe_actions(actions: list[dict]) -> list[dict]:
                 if ay and ay < ax and _distinctive(dy) <= _distinctive(dx):
                     drop.add(id(x if id(x) in drop else y))
     return [a for a in result if id(a) not in drop]
+
+
+def before_document(action: dict, created) -> bool:
+    """The action's deadline lies before the document's own date — nothing a
+    document asks can be due before it was written. False without either."""
+    day = normalize_deadline(action.get("deadline"))
+    if not day or created is None:
+        return False
+    try:
+        c = created.date() if hasattr(created, "date") else created
+        return date.fromisoformat(day) < c
+    except (TypeError, ValueError):
+        return False

@@ -604,7 +604,12 @@ page reading), `services/docling_reader.py`, `services/number_check.py`,
 - **Actions are one per obligation** (`services/action_dedupe.py`): the page pass and the document
   reading word one payment twice; on one day, the same amount (compared by value, "1189.00 EUR" =
   "1.189,00 €", years excluded) is one obligation whatever the words, and an action naming several
-  amounts ("297,00 € Einkommensteuer und 20,00 € Soli") stands for the single ones it covers.
+  amounts ("297,00 € Einkommensteuer und 20,00 € Soli") stands for the single ones it covers. An
+  action due before the document's own date is dropped at ingest (`before_document`): a misread
+  table cell, not something the letter asks.
+- **A scan page read by vision is corrected against OCR's spelling** (`spelling_ref` of
+  `analyze_document`, after the answer only, never in the prompt): words OCR read alike at least
+  twice in the document, through `text_layer.correct` — one OCR slip cannot "correct" the model.
 - **One text-only call per document, thinking on** (`doc_reading.read`, `DOCUMENT_READING_PROMPT`,
   its own `DOCUMENT_PROMPT_VERSION`): page summaries for pages the vision model did not read,
   summary, actions (ISO deadlines only), cross-references (only values the text holds), type.

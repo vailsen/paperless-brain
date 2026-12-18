@@ -176,6 +176,21 @@ async def ingest_document(
     total_pages = len(hybrid) if hybrid is not None else len(images)
     from services import ingest_progress
 
+    # A scan read by the vision model gets OCR's spelling as a reference after
+    # the answer (`text_layer.correct`): the model wrote "Besteuierungsgrundlagen"
+    # and "Bruttoarbeitsloohn" on a blurred page OCR read right (#731). Only
+    # words OCR read the same way at least twice in the document: one OCR slip
+    # must not "correct" a word the model read right.
+    ocr_ref = ""
+    if hybrid is not None:
+        from collections import Counter
+
+        _ocr_words = Counter(
+            w for hp in hybrid if hp.precheck == "scan" and hp.page_text
+            for w in re.findall(r"[^\W\d_]{5,}", hp.page_text)
+        )
+        ocr_ref = " ".join(w for w, c in _ocr_words.items() if c >= 2)
+
     for k_img, image in enumerate(images):
         # The page's index in the PDF (the hybrid path reads only some pages here).
         idx = image.page_number - 1
@@ -189,6 +204,8 @@ async def ingest_document(
                 prev_table=prev_table,
                 hint=hint,
                 text_layer=text_layers[idx] if idx < len(text_layers) else "",
+                **({"spelling_ref": ocr_ref}
+                   if ocr_ref and not (idx < len(text_layers) and text_layers[idx]) else {}),
                 **page_glossary(idx),
             )
         except Exception as exc:
@@ -331,6 +348,17 @@ async def ingest_document(
     from services.action_dedupe import dedupe_actions
 
     all_actions = dedupe_actions(all_actions)
+    # A document cannot ask for something by a day before it was written: such a
+    # "deadline" is a misread table cell (#731: the vision model filled the
+    # prepayment table's empty 2026 cells with the 2027 amounts, giving
+    # payments "due" in March 2026 in a letter of October 2026).
+    from services.action_dedupe import before_document
+
+    _created = getattr(document, "created", None)
+    _dropped = [a for a in all_actions if before_document(a, _created)]
+    if _dropped:
+        _log(f"    {len(_dropped)} action(s) due before the document's date left out")
+        all_actions = [a for a in all_actions if not before_document(a, _created)]
 
     # Deduplicate and filter cross-references.
     # 1. Drop trivial bare-paragraph refs like "§1", "$ 3".
