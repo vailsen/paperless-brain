@@ -96,7 +96,7 @@ All settings via `.env` file (loaded by `config/settings.py` via pydantic-settin
 ### Data flow
 
 1. **Sync** (`pipelines/paperless_db_sync.py`): compares Paperless-ngx doc list against ChromaDB; calls `ingest_document` for new docs, `delete_document` for removed ones.
-2. **Ingest** (`pipelines/ingest.py`): downloads PDF → reads it per the active profile — *Hybrid*: Docling per page, the vision model only where needed (see *Hybrid ingestion*); *Vision only*: every page as an image to the vision model → stores extracted JSON sidecar + ChromaDB embeddings. Started from the dashboard's Ingestion card (`pipelines/ingest_job.py`).
+2. **Ingest** (`pipelines/ingest.py`): downloads PDF → reads it per the active profile — *Hybrid*: Docling per page, the vision model only where needed (see *Hybrid ingestion*); *Vision only*: every page as an image to the vision model → stores extracted JSON sidecar + ChromaDB embeddings. Started from the dashboard's Document reading card (`pipelines/ingest_job.py`).
 3. **Sidecar** (`services/sidecar_service.py`): per-document JSON files at `{EXTRACTION_SIDECAR_PATH}/{doc_id}.json` — contain full summary, page texts, actions/deadlines, cross-references, tables.
 4. **Cross-ref index** (`services/cross_ref_index.py`): built from all sidecars at startup; maps invoice numbers / file references to document IDs for the `get_related_documents` tool. **An identifier links on its value alone** (`links_by_value`: a digit in it, ≥ 5 characters mixed, ≥ 6 digits only; no date, statute or amount — five digits alone is a postcode) — the label is whatever the form printed ("Typ" here, "SAP-Nr." there). Names, words and short numbers still need the same normalised label. A value naming two identifiers ("D 042.2205 (31932300)") is indexed as both (`expand`). **The form's own "label: value" identifiers join the model's** (`cross_ref_index.complete`, at ingest and when the index is built, so older sidecars too): "Gehäuse: D 044.0101", never sender data (phone, IBAN, tax, register, postcode — they would relate every letter of a company), measured values (a unit, thousands grouping, a decimal) or a field of several values. **Noise is never indexed** (`is_noise`, also dropped at ingest): a measurement ("35 mm²/s" — the same viscosity on two reports), a part of the document ("Diagramm 3", "KW48/26") or a dated stamp. A report number's century is dropped in the key ("VS 2026/199" = "VS 26/199", `_normalise`), and a series with one prefix ("VS 25/147, /158, 26/16") is one reference each (`expand`). The chat's Library drawer groups by reference too (`doc_library.reference_nodes`, only the listed documents' references); the browser filters by one (facet `reference`, address key `r`, the compact key). A Library group's name opens the browser filtered to it (`group_url`); its filter matches a row by its group's name too (`_FILTER_JS`), or a group found by name had no rows to unfold.
 5. **Chat** (`services/chat_service.py`): agentic loop with `MAX_ITERATIONS=16`. **The last
@@ -458,10 +458,16 @@ rendering), `services/doc_image_service.py` (access gate + cache), `app_ui/doc_i
   to Vision only, an active "Thorough" became the admin's copy `thorough` (`_migrate`). The sidecar
   records the profile it was read with (`ingest_profile`). A profile is not part of
   `PROMPT_VERSION`: switching it re-ingests nothing.
-- **Ingestion is the dashboard's "Ingestion" card** (`app_ui/ingest_control.py`, run
-  `pipelines/ingest_job.py`), not an unlabelled sync icon: "Ingest new documents (n)" and
-  "Update outdated (m)", progress with ETA, Stop, log. Both open one dialog: tabs New (all
-  ticked) / Outdated (none ticked, with the version and profile each was read with), thumbnails
+- **Ingestion is the dashboard's "Document reading" card** (`app_ui/ingest_control.py`, run
+  `pipelines/ingest_job.py`; "reading" is the UI's word for ingestion, 2026-12-18), not an
+  unlabelled sync icon: "Read new documents (n)" (only while there are), "Update outdated (m)"
+  (granted, only while there are) and **"Overview", always there** — the dialog opens any time,
+  with a one-line state (read / new / outdated / hybrid / vision only / rescan recommended).
+  Tabs New (all ticked) / Outdated (none ticked) / **Read** (every document already read: how —
+  version, Hybrid with pages by vision or Vision only, profile, outdated, rescan — and when, the
+  sidecar's date; tickable with the grant, so **any** read document can be read again, not only
+  outdated ones), a filter over title, correspondent and that line ("All shown" ticks what it
+  lets through; hidden rows keep their tick), thumbnails
   (`/api/doc-thumb/{id}`, Paperless' own, access-checked), sortable columns, a profile per
   document (bulk "Apply" or per row, preset = the active one), and the time it will take,
   learned from earlier runs (`services/ingest_stats.py`: seconds per page per profile, else per
@@ -470,7 +476,13 @@ rendering), `services/doc_image_service.py` (access gate + cache), `app_ui/doc_i
   are removed for everyone. After the run: deadline review, text push, renames, field rules,
   index, a push — what the old sync did. One run at a time in the app (`sync_state`), its log
   the starter's; a restart forgets it. Nothing re-ingests outdated documents on its own any more.
-- **"Update outdated" is an admin's, or a user's the admin granted it to** (`pipelines/reingest.py`
+- **A run has two queues: reading and embedding** (`ingest_job._run`, 2026-12-18): reading
+  (Docling + the model, on the model host when configured) goes on with the next document while
+  this server embeds and stores the last one (`ingest_document(defer_store=True)` returns the
+  storing step as `store`; nothing of the document is in the index or on disk before it runs).
+  At most `EMBED_QUEUE_MAX` read documents wait. A stop ends the reading; what is read is still
+  embedded. Every other caller of `ingest_document` stores inline, as before.
+- **Reading again (Outdated / Read tabs) is an admin's, or a user's the admin granted it to** (`pipelines/reingest.py`
   `granted`: admins always; others per grant for 1/3/7 days or until revoked, names only — the
   admin never sees the documents; `app_ui/reingest_settings.grants_section`). New documents need
   no grant. Settings has no re-ingest section any more.

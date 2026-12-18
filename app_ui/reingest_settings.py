@@ -1,6 +1,6 @@
 """Re-ingest grants, in the admin area: who may read their documents again
 (`pipelines/reingest.py`). The re-reading itself is the "Outdated" tab of the
-dashboard's ingest dialog (`app_ui/ingest_control.py`)."""
+dashboard's reading dialog (`app_ui/ingest_control.py`)."""
 
 from __future__ import annotations
 

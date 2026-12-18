@@ -2,8 +2,8 @@
 
 Off for everyone until the admin grants it to a user, for a while or until
 revoked (`grant` / `granted`, global settings) — the admin never sees the
-documents, only who may. With the grant, the dashboard's ingest dialog shows the
-user's outdated documents too (`overview`: the sidecars of the documents the
+documents, only who may. With the grant, the dashboard's reading dialog lets the
+user tick outdated documents — or any document already read — to read again (`overview`: the sidecars of the documents the
 user can open, with the prompt version, profile and reading path), and the
 ingestion run (`pipelines.ingest_job`) reads the ticked ones again.
 """
@@ -74,7 +74,11 @@ def revoke(username: str) -> None:
 
 def overview(current_version: str, ids: set[int]) -> list[dict]:
     """One row per sidecar of `ids` (what the user can open): id, version,
-    outdated, profile id/name, pages, pictures."""
+    outdated, profile id/name, pages, pictures, vision_pages (pages the vision
+    model read: every page outside the hybrid path), read_on (the sidecar's
+    date), scan_score."""
+    from datetime import datetime
+
     from services.clients import sidecar_service
     from services.sidecar_service import _mentions_pictures, is_outdated
 
@@ -93,14 +97,23 @@ def overview(current_version: str, ids: set[int]) -> list[dict]:
             continue
         prof = data.get("ingest_profile") or {}
         pages = data.get("pages") or []
+        extractor = data.get("extractor") or "vision"
+        try:
+            read_on = datetime.fromtimestamp(os.path.getmtime(f"{path}/{filename}")).strftime("%Y-%m-%d")
+        except OSError:
+            read_on = ""
         rows.append({
             "id": int(pid),
             "version": str(data.get("prompt_version", "")) or "?",
             "outdated": is_outdated(data, current_version),
             "profile": prof.get("id") or BEFORE_PROFILES,
             "profile_name": prof.get("name") or "",
-            "extractor": data.get("extractor") or "vision",
+            "extractor": extractor,
             "pages": len(pages),
+            "vision_pages": (sum(1 for p in pages if isinstance(p, dict) and p.get("extractor") == "vision")
+                             if extractor == "hybrid" else len(pages)),
+            "read_on": read_on,
+            "scan_score": data.get("scan_score"),
             "pictures": sum(len(p.get("images") or []) for p in pages if isinstance(p, dict))
             or (1 if _mentions_pictures(data) else 0),
         })

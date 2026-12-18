@@ -1,8 +1,8 @@
 """The ingestion run the dashboard starts (docs/hybrid-ingestion-plan.md,
 "Ingestion control").
 
-The user picks in the ingest dialog what is read — new documents, outdated ones
-(with the admin's re-ingest grant), a profile per document — and this runs it in
+The user picks in the reading dialog what is read — new documents, outdated or
+any already-read ones (with the admin's re-ingest grant), a profile per document — and this runs it in
 the background of the app process: it outlives the page that started it, and a
 restart forgets it (what was read is read, the rest is simply still new).
 
@@ -41,8 +41,12 @@ _JOB: dict = {
     "running": False, "stop": False, "user": "", "total": 0, "done": 0, "failed": 0,
     "current": None, "current_title": "", "current_started": 0.0, "started": 0.0,
     "finished": 0, "log": deque(maxlen=400), "seq": 0, "eta": 0.0, "removed": 0,
-    "ingested": 0,
+    "ingested": 0, "read": 0, "embed_waiting": 0,
 }
+
+#: Documents read and waiting to be embedded, at most: past it the reading
+#: waits (each holds its PDF and pages in memory).
+EMBED_QUEUE_MAX = 3
 _TASK: list = [None]
 
 
@@ -84,9 +88,11 @@ async def indexed_ids() -> set[int]:
 
 
 async def candidates(client) -> dict:
-    """{"new": rows, "outdated": rows} of the documents `client` (the user's
-    own, scoped) can see. A row: id, title, created, pages, correspondent;
-    outdated rows also version, profile, extractor."""
+    """{"new": rows, "outdated": rows, "read": rows} of the documents `client`
+    (the user's own, scoped) can see. A row: id, title, created, pages,
+    correspondent; outdated and read rows also version, profile, extractor,
+    vision_pages, read_on, scan_score. "read" is every document with a sidecar
+    (outdated ones included): the overview, and what may be read again."""
     from config.extraction_rules import PROMPT_VERSION
     from pipelines import reingest
     from werkbank.settings_store import get_no_ingest_tag
@@ -101,17 +107,19 @@ async def candidates(client) -> dict:
 
     new = [_row(d) for d in docs if d.id not in have and not (skip_tag and skip_tag in (d.tags or []))]
     by_id = {d.id: d for d in docs}
-    outdated = []
+    outdated, read = [], []
     for r in await asyncio.to_thread(reingest.overview, PROMPT_VERSION, set(by_id)):
-        if not r["outdated"]:
-            continue
         row = _row(by_id[r["id"]])
         row.update(version=r["version"], profile=r["profile"], profile_name=r["profile_name"],
-                   extractor=r.get("extractor", "vision"), pages=row["pages"] or r["pages"])
-        outdated.append(row)
-    new.sort(key=lambda r: r["created"], reverse=True)
-    outdated.sort(key=lambda r: r["created"], reverse=True)
-    return {"new": new, "outdated": outdated}
+                   extractor=r.get("extractor", "vision"), pages=row["pages"] or r["pages"],
+                   vision_pages=r.get("vision_pages"), read_on=r.get("read_on", ""),
+                   scan_score=r.get("scan_score"), outdated=r["outdated"])
+        read.append(row)
+        if r["outdated"]:
+            outdated.append(row)
+    for rows in (new, outdated, read):
+        rows.sort(key=lambda r: r["created"], reverse=True)
+    return {"new": new, "outdated": outdated, "read": read}
 
 
 # ── the run ───────────────────────────────────────────────────────────────────
@@ -141,7 +149,7 @@ async def start(items: list[Item], username: str, token: str, client) -> str | N
     vision = build_vision_client(username, token)
     _JOB.update(running=True, stop=False, user=username, total=len(items), done=0, failed=0,
                 current=None, current_title="", started=time.monotonic(), eta=0.0, removed=0,
-                ingested=0)
+                ingested=0, read=0, embed_waiting=0)
     _JOB["log"].clear()
     sync_state.is_running[0] = True
     sync_state.stop_requested[0] = False
@@ -193,35 +201,62 @@ async def _run(items: list[Item], username: str, token: str, client, vision) -> 
 
         _JOB["eta"] = _eta(items, 0)
         ingested: list[int] = []
-        for i, it in enumerate(items, 1):
-            if _stopped():
-                _log("⏹ Stopped")
-                break
-            profile = ingest_profiles.get_profile(it.profile_id) or ingest_profiles.active()
-            _JOB.update(current=it.doc_id, current_title=it.title, current_started=time.monotonic())
-            verb = "Re-ingesting" if it.redo else "Ingesting"
-            _log(f"{verb} #{it.doc_id} ({i}/{len(items)}) — profile \"{profile.name}\"…")
-            try:
-                if it.redo:
-                    await delete_document(it.doc_id, chroma, sidecar_service, thumbnail_service)
-                await ingest_document(it.doc_id, paperless, chroma, vision, sidecar_service,
-                                      thumbnail_service, log=_log, profile=profile)
-                _log(f"  ✓ #{it.doc_id}")
-                ingested.append(it.doc_id)
-                _JOB["ingested"] += 1
-                if get_pref("rename_titles", False) and not it.redo:
-                    # Queued now: a run stopped before its rename step leaves
-                    # these to the next one.
-                    from pipelines.title_rename import enqueue as _rename_enqueue
+        # Two queues, so neither waits for the other: reading (Docling and the
+        # model, on the model host when configured) goes on with the next
+        # document while this server embeds and stores the last one. A stop
+        # ends the reading; what is already read is still embedded.
+        to_store: asyncio.Queue = asyncio.Queue(maxsize=EMBED_QUEUE_MAX)
 
-                    await _rename_enqueue([it.doc_id])
-            except Exception as exc:  # noqa: BLE001 — one document never ends the run
-                _JOB["failed"] += 1
-                _log(f"  ✗ #{it.doc_id}: {exc}")
-                log.warning("ingest #%s failed: %s", it.doc_id, exc)
-            _JOB["done"] = i
-            _JOB["eta"] = _eta(items, i)
-            await asyncio.sleep(0)
+        async def _reader() -> None:
+            for i, it in enumerate(items, 1):
+                if _stopped():
+                    _log("⏹ Stopped")
+                    break
+                profile = ingest_profiles.get_profile(it.profile_id) or ingest_profiles.active()
+                _JOB.update(current=it.doc_id, current_title=it.title, current_started=time.monotonic())
+                verb = "Re-ingesting" if it.redo else "Ingesting"
+                _log(f"{verb} #{it.doc_id} ({i}/{len(items)}) — profile \"{profile.name}\"…")
+                try:
+                    if it.redo:
+                        await delete_document(it.doc_id, chroma, sidecar_service, thumbnail_service)
+                    res = await ingest_document(it.doc_id, paperless, chroma, vision, sidecar_service,
+                                                thumbnail_service, log=_log, profile=profile,
+                                                defer_store=True)
+                    _JOB["read"] += 1
+                    _JOB["embed_waiting"] += 1
+                    await to_store.put((i, it, res["store"]))
+                except Exception as exc:  # noqa: BLE001 — one document never ends the run
+                    _JOB["failed"] += 1
+                    _JOB["done"] += 1
+                    _log(f"  ✗ #{it.doc_id}: {exc}")
+                    log.warning("ingest #%s failed: %s", it.doc_id, exc)
+                _JOB["eta"] = _eta(items, i)
+                await asyncio.sleep(0)
+            _JOB.update(current=None, current_title="")
+            await to_store.put(None)
+
+        async def _storer() -> None:
+            while (job := await to_store.get()) is not None:
+                _i, it, store = job
+                try:
+                    await store()
+                    _log(f"  ✓ #{it.doc_id}")
+                    ingested.append(it.doc_id)
+                    _JOB["ingested"] += 1
+                    if get_pref("rename_titles", False) and not it.redo:
+                        # Queued now: a run stopped before its rename step leaves
+                        # these to the next one.
+                        from pipelines.title_rename import enqueue as _rename_enqueue
+
+                        await _rename_enqueue([it.doc_id])
+                except Exception as exc:  # noqa: BLE001
+                    _JOB["failed"] += 1
+                    _log(f"  ✗ #{it.doc_id} (embedding): {exc}")
+                    log.warning("ingest #%s store failed: %s", it.doc_id, exc)
+                _JOB["embed_waiting"] -= 1
+                _JOB["done"] += 1
+
+        await asyncio.gather(_reader(), _storer())
         _JOB.update(current=None, current_title="")
         await _after(username, token, client, vision, ingested)
         try:
