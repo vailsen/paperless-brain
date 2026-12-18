@@ -482,6 +482,14 @@ rendering), `services/doc_image_service.py` (access gate + cache), `app_ui/doc_i
   storing step as `store`; nothing of the document is in the index or on disk before it runs).
   At most `EMBED_QUEUE_MAX` read documents wait. A stop ends the reading; what is read is still
   embedded. Every other caller of `ingest_document` stores inline, as before.
+- **The run is drawn, not only logged** (`app_ui/ingest_run_view.py`, the card's "Reading run"
+  button): the two lanes now (reading on the model host with its step and tok/s, the queue,
+  embedding on this server), an activity chart of the last 5 minutes (Docling / model requests in
+  flight / embedding, one sample a second, `ingest_job._sampler`), and every document on one time
+  axis (reading bar, wait, hatched embedding bar, times, chunks, pages by path); the raw log folds
+  below. While a run works the card shows the last 2 minutes small. Lanes are named and bars differ
+  by pattern, never by colour. The thumbnails in every tab of the reading dialog are Paperless'
+  own (`/api/doc-thumb`) and open the card hover preview.
 - **Reading again (Outdated / Read tabs) is an admin's, or a user's the admin granted it to** (`pipelines/reingest.py`
   `granted`: admins always; others per grant for 1/3/7 days or until revoked, names only — the
   admin never sees the documents; `app_ui/reingest_settings.grants_section`). New documents need

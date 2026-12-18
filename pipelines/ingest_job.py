@@ -37,11 +37,18 @@ class Item:
     title: str = ""
 
 
+#: One activity sample a second, this many kept (the run view shows the last minutes).
+SAMPLES_MAX = 1800
+
 _JOB: dict = {
     "running": False, "stop": False, "user": "", "total": 0, "done": 0, "failed": 0,
     "current": None, "current_title": "", "current_started": 0.0, "started": 0.0,
     "finished": 0, "log": deque(maxlen=400), "seq": 0, "eta": 0.0, "removed": 0,
     "ingested": 0, "read": 0, "embed_waiting": 0,
+    # For the run view (app_ui/ingest_control.py): one entry per document, and
+    # a sample per second of what works — `docs` and `samples` stay after the
+    # run until the next one starts.
+    "docs": [], "samples": deque(maxlen=SAMPLES_MAX), "tps": None, "phase_started": 0.0,
 }
 
 #: Documents read and waiting to be embedded, at most: past it the reading
@@ -61,8 +68,10 @@ def state(username: str) -> dict:
         return {"running": False, "busy": _JOB["running"], "mine": False, "log": [], "seq": 0,
                 "total": 0, "done": 0, "failed": 0, "current": None, "current_title": "",
                 "eta": 0.0, "finished": _JOB["finished"]}
-    j = {k: v for k, v in _JOB.items() if k != "log"}
+    j = {k: v for k, v in _JOB.items() if k not in ("log", "docs", "samples")}
     j["log"] = list(_JOB["log"])
+    j["docs"] = [dict(d) for d in _JOB["docs"]]
+    j["samples"] = list(_JOB["samples"])
     j["busy"] = j["running"]
     j["mine"] = True
     return j
@@ -149,12 +158,65 @@ async def start(items: list[Item], username: str, token: str, client) -> str | N
     vision = build_vision_client(username, token)
     _JOB.update(running=True, stop=False, user=username, total=len(items), done=0, failed=0,
                 current=None, current_title="", started=time.monotonic(), eta=0.0, removed=0,
-                ingested=0, read=0, embed_waiting=0)
+                ingested=0, read=0, embed_waiting=0, tps=None)
     _JOB["log"].clear()
+    _JOB["samples"].clear()
+    _JOB["docs"] = [{"id": i.doc_id, "title": i.title, "pages": i.pages, "redo": i.redo,
+                     "state": "waiting", "step": ""} for i in items]
     sync_state.is_running[0] = True
     sync_state.stop_requested[0] = False
     _TASK[0] = asyncio.create_task(_run(items, username, token, client, vision))
     return None
+
+
+def phase_of(step: str) -> str:
+    """What a reading step keeps busy: "docling" (the Docling server), "model"
+    (the model host), or "" (downloading, nothing yet)."""
+    s = (step or "").strip().lower()
+    if not s or s.startswith(("profile", "with the reading hint")):
+        return ""
+    if s.startswith("docling"):
+        return "docling"
+    return "model"
+
+
+def _doc(doc_id: int) -> dict:
+    for d in _JOB["docs"]:
+        if d["id"] == doc_id:
+            return d
+    d = {"id": doc_id, "title": "", "state": "waiting", "step": ""}
+    _JOB["docs"].append(d)
+    return d
+
+
+def _doc_logger(d: dict):
+    """The run's log, and the document's current step for the run view."""
+    def _f(msg: str) -> None:
+        _log(msg)
+        m = msg.strip().rstrip("…").strip()
+        if m and not m.startswith("embedding"):
+            d["step"] = m
+    return _f
+
+
+async def _sampler(vision) -> None:
+    """Once a second while the run works: which lane is busy, and the model
+    host's requests in flight (`inference_activity`, every process's)."""
+    from services import inference_activity
+
+    host = inference_activity.host_of(getattr(vision, "base_url", "") or "")
+    while _JOB["running"]:
+        reading = next((d for d in _JOB["docs"] if d["state"] == "reading"), None)
+        snap = inference_activity.snapshot(host) if host else {"running": [], "last": None}
+        if snap.get("last"):
+            _JOB["tps"] = snap["last"].get("tps")
+        _JOB["samples"].append((
+            round(time.time(), 1),
+            phase_of(reading["step"]) if reading else "",
+            any(d["state"] == "embedding" for d in _JOB["docs"]),
+            len(snap.get("running") or []),
+        ))
+        await asyncio.sleep(1.0)
 
 
 def _stopped() -> bool:
@@ -214,20 +276,25 @@ async def _run(items: list[Item], username: str, token: str, client, vision) -> 
                     break
                 profile = ingest_profiles.get_profile(it.profile_id) or ingest_profiles.active()
                 _JOB.update(current=it.doc_id, current_title=it.title, current_started=time.monotonic())
+                d = _doc(it.doc_id)
+                d.update(state="reading", step="", read_start=time.time(), profile=profile.name)
                 verb = "Re-ingesting" if it.redo else "Ingesting"
                 _log(f"{verb} #{it.doc_id} ({i}/{len(items)}) — profile \"{profile.name}\"…")
                 try:
                     if it.redo:
                         await delete_document(it.doc_id, chroma, sidecar_service, thumbnail_service)
                     res = await ingest_document(it.doc_id, paperless, chroma, vision, sidecar_service,
-                                                thumbnail_service, log=_log, profile=profile,
+                                                thumbnail_service, log=_doc_logger(d), profile=profile,
                                                 defer_store=True)
                     _JOB["read"] += 1
                     _JOB["embed_waiting"] += 1
+                    d.update(state="queued", step="", read_end=time.time(), pages=res.get("pages"),
+                             routes=res.get("routes"), chunks=res.get("chunks"))
                     await to_store.put((i, it, res["store"]))
                 except Exception as exc:  # noqa: BLE001 — one document never ends the run
                     _JOB["failed"] += 1
                     _JOB["done"] += 1
+                    d.update(state="failed", read_end=time.time(), error=str(exc)[:200])
                     _log(f"  ✗ #{it.doc_id}: {exc}")
                     log.warning("ingest #%s failed: %s", it.doc_id, exc)
                 _JOB["eta"] = _eta(items, i)
@@ -238,8 +305,11 @@ async def _run(items: list[Item], username: str, token: str, client, vision) -> 
         async def _storer() -> None:
             while (job := await to_store.get()) is not None:
                 _i, it, store = job
+                d = _doc(it.doc_id)
+                d.update(state="embedding", embed_start=time.time())
                 try:
                     await store()
+                    d.update(state="done", embed_end=time.time())
                     _log(f"  ✓ #{it.doc_id}")
                     ingested.append(it.doc_id)
                     _JOB["ingested"] += 1
@@ -251,12 +321,19 @@ async def _run(items: list[Item], username: str, token: str, client, vision) -> 
                         await _rename_enqueue([it.doc_id])
                 except Exception as exc:  # noqa: BLE001
                     _JOB["failed"] += 1
+                    d.update(state="failed", embed_end=time.time(), error=str(exc)[:200])
                     _log(f"  ✗ #{it.doc_id} (embedding): {exc}")
                     log.warning("ingest #%s store failed: %s", it.doc_id, exc)
                 _JOB["embed_waiting"] -= 1
                 _JOB["done"] += 1
 
-        await asyncio.gather(_reader(), _storer())
+        sampler = asyncio.create_task(_sampler(vision))
+        try:
+            await asyncio.gather(_reader(), _storer())
+        finally:
+            # Stopped one sample later by `running`; cancelled here so a test
+            # or a failed run leaves no task behind.
+            sampler.cancel()
         _JOB.update(current=None, current_title="")
         await _after(username, token, client, vision, ingested)
         try:

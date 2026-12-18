@@ -26,7 +26,7 @@ CARD_PREVIEW_JS = """<script>
   const MAX = %d, W = %d, H = %d;
   let panel = null, timer = null, hideTimer = null, current = null;
   const css = document.createElement('style');
-  css.textContent = `#pb-card-prev{position:fixed;z-index:6000;background:var(--c-surface);
+  css.textContent = `#pb-card-prev{position:fixed;z-index:9000;background:var(--c-surface);
     border:1px solid var(--c-border);border-radius:10px;box-shadow:0 10px 32px rgba(0,0,0,.4);
     padding:10px 12px 12px;display:flex;flex-direction:column;gap:8px;cursor:pointer}
     #pb-card-prev .pb-cp-t{font-weight:600;font-size:.95rem;line-height:1.3;color:var(--c-text);
