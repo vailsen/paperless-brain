@@ -79,6 +79,7 @@ async def ingest_document(
     log: Callable[[str], None] | None = None,
     hint: str | None = None,
     profile=None,
+    defer_store: bool = False,
 ):
     """pipeline for ingesting a paperless document by id into the vector database.
 
@@ -90,6 +91,13 @@ async def ingest_document(
 
     ``profile`` is an ingestion profile for this one read (the admin's
     re-ingest picks one); ``None`` = the active profile.
+
+    ``defer_store``: return after the reading — Docling and the model, on the
+    model host — with the storing step not yet run: a coroutine function
+    (``result["store"]``) that embeds the chunks (on this server), writes them,
+    and saves sidecar and thumbnail. The reading run (`pipelines.ingest_job`)
+    hands it to its own embedding queue and reads the next document meanwhile.
+    Nothing of the document is in the index or on disk before it runs.
     """
 
     def _log(msg: str) -> None:
@@ -422,27 +430,37 @@ async def ingest_document(
         **(_hybrid_fields(hybrid) if hybrid is not None else {}),
     )
 
-    # → ready for ChromaDB
-    _log(f"    embedding {len(chunks)} chunk(s)…")
-    await write_chunks(chroma, doc_id, chunks, context, document.title)
-    sidecar_service.save_sidecar(sidecar)
-    thumbnail_service.save_thumbnail(thumb_bytes, doc_id)
-
-    from services.clients import cross_ref_index as _idx
-
-    _idx.add_document(doc_id, all_cross_references)
-
-    # How long it took, for the ingest dialog's estimate (services/ingest_stats.py).
+    # How long the reading took (the embedding is added when it ran), for the
+    # dialog's estimate (services/ingest_stats.py).
+    read_secs = _time.monotonic() - _started
     routes: dict[str, int] = {}
     for pd in all_pages:
         r = pd.get("extractor") or "vision"
         routes[r] = routes.get(r, 0) + 1
-    from services import ingest_stats
 
-    ingest_stats.record(
-        doc_id, len(all_pages), _time.monotonic() - _started, profile_id=profile.id,
-        mode=getattr(profile, "mode", "vision"), model=getattr(vision, "model", "") or "",
-        routes=routes,
-    )
-    return {"pages": len(all_pages), "routes": routes, "profile": profile.id}
+    async def _store() -> None:
+        # → ready for ChromaDB (embedding runs on this server, not the model host)
+        t0 = _time.monotonic()
+        _log(f"    embedding {len(chunks)} chunk(s) of #{doc_id}…")
+        await write_chunks(chroma, doc_id, chunks, context, document.title)
+        sidecar_service.save_sidecar(sidecar)
+        thumbnail_service.save_thumbnail(thumb_bytes, doc_id)
+
+        from services.clients import cross_ref_index as _idx
+
+        _idx.add_document(doc_id, all_cross_references)
+
+        from services import ingest_stats
+
+        ingest_stats.record(
+            doc_id, len(all_pages), read_secs + (_time.monotonic() - t0), profile_id=profile.id,
+            mode=getattr(profile, "mode", "vision"), model=getattr(vision, "model", "") or "",
+            routes=routes,
+        )
+
+    result = {"pages": len(all_pages), "routes": routes, "profile": profile.id, "chunks": len(chunks)}
+    if defer_store:
+        return {**result, "store": _store}
+    await _store()
+    return result
 

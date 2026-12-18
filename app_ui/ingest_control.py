@@ -1,9 +1,12 @@
-"""The dashboard's ingestion card and the ingest dialog
-(docs/hybrid-ingestion-plan.md, "Ingestion control").
+"""The dashboard's "Document reading" card and the reading dialog
+(docs/hybrid-ingestion-plan.md, "Ingestion control"). "Reading" is the UI's
+word for ingestion: what PaperlessBrain does with a document is read it.
 
-The card says what waits — new documents, outdated ones — and what runs; its
-buttons open the dialog, where the user ticks what is read and with which
-profile, and sees how long it will take. The run itself is
+The card says what waits — new documents, outdated ones — and what runs. Its
+"Overview" opens the dialog at any time: every document the user can see, new,
+outdated or read (how, with which version and profile, when), and — with the
+re-ingest grant — any read one ticked to be read again. The user ticks what is
+read and with which profile, and sees how long it will take. The run itself is
 `pipelines.ingest_job`; this only draws it. Everything listed is the user's own
 view of Paperless.
 """
@@ -39,8 +42,29 @@ def _profile_names(_) -> dict[str, str]:
     return {p.id: (shipped.get(p.id, p.name) if p.builtin else p.name) for p in ip.all_profiles()}
 
 
+def _read_txt(_, r: dict) -> str:
+    """How a document was read, one line: version, path, profile, scan."""
+    from services.scan_quality import RESCAN_BELOW
+
+    parts = [f"v{r.get('version', '?')}"]
+    if r.get("extractor") == "hybrid":
+        vp, pages = r.get("vision_pages") or 0, r.get("pages") or 0
+        parts.append(_("Hybrid · {v} of {n} pages by vision").format(v=vp, n=pages) if vp
+                     else _("Hybrid"))
+    else:
+        parts.append(_("Vision only"))
+    if r.get("profile_name"):
+        parts.append(r["profile_name"])
+    if r.get("outdated"):
+        parts.append(_("outdated"))
+    sc = r.get("scan_score")
+    if isinstance(sc, (int, float)) and sc < RESCAN_BELOW:
+        parts.append(_("rescan recommended"))
+    return " · ".join(parts)
+
+
 def ingestion_card(_, username: str, token: str) -> None:
-    """The card: counts, the two buttons, the running run, its log."""
+    """The card: counts, the buttons, the running run, its log."""
     from pipelines import ingest_job, reingest
     from services.clients import get_session_paperless
 
@@ -53,7 +77,7 @@ def ingestion_card(_, username: str, token: str) -> None:
         "border:1px solid var(--c-border);padding:16px;"
     ):
         with ui.row().classes("items-center justify-between w-full mb-2"):
-            ui.label(_("Ingestion log")).classes("text-gray-100 font-semibold")
+            ui.label(_("Reading log")).classes("text-gray-100 font-semibold")
             ui.button(icon="close", on_click=log_dlg.close).props("flat round dense").classes("text-gray-400")
         log_scroll = ui.scroll_area().style("height:400px;width:100%;max-width:100%;overflow-x:hidden;")
         with log_scroll:
@@ -61,18 +85,19 @@ def ingestion_card(_, username: str, token: str) -> None:
 
     with ui.element("div").classes("dash-card w-full").style("padding:14px 18px;"):
         with ui.row().classes("w-full items-center gap-3").style("flex-wrap:wrap;"):
-            ui.icon("input").style("color:var(--c-text-2)")
+            ui.icon("auto_stories").style("color:var(--c-text-2)")
             with ui.column().classes("gap-0").style("flex:1 1 240px; min-width:0;"):
-                ui.label(_("Ingestion")).classes("text-sm font-semibold").style("color:var(--c-text)")
+                ui.label(_("Document reading")).classes("text-sm font-semibold").style("color:var(--c-text)")
                 status = ui.label(_("Checking Paperless…")).classes("text-xs").style("color:var(--c-text-muted)")
-            new_btn = ui.button(_("Ingest new documents"), icon="add_circle_outline").props(
+            new_btn = ui.button(_("Read new documents"), icon="add_circle_outline").props(
                 "unelevated dense no-caps color=primary")
             old_btn = ui.button(_("Update outdated"), icon="update").props("outline dense no-caps")
             old_btn.set_visibility(False)
+            over_btn = ui.button(_("Overview"), icon="fact_check").props("outline dense no-caps")
             stop_btn = ui.button(_("Stop"), icon="stop").props("flat dense no-caps")
             stop_btn.set_visibility(False)
             ui.button(icon="article", on_click=log_dlg.open).props("flat round dense").classes(
-                "card-action-btn").tooltip(_("Ingestion log"))
+                "card-action-btn").tooltip(_("Reading log"))
         progress = ui.linear_progress(value=0, show_value=False).props("rounded color=primary").classes("mt-2")
         progress.set_visibility(False)
         run_line = ui.label("").classes("text-xs mt-1").style("color:var(--c-text-2)")
@@ -82,17 +107,18 @@ def ingestion_card(_, username: str, token: str) -> None:
         c = st["cands"]
         if c is None:
             return
-        n_new, n_old = len(c["new"]), len(c["outdated"])
-        new_btn.set_text(_("Ingest new documents ({n})").format(n=n_new))
-        new_btn.set_enabled(n_new > 0)
+        n_new, n_old, n_read = len(c["new"]), len(c["outdated"]), len(c["read"])
+        new_btn.set_text(_("Read new documents ({n})").format(n=n_new))
+        new_btn.set_visibility(n_new > 0)
         old_btn.set_text(_("Update outdated ({n})").format(n=n_old))
         old_btn.set_visibility(granted and n_old > 0)
         if n_new == 0 and n_old == 0:
-            status.set_text(_("Everything you can see is ingested."))
+            status.set_text(_("All {n} documents you can see are read.").format(n=n_read))  # TODO i18n-plural
         elif granted:
-            status.set_text(_("{new} new · {old} read with an older version").format(new=n_new, old=n_old))
+            status.set_text(_("{read} read · {new} new · {old} read with an older version").format(
+                read=n_read, new=n_new, old=n_old))
         else:
-            status.set_text(_("{new} new documents waiting").format(new=n_new))
+            status.set_text(_("{read} read · {new} new documents waiting").format(read=n_read, new=n_new))
 
     async def _load() -> None:
         if st["loading"]:
@@ -133,15 +159,19 @@ def ingestion_card(_, username: str, token: str) -> None:
         if running:
             total = j["total"] or 1
             progress.set_value(j["done"] / total)
-            cur = (f"#{j['current']} {j['current_title']}".strip() if j["current"]
-                   else _("finishing (review, titles, index)…"))
+            waiting = j.get("embed_waiting") or 0
+            cur = (_("reading #{id} {title}").format(id=j["current"], title=j["current_title"]).strip()
+                   if j["current"] else
+                   _("embedding the last documents…") if waiting else
+                   _("finishing (review, titles, index)…"))
             left = (_("about {t} left").format(t=ingest_stats.format_duration(j["eta"], _))
                     if j["eta"] and j["current"] else "")
             run_line.set_text(" · ".join(x for x in (
                 _("{done} of {total}").format(done=j["done"], total=j["total"]), cur, left,
+                _("{n} waiting for embedding").format(n=waiting) if waiting and j["current"] else "",
                 _("{n} failed").format(n=j["failed"]) if j["failed"] else "") if x))
         elif j["busy"]:
-            run_line.set_text(_("Another user's ingestion is running."))
+            run_line.set_text(_("Another user's reading run is in progress."))
         if j["finished"] != st["finished"]:
             if st["finished"] != -1:
                 asyncio.ensure_future(_load())
@@ -155,34 +185,64 @@ def ingestion_card(_, username: str, token: str) -> None:
     stop_btn.on_click(_stop)
     new_btn.on_click(lambda: open_ingest_dialog(_, username, token, st, "new", _load))
     old_btn.on_click(lambda: open_ingest_dialog(_, username, token, st, "outdated", _load))
+    over_btn.on_click(lambda: open_ingest_dialog(
+        _, username, token, st, "new" if (st["cands"] or {}).get("new") else "read", _load))
     ui.timer(1.0, _poll)
     ui.timer(0.2, _load, once=True)
 
 
+def _overview_line(_, cands: dict) -> str:
+    """The archive's reading state in one line: counts by state and path."""
+    from services.scan_quality import RESCAN_BELOW
+
+    read = cands.get("read") or []
+    hyb = sum(1 for r in read if r.get("extractor") == "hybrid")
+    rescan = sum(1 for r in read if isinstance(r.get("scan_score"), (int, float))
+                 and r["scan_score"] < RESCAN_BELOW)
+    parts = [
+        _("{n} read").format(n=len(read)),
+        _("{n} new").format(n=len(cands.get("new") or [])),
+        _("{n} outdated").format(n=len(cands.get("outdated") or [])),
+        _("{n} hybrid").format(n=hyb),
+        _("{n} vision only").format(n=len(read) - hyb),
+    ]
+    if rescan:
+        parts.append(_("{n} rescan recommended").format(n=rescan))
+    return " · ".join(parts)
+
+
 def open_ingest_dialog(_, username: str, token: str, st: dict, tab: str, reload) -> None:
-    """Pick what is read: tab "new" (all ticked) and "outdated" (none ticked,
-    with the re-ingest grant), a profile per document, the time it takes."""
+    """The overview, and what is read: tab "new" (all ticked), "outdated" (none
+    ticked, with the re-ingest grant) and "read" (every document already read,
+    how and when; tickable with the grant), a profile per document, the time
+    it takes."""
     from pipelines import ingest_job, reingest
     from services import ingest_profiles as ip
     from services import ingest_stats
     from services.clients import get_session_paperless
 
-    cands = st.get("cands") or {"new": [], "outdated": []}
+    cands = st.get("cands") or {"new": [], "outdated": [], "read": []}
+    cands.setdefault("read", [])
     granted = reingest.granted(username)
     names = _profile_names(_)
     active = ip.active_id()
     modes = {p.id: p.mode for p in ip.all_profiles()}
     # Per document: its profile (the active one until changed).
     chosen: dict[int, str] = {}
-    sel: dict[str, set[int]] = {"new": {r["id"] for r in cands["new"]}, "outdated": set()}
-    view = {"tab": tab if (tab == "new" or granted) else "new"}
+    sel: dict[str, set[int]] = {"new": {r["id"] for r in cands["new"]}, "outdated": set(), "read": set()}
+    view = {"tab": tab if (tab in ("new", "read") or granted) else "new", "q": ""}
 
     opts = [{"label": v, "value": k} for k, v in names.items()]
 
     def _rows(kind: str) -> list[dict]:
         out = []
+        q = view["q"].strip().lower()
         for r in cands[kind]:
             pid = chosen.get(r["id"], active)
+            read_txt = _read_txt(_, r) if kind != "new" else ""
+            if q and q not in " ".join((str(r["id"]), r.get("title", ""), r.get("correspondent", ""),
+                                        read_txt, r.get("read_on", ""))).lower():
+                continue
             out.append({
                 **r,
                 "thumb": f"/api/doc-thumb/{r['id']}" if kind == "new" else f"/thumbnails/{r['id']}.jpg",
@@ -190,8 +250,8 @@ def open_ingest_dialog(_, username: str, token: str, st: dict, tab: str, reload)
                 "profile": pid,
                 "profile_txt": names.get(pid, pid),
                 "profile_opts": opts,
-                "read_txt": (f"v{r.get('version', '?')} · {r.get('profile_name') or '–'}"
-                             + (" · Hybrid" if r.get("extractor") == "hybrid" else "")) if kind == "outdated" else "",
+                "read_txt": read_txt,
+                "read_on": r.get("read_on", ""),
             })
         return out
 
@@ -200,22 +260,26 @@ def open_ingest_dialog(_, username: str, token: str, st: dict, tab: str, reload)
         "display:flex;flex-direction:column;padding:16px;gap:8px;"
     ):
         with ui.row().classes("w-full items-center no-wrap"):
-            ui.label(_("Ingest documents")).classes("text-base font-semibold text-gray-100")
+            ui.label(_("Document reading")).classes("text-base font-semibold text-gray-100")
             ui.element("div").style("flex:1")
             ui.button(icon="close", on_click=dlg.close).props("flat round dense").classes("text-gray-400")
+        ui.label(_overview_line(_, cands)).classes("text-xs").style("color:var(--c-text-2)")
         tabs = {"new": _("New ({n})").format(n=len(cands["new"]))}
         if granted:
             tabs["outdated"] = _("Outdated ({n})").format(n=len(cands["outdated"]))
+        tabs["read"] = _("Read ({n})").format(n=len(cands["read"]))
         toggle = ui.toggle(tabs, value=view["tab"]).props("dense no-caps")
         hint = ui.label("").classes("text-xs").style("color:var(--c-text-muted)")
+        filt = ui.input(placeholder=_("Filter: title, correspondent, Hybrid, Vision only, v0.7, rescan …")).props(
+            "outlined dark dense clearable debounce=250").classes("w-full")
 
-        with ui.row().classes("w-full items-center gap-2").style("flex-wrap:wrap"):
+        with ui.row().classes("w-full items-center gap-2").style("flex-wrap:wrap") as pick_row:
             prof_sel = ui.select(names, value=active, label=_("Profile for the ticked documents")).props(
                 "outlined dark dense options-dense").classes("w-72")
             ui.button(_("Apply"), icon="done_all",
                       on_click=lambda: _apply_profile()).props("flat dense no-caps")
             ui.element("div").style("flex:1")
-            ui.button(_("All"), on_click=lambda: _select(True)).props("flat dense no-caps")
+            ui.button(_("All shown"), on_click=lambda: _select(True)).props("flat dense no-caps")
             ui.button(_("None"), on_click=lambda: _select(False)).props("flat dense no-caps")
 
         columns = [
@@ -228,7 +292,10 @@ def open_ingest_dialog(_, username: str, token: str, st: dict, tab: str, reload)
             {"name": "created", "label": _("Date"), "field": "created", "align": "left", "sortable": True,
              "classes": "gt-xs", "headerClasses": "gt-xs"},
             {"name": "pages", "label": _("Pages"), "field": "pages", "align": "right", "sortable": True},
-            {"name": "read", "label": _("Read with"), "field": "read_txt", "align": "left", "sortable": True},
+            {"name": "read", "label": _("Read with"), "field": "read_txt", "align": "left", "sortable": True,
+             "style": "white-space:normal;min-width:9rem"},
+            {"name": "read_on", "label": _("Read on"), "field": "read_on", "align": "left", "sortable": True,
+             "classes": "gt-xs", "headerClasses": "gt-xs"},
             {"name": "profile", "label": _("Profile"), "field": "profile_txt", "align": "left", "sortable": True},
         ]
         table = ui.table(columns=columns, rows=[], row_key="id", selection="multiple",
@@ -241,28 +308,35 @@ def open_ingest_dialog(_, username: str, token: str, st: dict, tab: str, reload)
             est = ui.label("").classes("text-sm").style("color:var(--c-text-2);flex:1;min-width:0")
             ui.button(_("Cancel"), on_click=dlg.close).props("flat dense no-caps")
             go = ui.button(_("Start"), icon="play_arrow").props("unelevated dense no-caps color=primary")
+        if not granted:
+            ui.label(_("Reading documents again needs the admin's permission.")).classes(
+                "text-xs").style("color:var(--c-text-muted)")
 
     def _items() -> list[ingest_job.Item]:
-        out = []
-        for kind in ("new", "outdated"):
+        out, seen = [], set()
+        for kind in ("new", "outdated", "read"):
+            if kind != "new" and not granted:
+                continue
             by = {r["id"]: r for r in cands[kind]}
             for i in sorted(sel[kind], key=lambda x: -x):
                 r = by.get(i)
-                if r:
-                    out.append(ingest_job.Item(i, chosen.get(i, active), redo=(kind == "outdated"),
+                if r and i not in seen:
+                    seen.add(i)
+                    out.append(ingest_job.Item(i, chosen.get(i, active), redo=(kind != "new"),
                                                pages=r.get("pages"), title=r.get("title", "")))
         return out
 
     def _paint_estimate() -> None:
         items = _items()
-        n_new, n_old = len(sel["new"]), len(sel["outdated"])
+        n_new = sum(1 for i in items if not i.redo)
+        n_old = len(items) - n_new
         if not items:
             est.set_text(_("Nothing ticked."))
             go.disable()
             return
         secs, learned = ingest_stats.estimate([(i.pages, i.profile_id, modes.get(i.profile_id, "vision"))
                                                for i in items])
-        what = _("{new} new, {old} outdated").format(new=n_new, old=n_old) if n_old else \
+        what = _("{new} new, {old} read again").format(new=n_new, old=n_old) if n_old else \
             _("{n} documents").format(n=n_new)  # TODO i18n-plural
         dur = ingest_stats.format_duration(secs, _)
         est.set_text(_("{what} · about {t}").format(what=what, t=dur) if learned else
@@ -273,23 +347,40 @@ def open_ingest_dialog(_, username: str, token: str, st: dict, tab: str, reload)
         kind = view["tab"]
         rows = _rows(kind)
         table.rows = rows
-        table.columns = [c for c in columns if kind == "outdated" or c["name"] != "read"]
-        table.selected = [r for r in rows if r["id"] in sel[kind]]
+        tickable = kind == "new" or granted
+        table.columns = [c for c in columns if (kind != "new" or c["name"] not in ("read", "read_on"))
+                         and (tickable or c["name"] != "profile")]
+        table.set_selection("multiple" if tickable else "none")
+        table.selected = [r for r in rows if r["id"] in sel[kind]] if tickable else []
         table.update()
-        hint.set_text(
-            _("Documents you can see that are not in the index yet. Unticked ones stay new for a later run.")
-            if kind == "new" else
-            _("Documents read with an older version of the reading. Each is removed from the index and "
-              "read again."))
+        pick_row.set_visibility(tickable)
+        hint.set_text({
+            "new": _("Documents you can see that are not in the index yet. Unticked ones stay new for a "
+                     "later run."),
+            "outdated": _("Documents read with an older version of the reading. Each is removed from the "
+                          "index and read again."),
+            "read": (_("Every document you can see that is read: how, with which version and when. Tick any "
+                       "to read it again — it is removed from the index and read with the profile chosen.")
+                     if granted else
+                     _("Every document you can see that is read: how, with which version and when.")),
+        }[kind])
         _paint_estimate()
 
     def _on_select(_e=None) -> None:
-        sel[view["tab"]] = {int(r["id"]) for r in table.selected}
+        # Rows the filter hides keep their tick.
+        kind = view["tab"]
+        shown = {int(r["id"]) for r in table.rows}
+        sel[kind] = (sel[kind] - shown) | {int(r["id"]) for r in table.selected}
         _paint_estimate()
 
     def _select(on: bool) -> None:
         kind = view["tab"]
-        sel[kind] = {r["id"] for r in cands[kind]} if on else set()
+        # "All shown": what the filter lets through, on top of what is ticked.
+        sel[kind] = (sel[kind] | {r["id"] for r in _rows(kind)}) if on else set()
+        _show()
+
+    def _filter(e) -> None:
+        view["q"] = e.value or ""
         _show()
 
     def _apply_profile() -> None:
@@ -323,7 +414,7 @@ def open_ingest_dialog(_, username: str, token: str, st: dict, tab: str, reload)
         why = await ingest_job.start(items, username, token, get_session_paperless())
         go.props(remove="loading")
         if why == "running":
-            ui.notify(_("An ingestion is already running. Try again when it is done."), type="warning")
+            ui.notify(_("A reading run is already in progress. Try again when it is done."), type="warning")
             return
         if why == "denied":
             ui.notify(_("Re-ingesting is not switched on for you."), type="warning")
@@ -332,12 +423,13 @@ def open_ingest_dialog(_, username: str, token: str, st: dict, tab: str, reload)
             ui.notify(_("None of these documents can be opened by you."), type="warning")
             return
         dlg.close()
-        ui.notify(_("Ingestion started — it runs in the background; you may leave this page."),
+        ui.notify(_("Reading started — it runs in the background; you may leave this page."),
                   type="positive")
 
     table.on_select(_on_select)
     table.on("pb_profile", _row_profile)
     toggle.on_value_change(_tab)
+    filt.on_value_change(_filter)
     go.on_click(_go)
     _show()
     dlg.open()
