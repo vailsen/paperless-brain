@@ -793,11 +793,12 @@ def _render_card(result: DocumentResult, on_eye, on_cluster=None, on_pin=None,
     ):
         # Hovered, the thumbnail opens a scrollable preview of the pages
         # (app_ui/card_preview.py, pointer devices only).
-        ui.element("div").classes("w-full rounded-t doc-thumb").style(
+        _thumb = ui.element("div").classes("w-full rounded-t doc-thumb").style(
             f"height:9rem; background-image:url('/thumbnails/{doc.id}.jpg');"
             "background-size:cover; background-position:top center;"
         ).props(f'data-pb-doc="{doc.id}" data-pb-pages="{max(doc.page_count or 1, 1)}"').on(
             "click", lambda r=result: on_eye(r))
+        _thumb._props["data-pb-title"] = doc.title or ""   # the preview's heading
         if is_pinned:
             ui.icon("push_pin", size="xs").classes("pb-accent-text").style(
                 "position:absolute; top:4px; right:4px;"

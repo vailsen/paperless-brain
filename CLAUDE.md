@@ -583,7 +583,9 @@ page reading), `services/docling_reader.py`, `services/number_check.py`,
   `document_prompt_version` is older than the code's; a `PROMPT_VERSION` step only when one of
   its pages was read by the vision model.
 - **A document card's hover preview** (`app_ui/card_preview.py`, pointer devices only): the
-  small page renders of the Source pane, loaded as they scroll into view.
+  small page renders of the Source pane, loaded as they scroll into view — a popover over the
+  card as in Paperless (title, then a `HEIGHT` px window scrolling the pages at full width), never
+  the window's height.
 
 ### Glossary
 
