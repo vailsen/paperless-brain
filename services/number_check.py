@@ -67,6 +67,11 @@ def merge(ocr: str, vision: str) -> tuple[str, list[tuple[str, str]], int]:
             if any("?" in t for t in new) or "".join(new) == "".join(old_t):
                 out += old_t   # unreadable for the model too, or only spacing
                 continue
+            if re.sub(r"\D", "", "".join(new)) == re.sub(r"\D", "", "".join(old_t)):
+                # Same digits, other punctuation or letters: the reading is asked
+                # for numbers, and it read "0076*27-..;" as "0076*27--;" (952 p3).
+                out += old_t
+                continue
             if len(old_t) == len(new):
                 # Token for token: a word beside the number stays OCR's —
                 # the reading is asked for numbers, not words.
