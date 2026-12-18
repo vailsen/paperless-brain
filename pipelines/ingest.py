@@ -174,10 +174,13 @@ async def ingest_document(
     ai_doc_type = ""
     prev_table: dict | None = None
     total_pages = len(hybrid) if hybrid is not None else len(images)
-    for image in images:
+    from services import ingest_progress
+
+    for k_img, image in enumerate(images):
         # The page's index in the PDF (the hybrid path reads only some pages here).
         idx = image.page_number - 1
         _log(f"    page {idx + 1}/{total_pages}…" + (" (vision)" if hybrid is not None else ""))
+        ingest_progress.report("llm", "vision_page", k_img, len(images), page=idx + 1)
         try:
             extracted = await vision.analyze_document(
                 page=image,
@@ -250,6 +253,7 @@ async def ingest_document(
             text, _added = table_text.with_tables(hp.page_text, hp.tables)
             if hp.pictures:
                 _log(f"    page {hp.page_number}: {len(hp.pictures)} picture(s)…")
+                ingest_progress.report("llm", "pictures", page=hp.page_number, n=len(hp.pictures))
             page_pictures[hp.page_number] = await hybrid_read.describe_pictures(
                 vision, doc_bytes, hp, _archive_language_name(), glossary_terms, profile, doc_id,
             ) if hp.pictures else []
@@ -360,6 +364,7 @@ async def ingest_document(
 
     # condense page-by-page summaries into one document-level summary
     _log("    summarizing…")
+    ingest_progress.report("llm", "summary")
     # The summary is written knowing the glossary terms the document uses — it
     # is embedded in every chunk's header, so "Druckwechselprüfung" finds a
     # report that only says "DWP".
@@ -385,6 +390,7 @@ async def ingest_document(
 
         if any(_want(i) for p in all_pages for i in p["images"]):
             _log("    a closer look at charts, drawings and photos…")
+            ingest_progress.report("llm", "close_look")
             await picture_context.refine_details(
                 vision, doc_bytes, all_pages, _archive_language_name(),
                 summary=full_summary_summarized or full_summary,
@@ -392,6 +398,7 @@ async def ingest_document(
             )
         if profile.picture_context:
             _log("    linking pictures to the document…")
+            ingest_progress.report("llm", "picture_context")
             try:
                 await picture_context.add_context(
                     vision, all_pages, full_summary_summarized or full_summary, _archive_language_name()

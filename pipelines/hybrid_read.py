@@ -39,6 +39,11 @@ MIN_LETTERS = 40
 #: viewer waits seconds, not minutes.
 LOCAL_RUN_MAX = 4
 
+#: Pages per docling-serve request. docling-serve tells nothing until a request
+#: is done, so a whole document in one request showed no progress for minutes;
+#: five pages are a few seconds each and cost one more upload of the PDF.
+REMOTE_RUN_MAX = 5
+
 
 @dataclass
 class PageCheck:
@@ -243,9 +248,16 @@ async def read(pdf_bytes: bytes, profile, vision, *, lang: str = "", log_fn=None
 
     raw_quality = await asyncio.to_thread(_measure)
 
+    from services import ingest_progress
+
     remote = bool(docling_reader.endpoint())
-    for scan, first, last in runs(checks, 10_000 if remote else LOCAL_RUN_MAX):
+    n_pages = len(pages)
+    n_check = sum(1 for c in checks if c.kind == "scan") if profile.number_check else 0
+    checked = 0
+    for scan, first, last in runs(checks, REMOTE_RUN_MAX if remote else LOCAL_RUN_MAX):
         _log(f"    Docling, pages {first}–{last} ({'OCR' if scan else 'text layer'})…")
+        ingest_progress.report("docling", "docling", first - 1, n_pages, first=first, last=last,
+                               ocr=bool(scan))
         try:
             if remote:
                 run = await docling_reader.convert(pdf_bytes, first, last, scan=scan, lang=lang)
@@ -282,6 +294,8 @@ async def read(pdf_bytes: bytes, profile, vision, *, lang: str = "", log_fn=None
                                       "dpi": m.get("dpi")}
                 route_scan(p, profile)
                 if p.route == "docling_ocr" and profile.number_check:
+                    ingest_progress.report("llm", "number_check", checked, max(n_check, checked + 1), page=n)
+                    checked += 1
                     res = await number_check.check_page(vision, run.doc, pdf_bytes, n)
                     p.number_check = {
                         "items": res.items, "changed": res.changed, "calls": res.calls,
