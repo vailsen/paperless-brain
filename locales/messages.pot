@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-18 14:49+0100\n"
+"POT-Creation-Date: 2026-12-18 15:04+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -98,7 +98,7 @@ msgstr ""
 
 #: app_ui/ai_models_settings.py:173 app_ui/ai_models_settings.py:369
 #: app_ui/ai_models_settings.py:416 app_ui/benchmark_case_dialog.py:161
-#: app_ui/compose_dialogs.py:319 app_ui/document_dialog.py:1038
+#: app_ui/compose_dialogs.py:319 app_ui/document_dialog.py:1046
 #: app_ui/field_area_dialog.py:212 app_ui/field_rules_settings.py:248
 #: app_ui/field_rules_settings.py:531 app_ui/ingest_control.py:345
 #: app_ui/memory_save.py:144 app_ui/pages/admin.py:380
@@ -925,282 +925,287 @@ msgstr ""
 msgid "Reading"
 msgstr ""
 
-#: app_ui/document_dialog.py:363
-msgid "text layer"
+#: app_ui/document_dialog.py:366 app_ui/ingest_control.py:50
+#: app_ui/ingest_control.py:62 app_ui/pages/admin.py:817
+#: app_ui/pages/admin.py:864 app_ui/pages/chat.py:3343
+msgid "Hybrid"
 msgstr ""
 
-#: app_ui/document_dialog.py:363
-msgid "OCR + number check"
-msgstr ""
-
-#: app_ui/document_dialog.py:364
-msgid "vision model"
-msgstr ""
-
-#: app_ui/document_dialog.py:364
-msgid "blank"
-msgstr ""
-
-#: app_ui/document_dialog.py:365
+#: app_ui/document_dialog.py:368
 #, python-brace-format
-msgid "Hybrid: {routes}"
+msgid "{n} pages from the PDF text"
+msgstr ""
+
+#: app_ui/document_dialog.py:370
+#, python-brace-format
+msgid "{n} by OCR + number check"
 msgstr ""
 
 #: app_ui/document_dialog.py:371
 #, python-brace-format
+msgid "{n} by the vision model"
+msgstr ""
+
+#: app_ui/document_dialog.py:373
+#, python-brace-format
+msgid "{n} blank"
+msgstr ""
+
+#: app_ui/document_dialog.py:379
+#, python-brace-format
 msgid "Scan score {score} / 100"
 msgstr ""
 
-#: app_ui/document_dialog.py:373 app_ui/ingest_control.py:71
+#: app_ui/document_dialog.py:381 app_ui/ingest_control.py:71
 msgid "rescan recommended"
 msgstr ""
 
-#: app_ui/document_dialog.py:378
+#: app_ui/document_dialog.py:386
 #, python-brace-format
 msgid "Page {n}: {score}"
 msgstr ""
 
-#: app_ui/document_dialog.py:447
+#: app_ui/document_dialog.py:455
 #, python-brace-format
 msgid "Page {page}"
 msgstr ""
 
-#: app_ui/document_dialog.py:449
+#: app_ui/document_dialog.py:457
 msgid "whole page — position unknown"
 msgstr ""
 
-#: app_ui/document_dialog.py:456
+#: app_ui/document_dialog.py:464
 msgid "In this document:"
 msgstr ""
 
-#: app_ui/document_dialog.py:461
+#: app_ui/document_dialog.py:469
 msgid ""
 "Read again from a high-resolution crop, with the page's text and the "
 "document's topic as context — its values are read off the picture."
 msgstr ""
 
-#: app_ui/document_dialog.py:464
+#: app_ui/document_dialog.py:472
 msgid "First reading of the page"
 msgstr ""
 
-#: app_ui/document_dialog.py:468
+#: app_ui/document_dialog.py:476
 msgid "Show in PDF"
 msgstr ""
 
-#: app_ui/document_dialog.py:520 app_ui/document_dialog.py:615
+#: app_ui/document_dialog.py:528 app_ui/document_dialog.py:623
 #: proactive/deadlines.py:110 proactive/deadlines.py:111
 #: proactive/deep_dive_app.py:120 proactive/findings.py:470
 #: proactive/findings.py:879 proactive/findings.py:880
 msgid "Summary"
 msgstr ""
 
-#: app_ui/document_dialog.py:521 app_ui/pages/browser.py:686
+#: app_ui/document_dialog.py:529 app_ui/pages/browser.py:686
 msgid "Full text"
 msgstr ""
 
-#: app_ui/document_dialog.py:522
+#: app_ui/document_dialog.py:530
 msgid "Dates / References"
 msgstr ""
 
-#: app_ui/document_dialog.py:523
+#: app_ui/document_dialog.py:531
 msgid "Tables"
 msgstr ""
 
-#: app_ui/document_dialog.py:525
+#: app_ui/document_dialog.py:533
 msgid "Pictures"
 msgstr ""
 
-#: app_ui/document_dialog.py:541
+#: app_ui/document_dialog.py:549
 msgid "Metadata"
 msgstr ""
 
-#: app_ui/document_dialog.py:565 app_ui/pages/chat.py:1954
+#: app_ui/document_dialog.py:573 app_ui/pages/chat.py:1954
 msgid "1 page"
 msgstr ""
 
-#: app_ui/document_dialog.py:566 app_ui/pages/chat.py:1954
+#: app_ui/document_dialog.py:574 app_ui/pages/chat.py:1954
 #, python-brace-format
 msgid "{n} pages"
 msgstr ""
 
-#: app_ui/document_dialog.py:589 app_ui/pages/browser.py:354
+#: app_ui/document_dialog.py:597 app_ui/pages/browser.py:354
 msgid "yes"
 msgstr ""
 
-#: app_ui/document_dialog.py:589 app_ui/pages/browser.py:354
+#: app_ui/document_dialog.py:597 app_ui/pages/browser.py:354
 msgid "no"
 msgstr ""
 
-#: app_ui/document_dialog.py:626 app_ui/pages/chat.py:4920
+#: app_ui/document_dialog.py:634 app_ui/pages/chat.py:4920
 #: app_ui/pwa_manifest.py:35 app_ui/quick_switcher.py:129
 #: app_ui/quick_switcher.py:151
 msgid "Notes"
 msgstr ""
 
-#: app_ui/document_dialog.py:649
+#: app_ui/document_dialog.py:657
 msgid "Deadlines / Actions"
 msgstr ""
 
-#: app_ui/document_dialog.py:666
+#: app_ui/document_dialog.py:674
 #, python-brace-format
 msgid "+{n} more in the \"Dates / References\" tab"
 msgstr ""
 
-#: app_ui/document_dialog.py:686
+#: app_ui/document_dialog.py:694
 msgid "No extracted text available."
 msgstr ""
 
-#: app_ui/document_dialog.py:701
+#: app_ui/document_dialog.py:709
 msgid "Actions"
 msgstr ""
 
-#: app_ui/document_dialog.py:709 app_ui/pages/dashboard.py:1380
+#: app_ui/document_dialog.py:717 app_ui/pages/dashboard.py:1380
 msgid "Description"
 msgstr ""
 
-#: app_ui/document_dialog.py:716 app_ui/findings_view.py:72
+#: app_ui/document_dialog.py:724 app_ui/findings_view.py:72
 #: app_ui/pages/findings.py:31
 msgid "Deadline"
 msgstr ""
 
-#: app_ui/document_dialog.py:723 app_ui/pages/dashboard.py:1336
+#: app_ui/document_dialog.py:731 app_ui/pages/dashboard.py:1336
 msgid "Certain"
 msgstr ""
 
-#: app_ui/document_dialog.py:733
+#: app_ui/document_dialog.py:741
 msgid "Yes"
 msgstr ""
 
-#: app_ui/document_dialog.py:735
+#: app_ui/document_dialog.py:743
 msgid "No"
 msgstr ""
 
-#: app_ui/document_dialog.py:741
+#: app_ui/document_dialog.py:749
 msgid "No actions detected."
 msgstr ""
 
-#: app_ui/document_dialog.py:746
+#: app_ui/document_dialog.py:754
 msgid "Cross-references"
 msgstr ""
 
-#: app_ui/document_dialog.py:798
+#: app_ui/document_dialog.py:806
 #, python-brace-format
 msgid "Page: {page}"
 msgstr ""
 
-#: app_ui/document_dialog.py:827
+#: app_ui/document_dialog.py:835
 msgid "Field"
 msgstr ""
 
-#: app_ui/document_dialog.py:828
+#: app_ui/document_dialog.py:836
 msgid "Value"
 msgstr ""
 
-#: app_ui/document_dialog.py:859
+#: app_ui/document_dialog.py:867
 msgid "(empty table)"
 msgstr ""
 
-#: app_ui/document_dialog.py:865
+#: app_ui/document_dialog.py:873
 msgid "No tables detected."
 msgstr ""
 
-#: app_ui/document_dialog.py:885
+#: app_ui/document_dialog.py:893
 msgid "PDF cannot be displayed."
 msgstr ""
 
-#: app_ui/document_dialog.py:947 app_ui/pages/browser.py:876
+#: app_ui/document_dialog.py:955 app_ui/pages/browser.py:876
 #, python-brace-format
 msgid "Relevance: {score:.0%}"
 msgstr ""
 
-#: app_ui/document_dialog.py:961
+#: app_ui/document_dialog.py:969
 msgid "Cross-reference cluster"
 msgstr ""
 
-#: app_ui/document_dialog.py:971
+#: app_ui/document_dialog.py:979
 msgid "Similar documents"
 msgstr ""
 
-#: app_ui/document_dialog.py:986
+#: app_ui/document_dialog.py:994
 msgid "Pinned — unpin"
 msgstr ""
 
-#: app_ui/document_dialog.py:986 app_ui/pages/browser.py:913
+#: app_ui/document_dialog.py:994 app_ui/pages/browser.py:913
 msgid "Pin"
 msgstr ""
 
-#: app_ui/document_dialog.py:1003
+#: app_ui/document_dialog.py:1011
 msgid "Open in Paperless-ngx"
 msgstr ""
 
-#: app_ui/document_dialog.py:1013
+#: app_ui/document_dialog.py:1021
 #, python-brace-format
 msgid "Re-ingest document #{id}?"
 msgstr ""
 
-#: app_ui/document_dialog.py:1016
+#: app_ui/document_dialog.py:1024
 msgid ""
 "Its extraction and search index are deleted and built again from the PDF."
 " Every page goes through the vision model once more, which can take a few"
 " minutes."
 msgstr ""
 
-#: app_ui/document_dialog.py:1022
+#: app_ui/document_dialog.py:1030
 msgid "Hint for the vision model (optional)"
 msgstr ""
 
-#: app_ui/document_dialog.py:1024
+#: app_ui/document_dialog.py:1032
 msgid ""
 "e.g. The blood pressure values are handwritten; the second one reads "
 "210/80, not 210/180."
 msgstr ""
 
-#: app_ui/document_dialog.py:1033
+#: app_ui/document_dialog.py:1041
 msgid ""
 "Tell the model what it misread and how to read it. The hint stays with "
 "the document and is used on every later re-ingest too; clear the field to"
 " remove it."
 msgstr ""
 
-#: app_ui/document_dialog.py:1042
+#: app_ui/document_dialog.py:1050
 msgid "Re-ingest"
 msgstr ""
 
-#: app_ui/document_dialog.py:1069
+#: app_ui/document_dialog.py:1077
 #, python-brace-format
 msgid "Re-ingesting document #{id} …"
 msgstr ""
 
-#: app_ui/document_dialog.py:1079
+#: app_ui/document_dialog.py:1087
 #, python-brace-format
 msgid "#{id} re-ingested."
 msgstr ""
 
-#: app_ui/document_dialog.py:1084
+#: app_ui/document_dialog.py:1092
 #, python-brace-format
 msgid "Error during re-ingest: {err}"
 msgstr ""
 
-#: app_ui/document_dialog.py:1098
+#: app_ui/document_dialog.py:1106
 msgid "Download debug data (zip)"
 msgstr ""
 
-#: app_ui/document_dialog.py:1105
+#: app_ui/document_dialog.py:1113
 msgid "Re-ingest (extraction + embedding)"
 msgstr ""
 
-#: app_ui/document_dialog.py:1154 app_ui/document_dialog.py:1159
+#: app_ui/document_dialog.py:1162 app_ui/document_dialog.py:1167
 #: app_ui/pages/chat.py:2355
 #, python-brace-format
 msgid "Show all {n}"
 msgstr ""
 
-#: app_ui/document_dialog.py:1159 app_ui/pages/chat.py:2355
+#: app_ui/document_dialog.py:1167 app_ui/pages/chat.py:2355
 #: app_ui/pages/findings.py:315
 msgid "Show fewer"
 msgstr ""
 
-#: app_ui/document_dialog.py:1164
+#: app_ui/document_dialog.py:1172
 msgid "Open in the browser"
 msgstr ""
 
@@ -2897,12 +2902,6 @@ msgstr ""
 
 #: app_ui/inference_timeline.py:308
 msgid "System"
-msgstr ""
-
-#: app_ui/ingest_control.py:50 app_ui/ingest_control.py:62
-#: app_ui/pages/admin.py:817 app_ui/pages/admin.py:864
-#: app_ui/pages/chat.py:3343
-msgid "Hybrid"
 msgstr ""
 
 #: app_ui/ingest_control.py:50 app_ui/ingest_control.py:64
