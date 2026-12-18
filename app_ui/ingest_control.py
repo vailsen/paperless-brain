@@ -26,6 +26,40 @@ _RESIZABLE_CSS = """
 }
 """
 
+#: The size the user dragged the dialog to sticks: any redraw (a tick, a sort)
+#: rewrote the card's style and snapped it back. Kept per device.
+_RESIZABLE_JS = """<script>
+(() => {
+  if (window.__pbResizable || !matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+  window.__pbResizable = true;
+  const KEY = 'pb-reading-dialog-size';
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { saved = {}; }
+  const seen = new WeakSet();
+  function apply(el) {
+    if (saved.w && el.style.width !== saved.w) el.style.width = saved.w;
+    if (saved.h && el.style.height !== saved.h) el.style.height = saved.h;
+  }
+  function watch(el) {
+    if (seen.has(el)) return;
+    seen.add(el);
+    apply(el);
+    new MutationObserver(() => {
+      // A px size is the user's drag; anything else is a redraw resetting it.
+      let changed = false;
+      for (const [k, prop] of [['w', 'width'], ['h', 'height']]) {
+        const v = el.style[prop];
+        if (v.endsWith('px')) { if (saved[k] !== v) { saved[k] = v; changed = true; } }
+      }
+      if (changed) localStorage.setItem(KEY, JSON.stringify(saved));
+      apply(el);
+    }).observe(el, {attributes: true, attributeFilter: ['style']});
+  }
+  new MutationObserver(() => document.querySelectorAll('.pb-resizable').forEach(watch))
+    .observe(document.body, {childList: true, subtree: true});
+})();
+</script>"""
+
 _THUMB_SLOT = r"""
 <q-td :props="props" style="width:56px">
   <img :src="props.row.thumb" loading="lazy" alt=""
@@ -62,8 +96,11 @@ def _read_txt(_, r: dict) -> str:
                      else _("Hybrid"))
     else:
         parts.append(_("Vision only"))
-    if r.get("profile_name"):
-        parts.append(r["profile_name"])
+    # The profile only when it says more than the path: "Hybrid · Hybrid" and
+    # "Vision only · Default" (the name before profiles had ids) repeated it.
+    prof = (r.get("profile_name") or "").strip()
+    if prof and prof.casefold() not in {"hybrid", "vision only", "default", _("Vision only").casefold()}:
+        parts.append(_("profile {name}").format(name=prof))
     if r.get("outdated"):
         parts.append(_("outdated"))
     sc = r.get("scan_score")
@@ -80,6 +117,7 @@ def ingestion_card(_, username: str, token: str) -> None:
     granted = reingest.granted(username)
     st: dict = {"cands": None, "loading": False, "seq": -1, "finished": -1}
     ui.add_css(_RESIZABLE_CSS)   # the dialog's resize corner (open_ingest_dialog)
+    ui.add_body_html(_RESIZABLE_JS)
 
     # ── log dialog ──
     with ui.dialog() as log_dlg, ui.card().style(

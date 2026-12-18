@@ -179,11 +179,71 @@ def ocr_lang(code: str) -> str:
 # ── reading the result ────────────────────────────────────────────────────────
 
 
+#: Docling's groups of a form's "label: value" fields.
+_FIELD_GROUPS = {"key_value_area", "form_area"}
+
+
+def join_field_rows(doc, page_no: int) -> int:
+    """A form's labels and values back on one line each ("Kennz.: KA-ZY 244").
+
+    Docling's layout model reads a block of fields as two columns — every
+    label, then every value — so the pairs were lost in the text (Tesseract
+    kept them). Inside a field group on `page_no`, the text items are sorted
+    into rows by their vertical centre, each row joined left to right into its
+    first item; the others leave the group, so no export shows them twice.
+    Idempotent. Returns how many items were joined into another."""
+    from docling_core.types.doc import TextItem
+
+    joined = 0
+    for group in getattr(doc, "groups", None) or []:
+        label = getattr(group.label, "value", group.label)
+        if label not in _FIELD_GROUPS or len(group.children) < 2:
+            continue
+        items, others = [], []
+        for ref in group.children:
+            it = ref.resolve(doc)
+            prov = it.prov[0] if isinstance(it, TextItem) and it.prov else None
+            if prov is None or prov.page_no != page_no:
+                others.append(ref)
+                continue
+            bb = prov.bbox.to_bottom_left_origin(doc.pages[page_no].size.height) \
+                if page_no in doc.pages else prov.bbox
+            items.append((ref, it, (bb.t + bb.b) / 2, abs(bb.t - bb.b), bb.l))
+        if len(items) < 2 or others:
+            continue
+        items.sort(key=lambda x: -x[2])
+        rows: list[list] = []
+        for x in items:
+            row = rows[-1] if rows else None
+            if row and abs(row[0][2] - x[2]) <= 0.5 * min(row[0][3], x[3]):
+                row.append(x)
+            else:
+                rows.append([x])
+        if all(len(r) == 1 for r in rows) and [r[0][0] for r in rows] == list(group.children):
+            continue
+        children = []
+        for row in rows:
+            row.sort(key=lambda x: x[4])
+            head = row[0][1]
+            if len(row) > 1:
+                head.text = " ".join(x[1].text.strip() for x in row if x[1].text.strip())
+                head.orig = head.text
+                joined += len(row) - 1
+            children.append(row[0][0])
+        group.children = children
+    return joined
+
+
 def page_markdown(doc, page_no: int) -> str:
     """One page as Markdown, header and footer included, text inside picture
-    regions too (a chart's printed labels, a form drawn as a picture)."""
+    regions too (a chart's printed labels, a form drawn as a picture). A form's
+    fields come label and value on one line (`join_field_rows`)."""
     import re
 
+    try:
+        join_field_rows(doc, page_no)
+    except Exception:  # noqa: BLE001 — Docling's own order then
+        log.warning("[docling] joining field rows on page %s failed", page_no, exc_info=True)
     md = doc.export_to_markdown(
         page_no=page_no, included_content_layers=_layers(), escape_underscores=False,
         escape_html=False, image_placeholder="", include_annotations=False,

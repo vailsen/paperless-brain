@@ -29,7 +29,8 @@ log = logging.getLogger(__name__)
 
 #: Version of this reading path. A sidecar read by an older one is outdated
 #: (`sidecar_service.is_outdated`) — on its Docling pages only.
-HYBRID_VERSION = "1"
+#: 2: a form's labels and values on one line (`docling_reader.join_field_rows`).
+HYBRID_VERSION = "2"
 
 SCAN_COVERAGE = 0.85   # as page_images.SCAN_COVERAGE
 MIN_LETTERS = 40
@@ -282,7 +283,12 @@ async def read(pdf_bytes: bytes, profile, vision, *, lang: str = "", log_fn=None
                 route_scan(p, profile)
                 if p.route == "docling_ocr" and profile.number_check:
                     res = await number_check.check_page(vision, run.doc, pdf_bytes, n)
-                    p.number_check = {"items": res.items, "changed": res.changed, "calls": res.calls}
+                    p.number_check = {
+                        "items": res.items, "changed": res.changed, "calls": res.calls,
+                        # What differed, for tracing: taken over / OCR's kept.
+                        "taken": [[a[:160], b[:160]] for a, b in res.taken[:20]],
+                        "kept": [[a[:160], b[:160]] for a, b in res.kept[:20]],
+                    }
                     if res.taken:
                         log.info("[number-check] page %s: %s", n,
                                  ", ".join(f"{a!r} → {b!r}" for a, b in res.taken[:12]))

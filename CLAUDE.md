@@ -562,11 +562,18 @@ page reading), `services/docling_reader.py`, `services/number_check.py`,
   RapidOCR (`docling_ocr`). A page goes to the vision model (`vision`) on a low scan score, a
   blurred scan, low OCR/parse/layout scores, too little text, or a failed Docling run — never
   lost. Thresholds are the profile's.
+- **A form's labels and values stay on one line** (`docling_reader.join_field_rows`, run by
+  `page_markdown`, `HYBRID_VERSION` 2): Docling reads a block of fields as two columns — every
+  label, then every value — so "Kennz.: KA-ZY 244" lost its pairing. Inside a `key_value_area` /
+  `form_area` group the items are sorted into rows by their vertical centre and joined left to
+  right.
 - **OCR's numbers are checked by the vision model** (`number_check`, thinking off, one call per
   page): every OCR line with a number is cut out at 300 dpi and read again; a number group the
   reading writes otherwise replaces OCR's (`merge`: only digit-bearing tokens, never words,
   not when the reading has "?" or differs only in spacing). When more than `check_max_rate` of
-  at least `check_min_items` rows changed (handwriting), the whole page goes to vision. Measured
+  at least `check_min_items` rows changed (handwriting), the whole page goes to vision. The
+  page's `number_check` record keeps what differed (`taken`: groups taken over, `kept`: rows
+  where OCR's text stayed), not only the counts. Measured
   on 36 numbers: OCR 14, OCR + check 26, vision 27, this hybrid 31.
 - **The scan score is stored per page** (`scan_quality`: resolution, sharpness, contrast,
   lighting, straightness, OCR) and per document (`scan_score`, the worst page). The document

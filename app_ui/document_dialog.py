@@ -340,18 +340,18 @@ _TABS_H = "48px"
 
 
 def _reading_block(_, sidecar: dict | None) -> None:
-    """How the document was read, and its scan score (docs/hybrid-ingestion-plan.md):
-    the score of each scanned page with its weak parts, and a hint to scan it
-    again when a page scores low. Nothing for a document without scanned pages
-    read the hybrid way."""
+    """How the document was read (docs/hybrid-ingestion-plan.md), for every
+    read document: the reading path page by page, version and profile, and —
+    where pages are scans read the hybrid way — the scan score of each with its
+    weak parts and a hint to scan it again when a page scores low."""
     from services.scan_quality import RESCAN_BELOW
 
-    pages = [p for p in (sidecar or {}).get("pages") or [] if isinstance(p, dict)]
+    if not sidecar:
+        return
+    pages = [p for p in sidecar.get("pages") or [] if isinstance(p, dict)]
     scored = [(p.get("page_number"), p["scan_quality"]) for p in pages
               if isinstance(p.get("scan_quality"), dict) and p["scan_quality"].get("score") is not None]
-    hybrid = (sidecar or {}).get("extractor") == "hybrid"
-    if not scored and not hybrid:
-        return
+    hybrid = sidecar.get("extractor") == "hybrid"
     parts = {"resolution": _("resolution"), "sharpness": _("sharpness"), "contrast": _("contrast"),
              "lighting": _("lighting"), "straightness": _("straightness"), "ocr": _("OCR confidence")}
     ui.separator().classes("my-1")
@@ -371,7 +371,14 @@ def _reading_block(_, sidecar: dict | None) -> None:
         line.append(_("{n} by the vision model").format(n=routes.get("vision", 0)))
         if routes.get("empty"):
             line.append(_("{n} blank").format(n=routes["empty"]))
-        ui.label(" · ".join(line)).classes("text-sm text-gray-300")
+    else:
+        line = [_("Vision only"), _("{n} pages by the vision model").format(n=len(pages))]  # TODO i18n-plural
+    ui.label(" · ".join(line)).classes("text-sm text-gray-300")
+    prof = (sidecar.get("ingest_profile") or {}).get("name") or ""
+    meta = [_("reading version {v}").format(v=sidecar.get("prompt_version") or "?")]
+    if prof:
+        meta.append(_("profile {name}").format(name=prof))
+    ui.label(" · ".join(meta)).classes("text-xs text-gray-500")
     if scored:
         worst = min(q["score"] for _n, q in scored)
         with ui.row().classes("items-center gap-2"):
@@ -385,6 +392,11 @@ def _reading_block(_, sidecar: dict | None) -> None:
                 weak = ", ".join(parts.get(i, i) for i in q.get("issues") or [])
                 ui.label(_("Page {n}: {score}").format(n=n, score=q["score"])
                          + (f" — {weak}" if weak else "")).classes("text-xs text-gray-500")
+    elif hybrid:
+        ui.label(_("No scan score: the pages carry their own text.")).classes("text-xs text-gray-500")
+    else:
+        ui.label(_("No scan score: it is measured when a document is read the hybrid way.")).classes(
+            "text-xs text-gray-500")
 
 
 def _pictures(sidecar: dict | None) -> list[tuple[int, int, dict]]:
