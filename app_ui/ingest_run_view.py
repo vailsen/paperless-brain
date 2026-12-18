@@ -49,6 +49,8 @@ def sub_text(_, sub: dict | None) -> str:
     if s == "number_check":
         return _("checking numbers, page {p} ({k} of {n} scanned pages)").format(
             p=sub.get("page"), k=done + 1, n=total)
+    if s == "line_check":
+        return _("reading lost lines again, page {p}").format(p=sub.get("page"))
     if s == "vision_page":
         return _("page {p} by vision ({k} of {n})").format(p=sub.get("page"), k=done + 1, n=total)
     if s == "pictures":

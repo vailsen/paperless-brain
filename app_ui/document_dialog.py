@@ -388,10 +388,13 @@ def _reading_block(_, sidecar: dict | None) -> None:
                 ui.label(_("rescan recommended")).classes("text-xs").style(
                     "color:var(--c-warn);background:var(--c-warn-bg);padding:1px 6px;border-radius:4px")
         if len(scored) > 1 or scored[0][1].get("issues"):
-            for n, q in scored:
-                weak = ", ".join(parts.get(i, i) for i in q.get("issues") or [])
-                ui.label(_("Page {n}: {score}").format(n=n, score=q["score"])
-                         + (f" — {weak}" if weak else "")).classes("text-xs text-gray-500")
+            # Page by page, folded: the document's score says enough at first.
+            with ui.expansion(_("By page")).props("dense dense-toggle").classes(
+                    "w-full text-xs text-gray-500").style("margin-left:-8px"):
+                for n, q in scored:
+                    weak = ", ".join(parts.get(i, i) for i in q.get("issues") or [])
+                    ui.label(_("Page {n}: {score}").format(n=n, score=q["score"])
+                             + (f" — {weak}" if weak else "")).classes("text-xs text-gray-500")
     elif hybrid:
         ui.label(_("No scan score: the pages carry their own text.")).classes("text-xs text-gray-500")
     else:
@@ -639,8 +642,6 @@ def render_document_body(
                                     "text-sm text-gray-300 leading-relaxed"
                                 )
 
-                            _reading_block(_, sidecar)
-
                             if doc.notes:
                                 ui.separator().classes("my-1")
                                 ui.label(_("Notes")).classes(
@@ -685,6 +686,9 @@ def render_document_body(
                                     ui.label(
                                         _("+{n} more in the \"Dates / References\" tab").format(n=len(_actions) - 5)
                                     ).classes("text-xs text-gray-500 italic")
+
+                            # How it was read comes last: a detail, not content.
+                            _reading_block(_, sidecar)
 
                 # ── Volltext ──────────────────────────────────────────────────
                 with ui.tab_panel("volltext").style(

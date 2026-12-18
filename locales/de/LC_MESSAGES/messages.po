@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-18 16:14+0100\n"
+"POT-Creation-Date: 2026-12-18 16:48+0100\n"
 "PO-Revision-Date: 2026-07-18 19:48+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -101,7 +101,7 @@ msgstr "Dienst gespeichert."
 
 #: app_ui/ai_models_settings.py:173 app_ui/ai_models_settings.py:369
 #: app_ui/ai_models_settings.py:416 app_ui/benchmark_case_dialog.py:161
-#: app_ui/compose_dialogs.py:319 app_ui/document_dialog.py:1058
+#: app_ui/compose_dialogs.py:319 app_ui/document_dialog.py:1062
 #: app_ui/field_area_dialog.py:212 app_ui/field_rules_settings.py:248
 #: app_ui/field_rules_settings.py:531 app_ui/ingest_control.py:440
 #: app_ui/memory_save.py:144 app_ui/pages/admin.py:380
@@ -964,7 +964,7 @@ msgstr "Geradheit"
 msgid "OCR confidence"
 msgstr "OCR-Konfidenz"
 
-#: app_ui/document_dialog.py:358 app_ui/ingest_run_view.py:159
+#: app_ui/document_dialog.py:358 app_ui/ingest_run_view.py:161
 msgid "Reading"
 msgstr "Lesart"
 
@@ -1024,33 +1024,37 @@ msgstr "Scan-Qualität {score} / 100"
 msgid "rescan recommended"
 msgstr "neu scannen empfohlen"
 
-#: app_ui/document_dialog.py:393
+#: app_ui/document_dialog.py:392
+msgid "By page"
+msgstr "Nach Seiten"
+
+#: app_ui/document_dialog.py:396
 #, python-brace-format
 msgid "Page {n}: {score}"
 msgstr "Seite {n}: {score}"
 
-#: app_ui/document_dialog.py:396
+#: app_ui/document_dialog.py:399
 msgid "No scan score: the pages carry their own text."
 msgstr "Kein Scan-Score: die Seiten tragen ihren eigenen Text."
 
-#: app_ui/document_dialog.py:398
+#: app_ui/document_dialog.py:401
 msgid "No scan score: it is measured when a document is read the hybrid way."
 msgstr "Kein Scan-Score: er wird gemessen, wenn ein Dokument hybrid gelesen wird."
 
-#: app_ui/document_dialog.py:467
+#: app_ui/document_dialog.py:470
 #, python-brace-format
 msgid "Page {page}"
 msgstr "Seite {page}"
 
-#: app_ui/document_dialog.py:469
+#: app_ui/document_dialog.py:472
 msgid "whole page — position unknown"
 msgstr "ganze Seite — Position unbekannt"
 
-#: app_ui/document_dialog.py:476
+#: app_ui/document_dialog.py:479
 msgid "In this document:"
 msgstr "In diesem Dokument:"
 
-#: app_ui/document_dialog.py:481
+#: app_ui/document_dialog.py:484
 msgid ""
 "Read again from a high-resolution crop, with the page's text and the "
 "document's topic as context — its values are read off the picture."
@@ -1059,166 +1063,166 @@ msgstr ""
 "und dem Thema des Dokuments als Kontext — die Werte sind vom Bild "
 "abgelesen."
 
-#: app_ui/document_dialog.py:484
+#: app_ui/document_dialog.py:487
 msgid "First reading of the page"
 msgstr "Erste Beschreibung (ganze Seite)"
 
-#: app_ui/document_dialog.py:488
+#: app_ui/document_dialog.py:491
 msgid "Show in PDF"
 msgstr "Im PDF zeigen"
 
-#: app_ui/document_dialog.py:540 app_ui/document_dialog.py:635
+#: app_ui/document_dialog.py:543 app_ui/document_dialog.py:638
 #: proactive/deadlines.py:110 proactive/deadlines.py:111
 #: proactive/deep_dive_app.py:120 proactive/findings.py:470
 #: proactive/findings.py:879 proactive/findings.py:880
 msgid "Summary"
 msgstr "Zusammenfassung"
 
-#: app_ui/document_dialog.py:541 app_ui/pages/browser.py:686
+#: app_ui/document_dialog.py:544 app_ui/pages/browser.py:686
 msgid "Full text"
 msgstr "Volltext"
 
-#: app_ui/document_dialog.py:542
+#: app_ui/document_dialog.py:545
 msgid "Dates / References"
 msgstr "Termine / Referenzen"
 
-#: app_ui/document_dialog.py:543
+#: app_ui/document_dialog.py:546
 msgid "Tables"
 msgstr "Tabellen"
 
-#: app_ui/document_dialog.py:545
+#: app_ui/document_dialog.py:548
 msgid "Pictures"
 msgstr "Bilder"
 
-#: app_ui/document_dialog.py:561
+#: app_ui/document_dialog.py:564
 msgid "Metadata"
 msgstr "Metadaten"
 
-#: app_ui/document_dialog.py:585 app_ui/pages/chat.py:1954
+#: app_ui/document_dialog.py:588 app_ui/pages/chat.py:1954
 msgid "1 page"
 msgstr "1 Seite"
 
-#: app_ui/document_dialog.py:586 app_ui/pages/chat.py:1954
+#: app_ui/document_dialog.py:589 app_ui/pages/chat.py:1954
 #, python-brace-format
 msgid "{n} pages"
 msgstr "{n} Seiten"
 
-#: app_ui/document_dialog.py:609 app_ui/pages/browser.py:354
+#: app_ui/document_dialog.py:612 app_ui/pages/browser.py:354
 msgid "yes"
 msgstr "ja"
 
-#: app_ui/document_dialog.py:609 app_ui/pages/browser.py:354
+#: app_ui/document_dialog.py:612 app_ui/pages/browser.py:354
 msgid "no"
 msgstr "nein"
 
-#: app_ui/document_dialog.py:646 app_ui/pages/chat.py:4920
+#: app_ui/document_dialog.py:647 app_ui/pages/chat.py:4920
 #: app_ui/pwa_manifest.py:35 app_ui/quick_switcher.py:129
 #: app_ui/quick_switcher.py:151
 msgid "Notes"
 msgstr "Notizen"
 
-#: app_ui/document_dialog.py:669
+#: app_ui/document_dialog.py:670
 msgid "Deadlines / Actions"
 msgstr "Fristen / Aktionen"
 
-#: app_ui/document_dialog.py:686
+#: app_ui/document_dialog.py:687
 #, python-brace-format
 msgid "+{n} more in the \"Dates / References\" tab"
 msgstr "+{n} weitere im Tab „Termine / Referenzen“"
 
-#: app_ui/document_dialog.py:706
+#: app_ui/document_dialog.py:710
 msgid "No extracted text available."
 msgstr "Kein extrahierter Text verfügbar."
 
-#: app_ui/document_dialog.py:721
+#: app_ui/document_dialog.py:725
 msgid "Actions"
 msgstr "Aktionen"
 
-#: app_ui/document_dialog.py:729 app_ui/pages/dashboard.py:1380
+#: app_ui/document_dialog.py:733 app_ui/pages/dashboard.py:1380
 msgid "Description"
 msgstr "Beschreibung"
 
-#: app_ui/document_dialog.py:736 app_ui/findings_view.py:72
+#: app_ui/document_dialog.py:740 app_ui/findings_view.py:72
 #: app_ui/pages/findings.py:31
 msgid "Deadline"
 msgstr "Frist"
 
-#: app_ui/document_dialog.py:743 app_ui/pages/dashboard.py:1336
+#: app_ui/document_dialog.py:747 app_ui/pages/dashboard.py:1336
 msgid "Certain"
 msgstr "Sicher"
 
-#: app_ui/document_dialog.py:753
+#: app_ui/document_dialog.py:757
 msgid "Yes"
 msgstr "Ja"
 
-#: app_ui/document_dialog.py:755
+#: app_ui/document_dialog.py:759
 msgid "No"
 msgstr "Nein"
 
-#: app_ui/document_dialog.py:761
+#: app_ui/document_dialog.py:765
 msgid "No actions detected."
 msgstr "Keine Aktionen erkannt."
 
-#: app_ui/document_dialog.py:766
+#: app_ui/document_dialog.py:770
 msgid "Cross-references"
 msgstr "Querverweise"
 
-#: app_ui/document_dialog.py:818
+#: app_ui/document_dialog.py:822
 #, python-brace-format
 msgid "Page: {page}"
 msgstr "Seite: {page}"
 
-#: app_ui/document_dialog.py:847
+#: app_ui/document_dialog.py:851
 msgid "Field"
 msgstr "Feld"
 
-#: app_ui/document_dialog.py:848
+#: app_ui/document_dialog.py:852
 msgid "Value"
 msgstr "Wert"
 
-#: app_ui/document_dialog.py:879
+#: app_ui/document_dialog.py:883
 msgid "(empty table)"
 msgstr "(leere Tabelle)"
 
-#: app_ui/document_dialog.py:885
+#: app_ui/document_dialog.py:889
 msgid "No tables detected."
 msgstr "Keine Tabellen erkannt."
 
-#: app_ui/document_dialog.py:905
+#: app_ui/document_dialog.py:909
 msgid "PDF cannot be displayed."
 msgstr "PDF kann nicht angezeigt werden."
 
-#: app_ui/document_dialog.py:967 app_ui/pages/browser.py:877
+#: app_ui/document_dialog.py:971 app_ui/pages/browser.py:877
 #, python-brace-format
 msgid "Relevance: {score:.0%}"
 msgstr "Relevanz: {score:.0%}"
 
-#: app_ui/document_dialog.py:981
+#: app_ui/document_dialog.py:985
 msgid "Cross-reference cluster"
 msgstr "Querverweis-Cluster"
 
-#: app_ui/document_dialog.py:991
+#: app_ui/document_dialog.py:995
 msgid "Similar documents"
 msgstr "Ähnliche Dokumente"
 
-#: app_ui/document_dialog.py:1006
+#: app_ui/document_dialog.py:1010
 msgid "Pinned — unpin"
 msgstr "Angeheftet — Lösen"
 
-#: app_ui/document_dialog.py:1006 app_ui/pages/browser.py:914
+#: app_ui/document_dialog.py:1010 app_ui/pages/browser.py:914
 msgid "Pin"
 msgstr "Anheften"
 
-#: app_ui/document_dialog.py:1023
+#: app_ui/document_dialog.py:1027
 msgid "Open in Paperless-ngx"
 msgstr "In Paperless-ngx öffnen"
 
-#: app_ui/document_dialog.py:1033
+#: app_ui/document_dialog.py:1037
 #, python-brace-format
 msgid "Re-ingest document #{id}?"
 msgstr "Dokument #{id} neu einlesen?"
 
-#: app_ui/document_dialog.py:1036
+#: app_ui/document_dialog.py:1040
 msgid ""
 "Its extraction and search index are deleted and built again from the PDF."
 " Every page goes through the vision model once more, which can take a few"
@@ -1228,11 +1232,11 @@ msgstr ""
 "Jede Seite läuft dafür noch einmal durch das Vision-Modell – das kann "
 "einige Minuten dauern."
 
-#: app_ui/document_dialog.py:1042
+#: app_ui/document_dialog.py:1046
 msgid "Hint for the vision model (optional)"
 msgstr "Hinweis für das Vision-Modell (optional)"
 
-#: app_ui/document_dialog.py:1044
+#: app_ui/document_dialog.py:1048
 msgid ""
 "e.g. The blood pressure values are handwritten; the second one reads "
 "210/80, not 210/180."
@@ -1240,7 +1244,7 @@ msgstr ""
 "z. B. Die Blutdruckwerte sind handschriftlich; der zweite lautet 210/80, "
 "nicht 210/180."
 
-#: app_ui/document_dialog.py:1053
+#: app_ui/document_dialog.py:1057
 msgid ""
 "Tell the model what it misread and how to read it. The hint stays with "
 "the document and is used on every later re-ingest too; clear the field to"
@@ -1250,45 +1254,45 @@ msgstr ""
 "ist. Der Hinweis bleibt am Dokument und gilt bei jedem späteren Neu-"
 "Einlesen; leere das Feld, um ihn zu entfernen."
 
-#: app_ui/document_dialog.py:1062
+#: app_ui/document_dialog.py:1066
 msgid "Re-ingest"
 msgstr "Neu einlesen"
 
-#: app_ui/document_dialog.py:1089
+#: app_ui/document_dialog.py:1093
 #, python-brace-format
 msgid "Re-ingesting document #{id} …"
 msgstr "Dokument #{id} wird neu eingelesen …"
 
-#: app_ui/document_dialog.py:1099
+#: app_ui/document_dialog.py:1103
 #, python-brace-format
 msgid "#{id} re-ingested."
 msgstr "#{id} neu eingelesen."
 
-#: app_ui/document_dialog.py:1104
+#: app_ui/document_dialog.py:1108
 #, python-brace-format
 msgid "Error during re-ingest: {err}"
 msgstr "Fehler beim Neu-Einlesen: {err}"
 
-#: app_ui/document_dialog.py:1118
+#: app_ui/document_dialog.py:1122
 msgid "Download debug data (zip)"
 msgstr "Debug-Daten herunterladen (ZIP)"
 
-#: app_ui/document_dialog.py:1125
+#: app_ui/document_dialog.py:1129
 msgid "Re-ingest (extraction + embedding)"
 msgstr "Neu einlesen (Extraktion + Embedding)"
 
-#: app_ui/document_dialog.py:1174 app_ui/document_dialog.py:1179
+#: app_ui/document_dialog.py:1178 app_ui/document_dialog.py:1183
 #: app_ui/pages/chat.py:2355
 #, python-brace-format
 msgid "Show all {n}"
 msgstr "Alle {n} anzeigen"
 
-#: app_ui/document_dialog.py:1179 app_ui/pages/chat.py:2355
+#: app_ui/document_dialog.py:1183 app_ui/pages/chat.py:2355
 #: app_ui/pages/findings.py:315
 msgid "Show fewer"
 msgstr "Weniger anzeigen"
 
-#: app_ui/document_dialog.py:1184
+#: app_ui/document_dialog.py:1188
 msgid "Open in the browser"
 msgstr "Im Browser öffnen"
 
@@ -1398,7 +1402,7 @@ msgstr "Titel"
 
 #: app_ui/dossier_save.py:166 app_ui/pages/findings.py:31
 msgid "Insight"
-msgstr "Hinweis"
+msgstr "Auszug"
 
 #: app_ui/dossier_save.py:172
 #, python-brace-format
@@ -2821,7 +2825,7 @@ msgstr ""
 #: app_ui/pages/findings.py:1343 app_ui/pages/findings.py:1819
 #: app_ui/quick_switcher.py:132 app_ui/quick_switcher.py:151
 msgid "Findings"
-msgstr "Hinweise"
+msgstr "Erkenntnisse"
 
 #: app_ui/help_dialog.py:32
 msgid ""
@@ -2852,7 +2856,7 @@ msgstr ""
 "Deine Notizen und das Langzeitgedächtnis des Assistenten an einem Ort — "
 "ein Dateibaum mit Markdown-Editor, auch in Obsidian bearbeitbar. Der Chat"
 " durchsucht diese Notizen und liest die Fakten, die er über dich "
-"gespeichert hat. Sprachmemos, Rechercheberichte und Funde landen "
+"gespeichert hat. Sprachmemos, Rechercheberichte und Erkenntnisse landen "
 "ebenfalls hier."
 
 #: app_ui/help_dialog.py:41 app_ui/inference_status.py:15
@@ -3418,7 +3422,7 @@ msgstr "Embedding ({name})"
 msgid "Embedding"
 msgstr "Embedding"
 
-#: app_ui/ingest_run_view.py:46 app_ui/ingest_run_view.py:193
+#: app_ui/ingest_run_view.py:46 app_ui/ingest_run_view.py:195
 msgid "OCR"
 msgstr "OCR"
 
@@ -3438,100 +3442,105 @@ msgstr "prüft Zahlen, Seite {p} ({k} von {n} gescannten Seiten)"
 
 #: app_ui/ingest_run_view.py:53
 #, python-brace-format
+msgid "reading lost lines again, page {p}"
+msgstr "liest verlorene Zeilen neu, Seite {p}"
+
+#: app_ui/ingest_run_view.py:55
+#, python-brace-format
 msgid "page {p} by vision ({k} of {n})"
 msgstr "Seite {p} per Vision ({k} von {n})"
 
-#: app_ui/ingest_run_view.py:55
+#: app_ui/ingest_run_view.py:57
 #, python-brace-format
 msgid "pictures on page {p}"
 msgstr "Bilder auf Seite {p}"
 
-#: app_ui/ingest_run_view.py:58
+#: app_ui/ingest_run_view.py:60
 #, python-brace-format
 msgid "summary, actions, references: part {k} of {n}"
 msgstr "Zusammenfassung, Aufgaben, Bezüge: Teil {k} von {n}"
 
-#: app_ui/ingest_run_view.py:59
+#: app_ui/ingest_run_view.py:61
 msgid "summary, actions, references"
 msgstr "Zusammenfassung, Aufgaben, Bezüge"
 
-#: app_ui/ingest_run_view.py:61
+#: app_ui/ingest_run_view.py:63
 msgid "summary of the parts"
 msgstr "Zusammenfassung der Teile"
 
-#: app_ui/ingest_run_view.py:63
+#: app_ui/ingest_run_view.py:65
 msgid "a closer look at charts and photos"
 msgstr "genauer Blick auf Diagramme und Fotos"
 
-#: app_ui/ingest_run_view.py:65
+#: app_ui/ingest_run_view.py:67
 msgid "linking pictures to the document"
 msgstr "verknüpft Bilder mit dem Dokument"
 
-#: app_ui/ingest_run_view.py:70
+#: app_ui/ingest_run_view.py:72
 #, python-brace-format
 msgid "chunk {k} of {n}, page {p}"
 msgstr "Chunk {k} von {n}, Seite {p}"
 
-#: app_ui/ingest_run_view.py:71
+#: app_ui/ingest_run_view.py:73
 #, python-brace-format
 msgid "chunk {k} of {n}"
 msgstr "Chunk {k} von {n}"
 
-#: app_ui/ingest_run_view.py:119 app_ui/worker_admin.py:68
+#: app_ui/ingest_run_view.py:121 app_ui/worker_admin.py:68
 msgid "now"
 msgstr "jetzt"
 
-#: app_ui/ingest_run_view.py:141
+#: app_ui/ingest_run_view.py:143
 msgid "idle"
 msgstr "Leerlauf"
 
-#: app_ui/ingest_run_view.py:146
+#: app_ui/ingest_run_view.py:148
 msgid "starting"
 msgstr "startet"
 
-#: app_ui/ingest_run_view.py:159
+#: app_ui/ingest_run_view.py:161
 msgid "model host"
 msgstr "Modell-Host"
 
-#: app_ui/ingest_run_view.py:161
+#: app_ui/ingest_run_view.py:163
 #, python-brace-format
 msgid "{n} waiting"
 msgstr "{n} warten"
 
-#: app_ui/ingest_run_view.py:162
+#: app_ui/ingest_run_view.py:164
 msgid "this server"
 msgstr "dieser Server"
 
-#: app_ui/ingest_run_view.py:170
+#: app_ui/ingest_run_view.py:172
 msgid "waiting for embedding"
 msgstr "wartet auf Embedding"
 
-#: app_ui/ingest_run_view.py:179
+#: app_ui/ingest_run_view.py:181
 msgid "Nothing read yet."
 msgstr "Noch nichts gelesen."
 
-#: app_ui/ingest_run_view.py:193
+#: app_ui/ingest_run_view.py:195
 msgid "PDF text"
 msgstr "PDF-Text"
 
-#: app_ui/ingest_run_view.py:193
+#: app_ui/ingest_run_view.py:195
 msgid "vision"
 msgstr "Vision"
 
-#: app_ui/ingest_run_view.py:193
+#: app_ui/ingest_run_view.py:195
 msgid "blank"
 msgstr "leer"
 
-#: app_ui/ingest_run_view.py:218
+#: app_ui/ingest_run_view.py:220
 #, python-brace-format
 msgid "{n} chunks"
 msgstr "{n} Chunks"
 
-#: app_ui/ingest_run_view.py:226
+#: app_ui/ingest_run_view.py:228
 msgid "read, waiting for embedding"
 msgstr "gelesen, wartet auf Embedding"
 
-#: app_ui/ingest_run_view.py:228 app_ui/worker_admin.py:153
+#: app_ui/ingest_run_view.py:230 app_ui/worker_admin.py:153
 #: werkbank/v2/ui/style.py:98
 msgid "waiting"
 msgstr "wartet"
@@ -3921,9 +3930,9 @@ msgid ""
 "the server and acts as you — it sees exactly the documents you can see, "
 "nothing more. You can withdraw this at any time."
 msgstr ""
-"Erinnerungen und Hinweise werden vorbereitet, während du die App nicht "
-"benutzt. Dafür bewahrt PaperlessBrain deinen Paperless-Zugangstoken "
-"verschlüsselt auf dem Server auf und handelt in deinem Namen — es sieht "
+"Erinnerungen und Erkenntnisse werden vorbereitet, während du die App "
+"nicht benutzt. Dafür bewahrt PaperlessBrain deinen Paperless-Zugangstoken"
+" verschlüsselt auf dem Server auf und handelt in deinem Namen — es sieht "
 "genau die Dokumente, die du sehen darfst, nicht mehr. Du kannst das "
 "jederzeit widerrufen."
 
@@ -3965,7 +3974,7 @@ msgstr "Erlaube zuerst den Hintergrundzugriff."
 
 #: app_ui/proactive_settings.py:102
 msgid "Proactive reminders and insights"
-msgstr "Proaktive Erinnerungen und Hinweise"
+msgstr "Proaktive Erinnerungen und Erkenntnisse"
 
 #: app_ui/proactive_settings.py:108
 msgid "Needs background access."
@@ -3995,7 +4004,7 @@ msgstr "Dieses Modell ist für proaktive Aufgaben nicht erlaubt."
 
 #: app_ui/proactive_settings.py:179
 msgid "Model for reminders and insights"
-msgstr "Modell für Erinnerungen und Hinweise"
+msgstr "Modell für Erinnerungen und Erkenntnisse"
 
 #: app_ui/proactive_settings.py:182
 #, python-brace-format
@@ -4080,7 +4089,7 @@ msgstr "Diese App (Push)"
 
 #: app_ui/proactive_settings.py:283
 msgid "Send reminders and insights via"
-msgstr "Erinnerungen und Hinweise senden über"
+msgstr "Erinnerungen und Erkenntnisse senden über"
 
 #: app_ui/proactive_settings.py:285
 msgid "Turn on at least one channel above."
@@ -4224,7 +4233,7 @@ msgid ""
 "finding goes out at the day and time you pick."
 msgstr ""
 "Fristerinnerungen kommen zu dieser Uhrzeit. Eine Erinnerung, die du an "
-"einem Fund setzt, kommt am gewählten Tag zur gewählten Uhrzeit."
+"einer Erkenntnis setzt, kommt am gewählten Tag zur gewählten Uhrzeit."
 
 #: app_ui/proactive_settings.py:537
 msgid "Enter whole numbers of days, separated by commas."
@@ -4252,10 +4261,10 @@ msgid ""
 "night's analysis as well. A reminder you set for a time of your own is "
 "sent then. The same time twice = no quiet hours."
 msgstr ""
-"Erinnerungen und Hinweise aus dieser Zeit werden gesendet, wenn sie endet"
-" – auch die der nächtlichen Analyse. Eine Erinnerung, für die du selbst "
-"eine Uhrzeit gewählt hast, kommt zu dieser Uhrzeit. Zweimal dieselbe "
-"Uhrzeit = keine Ruhezeit."
+"Erinnerungen und Erkenntnisse aus dieser Zeit werden gesendet, wenn sie "
+"endet – auch die der nächtlichen Analyse. Eine Erinnerung, für die du "
+"selbst eine Uhrzeit gewählt hast, kommt zu dieser Uhrzeit. Zweimal "
+"dieselbe Uhrzeit = keine Ruhezeit."
 
 #: app_ui/proactive_settings.py:575
 msgid "Enter times as HH:MM."
@@ -4263,7 +4272,7 @@ msgstr "Gib die Uhrzeiten als HH:MM ein."
 
 #: app_ui/proactive_settings.py:585
 msgid "Language of findings"
-msgstr "Sprache der Hinweise"
+msgstr "Sprache der Erkenntnisse"
 
 #: app_ui/proactive_settings.py:586
 msgid "Same as the app"
@@ -4271,7 +4280,7 @@ msgstr "Wie die App"
 
 #: app_ui/proactive_settings.py:592
 msgid "Saved — applies to new findings."
-msgstr "Gespeichert — gilt für neue Hinweise."
+msgstr "Gespeichert — gilt für neue Erkenntnisse."
 
 #: app_ui/proactive_settings.py:604
 msgid "nothing sent yet"
@@ -4351,7 +4360,7 @@ msgstr "Sicherung"
 
 #: app_ui/quick_switcher.py:167
 msgid "Go to … documents, notes, findings, settings"
-msgstr "Gehe zu … Dokumente, Notizen, Hinweise, Einstellungen"
+msgstr "Gehe zu … Dokumente, Notizen, Erkenntnisse, Einstellungen"
 
 #: app_ui/pages/findings.py:1047 app_ui/pages/findings.py:1967
 #: app_ui/quick_switcher.py:195
@@ -4427,7 +4436,7 @@ msgstr "Dringlichkeit: {urgency}"
 
 #: app_ui/pages/findings.py:965 app_ui/research_routes.py:88
 msgid "Finding"
-msgstr "Hinweis"
+msgstr "Erkenntnis"
 
 #: app_ui/save_chooser.py:42
 msgid "Save the selected text"
@@ -4456,7 +4465,7 @@ msgstr "Zu einem Dossier hinzufügen"
 #: app_ui/save_chooser.py:48
 msgid "Part of a matter you follow in Findings — as an AI summary or verbatim."
 msgstr ""
-"Teil einer Angelegenheit, die du unter „Hinweise“ verfolgst — als KI-"
+"Teil einer Angelegenheit, die du unter „Erkenntnisse“ verfolgst — als KI-"
 "Zusammenfassung oder wörtlich."
 
 #: app_ui/save_chooser.py:49
@@ -5381,11 +5390,11 @@ msgstr "Dossier erneut prüfen"
 
 #: app_ui/worker_admin.py:34
 msgid "Note a settled finding in its dossier"
-msgstr "Erledigten Fund im Dossier vermerken"
+msgstr "Erledigte Erkenntnis im Dossier vermerken"
 
 #: app_ui/worker_admin.py:35
 msgid "Check dossiers for settled findings"
-msgstr "Dossiers auf erledigte Funde prüfen"
+msgstr "Dossiers auf erledigte Erkenntnisse prüfen"
 
 #: app_ui/worker_admin.py:36
 msgid "Queue pending dossier rescans"
@@ -5397,7 +5406,7 @@ msgstr "Ordnerübersicht schreiben"
 
 #: app_ui/worker_admin.py:38
 msgid "Turn analyses into findings"
-msgstr "Analysen in Funde umsetzen"
+msgstr "Analysen in Erkenntnisse umsetzen"
 
 #: app_ui/worker_admin.py:39
 msgid "Look for new documents"
@@ -5604,16 +5613,16 @@ msgstr "Aktualisieren"
 
 #: app_ui/worker_admin.py:206
 msgid "Check dossiers for settled findings now"
-msgstr "Dossiers jetzt auf erledigte Funde prüfen"
+msgstr "Dossiers jetzt auf erledigte Erkenntnisse prüfen"
 
 #: app_ui/worker_admin.py:207
 msgid ""
 "Queues the check the worker runs at every start: each finding marked done"
 " or dismissed whose dossier does not say so yet gets its note. No model."
 msgstr ""
-"Reiht die Prüfung ein, die der Worker bei jedem Start macht: Jeder "
-"erledigte oder verworfene Fund, dessen Dossier das noch nicht sagt, "
-"bekommt seinen Vermerk. Ohne Modell."
+"Reiht die Prüfung ein, die der Worker bei jedem Start macht: Jede "
+"erledigte oder verworfene Erkenntnis, deren Dossier das noch nicht sagt, "
+"bekommt ihren Vermerk. Ohne Modell."
 
 #: app_ui/pages/admin.py:70
 msgid "Admins only"
@@ -7497,8 +7506,8 @@ msgid ""
 "Findings and dossiers are managed on the Findings page. Editing the file "
 "can change their state."
 msgstr ""
-"Hinweise und Dossiers werden auf der Seite Hinweise verwaltet. Die Datei "
-"zu bearbeiten kann ihren Zustand ändern."
+"Erkenntnisse und Dossiers werden auf der Seite Erkenntnisse verwaltet. "
+"Die Datei zu bearbeiten kann ihren Zustand ändern."
 
 #: app_ui/pages/brain.py:1118
 msgid ""
@@ -7524,7 +7533,7 @@ msgstr ""
 
 #: app_ui/pages/brain.py:1124
 msgid "Open Findings"
-msgstr "Hinweise öffnen"
+msgstr "Erkenntnisse öffnen"
 
 #: app_ui/pages/brain.py:1125 app_ui/pages/brain.py:1126
 #: app_ui/pages/settings.py:1008
@@ -8178,7 +8187,7 @@ msgstr "Älter"
 
 #: app_ui/pages/chat.py:2216
 msgid "About a finding"
-msgstr "Zu einem Hinweis"
+msgstr "Zu einer Erkenntnis"
 
 #: app_ui/pages/chat.py:2217
 msgid "About a dossier"
@@ -8186,7 +8195,7 @@ msgstr "Zu einem Dossier"
 
 #: app_ui/pages/chat.py:2218
 msgid "About the findings overview"
-msgstr "Zur Übersicht der Hinweise"
+msgstr "Zur Übersicht der Erkenntnisse"
 
 #: app_ui/pages/chat.py:2255 app_ui/pages/chat.py:2319
 #: app_ui/pages/chat.py:4755
@@ -8628,11 +8637,11 @@ msgstr "Zum Thema: {name}"
 
 #: app_ui/pages/chat.py:4507
 msgid "Back to finding"
-msgstr "Zurück zum Hinweis"
+msgstr "Zurück zur Erkenntnis"
 
 #: app_ui/pages/chat.py:4513
 msgid "Remove finding from the chat"
-msgstr "Hinweis aus dem Chat entfernen"
+msgstr "Erkenntnis aus dem Chat entfernen"
 
 #: app_ui/pages/chat.py:4522
 msgid "Remove dossier from the chat"
@@ -8640,7 +8649,7 @@ msgstr "Dossier aus dem Chat entfernen"
 
 #: app_ui/pages/chat.py:4526
 msgid "About: the findings overview"
-msgstr "Zum Thema: Übersicht der Hinweise"
+msgstr "Zum Thema: Übersicht der Erkenntnisse"
 
 #: app_ui/pages/chat.py:4531
 msgid "Remove the overview from the chat"
@@ -8703,7 +8712,7 @@ msgid ""
 "Put in front of the question: an opened finding or dossier, pinned "
 "documents."
 msgstr ""
-"Vor die Frage gestellt: ein geöffneter Hinweis oder ein Dossier, "
+"Vor die Frage gestellt: eine geöffnete Erkenntnis oder ein Dossier, "
 "angeheftete Dokumente."
 
 #: app_ui/pages/chat.py:4697
@@ -9807,7 +9816,7 @@ msgstr "Suche …"
 #: app_ui/pages/findings.py:1071 app_ui/pages/findings.py:1819
 #: proactive/dossiers.py:411
 msgid "Insights"
-msgstr "Erkenntnisse"
+msgstr "Auszüge"
 
 #: app_ui/pages/findings.py:1095 app_ui/pages/findings.py:1346
 #: app_ui/pages/findings.py:1407
@@ -9978,7 +9987,7 @@ msgstr "Nichts fällig."
 
 #: app_ui/pages/findings.py:1377
 msgid "Latest insights"
-msgstr "Neueste Erkenntnisse"
+msgstr "Neueste Auszüge"
 
 #: app_ui/pages/findings.py:1409
 msgid "Open and relevant"
@@ -10002,8 +10011,8 @@ msgid ""
 "Open findings whose topic has no dossier. File one into a dossier with "
 "the folder icon; its documents join that dossier."
 msgstr ""
-"Offene Hinweise, deren Thema kein Dossier hat. Mit dem Ordner-Symbol "
-"legst du einen in ein Dossier ab; seine Dokumente kommen mit."
+"Offene Erkenntnisse, deren Thema kein Dossier hat. Mit dem Ordner-Symbol "
+"legst du eine in ein Dossier ab; ihre Dokumente kommen mit."
 
 #: app_ui/pages/findings.py:1441 app_ui/pages/findings.py:2441
 msgid "Nothing here."
@@ -10011,11 +10020,11 @@ msgstr "Hier ist nichts."
 
 #: app_ui/pages/findings.py:1466
 msgid "Finding as PDF"
-msgstr "Hinweis als PDF"
+msgstr "Erkenntnis als PDF"
 
 #: app_ui/pages/findings.py:1469
 msgid "Finding as Word document"
-msgstr "Hinweis als Word-Dokument"
+msgstr "Erkenntnis als Word-Dokument"
 
 #: app_ui/pages/findings.py:1472
 msgid "Move to another dossier"
@@ -10191,7 +10200,7 @@ msgstr "{n} Befunde"
 #: app_ui/pages/findings.py:1796 app_ui/pages/findings.py:2455
 #, python-brace-format
 msgid "{n} insights"
-msgstr "{n} Erkenntnisse"
+msgstr "{n} Auszüge"
 
 #: app_ui/pages/findings.py:1798
 #, python-brace-format
@@ -10254,7 +10263,7 @@ msgid ""
 "from its findings)."
 msgstr ""
 "{n} Dokumente dieser Angelegenheit sind noch nicht im Dossier (von dir "
-"hinzugefügt oder aus seinen Hinweisen)."
+"hinzugefügt oder aus seinen Erkenntnissen)."
 
 #: app_ui/pages/findings.py:1855
 msgid ""
@@ -10279,8 +10288,8 @@ msgstr ""
 #: app_ui/pages/findings.py:1870
 msgid "This dossier has no documents yet. Add some, or file a finding into it."
 msgstr ""
-"Dieses Dossier hat noch keine Dokumente. Füge welche hinzu oder lege "
-"einen Hinweis darin ab."
+"Dieses Dossier hat noch keine Dokumente. Füge welche hinzu oder lege eine"
+" Erkenntnis darin ab."
 
 #: app_ui/pages/findings.py:1876
 msgid ""
@@ -10288,7 +10297,7 @@ msgid ""
 "insights, research and added documents stay."
 msgstr ""
 "Neu erstellen eingeplant. Stand, Zeitleiste und offene Fragen werden neu "
-"geschrieben; deine Erkenntnisse, Recherchen und hinzugefügten Dokumente "
+"geschrieben; deine Auszüge, Recherchen und hinzugefügten Dokumente "
 "bleiben."
 
 #: app_ui/pages/findings.py:1884
@@ -10322,15 +10331,15 @@ msgstr ""
 #: app_ui/pages/findings.py:1906
 msgid "Searching your archive and asking your model for reminders and insights …"
 msgstr ""
-"Durchsuche dein Archiv und frage dein Modell für Erinnerungen und "
-"Hinweise …"
+"Durchsuche dein Archiv und frage dein Modell nach Erinnerungen und "
+"Erkenntnissen …"
 
 #: app_ui/pages/findings.py:1914
 #, python-brace-format
 msgid "Your model for reminders and insights cannot be used right now ({why})."
 msgstr ""
-"Dein Modell für Erinnerungen und Hinweise lässt sich gerade nicht nutzen "
-"({why})."
+"Dein Modell für Erinnerungen und Erkenntnisse lässt sich gerade nicht "
+"nutzen ({why})."
 
 #: app_ui/pages/findings.py:1920
 #, python-brace-format
@@ -10370,7 +10379,7 @@ msgid ""
 "The finding moves to the dossier's topic; its documents join the dossier "
 "and are read on the next rescan."
 msgstr ""
-"Der Hinweis bekommt das Thema des Dossiers; seine Dokumente kommen ins "
+"Die Erkenntnis bekommt das Thema des Dossiers; ihre Dokumente kommen ins "
 "Dossier und werden beim nächsten Neu-Erstellen gelesen."
 
 #: app_ui/pages/findings.py:2016 app_ui/pages/findings.py:2593
@@ -10400,11 +10409,11 @@ msgstr "Noch nicht geschrieben — er entsteht aus den Dokumenten dieser Sache."
 
 #: app_ui/pages/findings.py:2051
 msgid "Save insights from the chat to fill this dossier."
-msgstr "Speichere Erkenntnisse aus dem Chat, um dieses Dossier zu füllen."
+msgstr "Speichere Auszüge aus dem Chat, um dieses Dossier zu füllen."
 
 #: app_ui/pages/findings.py:2058
 msgid "Latest insight"
-msgstr "Neueste Erkenntnis"
+msgstr "Neuester Auszug"
 
 #: app_ui/pages/findings.py:2060
 #, python-brace-format
@@ -10470,15 +10479,15 @@ msgstr "Gespräch öffnen"
 
 #: app_ui/pages/findings.py:2159
 msgid "Insight removed."
-msgstr "Erkenntnis entfernt."
+msgstr "Auszug entfernt."
 
 #: app_ui/pages/findings.py:2164
 msgid "Remove this insight from the dossier? The chat conversation stays."
-msgstr "Diese Erkenntnis aus dem Dossier entfernen? Das Chat-Gespräch bleibt."
+msgstr "Diesen Auszug aus dem Dossier entfernen? Das Chat-Gespräch bleibt."
 
 #: app_ui/pages/findings.py:2165
 msgid "Remove insight"
-msgstr "Erkenntnis entfernen"
+msgstr "Auszug entfernen"
 
 #: app_ui/pages/findings.py:2192 proactive/dossiers.py:246
 #, python-brace-format
@@ -10530,13 +10539,13 @@ msgid ""
 "join the dossier you pick. A finding whose documents all move goes along."
 msgstr ""
 "Sie verlassen „{name}“ endgültig — „Neu erstellen“ holt sie nicht zurück "
-"— und kommen in das gewählte Dossier. Ein Fund, dessen Dokumente alle "
-"umziehen, geht mit."
+"— und kommen in das gewählte Dossier. Eine Erkenntnis, deren Dokumente "
+"alle umziehen, geht mit."
 
 #: app_ui/pages/findings.py:2336
 #, python-brace-format
 msgid "Moved. {n} findings went along."
-msgstr "Verschoben. {n} Funde sind mitgegangen."
+msgstr "Verschoben. {n} Erkenntnisse sind mitgegangen."
 
 #: app_ui/pages/findings.py:2336
 msgid "Moved."
@@ -10553,7 +10562,7 @@ msgid ""
 "their findings stay where they are."
 msgstr ""
 "{n} Dokumente aus „{name}“ herausnehmen? „Neu erstellen“ holt sie nicht "
-"zurück; ihre Funde bleiben, wo sie sind."
+"zurück; ihre Erkenntnisse bleiben, wo sie sind."
 
 #: app_ui/pages/findings.py:2361
 msgid "There is no other dossier to merge with."
@@ -10572,7 +10581,7 @@ msgid ""
 "the model files under “{name}” lands there too. “{name}” itself is kept "
 "as a record under “Deleted dossiers”."
 msgstr ""
-"Das gewählte Dossier übernimmt seine Funde, Dokumente, Erkenntnisse, "
+"Das gewählte Dossier übernimmt seine Erkenntnisse, Dokumente, Auszüge, "
 "Fragen und Recherchen und behält seinen Namen als Alias: Ein neues "
 "Dokument, das das Modell unter „{name}“ ablegt, landet ebenfalls dort. "
 "„{name}“ selbst bleibt als Eintrag unter „Gelöschte Dossiers“."
@@ -10626,8 +10635,8 @@ msgid ""
 "Closed matters. Their findings are done, nothing is sent for them; a new "
 "document of the matter is only noted. Unarchive brings everything back."
 msgstr ""
-"Abgeschlossene Sachen. Ihre Funde sind erledigt, dazu wird nichts mehr "
-"gesendet; ein neues Dokument der Sache wird nur vermerkt. "
+"Abgeschlossene Sachen. Ihre Erkenntnisse sind erledigt, dazu wird nichts "
+"mehr gesendet; ein neues Dokument der Sache wird nur vermerkt. "
 "„Wiederherstellen“ holt alles zurück."
 
 #: app_ui/pages/findings.py:2438
@@ -10691,7 +10700,7 @@ msgstr ""
 
 #: app_ui/pages/findings.py:2509
 msgid "Archived. Its findings are done; you find it under Archive."
-msgstr "Archiviert. Seine Funde sind erledigt; du findest es unter Archiv."
+msgstr "Archiviert. Seine Erkenntnisse sind erledigt; du findest es unter Archiv."
 
 #: app_ui/pages/findings.py:2512
 #, python-brace-format
@@ -10700,9 +10709,9 @@ msgid ""
 "is sent for them any more. A new document of the matter is only noted. "
 "You can unarchive it at any time."
 msgstr ""
-"„{name}“ archivieren? Seine offenen Funde und Fristen werden geschlossen,"
-" und dazu wird nichts mehr gesendet. Ein neues Dokument der Sache wird "
-"nur vermerkt. Du kannst es jederzeit aus dem Archiv holen."
+"„{name}“ archivieren? Seine offenen Erkenntnisse und Fristen werden "
+"geschlossen, und dazu wird nichts mehr gesendet. Ein neues Dokument der "
+"Sache wird nur vermerkt. Du kannst es jederzeit aus dem Archiv holen."
 
 #: app_ui/pages/findings.py:2523
 msgid "Deleted. A record is kept under “Deleted dossiers”."
@@ -10715,10 +10724,10 @@ msgid ""
 "nothing is read again. A record — name, documents, insights — is kept "
 "under “Deleted dossiers”, so you can restore or reset it later."
 msgstr ""
-"„{name}“ löschen? Seine Funde bleiben (sie erscheinen als „nicht in einem"
-" Dossier“), und nichts wird neu gelesen. Ein Eintrag — Name, Dokumente, "
-"Erkenntnisse — bleibt unter „Gelöschte Dossiers“, damit du es später "
-"wiederherstellen oder zurücksetzen kannst."
+"„{name}“ löschen? Seine Erkenntnisse bleiben (sie erscheinen als „nicht "
+"in einem Dossier“), und nichts wird neu gelesen. Ein Eintrag — Name, "
+"Dokumente, Auszüge — bleibt unter „Gelöschte Dossiers“, damit du es "
+"später wiederherstellen oder zurücksetzen kannst."
 
 #: app_ui/pages/findings.py:2534
 msgid ""
@@ -10735,7 +10744,8 @@ msgid ""
 "model is free, and writes findings — and a dossier — again."
 msgstr ""
 "Zurückgesetzt. {n} Dokumente sind eingereiht; der Worker liest sie, "
-"sobald das Modell frei ist, und schreibt Funde — und ein Dossier — neu."
+"sobald das Modell frei ist, und schreibt Erkenntnisse — und ein Dossier —"
+" neu."
 
 #: app_ui/pages/findings.py:2562
 #, python-brace-format
@@ -10745,10 +10755,10 @@ msgid ""
 "documents again as if new. A record of the dossier is kept under “Deleted"
 " dossiers”."
 msgstr ""
-"„{name}“ zurücksetzen? Das Dossier und seine {n} Funde werden gelöscht — "
-"auch Notizen und Rechercheergebnisse darin — und der Worker liest seine "
-"Dokumente neu, als wären sie neu. Ein Eintrag des Dossiers bleibt unter "
-"„Gelöschte Dossiers“."
+"„{name}“ zurücksetzen? Das Dossier und seine {n} Erkenntnisse werden "
+"gelöscht — auch Notizen und Rechercheergebnisse darin — und der Worker "
+"liest seine Dokumente neu, als wären sie neu. Ein Eintrag des Dossiers "
+"bleibt unter „Gelöschte Dossiers“."
 
 #: app_ui/pages/findings.py:2565
 msgid "Reset"
@@ -10774,10 +10784,10 @@ msgid ""
 "themselves."
 msgstr ""
 "Ein Dossier ist ein Ordner für eine Angelegenheit. Es beginnt leer: Füge "
-"Dokumente hinzu, lege Hinweise darin ab oder speichere Chat-Antworten "
-"darin — dann schreibt das Modell mit „Neu erstellen“ Stand, Zeitleiste "
-"und offene Fragen aus diesen Dokumenten. Neue Hinweise, deren Thema zu "
-"seinem Namen passt, landen von selbst darin."
+"Dokumente hinzu, lege Erkenntnisse darin ab oder speichere Chat-Antworten"
+" darin — dann schreibt das Modell mit „Neu erstellen“ Stand, Zeitleiste "
+"und offene Fragen aus diesen Dokumenten. Neue Erkenntnisse, deren Thema "
+"zu seinem Namen passt, landen von selbst darin."
 
 #: app_ui/pages/findings.py:2621
 msgid "Folder (use / for subfolders)"
@@ -10802,8 +10812,8 @@ msgid ""
 "Only the name changes. The dossier keeps its topic, so new findings and "
 "documents of this matter still land in it."
 msgstr ""
-"Nur der Name ändert sich. Das Dossier behält sein Thema, neue Hinweise "
-"und Dokumente dieser Angelegenheit landen also weiter darin."
+"Nur der Name ändert sich. Das Dossier behält sein Thema, neue "
+"Erkenntnisse und Dokumente dieser Angelegenheit landen also weiter darin."
 
 #: app_ui/pages/findings.py:2639
 msgid "(top level)"
@@ -11393,7 +11403,7 @@ msgstr "Einstellungen importieren und exportieren"
 
 #: app_ui/pages/settings.py:533
 msgid "Reminders, insights and notification channels"
-msgstr "Erinnerungen, Hinweise und Benachrichtigungskanäle"
+msgstr "Erinnerungen, Erkenntnisse und Benachrichtigungskanäle"
 
 #: app_ui/pages/settings.py:544
 msgid "Proactive system"
@@ -11401,7 +11411,7 @@ msgstr "Proaktives System"
 
 #: app_ui/pages/settings.py:545
 msgid "Deadline reminders and insights while you are away"
-msgstr "Fristerinnerungen und Hinweise, während du nicht da bist"
+msgstr "Fristerinnerungen und Erkenntnisse, während du nicht da bist"
 
 #: app_ui/pages/settings.py:554
 msgid "Review after a token change"
@@ -11488,9 +11498,9 @@ msgstr ""
 "Ein ausgeblendetes Modul verschwindet aus dem Menü und der Hilfe. Seine "
 "Links öffnen weiterhin — aus einer Push-Nachricht, einem Zitat, einem "
 "Lesezeichen — mit der Möglichkeit, es wieder anzuzeigen, und nichts, was "
-"es im Hintergrund tut, hört auf: Ausgeblendete Hinweise schicken weiter "
-"ihre Nachrichten. Ausgeblendete Experten machen jeden Chat zum Universal-"
-"Experten; deine Experten bleiben gespeichert."
+"es im Hintergrund tut, hört auf: Ausgeblendete Erkenntnisse schicken "
+"weiter ihre Nachrichten. Ausgeblendete Experten machen jeden Chat zum "
+"Universal-Experten; deine Experten bleiben gespeichert."
 
 #: app_ui/pages/settings.py:631
 msgid "Source documents"
@@ -11517,8 +11527,8 @@ msgstr ""
 "deine persönlichen Dokumente im Archiv bleiben. Deine eigenen Paperless-"
 "Berechtigungen gelten zusätzlich. Erinnerungen aus anderen Dokumenten "
 "werden nicht angezeigt, und das Dashboard listet nur die Fristen "
-"getaggter Dokumente. Hinweise und Dossiers behalten das ganze Archiv. "
-"Leer: Jedes Dokument, das du öffnen darfst, ist eine Quelle."
+"getaggter Dokumente. Erkenntnisse und Dossiers behalten das ganze Archiv."
+" Leer: Jedes Dokument, das du öffnen darfst, ist eine Quelle."
 
 #: app_ui/pages/settings.py:650
 msgid "Paperless-ngx write-back"
@@ -11985,7 +11995,7 @@ msgstr "Notiz ({date})"
 #: proactive/findings.py:187
 #, python-brace-format
 msgid "Original finding ({date})"
-msgstr "Ursprünglicher Hinweis ({date})"
+msgstr "Ursprüngliche Erkenntnis ({date})"
 
 #: proactive/findings.py:472
 msgid "Evidence"

@@ -30,7 +30,9 @@ log = logging.getLogger(__name__)
 #: Version of this reading path. A sidecar read by an older one is outdated
 #: (`sidecar_service.is_outdated`) — on its Docling pages only.
 #: 2: a form's labels and values on one line (`docling_reader.join_field_rows`).
-HYBRID_VERSION = "2"
+#: 3: OCR paragraphs that lost words read again (`services/line_check.py`),
+#:    tables read as blocks send the page to vision (`collapsed_tables`).
+HYBRID_VERSION = "3"
 
 SCAN_COVERAGE = 0.85   # as page_images.SCAN_COVERAGE
 MIN_LETTERS = 40
@@ -65,6 +67,7 @@ class HybridPage:
     scores: dict = field(default_factory=dict)
     scan_quality: dict | None = None
     number_check: dict | None = None
+    line_check: dict | None = None
     lines_restored: int = 0
 
     def record(self) -> dict:
@@ -76,6 +79,8 @@ class HybridPage:
             out["scan_quality"] = self.scan_quality
         if self.number_check:
             out["number_check"] = self.number_check
+        if self.line_check:
+            out["line_check"] = self.line_check
         if self.lines_restored:
             out["lines_restored"] = self.lines_restored
         return out
@@ -218,7 +223,7 @@ def route_scan(p: HybridPage, profile) -> None:
 async def read(pdf_bytes: bytes, profile, vision, *, lang: str = "", log_fn=None) -> list[HybridPage]:
     """Read every page the hybrid way. A page Docling could not read (a
     failed request, an exception) is routed to vision — never lost."""
-    from services import docling_reader, number_check, scan_quality
+    from services import docling_reader, line_check, number_check, scan_quality
     from services.doc_image_service import pdfium_lock
 
     def _log(msg: str) -> None:
@@ -293,6 +298,18 @@ async def read(pdf_bytes: bytes, profile, vision, *, lang: str = "", log_fn=None
                     p.scan_quality = {"score": total, "parts": parts, "issues": issues,
                                       "dpi": m.get("dpi")}
                 route_scan(p, profile)
+                if p.route == "docling_ocr":
+                    # Two ways OCR's page can fail without its confidence
+                    # showing it (#731): tables read as blocks, and paragraphs
+                    # that lost words. Too much of either: vision reads it.
+                    n_tab = docling_reader.collapsed_tables(run.doc, n)
+                    n_gar = line_check.count(run.doc, n)
+                    if n_tab:
+                        p.route, p.why = "vision", f"{n_tab} table(s) not read as rows"
+                    elif n_gar > line_check.MAX_ITEMS:
+                        p.route, p.why = "vision", f"OCR lost words in {n_gar} paragraphs"
+                    if p.route == "vision":
+                        continue
                 if p.route == "docling_ocr" and profile.number_check:
                     ingest_progress.report("llm", "number_check", checked, max(n_check, checked + 1), page=n)
                     checked += 1
@@ -312,6 +329,15 @@ async def read(pdf_bytes: bytes, profile, vision, *, lang: str = "", log_fn=None
                                  "(handwriting?)")
                         continue
                     p.page_text = docling_reader.page_markdown(run.doc, n)
+                if p.route == "docling_ocr" and line_check.count(run.doc, n):
+                    ingest_progress.report("llm", "line_check", page=n)
+                    lres = await line_check.check_page(vision, run.doc, pdf_bytes, n)
+                    p.line_check = {
+                        "items": lres.items, "replaced": lres.replaced, "calls": lres.calls,
+                        "examples": [[a[:200], b[:200]] for a, b in lres.examples[:10]],
+                    }
+                    if lres.replaced:
+                        p.page_text = docling_reader.page_markdown(run.doc, n)
             if p.route in ("docling", "docling_ocr"):
                 w, h = sizes[n - 1]
                 p.tables = docling_reader.page_tables(run.doc, n)
