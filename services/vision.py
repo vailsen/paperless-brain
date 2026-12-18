@@ -88,6 +88,12 @@ class VisionClient(ABC):
     async def _text(self, prompt: str) -> str:
         """Prompt in, free-form text out. No image."""
 
+    async def _vision_quick(self, prompt: str, image_b64: str) -> str:
+        """Image + prompt in, text out, without the model's thinking where the
+        server can switch it off — for narrow reading tasks only (the number
+        check of `services.number_check`). Default: `_vision_text`."""
+        return await self._vision_text(prompt, image_b64)
+
     # ── Shared behaviour ─────────────────────────────────────────────────────
 
     async def analyze_document(
@@ -99,6 +105,7 @@ class VisionClient(ABC):
         hint: str = "",
         text_layer: str = "",
         glossary: str = "",
+        spelling_ref: str = "",
     ) -> ExtractedContent:
         """One page. ``text_layer`` is the page's own text when the PDF is
         born-digital (`services.text_layer.page_texts`): a spelling reference in
@@ -149,7 +156,11 @@ class VisionClient(ABC):
                 result.page_text = salvage_page_text(result.page_text)
         # Misread words the PDF's own text spells right, and words drifting
         # into another script (always) — in the page text and the tables.
-        ref = tl.Reference(text_layer) if text_layer.strip() else None
+        # A scan has no text layer; its OCR words (`spelling_ref`, only words
+        # OCR read alike twice in the document) correct the answer but stay out
+        # of the prompt — the model would copy OCR's slips.
+        ref = (tl.Reference(text_layer) if text_layer.strip()
+               else tl.Reference(spelling_ref, max_edits=1) if spelling_ref.strip() else None)
         result.page_text, changes = tl.correct(result.page_text, ref)
         changes += tl.correct_tables(result.tables, ref)
         if changes:
@@ -267,6 +278,12 @@ class VisionClient(ABC):
             if not _drifted(result) and numbers_supported(result, full_summary + "\n" + glossary):
                 return result
         return ""
+
+    async def read_rows(self, jpeg: bytes, prompt: str) -> str:
+        """A narrow reading task on one image (rows of snippets), thinking off
+        where the server allows it (`services.number_check`)."""
+        _yield_touch()
+        return (await self._vision_quick(prompt, base64.b64encode(jpeg).decode("utf-8"))).strip()
 
     async def text_answer(self, prompt: str) -> str:
         """One text-only request to the ingestion model (no image), e.g. the
@@ -510,13 +527,24 @@ class OpenAICompatibleVisionClient(VisionClient):
             base = f"{base}/v1"
         return f"{base}/chat/completions"
 
+    @property
+    def base_url(self) -> str:
+        return self._base_url
+
     async def _post(self, payload: dict, timeout: int) -> dict:
-        async with httpx.AsyncClient() as client:
+        # Tracked like every model request (services/inference_activity.py):
+        # untracked, the dashboard called the host idle while ingestion read.
+        from services import inference_activity
+
+        async with httpx.AsyncClient() as client, inference_activity.track(
+                self._base_url or self._url(), self.model) as activity:
             response = await client.post(
                 self._url(), json=payload, headers=self._headers(), timeout=timeout
             )
             response.raise_for_status()
-        return response.json()
+            body = response.json()
+            activity.usage(body)
+        return body
 
     async def _vision_json(self, prompt: str, image_b64: str) -> str:
         # strict=False on purpose: strict mode demands additionalProperties:false
@@ -596,6 +624,31 @@ class OpenAICompatibleVisionClient(VisionClient):
         )
         return data["choices"][0]["message"]["content"]
 
+    async def _vision_quick(self, prompt: str, image_b64: str) -> str:
+        # `reasoning_effort: "none"` turns thinking off on Ollama's /v1 and on
+        # Basalt (measured: 0 reasoning tokens); a server that rejects the
+        # field gets the request without it.
+        body = {
+            "model": self.model,
+            "messages": [{
+                "role": "user",
+                "content": [
+                    {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{image_b64}"}},
+                    {"type": "text", "text": prompt},
+                ],
+            }],
+            "stream": False,
+            **self._page_sampling(),
+        }
+        try:
+            data = await self._post({**body, "reasoning_effort": "none"},
+                                    timeout=model_host.read_timeout(300))
+        except httpx.HTTPStatusError as exc:
+            if exc.response.status_code != 400:
+                raise
+            data = await self._post(body, timeout=model_host.read_timeout(300))
+        return data["choices"][0]["message"]["content"]
+
 
 class AnthropicVisionClient(VisionClient):
     """Claude via /v1/messages. A tool schema takes the place of `format`."""
@@ -629,13 +682,24 @@ class AnthropicVisionClient(VisionClient):
             },
         }
 
+    @property
+    def base_url(self) -> str:
+        return self._base_url
+
     async def _post(self, payload: dict, timeout: int) -> dict:
-        async with httpx.AsyncClient() as client:
+        # Tracked like every model request (services/inference_activity.py):
+        # untracked, the dashboard called the host idle while ingestion read.
+        from services import inference_activity
+
+        async with httpx.AsyncClient() as client, inference_activity.track(
+                self._base_url or self._url(), self.model) as activity:
             response = await client.post(
                 self._url(), json=payload, headers=self._headers(), timeout=timeout
             )
             response.raise_for_status()
-        return response.json()
+            body = response.json()
+            activity.usage(body)
+        return body
 
     async def _vision_json(self, prompt: str, image_b64: str) -> str:
         # tool_choice forces the model through the schema — the Anthropic

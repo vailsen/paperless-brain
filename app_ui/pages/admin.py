@@ -801,15 +801,20 @@ def _ingest_section(_) -> None:
         ui.icon("tune", size="sm").classes("text-gray-400")
         with ui.column().classes("gap-0 min-w-0"):
             ui.label(_("Ingestion profile")).classes("text-base font-semibold text-gray-100")
-            ui.label(_("How thoroughly a document is read when it is ingested, for every user. "
-                       "Documents already read keep how they were read; a re-ingest uses the "
-                       "active profile.")).classes("text-xs text-gray-500")
+            ui.label(_("How a document is read when it is ingested, for every user. "
+                       "Documents already read keep how they were read; the ingest dialog "
+                       "starts with the active profile.")).classes("text-xs text-gray-500")
+            from services import docling_reader as _dr
+
+            ui.label(_("Docling runs: {where}").format(
+                where=_dr.endpoint() or _("in the app, on this server's CPU (no DOCLING_URL)"))).classes(
+                "text-xs text-gray-500")
 
     st = {"edit": ip.active_id()}
 
     def _name(p) -> str:
         # The shipped names are translated; the admin's own are as typed.
-        return {"default": _("Default"), "thorough": _("Thorough")}.get(p.id, p.name) if p.builtin else p.name
+        return {"hybrid": _("Hybrid"), "vision": _("Vision only")}.get(p.id, p.name) if p.builtin else p.name
 
     @ui.refreshable
     def body() -> None:
@@ -856,6 +861,58 @@ def _ingest_section(_) -> None:
                     ui.label(hint).classes("text-xs text-gray-500 pl-10")
                 return sw
 
+            mode = ui.toggle({"hybrid": _("Hybrid"), "vision": _("Vision only")}, value=p.mode).props(
+                "dense no-caps")
+            if ro:
+                mode.disable()
+            ui.label(_("Hybrid: Docling reads born-digital pages from their text and scans with OCR; "
+                       "only hard pages and pictures go to the vision model — several times faster. "
+                       "Vision only: every page through the vision model.")).classes("text-xs text-gray-500")
+
+            hyb = ui.column().classes("w-full gap-1 pl-2").style(
+                "border-left:2px solid var(--c-border); margin:4px 0;")
+            with hyb:
+                ui.label(_("Hybrid: when a page goes to the vision model")).classes(
+                    "text-xs font-semibold text-gray-300")
+
+                def _num(label: str, value, lo, hi, step, hint: str, fmt: str | None = None):
+                    with ui.row().classes("items-center gap-2"):
+                        n = ui.number(label, value=value, min=lo, max=hi, step=step,
+                                      **({"format": fmt} if fmt else {})).props(
+                            "outlined dark dense").classes("w-56")
+                        ui.label(hint).classes("text-xs text-gray-500")
+                    if ro:
+                        n.disable()
+                    return n
+
+                scan_min = _num(_("Scan score below"), p.min_scan_score, 0, 100, 1,
+                                _("Default: {n}. Good scans score 70–100, bad ones under 40.").format(
+                                    n=ip.DEFAULT_MIN_SCAN_SCORE), "%d")
+                ocr_min = _num(_("OCR confidence below"), p.min_ocr, 0, 1, 0.01,
+                               _("Default: {n}").format(n=ip.DEFAULT_MIN_OCR))
+                layout_min = _num(_("Layout score below"), p.min_layout, 0, 1, 0.01,
+                                  _("Default: {n}").format(n=ip.DEFAULT_MIN_LAYOUT))
+                parse_min = _num(_("Text-layer parse score below"), p.min_parse, 0, 1, 0.01,
+                                 _("Default: {n}").format(n=ip.DEFAULT_MIN_PARSE))
+                cover_min = _num(_("Share of the text layer kept below"), p.min_cover, 0, 1, 0.05,
+                                 _("Default: {n}").format(n=ip.DEFAULT_MIN_COVER))
+                check = _row(_("Number check on scans"),
+                             _("Every number OCR read is cut out and read again by the vision model in one "
+                               "call per page (thinking off): OCR misreads slashes and handwritten digits "
+                               "with full confidence."), p.number_check)
+                check_items = _num(_("… full page to vision from (number rows)"), p.check_min_items, 1, 1000, 1,
+                                   _("Default: {n}").format(n=ip.DEFAULT_CHECK_MIN_ITEMS), "%d")
+                check_rate = _num(_("… when this share of them changed"), p.check_max_rate, 0, 1, 0.05,
+                                  _("Default: {n} — handwriting changes many rows").format(
+                                      n=ip.DEFAULT_CHECK_MAX_RATE))
+                figs = _row(_("Describe pictures from their crop"),
+                            _("Charts, drawings, photos and stamps Docling finds get a vision look at their "
+                              "high-resolution crop. Off: only their caption. Logos, icons and signatures "
+                              "never."), p.figure_vision)
+                fig_min = _num(_("Pictures from (percent of the page)"), p.figure_min_pct, 0, 100, 0.5,
+                               _("Default: {n} %").format(n=f"{ip.DEFAULT_FIGURE_MIN_PCT:g}"))
+            hyb.bind_visibility_from(mode, "value", backward=lambda v: v == "hybrid")
+
             charts = _row(_("Close look at charts, diagrams and drawings"),
                           _("Each is cut out of the page at high resolution and described again: one more "
                             "vision call per picture. Reads axis values and small labels the page view misses."),
@@ -886,8 +943,21 @@ def _ingest_section(_) -> None:
                 res.disable()
 
             def _collect(pid: str, name: str):
+                def _v(el, default):
+                    return default if el.value is None else el.value
+
                 return ip.Profile(
-                    id=pid, name=name,
+                    id=pid, name=name, mode=mode.value or "vision",
+                    min_scan_score=int(_v(scan_min, ip.DEFAULT_MIN_SCAN_SCORE)),
+                    min_ocr=float(_v(ocr_min, ip.DEFAULT_MIN_OCR)),
+                    min_layout=float(_v(layout_min, ip.DEFAULT_MIN_LAYOUT)),
+                    min_parse=float(_v(parse_min, ip.DEFAULT_MIN_PARSE)),
+                    min_cover=float(_v(cover_min, ip.DEFAULT_MIN_COVER)),
+                    number_check=bool(check.value),
+                    check_min_items=int(_v(check_items, ip.DEFAULT_CHECK_MIN_ITEMS)),
+                    check_max_rate=float(_v(check_rate, ip.DEFAULT_CHECK_MAX_RATE)),
+                    figure_vision=bool(figs.value),
+                    figure_min_pct=float(_v(fig_min, ip.DEFAULT_FIGURE_MIN_PCT)),
                     close_look_charts=bool(charts.value), close_look_photos=bool(photos.value),
                     photo_min_pct=float(pct.value if pct.value is not None else ip.DEFAULT_PHOTO_MIN_PCT),
                     picture_context=bool(context.value),

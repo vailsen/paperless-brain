@@ -212,7 +212,11 @@ def _fix_decimal(num: str, ref: "Reference") -> str | None:
 class Reference:
     """The words of a page's text layer, for `correct`."""
 
-    def __init__(self, text: str):
+    def __init__(self, text: str, max_edits: int | None = None):
+        # Edits a correction may make: the text layer's own words allow
+        # MAX_EDITS; OCR's words (a scan's `spelling_ref`) only one — at two,
+        # the model's right "Bezeichnung" became OCR's "Berechnung" (#731).
+        self.max_edits = MAX_EDITS if max_edits is None else max_edits
         self.words: dict[str, str] = {}  # casefolded → as written
         for m in _WORD_RE.finditer(text or ""):
             w = m.group(0)
@@ -281,17 +285,18 @@ def _fix_word(word: str, ref: Reference) -> str | None:
     low = word.casefold()
     if len(low) < MIN_WORD or low in ref.words or re.sub(r"[\W_]+", "", low) in ref.squashed:
         return None
+    limit = ref.max_edits
     best: list[str] = []
-    best_d = MAX_EDITS + 1
+    best_d = limit + 1
     for cand in ref.words:
-        if cand[:1] != low[:1] or cand[-2:] != low[-2:] or abs(len(cand) - len(low)) > MAX_EDITS:
+        if cand[:1] != low[:1] or cand[-2:] != low[-2:] or abs(len(cand) - len(low)) > limit:
             continue
-        d = _edits(low, cand, MAX_EDITS)
+        d = _edits(low, cand, limit)
         if d < best_d:
             best, best_d = [cand], d
-        elif d == best_d and d <= MAX_EDITS:
+        elif d == best_d and d <= limit:
             best.append(cand)
-    if best_d > MAX_EDITS or len(best) != 1:
+    if best_d > limit or len(best) != 1:
         return None  # nothing close, or two equally close: no guess
     return _match_case(ref.words[best[0]], word)
 

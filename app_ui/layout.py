@@ -412,6 +412,9 @@ def page_layout() -> None:
     ui.add_head_html(SOCKET_REVIVE_JS)
     ui.add_head_html(DRAFT_JS)
     ui.add_head_html(TABLE_FIT_JS)
+    from app_ui.card_preview import CARD_PREVIEW_JS
+
+    ui.add_head_html(CARD_PREVIEW_JS)
     ui.add_head_html(PUSH_OPEN_JS)
     if _push_on() and ng_app.storage.user.get("paperless_user"):
         ui.add_head_html(PUSH_RESYNC_JS)

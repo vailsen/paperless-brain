@@ -58,3 +58,48 @@ def test_invalid_deadline_kept_as_text_not_date():
     assert out[0]["deadline_text"] == "P14D"
     out = dedupe_actions([{"description": "x y z", "deadline": None}])
     assert "deadline_text" not in out[0]
+
+
+def test_same_amount_differently_worded_is_one_obligation():
+    # #731: the page pass and the document reading word one payment two ways.
+    out = dedupe_actions([
+        {"description": "Einkommensteuer-Vorauszahlung 2026 entrichten (1189.00 EUR)", "deadline": "2026-12-10"},
+        {"description": "Zahlung der Jahresvorauszahlung 2026 in Höhe von 1.189,00 € für Einkommensteuer",
+         "deadline": "2026-12-10"},
+    ])
+    assert len(out) == 1
+
+
+def test_a_combined_payment_covers_the_single_ones():
+    out = dedupe_actions([
+        {"description": "Einkommensteuer-Vorauszahlung 2027 entrichten (297.00 EUR)", "deadline": "2027-03-10"},
+        {"description": "Solidaritätszuschlag-Vorauszahlung 2027 entrichten (20.00 EUR)", "deadline": "2027-03-10"},
+        {"description": "Zahlung der Vorauszahlung für 2027 in Höhe von 297,00 € für Einkommensteuer "
+                        "und 20,00 € für Solidaritätszuschlag", "deadline": "2027-03-10"},
+    ])
+    assert len(out) == 1
+    assert "20,00" in out[0]["description"] and "297,00" in out[0]["description"]
+
+
+def test_years_alone_do_not_merge():
+    assert not same_obligation("Vorauszahlung 2026 zahlen", "Steuererklärung 2026 abgeben")
+
+
+def test_an_action_due_before_the_document_is_no_action():
+    from datetime import datetime
+
+    from services.action_dedupe import before_document
+
+    letter = datetime(2026, 10, 22)
+    assert before_document({"deadline": "2026-03-10"}, letter)
+    assert not before_document({"deadline": "2026-11-26"}, letter)
+    assert not before_document({"deadline": None}, letter)
+
+
+def test_a_year_beside_no_amount_does_not_split():
+    out = dedupe_actions([
+        {"description": "Solidaritätszuschlag-Vorauszahlung 2026 entrichten", "deadline": "2026-12-10"},
+        {"description": "Vorauszahlung 1.189,00 € Einkommensteuer und 83,00 € Solidaritätszuschlag entrichten.",
+         "deadline": "2026-12-10"},
+    ])
+    assert len(out) == 1
