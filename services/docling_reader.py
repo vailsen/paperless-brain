@@ -85,15 +85,17 @@ async def _remote(pdf: bytes, first: int, last: int, scan: bool, lang: str) -> R
     from docling_core.types.doc import DoclingDocument
     from services import model_host
 
-    data = [
-        ("to_formats", "json"), ("do_ocr", "true"), ("force_ocr", "true" if scan else "false"),
-        ("ocr_engine", "rapidocr"), ("page_range", str(first)), ("page_range", str(last)),
-        ("do_table_structure", "true"), ("do_picture_classification", "true"),
-        ("image_export_mode", "placeholder"), ("include_images", "false"),
-        ("abort_on_error", "false"),
-    ]
+    # A dict (lists for repeated fields): httpx 0.29 reads a list of pairs as
+    # raw content and refuses it on an async client.
+    data: dict[str, str | list[str]] = {
+        "to_formats": "json", "do_ocr": "true", "force_ocr": "true" if scan else "false",
+        "ocr_engine": "rapidocr", "page_range": [str(first), str(last)],
+        "do_table_structure": "true", "do_picture_classification": "true",
+        "image_export_mode": "placeholder", "include_images": "false",
+        "abort_on_error": "false",
+    }
     if lang:
-        data.append(("ocr_lang", lang))
+        data["ocr_lang"] = lang
     headers = dict(model_host.headers())
     if getattr(settings, "docling_api_key", ""):
         headers["X-Api-Key"] = settings.docling_api_key
