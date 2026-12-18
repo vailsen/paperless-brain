@@ -360,10 +360,18 @@ def _reading_block(_, sidecar: dict | None) -> None:
         routes: dict[str, int] = {}
         for p in pages:
             routes[p.get("extractor") or "vision"] = routes.get(p.get("extractor") or "vision", 0) + 1
-        names = {"docling": _("text layer"), "docling_ocr": _("OCR + number check"),
-                 "vision": _("vision model"), "empty": _("blank")}
-        ui.label(_("Hybrid: {routes}").format(routes=", ".join(
-            f"{names.get(k, k)} {v}" for k, v in sorted(routes.items())))).classes("text-sm text-gray-300")
+        # One line in words: "Hybrid · 3 pages from the PDF text · 0 by the
+        # vision model" — the vision count always, the others when there are any.
+        # TODO i18n-plural
+        line = [_("Hybrid")]
+        if routes.get("docling"):
+            line.append(_("{n} pages from the PDF text").format(n=routes["docling"]))
+        if routes.get("docling_ocr"):
+            line.append(_("{n} by OCR + number check").format(n=routes["docling_ocr"]))
+        line.append(_("{n} by the vision model").format(n=routes.get("vision", 0)))
+        if routes.get("empty"):
+            line.append(_("{n} blank").format(n=routes["empty"]))
+        ui.label(" · ".join(line)).classes("text-sm text-gray-300")
     if scored:
         worst = min(q["score"] for _n, q in scored)
         with ui.row().classes("items-center gap-2"):
