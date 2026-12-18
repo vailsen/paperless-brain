@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import time
 
 from nicegui import ui
 
@@ -63,6 +64,7 @@ _RESIZABLE_JS = """<script>
 _THUMB_SLOT = r"""
 <q-td :props="props" style="width:56px">
   <img :src="props.row.thumb" loading="lazy" alt=""
+       :data-pb-doc="props.row.id" :data-pb-pages="props.row.pages || 1" :data-pb-title="props.row.title"
        style="height:58px;width:44px;object-fit:cover;border-radius:4px;border:1px solid var(--c-border);display:block"
        onerror="this.style.visibility='hidden'"/>
 </q-td>
@@ -119,17 +121,29 @@ def ingestion_card(_, username: str, token: str) -> None:
     ui.add_css(_RESIZABLE_CSS)   # the dialog's resize corner (open_ingest_dialog)
     ui.add_body_html(_RESIZABLE_JS)
 
-    # ── log dialog ──
-    with ui.dialog() as log_dlg, ui.card().style(
-        "width:min(760px,95vw);max-width:95vw;background:var(--c-bg);"
-        "border:1px solid var(--c-border);padding:16px;"
+    # ── run view: the two lanes, the activity, every document; the log below ──
+    from app_ui import ingest_run_view as rv
+
+    ui.add_css(rv.RUN_VIEW_CSS)
+    with ui.dialog().props("maximized-mobile") as log_dlg, ui.card().classes("pb-resizable").style(
+        "width:min(1000px,96vw);max-width:98vw;height:min(840px,92dvh);max-height:96dvh;"
+        "background:var(--c-surface);border:1px solid var(--c-border);padding:16px;"
+        "display:flex;flex-direction:column;gap:10px;"
     ):
-        with ui.row().classes("items-center justify-between w-full mb-2"):
-            ui.label(_("Reading log")).classes("text-gray-100 font-semibold")
+        with ui.row().classes("items-center w-full no-wrap"):
+            ui.label(_("Reading run")).classes("text-gray-100 font-semibold")
+            rv_summary = ui.label("").classes("text-xs").style("color:var(--c-text-muted);margin-left:8px")
+            ui.element("div").style("flex:1")
             ui.button(icon="close", on_click=log_dlg.close).props("flat round dense").classes("text-gray-400")
-        log_scroll = ui.scroll_area().style("height:400px;width:100%;max-width:100%;overflow-x:hidden;")
-        with log_scroll:
-            log_col = ui.column().classes("gap-0 p-1 w-full").style("max-width:100%;")
+        rv_lanes = ui.html("", sanitize=False).classes("w-full")
+        ui.label(_("Activity, last 5 minutes")).classes("text-xs").style("color:var(--c-text-muted)")
+        rv_activity = ui.html("", sanitize=False).classes("w-full")
+        with ui.element("div").classes("w-full").style("flex:1 1 auto;min-height:120px;overflow:auto"):
+            rv_docs = ui.html("", sanitize=False).classes("w-full")
+            with ui.expansion(_("Log"), icon="article").props("dense").classes("w-full mt-2"):
+                log_scroll = ui.scroll_area().style("height:300px;width:100%;max-width:100%;overflow-x:hidden;")
+                with log_scroll:
+                    log_col = ui.column().classes("gap-0 p-1 w-full").style("max-width:100%;")
 
     with ui.element("div").classes("dash-card w-full").style("padding:14px 18px;"):
         with ui.row().classes("w-full items-center gap-3").style("flex-wrap:wrap;"):
@@ -144,12 +158,46 @@ def ingestion_card(_, username: str, token: str) -> None:
             over_btn = ui.button(_("Overview"), icon="fact_check").props("outline dense no-caps")
             stop_btn = ui.button(_("Stop"), icon="stop").props("flat dense no-caps")
             stop_btn.set_visibility(False)
-            ui.button(icon="article", on_click=log_dlg.open).props("flat round dense").classes(
-                "card-action-btn").tooltip(_("Reading log"))
+            ui.button(icon="monitoring", on_click=lambda: (log_dlg.open(), _paint_run(force=True))).props(
+                "flat round dense").classes("card-action-btn").tooltip(_("Reading run"))
         progress = ui.linear_progress(value=0, show_value=False).props("rounded color=primary").classes("mt-2")
         progress.set_visibility(False)
         run_line = ui.label("").classes("text-xs mt-1").style("color:var(--c-text-2)")
         run_line.set_visibility(False)
+        # The last two minutes of the three lanes, small, while a run works;
+        # a click opens the run view.
+        mini = ui.html("", sanitize=False).classes("w-full mt-1").style("cursor:pointer;max-width:520px")
+        mini.on("click", lambda: (log_dlg.open(), _paint_run(force=True)))
+        mini.tooltip(_("Last 2 minutes, top to bottom: Docling · model · embedding"))
+        mini.set_visibility(False)
+
+    def _paint_run(force: bool = False, j: dict | None = None) -> None:
+        """The run view and the card's small activity strip."""
+        from services import ingest_stats
+
+        j = j or ingest_job.state(username)
+        if not j["mine"]:
+            return
+        now = time.time()
+        if j["running"] and j.get("samples"):
+            mini.set_content(rv.activity_svg(_, j["samples"], span=120, width=520, compact=True, now=now))
+        mini.set_visibility(bool(j["running"] and j.get("samples")))
+        if not (force or log_dlg.value):
+            return
+        docs = j.get("docs") or []
+        done = sum(1 for d in docs if d["state"] == "done")
+        parts = [_("{done} of {total}").format(done=done, total=len(docs))]
+        if j["running"] and j.get("eta"):
+            parts.append(_("about {t} left").format(t=ingest_stats.format_duration(j["eta"], _)))
+        if j.get("failed"):
+            parts.append(_("{n} failed").format(n=j["failed"]))
+        if not j["running"] and docs:
+            parts.append(_("finished"))
+        rv_summary.set_text(" · ".join(parts))
+        rv_lanes.set_content(rv.lanes_html(_, j) if j["running"] else "")
+        rv_lanes.set_visibility(bool(j["running"]))
+        rv_activity.set_content(rv.activity_svg(_, j.get("samples") or [], span=300, now=now))
+        rv_docs.set_content(rv.docs_html(_, docs, now=now))
 
     def _paint_counts() -> None:
         c = st["cands"]
@@ -245,6 +293,7 @@ def ingestion_card(_, username: str, token: str) -> None:
                 _("{n} failed").format(n=j["failed"]) if j["failed"] else "") if x))
         elif j["busy"]:
             run_line.set_text(_("Another user's reading run is in progress."))
+        _paint_run(j=j)
         if j["finished"] != st["finished"]:
             if st["finished"] != -1:
                 asyncio.ensure_future(_load())
@@ -317,7 +366,8 @@ def open_ingest_dialog(_, username: str, token: str, st: dict, tab: str, reload)
                 continue
             out.append({
                 **r,
-                "thumb": f"/api/doc-thumb/{r['id']}" if kind == "new" else f"/thumbnails/{r['id']}.jpg",
+                # Paperless' own thumbnail (access-checked) for every tab.
+                "thumb": f"/api/doc-thumb/{r['id']}",
                 "pages_txt": str(r.get("pages") or "–"),
                 "profile": pid,
                 "profile_txt": names.get(pid, pid),
