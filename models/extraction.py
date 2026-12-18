@@ -34,3 +34,10 @@ class JsonSidecar(BaseModel):
     # The ingestion profile it was read with (services/ingest_profiles.py);
     # {} for a sidecar from before profiles.
     ingest_profile: dict = {}
+    # The hybrid path (pipelines/hybrid_read.py): "hybrid", its versions, and
+    # the document's scan score (its worst scanned page, 0–100; None without
+    # scanned pages). Per page: extractor, route_reason, scan_quality, …
+    extractor: str = "vision"
+    hybrid_version: str = ""
+    document_prompt_version: str = ""
+    scan_score: int | None = None

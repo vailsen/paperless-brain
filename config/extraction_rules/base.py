@@ -190,6 +190,32 @@ Respond exclusively with valid JSON in the following schema:
 }
 """
 
+# The hybrid path's one text-only call per document (pipelines/doc_reading.py):
+# what the vision pass writes per page — summaries, actions, cross-references,
+# the document type — from the text Docling read. Thinking stays on. Its own
+# version: a change here re-reads the hybrid documents' text only, never a page.
+DOCUMENT_PROMPT_VERSION = "1"
+DOCUMENT_READING_PROMPT = """\
+You receive the text of a document{part}, page by page. It was read from the PDF by a program (text layer or OCR); picture descriptions are marked [Image …].
+
+Tasks:
+1. "page_summaries": for EVERY page given, a summary of that page in exactly one sentence, keyed by its page number. An empty or meaningless page gets "".
+2. "summary": the whole document{part_of} in 2–4 sentences, for a reader who has never seen it: what it is about, the result or core statement, important amounts, deadlines or parties. Take every number exactly as the text states it — never recompute, reword or add one.
+3. "actions": calls to action and deadlines that concern the recipient. Each has description, deadline (ISO date), deadline_certain (bool). For a date without a year, derive the year from the document and set deadline_certain=false.
+   - YES: "Please transfer by June 30", objection deadlines, return deadlines.
+   - NO: the issue date, invoice date, date of a correction, periods ("billing period 01.01–31.12"), purely informational dates, calls to action without a concrete date.
+4. "cross_references": references to other paperwork — file numbers, case numbers, policy numbers, invoice numbers, customer and contract numbers — each {{"type": "...", "value": "..."}} with the value copied exactly as printed.
+5. "document_type": the kind of document in a few words.
+
+Write the summaries in {language}. Values in actions and cross_references stay as printed.
+{rules}
+Respond exclusively with valid JSON, no prose and no code fence:
+{{"page_summaries": {{"1": "..."}}, "summary": "...", "actions": [{{"description": "...", "deadline": "YYYY-MM-DD", "deadline_certain": true}}], "cross_references": [{{"type": "...", "value": "..."}}], "document_type": "..."}}
+
+Document text:
+{text}
+"""
+
 # JSON schema for Ollama structured output (format=): guarantees parseable JSON
 # even on dense pages where free-form generation drifts. Table rows keep free-form
 # keys (column headers vary per table), hence a generic object.

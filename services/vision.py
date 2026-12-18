@@ -88,6 +88,12 @@ class VisionClient(ABC):
     async def _text(self, prompt: str) -> str:
         """Prompt in, free-form text out. No image."""
 
+    async def _vision_quick(self, prompt: str, image_b64: str) -> str:
+        """Image + prompt in, text out, without the model's thinking where the
+        server can switch it off — for narrow reading tasks only (the number
+        check of `services.number_check`). Default: `_vision_text`."""
+        return await self._vision_text(prompt, image_b64)
+
     # ── Shared behaviour ─────────────────────────────────────────────────────
 
     async def analyze_document(
@@ -267,6 +273,12 @@ class VisionClient(ABC):
             if not _drifted(result) and numbers_supported(result, full_summary + "\n" + glossary):
                 return result
         return ""
+
+    async def read_rows(self, jpeg: bytes, prompt: str) -> str:
+        """A narrow reading task on one image (rows of snippets), thinking off
+        where the server allows it (`services.number_check`)."""
+        _yield_touch()
+        return (await self._vision_quick(prompt, base64.b64encode(jpeg).decode("utf-8"))).strip()
 
     async def text_answer(self, prompt: str) -> str:
         """One text-only request to the ingestion model (no image), e.g. the
@@ -594,6 +606,31 @@ class OpenAICompatibleVisionClient(VisionClient):
             },
             timeout=model_host.read_timeout(120),
         )
+        return data["choices"][0]["message"]["content"]
+
+    async def _vision_quick(self, prompt: str, image_b64: str) -> str:
+        # `reasoning_effort: "none"` turns thinking off on Ollama's /v1 and on
+        # Basalt (measured: 0 reasoning tokens); a server that rejects the
+        # field gets the request without it.
+        body = {
+            "model": self.model,
+            "messages": [{
+                "role": "user",
+                "content": [
+                    {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{image_b64}"}},
+                    {"type": "text", "text": prompt},
+                ],
+            }],
+            "stream": False,
+            **self._page_sampling(),
+        }
+        try:
+            data = await self._post({**body, "reasoning_effort": "none"},
+                                    timeout=model_host.read_timeout(300))
+        except httpx.HTTPStatusError as exc:
+            if exc.response.status_code != 400:
+                raise
+            data = await self._post(body, timeout=model_host.read_timeout(300))
         return data["choices"][0]["message"]["content"]
 
 

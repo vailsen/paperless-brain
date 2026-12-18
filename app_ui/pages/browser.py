@@ -196,6 +196,20 @@ def _action_ids() -> set[int]:
         return set()
 
 
+def _rescan_ids() -> set[int]:
+    """Documents whose scan score is below `scan_quality.RESCAN_BELOW`, from the
+    same index (hybrid path only: other documents have no score)."""
+    from services.scan_quality import RESCAN_BELOW
+
+    try:
+        with open(f"{settings.extraction_sidecar_path}/index.json") as f:
+            data = json.load(f)
+        return {int(k) for k, v in (data.get("scan_scores") or {}).items()
+                if v is not None and v < RESCAN_BELOW}
+    except (OSError, ValueError, TypeError):
+        return set()
+
+
 def _sort_key(sort: str):
     if sort == "title":
         return lambda d: (d.title or "").casefold()
@@ -291,6 +305,8 @@ async def browser():
             flags.setdefault(i, set()).add("actions")
         for i in _pinned():
             flags.setdefault(i, set()).add("pinned")
+        for i in _rescan_ids():
+            flags.setdefault(i, set()).add("rescan")
 
     # ── State → address ──────────────────────────────────────────────────────
     def _push_url() -> None:
@@ -330,7 +346,8 @@ async def browser():
         if v == fx.NONE:
             return _("(none)")
         if facet == fx.FLAG_FACET:
-            return {"actions": _("Action required"), "pinned": _("Pinned")}.get(v, v)
+            return {"actions": _("Action required"), "pinned": _("Pinned"),
+                    "rescan": _("Rescan recommended")}.get(v, v)
         if facet == fx.REF_FACET:
             return ref_names.get(v, v)
         if facet.startswith(fx.FIELD_PREFIX) and v in ("yes", "no"):
@@ -403,7 +420,7 @@ async def browser():
         elif facet == fx.ADDED_FACET:
             vals = list(fx.ADDED_PRESETS)
         elif facet == fx.FLAG_FACET:
-            vals = ["actions", "pinned"]
+            vals = ["actions", "pinned"] + (["rescan"] if any("rescan" in f for f in flags.values()) else [])
         elif facet in field_names:
             # A custom field: its values over the whole catalogue, most used first.
             fv_all = {v for d in st["docs"] or [] for v in fx.values_of(d, facet)}
@@ -774,10 +791,13 @@ def _render_card(result: DocumentResult, on_eye, on_cluster=None, on_pin=None,
     with ui.card().classes("w-52 hover:shadow-xl bg-gray-800 gap-0 doc-card").style(
         "position:relative; overflow:hidden; " + _pin_border
     ):
+        # Hovered, the thumbnail opens a scrollable preview of the pages
+        # (app_ui/card_preview.py, pointer devices only).
         ui.element("div").classes("w-full rounded-t doc-thumb").style(
             f"height:9rem; background-image:url('/thumbnails/{doc.id}.jpg');"
             "background-size:cover; background-position:top center;"
-        ).on("click", lambda r=result: on_eye(r))
+        ).props(f'data-pb-doc="{doc.id}" data-pb-pages="{max(doc.page_count or 1, 1)}"').on(
+            "click", lambda r=result: on_eye(r))
         if is_pinned:
             ui.icon("push_pin", size="xs").classes("pb-accent-text").style(
                 "position:absolute; top:4px; right:4px;"

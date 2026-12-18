@@ -977,17 +977,6 @@ async def settings_page(s: str = "") -> None:
                 "unelevated dark dense"
             ).classes("bg-primary text-white mt-2")
 
-        # ── Re-ingest documents (only once the admin switched it on) ─────────
-        with _card("docs"):
-            _section_header(
-                "replay",
-                _("Re-ingest documents"),
-                _("Read your documents again, with a profile of your choice"),
-            )
-            from app_ui.reingest_settings import reingest_section
-
-            reingest_section(_, username)
-
         # ── PDF → Paperless defaults: global, set in /admin ──────────────────
         with _card("docs"):
             from app_ui.global_settings import pdf_defaults_section
