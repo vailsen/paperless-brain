@@ -25,6 +25,12 @@ def test_merge_takes_numbers_from_the_reading_and_keeps_ocr_words():
     assert taken and differing == 1
 
 
+def test_merge_keeps_ocr_when_the_digits_are_the_same():
+    # A TÜV approval number: OCR had it right, the reading changed its dots.
+    text, taken, differing = number_check.merge("e4*2001/116* 0076*27-..;", "e4*2001/116* 0076*27--;")
+    assert text == "e4*2001/116* 0076*27-..;" and taken == [] and differing == 1
+
+
 def test_merge_keeps_ocr_where_the_reading_differs_only_in_spacing_or_is_unsure():
     text, taken, differing = number_check.merge("Wert 143/88", "Wert 143 / 88")
     assert text == "Wert 143/88" and not taken and differing == 1
