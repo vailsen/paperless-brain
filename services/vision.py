@@ -160,7 +160,7 @@ class VisionClient(ABC):
         # OCR read alike twice in the document) correct the answer but stay out
         # of the prompt — the model would copy OCR's slips.
         ref = (tl.Reference(text_layer) if text_layer.strip()
-               else tl.Reference(spelling_ref) if spelling_ref.strip() else None)
+               else tl.Reference(spelling_ref, max_edits=1) if spelling_ref.strip() else None)
         result.page_text, changes = tl.correct(result.page_text, ref)
         changes += tl.correct_tables(result.tables, ref)
         if changes:
