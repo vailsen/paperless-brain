@@ -23,34 +23,60 @@ PHOTO = {"bbox": [0.1, 0.1, 0.3, 0.3], "kind": "photo"}  # 9 % of the page
 SMALL_PHOTO = {"bbox": [0.1, 0.1, 0.15, 0.15], "kind": "photo"}  # 2.25 %
 
 
-def test_default_is_active_and_takes_no_close_look():
+def test_vision_only_is_active_by_default_and_takes_no_close_look():
     p = ip.active()
-    assert p.id == "default"
+    assert p.id == "vision" and p.mode == "vision"
     assert p.picture_context and p.page_long_side == ip.DEFAULT_LONG_SIDE
     assert not ip.wants_close_look(CHART, p)
     assert not ip.wants_close_look(PHOTO, p)
 
 
-def test_thorough_is_the_behaviour_before_profiles():
+def test_hybrid_is_shipped_with_close_looks():
+    h = ip.get_profile("hybrid")
+    assert h.mode == "hybrid" and h.builtin and h.number_check and h.figure_vision
+    assert ip.wants_close_look(CHART, h)
+    # A picture the hybrid path already looked at from its crop gets no second look.
+    assert not ip.wants_close_look({**CHART, "close_look": True}, h)
+
+
+def test_old_default_migrates_to_vision_only():
+    ws.set_value(ip.ACTIVE_KEY, "default")
+    assert ip.active().id == "vision"
+    assert ws.get(ip.ACTIVE_KEY) == "vision"
+
+
+def test_old_thorough_becomes_an_admin_copy_with_both_close_looks():
     from services import picture_context as pc
 
-    t = ip.get_profile("thorough")
+    ws.set_value(ip.ACTIVE_KEY, "thorough")
+    t = ip.active()
+    assert t.id == "thorough" and not t.builtin and t.mode == "vision"
     for img in (CHART, PHOTO, SMALL_PHOTO):
         assert ip.wants_close_look(img, t) == pc.wants_close_look(img)
     assert t.page_long_side == PDFExtractor.TARGET_LONG_SIDE_PX
+    assert [p.id for p in ip.all_profiles()] == ["hybrid", "vision", "thorough"]
+
+
+def test_a_profile_stored_before_modes_reads_vision_only():
+    import json
+
+    ws.set_value(ip.PROFILES_KEY, json.dumps([{"id": "mine", "name": "Mine", "close_look_charts": True}]))
+    p = ip.get_profile("mine")
+    assert p.mode == "vision" and p.min_scan_score == ip.DEFAULT_MIN_SCAN_SCORE
 
 
 def test_shipped_profiles_cannot_be_changed_or_deleted():
     with pytest.raises(ValueError):
-        ip.save(ip.Profile("thorough", "Mine"))
+        ip.save(ip.Profile("hybrid", "Mine"))
     with pytest.raises(ValueError):
-        ip.delete("default")
+        ip.delete("vision")
 
 
 def test_a_custom_profile_is_saved_activated_and_deleted():
     p = ip.save(ip.Profile("", "Charts only", close_look_charts=True, photo_min_pct=1,
-                           page_long_side=99999))
+                           page_long_side=99999, mode="hybrid", min_ocr=7, check_max_rate=-1))
     assert p.id == "charts-only" and p.page_long_side == ip.MAX_LONG_SIDE
+    assert p.mode == "hybrid" and p.min_ocr == 1.0 and p.check_max_rate == 0.0
     ip.set_active(p.id)
     assert ip.active().name == "Charts only"
     assert ip.wants_close_look(CHART, ip.active())
@@ -58,7 +84,7 @@ def test_a_custom_profile_is_saved_activated_and_deleted():
     # A second one with the same name gets its own id.
     assert ip.save(ip.Profile("", "Charts only")).id == "charts-only-2"
     ip.delete(p.id)
-    assert ip.active().id == "default"
+    assert ip.active().id == "vision"
 
 
 def test_photo_threshold_follows_the_profile():
@@ -68,11 +94,11 @@ def test_photo_threshold_follows_the_profile():
     assert not ip.wants_close_look(SMALL_PHOTO, p)
 
 
-def test_broken_store_falls_back_to_default():
+def test_broken_store_falls_back_to_vision_only():
     ws.set_value(ip.PROFILES_KEY, "{not json")
     ws.set_value(ip.ACTIVE_KEY, "gone")
-    assert ip.active().id == "default"
-    assert [p.id for p in ip.all_profiles()] == ["default", "thorough"]
+    assert ip.active().id == "vision"
+    assert [p.id for p in ip.all_profiles()] == ["hybrid", "vision"]
 
 
 def test_extractor_renders_at_the_profiles_long_side():

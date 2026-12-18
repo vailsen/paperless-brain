@@ -339,6 +339,46 @@ def create_document_dialog(
 _TABS_H = "48px"
 
 
+def _reading_block(_, sidecar: dict | None) -> None:
+    """How the document was read, and its scan score (docs/hybrid-ingestion-plan.md):
+    the score of each scanned page with its weak parts, and a hint to scan it
+    again when a page scores low. Nothing for a document without scanned pages
+    read the hybrid way."""
+    from services.scan_quality import RESCAN_BELOW
+
+    pages = [p for p in (sidecar or {}).get("pages") or [] if isinstance(p, dict)]
+    scored = [(p.get("page_number"), p["scan_quality"]) for p in pages
+              if isinstance(p.get("scan_quality"), dict) and p["scan_quality"].get("score") is not None]
+    hybrid = (sidecar or {}).get("extractor") == "hybrid"
+    if not scored and not hybrid:
+        return
+    parts = {"resolution": _("resolution"), "sharpness": _("sharpness"), "contrast": _("contrast"),
+             "lighting": _("lighting"), "straightness": _("straightness"), "ocr": _("OCR confidence")}
+    ui.separator().classes("my-1")
+    ui.label(_("Reading")).classes("text-xs font-semibold text-gray-500")
+    if hybrid:
+        routes: dict[str, int] = {}
+        for p in pages:
+            routes[p.get("extractor") or "vision"] = routes.get(p.get("extractor") or "vision", 0) + 1
+        names = {"docling": _("text layer"), "docling_ocr": _("OCR + number check"),
+                 "vision": _("vision model"), "empty": _("blank")}
+        ui.label(_("Hybrid: {routes}").format(routes=", ".join(
+            f"{names.get(k, k)} {v}" for k, v in sorted(routes.items())))).classes("text-sm text-gray-300")
+    if scored:
+        worst = min(q["score"] for _n, q in scored)
+        with ui.row().classes("items-center gap-2"):
+            ui.icon("document_scanner", size="xs").classes("text-gray-400")
+            ui.label(_("Scan score {score} / 100").format(score=worst)).classes("text-sm text-gray-300")
+            if worst < RESCAN_BELOW:
+                ui.label(_("rescan recommended")).classes("text-xs").style(
+                    "color:var(--c-warn);background:var(--c-warn-bg);padding:1px 6px;border-radius:4px")
+        if len(scored) > 1 or scored[0][1].get("issues"):
+            for n, q in scored:
+                weak = ", ".join(parts.get(i, i) for i in q.get("issues") or [])
+                ui.label(_("Page {n}: {score}").format(n=n, score=q["score"])
+                         + (f" — {weak}" if weak else "")).classes("text-xs text-gray-500")
+
+
 def _pictures(sidecar: dict | None) -> list[tuple[int, int, dict]]:
     """``(page number, index on the page, picture)`` for every picture found."""
     return [
@@ -578,6 +618,8 @@ def render_document_body(
                                 ui.label(_summary).classes(
                                     "text-sm text-gray-300 leading-relaxed"
                                 )
+
+                            _reading_block(_, sidecar)
 
                             if doc.notes:
                                 ui.separator().classes("my-1")

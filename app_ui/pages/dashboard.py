@@ -14,42 +14,21 @@ import httpx
 from nicegui import ui
 
 from services.session_auth import get_session_token
-from services.user_prefs import bind_user, get_pref, set_pref
+from services.user_prefs import get_pref, set_pref
 
 from app_ui.cluster_dialog import create_cluster_dialog
 from app_ui.document_dialog import create_document_dialog
 from app_ui.similar_dialog import create_similar_dialog
 from app_ui.layout import page_layout, require_auth
-from app_ui.tag_style import invalidate_tag_colors, refresh_tag_colors
-from config.extraction_rules import PROMPT_VERSION
 from config.settings import settings
 from i18n import get_translator
 from models.result_document import DocumentResult
-from pipelines.delete import delete_document
-from pipelines.ingest import ingest_document
-from pipelines.paperless_db_sync import check_sync_state
 from services import paperless_links
-from services import sync_state
 from services.clients import (
     chroma,
-    cross_ref_index,
     get_session_paperless,
-    paperless,
-    sidecar_service,
-    thumbnail_service,
 )
 from services.credential_store import load_credentials
-
-# ── module-level sync state (persists across page navigations) ───────────────
-
-_SYNC_LOG: list[str] = []
-# Bumped on every sync start. Connected pages compare it against what they last
-# painted, so they drop the previous run's lines instead of appending to them.
-_SYNC_RUN: list[int] = [0]
-
-
-class _SyncStopped(Exception):
-    """The user stopped the sync; skips the optional steps after ingest."""
 
 # ── helpers ──────────────────────────────────────────────────────────────────
 
@@ -436,6 +415,12 @@ async def dashboard():
 
             _glossary_banner()
 
+            # What waits to be read and what runs (app_ui/ingest_control.py):
+            # labelled controls instead of the old unlabelled sync icon.
+            from app_ui.ingest_control import ingestion_card
+
+            ingestion_card(_, _username, _token or "")
+
             # The module overview moved to the "?" in the header (app_ui/help_dialog.py).
 
             # ── top row: 3 stat cards (equal height via align-items:stretch) ────
@@ -458,38 +443,11 @@ async def dashboard():
                             sync_sub = ui.label(_("Loading...")).classes(
                                 "text-gray-500 text-xs"
                             )
-                            last_sync_label_el = ui.label(
+                            ui.label(
                                 _("Last sync: {ts}").format(ts=_last_sync_label())
                             ).classes("text-gray-600 text-xs")
-                            outdated_label_el = ui.label("").classes("text-amber-400 text-xs")
-                            outdated_label_el.set_visibility(False)
                     ui.separator().style("border-color:var(--c-surface); margin-top:12px; margin-bottom:8px;")
                     with ui.column().classes("gap-1 w-full"):
-                        with ui.row().classes("items-center justify-between w-full"):
-                            ui.label("Paperless-ngx").style(
-                                "font-size:.78rem;font-weight:600;"
-                                "color:var(--c-text-muted);"
-                            )
-                            with ui.row().classes("items-center gap-0"):
-                                sync_btn = (
-                                    ui.button(icon="sync")
-                                    .props("flat dense round size=sm")
-                                    .classes("footer-icon")
-                                    .tooltip(_("Synchronize Paperless now"))
-                                )
-                                stop_sync_btn = (
-                                    ui.button(icon="stop")
-                                    .props("flat dense round size=sm")
-                                    .classes("footer-icon")
-                                    .tooltip(_("Stop the sync after the current document"))
-                                )
-                                stop_sync_btn.set_visibility(False)
-                                log_btn = (
-                                    ui.button(icon="info")
-                                    .props("flat dense round size=sm")
-                                    .classes("footer-icon")
-                                    .tooltip(_("Sync log"))
-                                )
                         with ui.row().classes("items-center justify-between w-full"):
                             ui.label(_("Brain vault")).style(
                                 "font-size:.78rem;font-weight:600;"
@@ -801,376 +759,6 @@ window.__toggleHideAction = function(key) {{
 }};
 </script>""")
 
-    # ── sync log dialog ───────────────────────────────────────────────────────
-    with (
-        ui.dialog() as log_dialog,
-        ui.card().style(
-            "width:min(720px,95vw);max-width:95vw;"
-            "background:var(--c-bg);border:1px solid var(--c-border);padding:16px;"
-        ),
-    ):
-        with ui.row().classes("items-center justify-between w-full mb-2"):
-            ui.label(_("Sync log")).classes("text-gray-100 font-semibold")
-            ui.button(icon="close", on_click=log_dialog.close).props(
-                "flat round dense"
-            ).classes("text-gray-400")
-        log_scroll = ui.scroll_area().style("height:380px;width:100%;max-width:100%;overflow-x:hidden;")
-        with log_scroll:
-            log_column = ui.column().classes("gap-0 p-1 w-full").style("max-width:100%;")
-
-    # The sync task outlives any single client — it keeps appending to _SYNC_LOG
-    # while the browser may be gone (tab closed, or the websocket dropped during
-    # a document that took twelve minutes). Painting is therefore pull-based:
-    # every connected page polls _SYNC_LOG and draws what it has not drawn yet,
-    # so a reconnecting page catches up instead of freezing on the last line it
-    # happened to receive.
-    _painted = {"lines": 0, "run": -1}
-
-    def _paint_log() -> None:
-        if _painted["run"] != _SYNC_RUN[0]:
-            log_column.clear()
-            _painted["lines"] = 0
-            _painted["run"] = _SYNC_RUN[0]
-        if len(_SYNC_LOG) == _painted["lines"]:
-            return
-        with log_column:
-            for entry in _SYNC_LOG[_painted["lines"]:]:
-                ui.label(entry).classes(
-                    "text-xs font-mono text-gray-300 leading-5 w-full"
-                ).style("white-space:pre-wrap; word-break:break-word;")
-        _painted["lines"] = len(_SYNC_LOG)
-        log_scroll.scroll_to(percent=1.0)
-
-    ui.timer(1.0, _paint_log)
-
-    def _refresh_outdated() -> None:
-        try:
-            n = len(sidecar_service.outdated_ids(PROMPT_VERSION))
-        except Exception:
-            n = 0
-        try:
-            if n > 0:
-                outdated_label_el.set_text(
-                    _("⚠ {n} docs with outdated prompt version (current v{v})").format(
-                        n=n, v=PROMPT_VERSION
-                    )
-                )
-                outdated_label_el.set_visibility(True)
-            else:
-                outdated_label_el.set_visibility(False)
-        except RuntimeError:
-            pass
-
-    async def do_sync(reingest_limit: int | None = None) -> None:
-        if sync_state.is_running[0]:
-            ui.notify(_("Sync already running…"), type="warning")
-            return
-        sync_state.is_running[0] = True
-        sync_state.stop_requested[0] = False
-        stop_sync_btn.set_visibility(True)
-        stop_sync_btn.enable()
-        _SYNC_LOG.clear()
-        _SYNC_RUN[0] += 1
-        sync_btn.props("loading")
-        # A manual sync is the moment new or recoloured tags show up, so drop
-        # the 15-minute colour cache instead of making the user wait it out.
-        invalidate_tag_colors()
-        asyncio.create_task(refresh_tag_colors())
-
-        def _log(msg: str) -> None:
-            # Append only — every connected page picks it up via _paint_log.
-            ts = datetime.now().strftime("%H:%M:%S")
-            _SYNC_LOG.append(f"[{ts}] {msg}")
-
-        def _notify(msg: str, **kwargs) -> None:
-            try:
-                ui.notify(msg, **kwargs)
-            except RuntimeError:
-                pass
-
-        # Built per sync from the signed-in user: a cloud ingestion model needs
-        # the API key off that user's registry entry, which is encrypted with
-        # their Paperless token and readable only inside their session. Falls
-        # back to the .env Ollama client when nothing is configured.
-        from services.vision import build_vision_client
-
-        _vision = build_vision_client(_username, _token)
-        # A long sync outlives a phone put away: its preferences (text push,
-        # titles) are read at the end, when the browser storage may be gone.
-        bind_user(_username)
-
-        _log("Sync started…")
-        _model = getattr(_vision, "model", "") or "?"
-        _base = getattr(_vision, "base_url", "")
-        _log(f"Ingestion model: {_model}" + (f" @ {_base}" if _base else ""))
-        try:
-            state = await check_sync_state(paperless, chroma)
-            _log(
-                f"Status: {len(state.new_ids)} new · "
-                f"{len(state.deleted_ids)} deleted · "
-                f"{len(state.current_ids)} current"
-            )
-
-            def _stopped() -> bool:
-                return sync_state.stop_requested[0]
-
-            batch = state.new_ids
-            _ingested: list[int] = []
-            for i, doc_id in enumerate(batch, 1):
-                if _stopped():
-                    break
-                _log(f"Ingest #{doc_id} ({i}/{len(batch)})…")
-                try:
-                    await ingest_document(
-                        doc_id,
-                        paperless,
-                        chroma,
-                        _vision,
-                        sidecar_service,
-                        thumbnail_service,
-                        log=_log,
-                    )
-                    _log(f"  ✓ #{doc_id}")
-                    _ingested.append(doc_id)
-                    if get_pref("rename_titles", False):
-                        # Queued now, not at the end: a sync stopped before its
-                        # rename step leaves these to the next one.
-                        from pipelines.title_rename import enqueue as _rename_enqueue
-
-                        await _rename_enqueue([doc_id])
-                    _notify(_("✓ #{id} imported").format(id=doc_id), type="positive", timeout=2000)
-                except Exception as exc:
-                    _log(f"  ✗ #{doc_id}: {exc}")
-                    _notify(_("✗ #{id} error").format(id=doc_id), type="negative", timeout=3000)
-                await asyncio.sleep(0)
-
-            for doc_id in state.deleted_ids:
-                _log(f"Deleting #{doc_id}…")
-                try:
-                    await delete_document(
-                        doc_id, chroma, sidecar_service, thumbnail_service
-                    )
-                    _log(f"  ✓ #{doc_id} deleted")
-                    _notify(_("#{id} removed").format(id=doc_id), timeout=2000)
-                except Exception as exc:
-                    _log(f"  ✗ #{doc_id}: {exc}")
-                await asyncio.sleep(0)
-
-            # Re-ingest documents whose sidecar has an old prompt version.
-            # Capped at reingest_limit (None = all) — re-ingesting the whole
-            # backlog can take very long.
-            outdated = [] if _stopped() else sidecar_service.outdated_ids(PROMPT_VERSION)
-            if outdated:
-                to_redo = outdated if reingest_limit is None else outdated[:reingest_limit]
-                _log(
-                    f"Outdated: {len(outdated)} · re-ingesting: {len(to_redo)}"
-                    + ("" if reingest_limit is None else f" (limit {reingest_limit})")
-                )
-                for j, doc_id in enumerate(to_redo, 1):
-                    if _stopped():
-                        break
-                    _log(f"Re-ingesting #{doc_id} ({j}/{len(to_redo)})…")
-                    try:
-                        await delete_document(
-                            doc_id, chroma, sidecar_service, thumbnail_service
-                        )
-                        await ingest_document(
-                            doc_id, paperless, chroma, _vision,
-                            sidecar_service, thumbnail_service, log=_log,
-                        )
-                        _log(f"  ✓ #{doc_id}")
-                    except Exception as exc:
-                        _log(f"  ✗ #{doc_id}: {exc}")
-                    await asyncio.sleep(0)
-
-            # Final step: LLM review of all extracted actions/deadlines.
-            # Drops content-free entries and cross-document duplicates of the
-            # same real deadline before the index is rebuilt. Verdicts persist
-            # (action_review.json) — only new actions hit the LLM.
-            # Stopped: skip the optional steps below — each is one more model
-            # run — but still rebuild the index over what was ingested.
-            try:
-                if _stopped():
-                    raise _SyncStopped
-                from services import model_choices as _mc
-
-                _review_model = _mc.get(_username, "dream_model", _token)
-                if _review_model:
-                    from services.action_review import collect_actions, review_actions
-                    from werkbank.llm_lane import create_llm as _mk_llm
-
-                    _acts = collect_actions(sidecar_service.extr_path)
-                    _log(
-                        f"Reviewing deadlines/actions ({len(_acts)} total) "
-                        f"with {_review_model}…"
-                    )
-                    _n_rev, _n_drop = await review_actions(
-                        sidecar_service.extr_path,
-                        _acts,
-                        _mk_llm(_review_model, _username, _token),
-                    )
-                    _log(f"  ✓ {_n_rev} newly reviewed · {_n_drop} discarded")
-                else:
-                    _log(
-                        "Deadline review skipped (no model configured under "
-                        "Settings > Memory maintenance)"
-                    )
-            except _SyncStopped:
-                pass
-            except Exception as exc:
-                _log(f"  ✗ Deadline review failed: {exc}")
-
-            # Optional final step: write the vision text back into Paperless
-            # wherever it differs from the OCR text. Uses the signed-in user's
-            # own client — the PATCH needs write permission per document, and
-            # the superuser client would edit documents they cannot see.
-            if get_pref("push_text_to_paperless", False) and not _stopped():
-                try:
-                    from pipelines.text_push import push_vision_texts
-                    from services.clients import get_session_paperless
-
-                    _n_push, _n_fail = await push_vision_texts(
-                        get_session_paperless(), sidecar_service, log=_log
-                    )
-                    _log(f"  ✓ {_n_push} text(s) pushed · {_n_fail} failed")
-                except Exception as exc:
-                    _log(f"  ✗ Text push failed: {exc}")
-
-            # Optional: title the documents syncs ingested from the user's
-            # template — this one's and those an earlier, stopped sync left in
-            # the queue. Only these — the rest of the archive is renamed through
-            # the dry run in Settings, never behind the user's back.
-            from pipelines.title_rename import queued as _rename_queued
-
-            _to_rename = _rename_queued() if get_pref("rename_titles", False) else []
-            if _to_rename and not _stopped():
-                try:
-                    from pipelines.rechunk import after_rename
-                    from pipelines.title_rename import DEFAULT_TEMPLATE, rename_documents
-                    from services.clients import get_session_paperless
-
-                    _log(f"Renaming {len(_to_rename)} new document(s)…")
-                    _n_ren, _n_fail = await rename_documents(
-                        get_session_paperless(),
-                        sidecar_service,
-                        _vision.describe_for_title,
-                        get_pref("rename_title_template", DEFAULT_TEMPLATE) or DEFAULT_TEMPLATE,
-                        doc_ids=_to_rename,
-                        log=_log,
-                        should_stop=_stopped,
-                        on_renamed=after_rename,
-                    )
-                    _log(f"  ✓ {_n_ren} renamed · {_n_fail} failed")
-                except Exception as exc:
-                    _log(f"  ✗ Renaming failed: {exc}")
-
-            # Field rules: every user with active rules gets the documents this
-            # sync read (the syncing user with their own token, the others
-            # through their background grant). A background job — no model.
-            if not _stopped():
-                try:
-                    from pipelines.field_fill import catch_up_after_sync, user_client
-                    from services.session_auth import get_session_token
-                    # `_username` is the page's user (a string). Importing
-                    # user_prefs._username here made the name local to the whole
-                    # of do_sync, and every sync died at its first line.
-                    _tok = get_session_token()
-                    await catch_up_after_sync(_username or None, user_client(_tok) if _tok else None)
-                except Exception as exc:  # noqa: BLE001
-                    _log(f"  ✗ Field rules: {exc}")
-
-            sidecar_service.create_index_file()
-            cross_ref_index.rebuild(
-                str(settings.app_path / settings.extraction_sidecar_path)
-            )
-            _log("Index updated")
-            _refresh_outdated()
-            if _stopped():
-                _log("⏹ Sync stopped")
-                _notify(_("Sync stopped"), type="warning")
-            else:
-                _log("✅ Sync complete")
-                _notify(_("Sync complete"), type="positive")
-                # Push to the user's devices — only when something changed; a
-                # sync that found nothing is not news.
-                if _ingested or state.deleted_ids:
-                    from proactive.notify import enqueue_event
-
-                    # TODO i18n-plural
-                    enqueue_event(_username, "sync", "/", _("{new} new, {removed} removed").format(
-                        new=len(_ingested), removed=len(state.deleted_ids)))
-
-            new_p = await _fetch_paperless_count()
-            new_c = await _safe_chroma_count()
-            p_val = new_p or 0
-            c_val = new_c or 0
-            try:
-                last_sync_label_el.set_text(
-                    _("Last sync: {ts}").format(ts=_last_sync_label())
-                )
-                if new_p:
-                    pct = int(c_val / p_val * 100) if p_val > 0 else 0
-                    sync_value.set_text(f"{c_val} / {p_val}")
-                    sync_sub.set_text(_("{pct} % indexed in ChromaDB").format(pct=pct))
-            except RuntimeError:
-                pass
-        except Exception as exc:
-            _log(f"❌ Error: {exc}")
-            _notify(_("Sync error: {err}").format(err=exc), type="negative")
-        finally:
-            sync_state.is_running[0] = False
-            sync_state.stop_requested[0] = False
-            try:
-                stop_sync_btn.set_visibility(False)
-                sync_btn.props(remove="loading")
-            except RuntimeError:
-                pass
-
-    # Sync dialog: ask how many outdated docs to re-ingest (empty = all)
-    with ui.dialog() as _sync_dlg, ui.card().style(
-        "background:var(--c-surface); width:min(400px,92vw);"
-    ):
-        ui.label(_("Sync")).classes("text-base font-semibold text-gray-100")
-        ui.label(
-            _(
-                "New documents are always ingested. Additionally, outdated documents (old prompt version) are re-ingested — up to how many? Empty = all. Large numbers can take a long time."
-            )
-        ).classes("text-xs text-gray-400 mt-1")
-        _sync_limit_num = (
-            ui.number(_("Max. re-ingests (empty = all)"), min=1, step=1, format="%d")
-            .props("outlined dark dense")
-            .classes("w-full mt-2")
-        )
-        with ui.row().classes("justify-end gap-2 mt-3 w-full"):
-            ui.button(_("Cancel"), on_click=_sync_dlg.close).props(
-                "flat dark dense"
-            ).classes("text-gray-400")
-
-            async def _start_sync() -> None:
-                v = _sync_limit_num.value
-                limit = int(v) if v else None
-                _sync_dlg.close()
-                await do_sync(limit)
-
-            ui.button(_("Start"), icon="sync", on_click=_start_sync).props(
-                "unelevated dark"
-            ).classes("text-white")
-
-    sync_btn.on_click(_sync_dlg.open)
-
-    def _request_stop() -> None:
-        if not sync_state.is_running[0] or sync_state.stop_requested[0]:
-            return
-        sync_state.stop_requested[0] = True
-        _SYNC_LOG.append(
-            f"[{datetime.now().strftime('%H:%M:%S')}] Stop requested — finishing the current document…"
-        )
-        stop_sync_btn.disable()
-        ui.notify(_("Stopping after the current document…"), type="info")
-
-    stop_sync_btn.on_click(_request_stop)
-    log_btn.on_click(log_dialog.open)
-
     async def dream_brain() -> None:
         from services.brain_cleanup import apply as _cleanup_apply
         from services.brain_cleanup import run as _cleanup_run
@@ -1360,22 +948,6 @@ window.__toggleHideAction = function(key) {{
 
     dream_btn.on_click(dream_brain)
 
-    # Restore sync state when navigating back to this page
-    if sync_state.is_running[0]:
-        sync_btn.props(add="loading")
-        stop_sync_btn.set_visibility(True)
-        if sync_state.stop_requested[0]:
-            stop_sync_btn.disable()
-
-        async def _watch_sync_done() -> None:
-            if not sync_state.is_running[0]:
-                stop_sync_btn.set_visibility(False)
-                sync_btn.props(remove="loading")
-                _sync_watch_timer.active = False
-
-        _sync_watch_timer = ui.timer(0.5, _watch_sync_done)
-    _paint_log()  # draw whatever a still-running or finished sync already logged
-
     # ── async data load ──────────────────────────────────────────────────────
     # The page goes out first, the numbers follow: the service probes (some wait
     # up to 3–5 s for an answer) run in a timer of their own, beside the
@@ -1472,7 +1044,6 @@ window.__toggleHideAction = function(key) {{
             _probe("whisper", _svc.whisper()),
         )
         _STATUS_CACHE[_username] = dict(res)
-        _refresh_outdated()
 
         # Compute lines under "Local inference": our own request log (both
         # processes, any engine) and what the server says is in memory
