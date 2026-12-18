@@ -438,7 +438,7 @@ def test_timeline_split_join_and_notes(vaults):
     assert rest.strip() == original.strip()
     assert findings.notes_text(f.body, "de") == ["OP im April.\n***\nnoch Reha", "Zweite Notiz"]
     md = findings.timeline_markdown(f)
-    assert md.index("Zweite Notiz") < md.index("## Ursprünglicher Hinweis") < md.index("### Summary")
+    assert md.index("Zweite Notiz") < md.index("## Ursprüngliche Erkenntnis") < md.index("### Summary")
 
 
 def test_a_note_can_be_edited_and_deleted(vaults):
