@@ -105,6 +105,7 @@ class VisionClient(ABC):
         hint: str = "",
         text_layer: str = "",
         glossary: str = "",
+        spelling_ref: str = "",
     ) -> ExtractedContent:
         """One page. ``text_layer`` is the page's own text when the PDF is
         born-digital (`services.text_layer.page_texts`): a spelling reference in
@@ -155,7 +156,11 @@ class VisionClient(ABC):
                 result.page_text = salvage_page_text(result.page_text)
         # Misread words the PDF's own text spells right, and words drifting
         # into another script (always) — in the page text and the tables.
-        ref = tl.Reference(text_layer) if text_layer.strip() else None
+        # A scan has no text layer; its OCR words (`spelling_ref`, only words
+        # OCR read alike twice in the document) correct the answer but stay out
+        # of the prompt — the model would copy OCR's slips.
+        ref = (tl.Reference(text_layer) if text_layer.strip()
+               else tl.Reference(spelling_ref) if spelling_ref.strip() else None)
         result.page_text, changes = tl.correct(result.page_text, ref)
         changes += tl.correct_tables(result.tables, ref)
         if changes:

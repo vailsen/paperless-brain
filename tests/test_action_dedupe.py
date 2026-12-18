@@ -83,3 +83,23 @@ def test_a_combined_payment_covers_the_single_ones():
 
 def test_years_alone_do_not_merge():
     assert not same_obligation("Vorauszahlung 2026 zahlen", "Steuererklärung 2026 abgeben")
+
+
+def test_an_action_due_before_the_document_is_no_action():
+    from datetime import datetime
+
+    from services.action_dedupe import before_document
+
+    letter = datetime(2026, 10, 22)
+    assert before_document({"deadline": "2026-03-10"}, letter)
+    assert not before_document({"deadline": "2026-11-26"}, letter)
+    assert not before_document({"deadline": None}, letter)
+
+
+def test_a_year_beside_no_amount_does_not_split():
+    out = dedupe_actions([
+        {"description": "Solidaritätszuschlag-Vorauszahlung 2026 entrichten", "deadline": "2026-12-10"},
+        {"description": "Vorauszahlung 1.189,00 € Einkommensteuer und 83,00 € Solidaritätszuschlag entrichten.",
+         "deadline": "2026-12-10"},
+    ])
+    assert len(out) == 1

@@ -224,6 +224,9 @@ _UNIT_RE = re.compile(
 _GROUPED_RE = re.compile(r"^\d{1,3}(?:[ .\u202f]\d{3})+(?:,\d+)?$")
 #: …or several values in one field ("10 000 / 200 000 / 3 000 000", "1 / 90").
 _LIST_RE = re.compile(r"\s[/|;=≥≤<>]\s|\s:\s")
+#: …or a table row's numbers ("verbleiben 8.431 8.431", "76.629 21.048"):
+#: several tokens, one of them grouped or with decimals.
+_NUMBERS_RE = re.compile(r"^(?=.*\d[.,]\d)\d[\d.,]*(?:\s+\d[\d.,]*)+$")
 LABEL_VALUE_MAX = 40
 
 
@@ -242,6 +245,7 @@ def label_refs(text: str) -> list[dict]:
             or _UNIT_RE.search(value)
             or _GROUPED_RE.match(value)
             or _LIST_RE.search(value)
+            or _NUMBERS_RE.match(value)
             or is_noise(value)
             or not links_by_value(value)
         ):
@@ -269,7 +273,9 @@ def complete(refs: list[dict], pages: list[dict] | None) -> list[dict]:
             if key not in seen:
                 seen.add(key)
                 out.append(ref)
-    return [r for r in out if not varies_by_page(str(r.get("value") or ""), pages)]
+    return [r for r in out
+            if not _NUMBERS_RE.match(" ".join(str(r.get("value") or "").split()))
+            and not varies_by_page(str(r.get("value") or ""), pages)]
 
 
 def _normalise_type(type_label: str) -> str:
