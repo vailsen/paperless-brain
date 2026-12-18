@@ -62,7 +62,25 @@ _SCOPED_CHANGES: dict[tuple[str, str], object] = {
 
 
 def is_outdated(sidecar: dict, current_version: str) -> bool:
-    """Whether a re-ingest with the current prompt would change this sidecar."""
+    """Whether a re-ingest with the current prompt would change this sidecar.
+
+    A sidecar of the hybrid path (`extractor: hybrid`) is outdated when its
+    Docling reading or its document reading is older than the code's, and by
+    the page prompt only when the page pass read one of its pages — a
+    `PROMPT_VERSION` step concerns vision pages alone."""
+    if sidecar.get("extractor") == "hybrid":
+        from config.extraction_rules import DOCUMENT_PROMPT_VERSION
+        from pipelines.hybrid_read import HYBRID_VERSION
+
+        if (str(sidecar.get("hybrid_version", "")) != HYBRID_VERSION
+                or str(sidecar.get("document_prompt_version", "")) != DOCUMENT_PROMPT_VERSION):
+            return True
+        if not any(p.get("extractor") == "vision" for p in sidecar.get("pages") or []):
+            return False
+    return _page_prompt_outdated(sidecar, current_version)
+
+
+def _page_prompt_outdated(sidecar: dict, current_version: str) -> bool:
     version = str(sidecar.get("prompt_version", ""))
     current = str(current_version)
     if version == current:
@@ -207,6 +225,9 @@ class SidecarService:
 
         all_actions = []
         all_cross_refs = []
+        # The documents' scan scores (hybrid path): the browser's
+        # "Rescan recommended" filter reads them from here.
+        scan_scores: dict[str, int] = {}
         for filename in os.listdir(self.extr_path):
             if filename == "index.json" or not filename.endswith(".json"):
                 continue
@@ -218,6 +239,8 @@ class SidecarService:
                     all_actions.append({"paperless_id": paperless_id, **action})
                 for cross_ref in data.get("cross_refs") or []:
                     all_cross_refs.append({"paperless_id": paperless_id, **cross_ref})
+                if data.get("scan_score") is not None and paperless_id is not None:
+                    scan_scores[str(paperless_id)] = data["scan_score"]
             except (OSError, json.JSONDecodeError):
                 continue
 
@@ -229,7 +252,8 @@ class SidecarService:
         try:
             with open(index_path, "w") as f:
                 json.dump(
-                    {"actions": all_actions, "cross_refs": all_cross_refs},
+                    {"actions": all_actions, "cross_refs": all_cross_refs,
+                     "scan_scores": scan_scores},
                     f,
                     indent=2,
                     ensure_ascii=False,

@@ -46,6 +46,22 @@ from services.thumbnail_service import ThumbnailService
 from services.vision import VisionClient
 
 
+def _hybrid_fields(hybrid) -> dict:
+    """What a sidecar of the hybrid path records beyond the page entries."""
+    from config.extraction_rules import DOCUMENT_PROMPT_VERSION
+    from pipelines.hybrid_read import HYBRID_VERSION
+
+    scores = [hp.scan_quality["score"] for hp in hybrid
+              if hp.scan_quality and hp.scan_quality.get("score") is not None]
+    return {
+        "extractor": "hybrid",
+        "hybrid_version": HYBRID_VERSION,
+        "document_prompt_version": DOCUMENT_PROMPT_VERSION,
+        # A document's scan score is its worst page's.
+        "scan_score": min(scores) if scores else None,
+    }
+
+
 def png_to_jpeg(data: bytes) -> list[bytes]:
     img = Image.open(io.BytesIO(data))
     buf = io.BytesIO()
@@ -63,6 +79,7 @@ async def ingest_document(
     log: Callable[[str], None] | None = None,
     hint: str | None = None,
     profile=None,
+    defer_store: bool = False,
 ):
     """pipeline for ingesting a paperless document by id into the vector database.
 
@@ -74,12 +91,22 @@ async def ingest_document(
 
     ``profile`` is an ingestion profile for this one read (the admin's
     re-ingest picks one); ``None`` = the active profile.
+
+    ``defer_store``: return after the reading — Docling and the model, on the
+    model host — with the storing step not yet run: a coroutine function
+    (``result["store"]``) that embeds the chunks (on this server), writes them,
+    and saves sidecar and thumbnail. The reading run (`pipelines.ingest_job`)
+    hands it to its own embedding queue and reads the next document meanwhile.
+    Nothing of the document is in the index or on disk before it runs.
     """
 
     def _log(msg: str) -> None:
         if log:
             log(msg)
 
+    import time as _time
+
+    _started = _time.monotonic()
     document = await paperless.get_document(doc_id)
     doc_bytes = await paperless.download_document(doc_id)
     thumb_bytes = await thumbnail_service.get_thumbnail(doc_id)
@@ -96,8 +123,30 @@ async def ingest_document(
     if profile is None:
         profile = ingest_profiles.active()
     _log(f"    profile: {profile.name}")
+    # The hybrid path (pipelines/hybrid_read.py): Docling reads what it can,
+    # page by page; only the pages routed to "vision" go through the page pass
+    # below. Docling failing altogether leaves every page to the page pass.
+    hybrid = None
+    if getattr(profile, "mode", "vision") == "hybrid":
+        from pipelines import hybrid_read
+        from services import docling_reader
+        from werkbank.settings_store import get_archive_language
+
+        try:
+            hybrid = await hybrid_read.read(
+                doc_bytes, profile, vision,
+                lang=docling_reader.ocr_lang(get_archive_language()), log_fn=_log,
+            )
+        except Exception as exc:  # noqa: BLE001
+            print(f"[WARN] doc {doc_id}: hybrid reading failed ({type(exc).__name__}: {exc}) "
+                  "— every page through the vision pass")
+            hybrid = None
     pdf_extractor = PDFExtractor(long_side=profile.page_long_side)
-    images = pdf_extractor.extract_pages(doc_bytes)
+    if hybrid is None:
+        images = pdf_extractor.extract_pages(doc_bytes)
+    else:
+        images = [img for img in (pdf_extractor.extract_page(doc_bytes, hp.page_number)
+                                  for hp in hybrid if hp.route == "vision") if img is not None]
     # Exact picture boxes of born-digital pages; empty lists for scans.
     pdf_boxes = pdf_boxes_per_page(doc_bytes)
     # A born-digital page's own text: the vision model's spelling reference
@@ -124,10 +173,29 @@ async def ingest_document(
     extracted_pages: list[ExtractedContent] = []
     ai_doc_type = ""
     prev_table: dict | None = None
-    for idx, image in enumerate(images):
-        # with open("output.jpg", "wb") as f:
-        #     f.write(image.image_bytes)
-        _log(f"    page {idx + 1}/{len(images)}…")
+    total_pages = len(hybrid) if hybrid is not None else len(images)
+    from services import ingest_progress
+
+    # A scan read by the vision model gets OCR's spelling as a reference after
+    # the answer (`text_layer.correct`): the model wrote "Besteuierungsgrundlagen"
+    # and "Bruttoarbeitsloohn" on a blurred page OCR read right (#731). Only
+    # words OCR read the same way at least twice in the document: one OCR slip
+    # must not "correct" a word the model read right.
+    ocr_ref = ""
+    if hybrid is not None:
+        from collections import Counter
+
+        _ocr_words = Counter(
+            w for hp in hybrid if hp.precheck == "scan" and hp.page_text
+            for w in re.findall(r"[^\W\d_]{5,}", hp.page_text)
+        )
+        ocr_ref = " ".join(w for w, c in _ocr_words.items() if c >= 2)
+
+    for k_img, image in enumerate(images):
+        # The page's index in the PDF (the hybrid path reads only some pages here).
+        idx = image.page_number - 1
+        _log(f"    page {idx + 1}/{total_pages}…" + (" (vision)" if hybrid is not None else ""))
+        ingest_progress.report("llm", "vision_page", k_img, len(images), page=idx + 1)
         try:
             extracted = await vision.analyze_document(
                 page=image,
@@ -136,6 +204,8 @@ async def ingest_document(
                 prev_table=prev_table,
                 hint=hint,
                 text_layer=text_layers[idx] if idx < len(text_layers) else "",
+                **({"spelling_ref": ocr_ref}
+                   if ocr_ref and not (idx < len(text_layers) and text_layers[idx]) else {}),
                 **page_glossary(idx),
             )
         except Exception as exc:
@@ -152,7 +222,7 @@ async def ingest_document(
                 cross_references=[],
                 document_type=ai_doc_type,
             )
-        if idx == 0:
+        if idx == 0 or not ai_doc_type:
             ai_doc_type = extracted.document_type
         try:
             render_w, render_h = Image.open(io.BytesIO(image.image_bytes)).size
@@ -184,6 +254,32 @@ async def ingest_document(
         prev_table = extracted.tables[-1] if extracted.tables else None
         extracted_pages.append(extracted)
 
+    # The pages Docling read: its text and tables, its pictures described from
+    # their crops; summaries, actions and cross-references come from the
+    # document reading below.
+    page_records: dict[int, dict] = {}
+    if hybrid is not None:
+        from pipelines import hybrid_read
+        from services.vision import _archive_language_name
+
+        for hp in hybrid:
+            page_records[hp.page_number] = hp.record()
+            if hp.route == "vision":
+                continue
+            hp.tables = [t for t in hp.tables if t.get("rows")]
+            text, _added = table_text.with_tables(hp.page_text, hp.tables)
+            if hp.pictures:
+                _log(f"    page {hp.page_number}: {len(hp.pictures)} picture(s)…")
+                ingest_progress.report("llm", "pictures", page=hp.page_number, n=len(hp.pictures))
+            page_pictures[hp.page_number] = await hybrid_read.describe_pictures(
+                vision, doc_bytes, hp, _archive_language_name(), glossary_terms, profile, doc_id,
+            ) if hp.pictures else []
+            extracted_pages.append(ExtractedContent(
+                page=hp.page_number, page_text=text, tables=hp.tables, actions=[],
+                page_summary="", cross_references=[], document_type="",
+            ))
+        extracted_pages.sort(key=lambda e: e.page)
+
     # Building data pieces for embedding and json sidecar
     doc_full_text = ""
     all_tables = []
@@ -193,7 +289,7 @@ async def ingest_document(
     full_summary = ""
     for extr_page in extracted_pages:
         page_num = extr_page.page
-        ai_doc_type = extr_page.document_type
+        ai_doc_type = extr_page.document_type or ai_doc_type
         doc_full_text += "\n"
         doc_full_text += extr_page.page_text
         # Merge tables that overflow from the previous page: the model marks the
@@ -211,6 +307,7 @@ async def ingest_document(
             "page_text": extr_page.page_text,
             "page_summary": extr_page.page_summary,
             "images": page_pictures.get(page_num, []),
+            **page_records.get(page_num, {}),
         }
         all_pages.append(page_dict)
         all_actions.extend(extr_page.actions)
@@ -218,12 +315,50 @@ async def ingest_document(
         full_summary += "\n"
         full_summary += extr_page.page_summary
 
+    # The hybrid path: one text-only call over the whole document writes what
+    # the page pass writes per page — page summaries, actions, cross-references,
+    # the document type, and (one part) the summary (pipelines/doc_reading.py).
+    reading = None
+    if hybrid is not None and any(hp.route != "vision" for hp in hybrid):
+        from pipelines import doc_reading
+        from services.vision import _archive_language_name
+        from config.extraction_rules import BASE_INSTRUCTIONS, get_extraction_rules
+
+        _log("    reading the document (summary, actions, references)…")
+        _rules_map = get_extraction_rules()
+        _type_rules = (_rules_map.get(doc_type) or _rules_map["_default"])["prompt"]
+        _type_rules = _type_rules.removeprefix(BASE_INSTRUCTIONS).strip()
+        reading = await doc_reading.read(
+            vision, all_pages, language=_archive_language_name(), rules=_type_rules,
+            glossary=glossary.lines_for(doc_full_text, glossary_terms) if glossary_terms else "",
+        )
+        vision_pages = {hp.page_number for hp in hybrid if hp.route == "vision"}
+        for pd in all_pages:
+            if pd["page_number"] not in vision_pages and not pd.get("page_summary"):
+                pd["page_summary"] = reading.page_summaries.get(pd["page_number"], "")
+        full_summary = "\n".join(pd.get("page_summary") or "" for pd in all_pages)
+        all_actions.extend(reading.actions)
+        all_cross_references.extend(reading.cross_references)
+        if not ai_doc_type:
+            ai_doc_type = reading.document_type
+
     # Deduplicate actions — the same deadline/action mentioned on several pages
     # (often paraphrased) would otherwise show up multiple times in the
     # dashboard / get_actions.
     from services.action_dedupe import dedupe_actions
 
     all_actions = dedupe_actions(all_actions)
+    # A document cannot ask for something by a day before it was written: such a
+    # "deadline" is a misread table cell (#731: the vision model filled the
+    # prepayment table's empty 2026 cells with the 2027 amounts, giving
+    # payments "due" in March 2026 in a letter of October 2026).
+    from services.action_dedupe import before_document
+
+    _created = getattr(document, "created", None)
+    _dropped = [a for a in all_actions if before_document(a, _created)]
+    if _dropped:
+        _log(f"    {len(_dropped)} action(s) due before the document's date left out")
+        all_actions = [a for a in all_actions if not before_document(a, _created)]
 
     # Deduplicate and filter cross-references.
     # 1. Drop trivial bare-paragraph refs like "§1", "$ 3".
@@ -257,13 +392,17 @@ async def ingest_document(
 
     # condense page-by-page summaries into one document-level summary
     _log("    summarizing…")
+    ingest_progress.report("llm", "summary")
     # The summary is written knowing the glossary terms the document uses — it
     # is embedded in every chunk's header, so "Druckwechselprüfung" finds a
     # report that only says "DWP".
     summary_terms = glossary.lines_for(doc_full_text, glossary_terms) if glossary_terms else ""
-    full_summary_summarized = await vision.summarize_document(
-        full_summary, **({"glossary": summary_terms} if summary_terms else {})
-    )
+    if reading is not None and reading.summary:
+        full_summary_summarized = reading.summary
+    else:
+        full_summary_summarized = await vision.summarize_document(
+            full_summary, **({"glossary": summary_terms} if summary_terms else {})
+        )
 
     # Each picture was described from its page alone; one text-only call ties
     # it to the rest of the document (services/picture_context.py, numbers
@@ -279,6 +418,7 @@ async def ingest_document(
 
         if any(_want(i) for p in all_pages for i in p["images"]):
             _log("    a closer look at charts, drawings and photos…")
+            ingest_progress.report("llm", "close_look")
             await picture_context.refine_details(
                 vision, doc_bytes, all_pages, _archive_language_name(),
                 summary=full_summary_summarized or full_summary,
@@ -286,6 +426,7 @@ async def ingest_document(
             )
         if profile.picture_context:
             _log("    linking pictures to the document…")
+            ingest_progress.report("llm", "picture_context")
             try:
                 await picture_context.add_context(
                     vision, all_pages, full_summary_summarized or full_summary, _archive_language_name()
@@ -321,15 +462,40 @@ async def ingest_document(
         chunks=len(chunks),
         prompt_version=PROMPT_VERSION,
         ingest_profile=ingest_profiles.summary(profile),
+        **(_hybrid_fields(hybrid) if hybrid is not None else {}),
     )
 
-    # → ready for ChromaDB
-    _log(f"    embedding {len(chunks)} chunk(s)…")
-    await write_chunks(chroma, doc_id, chunks, context, document.title)
-    sidecar_service.save_sidecar(sidecar)
-    thumbnail_service.save_thumbnail(thumb_bytes, doc_id)
+    # How long the reading took (the embedding is added when it ran), for the
+    # dialog's estimate (services/ingest_stats.py).
+    read_secs = _time.monotonic() - _started
+    routes: dict[str, int] = {}
+    for pd in all_pages:
+        r = pd.get("extractor") or "vision"
+        routes[r] = routes.get(r, 0) + 1
 
-    from services.clients import cross_ref_index as _idx
+    async def _store() -> None:
+        # → ready for ChromaDB (embedding runs on this server, not the model host)
+        t0 = _time.monotonic()
+        _log(f"    embedding {len(chunks)} chunk(s) of #{doc_id}…")
+        await write_chunks(chroma, doc_id, chunks, context, document.title)
+        sidecar_service.save_sidecar(sidecar)
+        thumbnail_service.save_thumbnail(thumb_bytes, doc_id)
 
-    _idx.add_document(doc_id, all_cross_references)
+        from services.clients import cross_ref_index as _idx
+
+        _idx.add_document(doc_id, all_cross_references)
+
+        from services import ingest_stats
+
+        ingest_stats.record(
+            doc_id, len(all_pages), read_secs + (_time.monotonic() - t0), profile_id=profile.id,
+            mode=getattr(profile, "mode", "vision"), model=getattr(vision, "model", "") or "",
+            routes=routes,
+        )
+
+    result = {"pages": len(all_pages), "routes": routes, "profile": profile.id, "chunks": len(chunks)}
+    if defer_store:
+        return {**result, "store": _store}
+    await _store()
+    return result
 

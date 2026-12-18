@@ -77,6 +77,13 @@ class Settings(BaseSettings):
     skills_subfolder: str = "PaperlessBrain Skills"
     vault_sync_cooldown_s: int = 3
 
+    # Hybrid ingestion (docs/hybrid-ingestion-plan.md): a docling-serve
+    # endpoint that reads PDFs (layout, text layer, OCR). Empty = Docling runs
+    # in the app on this server's CPU. Behind a wake-on-request proxy the URL
+    # is the proxy's Docling port.
+    docling_url: str = ""
+    docling_api_key: str = ""
+
     # Voice memos — transcription service (OpenAI-compatible /v1/audio/transcriptions).
     # Empty whisper_url = feature hidden everywhere. Not shipped with the app; see
     # docs/voice-memos-tasks.md for setup options.

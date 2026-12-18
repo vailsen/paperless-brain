@@ -339,6 +339,69 @@ def create_document_dialog(
 _TABS_H = "48px"
 
 
+def _reading_block(_, sidecar: dict | None) -> None:
+    """How the document was read (docs/hybrid-ingestion-plan.md), for every
+    read document: the reading path page by page, version and profile, and —
+    where pages are scans read the hybrid way — the scan score of each with its
+    weak parts and a hint to scan it again when a page scores low."""
+    from services.scan_quality import RESCAN_BELOW
+
+    if not sidecar:
+        return
+    pages = [p for p in sidecar.get("pages") or [] if isinstance(p, dict)]
+    scored = [(p.get("page_number"), p["scan_quality"]) for p in pages
+              if isinstance(p.get("scan_quality"), dict) and p["scan_quality"].get("score") is not None]
+    hybrid = sidecar.get("extractor") == "hybrid"
+    parts = {"resolution": _("resolution"), "sharpness": _("sharpness"), "contrast": _("contrast"),
+             "lighting": _("lighting"), "straightness": _("straightness"), "ocr": _("OCR confidence")}
+    ui.separator().classes("my-1")
+    ui.label(_("Reading")).classes("text-xs font-semibold text-gray-500")
+    if hybrid:
+        routes: dict[str, int] = {}
+        for p in pages:
+            routes[p.get("extractor") or "vision"] = routes.get(p.get("extractor") or "vision", 0) + 1
+        # One line in words: "Hybrid · 3 pages from the PDF text · 0 by the
+        # vision model" — the vision count always, the others when there are any.
+        # TODO i18n-plural
+        line = [_("Hybrid")]
+        if routes.get("docling"):
+            line.append(_("{n} pages from the PDF text").format(n=routes["docling"]))
+        if routes.get("docling_ocr"):
+            line.append(_("{n} by OCR + number check").format(n=routes["docling_ocr"]))
+        line.append(_("{n} by the vision model").format(n=routes.get("vision", 0)))
+        if routes.get("empty"):
+            line.append(_("{n} blank").format(n=routes["empty"]))
+    else:
+        line = [_("Vision only"), _("{n} pages by the vision model").format(n=len(pages))]  # TODO i18n-plural
+    ui.label(" · ".join(line)).classes("text-sm text-gray-300")
+    prof = (sidecar.get("ingest_profile") or {}).get("name") or ""
+    meta = [_("reading version {v}").format(v=sidecar.get("prompt_version") or "?")]
+    if prof:
+        meta.append(_("profile {name}").format(name=prof))
+    ui.label(" · ".join(meta)).classes("text-xs text-gray-500")
+    if scored:
+        worst = min(q["score"] for _n, q in scored)
+        with ui.row().classes("items-center gap-2"):
+            ui.icon("document_scanner", size="xs").classes("text-gray-400")
+            ui.label(_("Scan score {score} / 100").format(score=worst)).classes("text-sm text-gray-300")
+            if worst < RESCAN_BELOW:
+                ui.label(_("rescan recommended")).classes("text-xs").style(
+                    "color:var(--c-warn);background:var(--c-warn-bg);padding:1px 6px;border-radius:4px")
+        if len(scored) > 1 or scored[0][1].get("issues"):
+            # Page by page, folded: the document's score says enough at first.
+            with ui.expansion(_("By page")).props("dense dense-toggle").classes(
+                    "w-full text-xs text-gray-500").style("margin-left:-8px"):
+                for n, q in scored:
+                    weak = ", ".join(parts.get(i, i) for i in q.get("issues") or [])
+                    ui.label(_("Page {n}: {score}").format(n=n, score=q["score"])
+                             + (f" — {weak}" if weak else "")).classes("text-xs text-gray-500")
+    elif hybrid:
+        ui.label(_("No scan score: the pages carry their own text.")).classes("text-xs text-gray-500")
+    else:
+        ui.label(_("No scan score: it is measured when a document is read the hybrid way.")).classes(
+            "text-xs text-gray-500")
+
+
 def _pictures(sidecar: dict | None) -> list[tuple[int, int, dict]]:
     """``(page number, index on the page, picture)`` for every picture found."""
     return [
@@ -624,6 +687,9 @@ def render_document_body(
                                         _("+{n} more in the \"Dates / References\" tab").format(n=len(_actions) - 5)
                                     ).classes("text-xs text-gray-500 italic")
 
+                            # How it was read comes last: a detail, not content.
+                            _reading_block(_, sidecar)
+
                 # ── Volltext ──────────────────────────────────────────────────
                 with ui.tab_panel("volltext").style(
                     "padding:0; height:100%; overflow:hidden;"
@@ -738,35 +804,7 @@ def render_document_body(
                                                     "text-xs text-gray-200 font-medium"
                                                 )
                                             if _matches and related_docs:
-                                                with ui.element("div").style(
-                                                    "margin-top:4px; margin-left:8px;"
-                                                    "display:flex; flex-wrap:wrap; gap:6px 16px;"
-                                                ):
-                                                    for _mid in _matches:
-                                                        _d = related_docs.get(_mid)
-                                                        if _d:
-                                                            _t = (_d.title or "?")[:40]
-                                                            with ui.row().classes(
-                                                                "items-center gap-1 flex-nowrap"
-                                                            ):
-                                                                _id_lbl = ui.label(
-                                                                    f"#{_mid}"
-                                                                ).style(
-                                                                    "font-size:11px;"
-                                                                    "color:var(--c-accent-text);"
-                                                                    "font-family:monospace;"
-                                                                    "font-weight:600;"
-                                                                    "cursor:pointer;"
-                                                                    "text-decoration:underline;"
-                                                                )
-                                                                if navigate_fn:
-                                                                    _id_lbl.on(
-                                                                        "click",
-                                                                        lambda m=_mid: navigate_fn(m),
-                                                                    )
-                                                                ui.label(_t).style(
-                                                                    "font-size:11px;color:var(--c-text-muted);"
-                                                                )
+                                                _related_list(_, _matches, related_docs, _val, navigate_fn)
 
                 # ── Tabellen ──────────────────────────────────────────────────
                 with ui.tab_panel("tabellen").style(
@@ -1094,3 +1132,58 @@ def _render_content(
 
         # ── Body ──────────────────────────────────────────────────────────────
         render_document_body(result, file_url, related_refs=related_refs, related_docs=related_docs, navigate_fn=navigate_fn)
+
+
+#: Related documents shown per reference before "Show all": a direct debit's
+#: mandate reference links every invoice of the sender.
+RELATED_SHOWN = 5
+
+
+def _related_list(_, ids: list[int], related_docs: dict, value: str, navigate_fn) -> None:
+    """The documents sharing one reference: the newest `RELATED_SHOWN`, the
+    rest behind "Show all", and the browser filtered to the reference."""
+    from urllib.parse import urlencode
+
+    from services.cross_ref_index import _normalise
+
+    docs = sorted((related_docs[i] for i in ids if related_docs.get(i)),
+                  key=lambda d: str(d.created or ""), reverse=True)
+    if not docs:
+        return
+
+    def _row(d) -> None:
+        with ui.row().classes("items-center gap-1 flex-nowrap").style("min-width:0;max-width:100%"):
+            lbl = ui.label(f"#{d.id}").style(
+                "font-size:11px;color:var(--c-accent-text);font-family:monospace;font-weight:600;"
+                "cursor:pointer;text-decoration:underline;flex-shrink:0")
+            if navigate_fn:
+                lbl.on("click", lambda m=d.id: navigate_fn(m))
+            ui.label((d.title or "?")[:40]).style(
+                "font-size:11px;color:var(--c-text-muted);white-space:nowrap;overflow:hidden;"
+                "text-overflow:ellipsis;min-width:0")
+
+    box_style = "margin-top:4px;margin-left:8px;display:flex;flex-wrap:wrap;gap:6px 16px;"
+    with ui.element("div").style(box_style):
+        for d in docs[:RELATED_SHOWN]:
+            _row(d)
+    rest = docs[RELATED_SHOWN:]
+    if not rest:
+        return
+    more = ui.element("div").style(box_style)
+    more.set_visibility(False)
+    with more:
+        for d in rest:
+            _row(d)
+    with ui.row().classes("items-center gap-3").style("margin:2px 0 0 8px"):
+        toggle = ui.label(_("Show all {n}").format(n=len(docs))).style(
+            "font-size:11px;color:var(--c-accent-text);cursor:pointer")
+
+        def _flip() -> None:
+            more.set_visibility(not more.visible)
+            toggle.set_text(_("Show fewer") if more.visible else _("Show all {n}").format(n=len(docs)))
+
+        toggle.on("click", _flip)
+        key = _normalise(value)
+        if key:
+            ui.link(_("Open in the browser"), "/browser?" + urlencode([("r", key)])).style(
+                "font-size:11px;color:var(--c-accent-text)")

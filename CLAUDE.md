@@ -96,9 +96,9 @@ All settings via `.env` file (loaded by `config/settings.py` via pydantic-settin
 ### Data flow
 
 1. **Sync** (`pipelines/paperless_db_sync.py`): compares Paperless-ngx doc list against ChromaDB; calls `ingest_document` for new docs, `delete_document` for removed ones.
-2. **Ingest** (`pipelines/ingest.py`): downloads PDF → extracts pages as images via pypdfium2 → sends each page to Ollama vision model → stores extracted JSON sidecar + ChromaDB embeddings.
+2. **Ingest** (`pipelines/ingest.py`): downloads PDF → reads it per the active profile — *Hybrid*: Docling per page, the vision model only where needed (see *Hybrid ingestion*); *Vision only*: every page as an image to the vision model → stores extracted JSON sidecar + ChromaDB embeddings. Started from the dashboard's Document reading card (`pipelines/ingest_job.py`).
 3. **Sidecar** (`services/sidecar_service.py`): per-document JSON files at `{EXTRACTION_SIDECAR_PATH}/{doc_id}.json` — contain full summary, page texts, actions/deadlines, cross-references, tables.
-4. **Cross-ref index** (`services/cross_ref_index.py`): built from all sidecars at startup; maps invoice numbers / file references to document IDs for the `get_related_documents` tool. **An identifier links on its value alone** (`links_by_value`: a digit in it, ≥ 5 characters mixed, ≥ 6 digits only; no date, statute or amount — five digits alone is a postcode) — the label is whatever the form printed ("Typ" here, "SAP-Nr." there). Names, words and short numbers still need the same normalised label. A value naming two identifiers ("D 042.2205 (31932300)") is indexed as both (`expand`). **The form's own "label: value" identifiers join the model's** (`cross_ref_index.complete`, at ingest and when the index is built, so older sidecars too): "Gehäuse: D 044.0101", never sender data (phone, IBAN, tax, register, postcode — they would relate every letter of a company), measured values (a unit, thousands grouping, a decimal) or a field of several values. **Noise is never indexed** (`is_noise`, also dropped at ingest): a measurement ("35 mm²/s" — the same viscosity on two reports), a part of the document ("Diagramm 3", "KW48/26") or a dated stamp. A report number's century is dropped in the key ("VS 2026/199" = "VS 26/199", `_normalise`), and a series with one prefix ("VS 25/147, /158, 26/16") is one reference each (`expand`). The chat's Library drawer groups by reference too (`doc_library.reference_nodes`, only the listed documents' references); the browser filters by one (facet `reference`, address key `r`, the compact key). A Library group's name opens the browser filtered to it (`group_url`); its filter matches a row by its group's name too (`_FILTER_JS`), or a group found by name had no rows to unfold.
+4. **Cross-ref index** (`services/cross_ref_index.py`): built from all sidecars at startup; maps invoice numbers / file references to document IDs for the `get_related_documents` tool. **An identifier links on its value alone** (`links_by_value`: a digit in it, ≥ 5 characters mixed, ≥ 6 digits only; no date, statute or amount — five digits alone is a postcode) — the label is whatever the form printed ("Typ" here, "SAP-Nr." there). Names, words and short numbers still need the same normalised label. A value naming two identifiers ("D 042.2205 (31932300)") is indexed as both (`expand`). **The form's own "label: value" identifiers join the model's** (`cross_ref_index.complete`, at ingest and when the index is built, so older sidecars too): "Gehäuse: D 044.0101", never sender data (phone, IBAN, tax, register, postcode — they would relate every letter of a company), measured values (a unit, thousands grouping, a decimal) or a field of several values. **Noise is never indexed** (`is_noise`, also dropped at ingest): a measurement ("35 mm²/s" — the same viscosity on two reports), a part of the document ("Diagramm 3", "KW48/26"), a page counter ("00001 von 00004") or a dated stamp; nor a value every page prints with its own count (`varies_by_page`: a form number per sheet, ≥ 3 variants on different pages), and one value under two labels is one reference. A report number's century is dropped in the key ("VS 2026/199" = "VS 26/199", `_normalise`), and a series with one prefix ("VS 25/147, /158, 26/16") is one reference each (`expand`). The chat's Library drawer groups by reference too (`doc_library.reference_nodes`, only the listed documents' references); the browser filters by one (facet `reference`, address key `r`, the compact key). A Library group's name opens the browser filtered to it (`group_url`); its filter matches a row by its group's name too (`_FILTER_JS`), or a group found by name had no rows to unfold.
 5. **Chat** (`services/chat_service.py`): agentic loop with `MAX_ITERATIONS=16`. **The last
    round has no tools** (`_LAST_ROUND_MSG`; Anthropic `tool_choice: none`, OpenAI-compatible
    without `tools`): a model that kept checking used up its rounds and answered nothing; one that
@@ -451,22 +451,55 @@ rendering), `services/doc_image_service.py` (access gate + cache), `app_ui/doc_i
   on its own), never the rest of the document's text, so a value in the description was read off
   the picture and is not an echo of page 1. The crop takes a margin around the box (`page_images.crop_box`, `DETAIL_MARGIN`) so axis titles and dimensions printed outside the plot come along — the display crop and `analyze_picture` too; the stored `bbox` stays the picture's own (citations mark it). Plain text, no Markdown (`picture_context.plain`); the page's glossary terms are reading help. A picture that keeps its first description logs why (`[picture-detail]`). The document dialog says a description is a close look and keeps the first one folded. The first description stays as `page_description`. A sentence of the close look made mostly of its page's printed words (the footer, copied) is dropped (`drop_page_echo`). **Photos of at least `PHOTO_MIN_AREA` of the page get one too** (`wants_close_look`, 2026-12-09): a test piece's marking ("5/120" read as "51420" at page resolution) and where its crack runs are a few pixels on the page. Stamps and small photos keep theirs.
   0.8 re-ingests nothing; a large picture the page pass gave no kind is judged like a photo (the model leaves it out now and then).
-- **How thoroughly is the admin's ingestion profile** (`services/ingest_profiles.py`, admin
-  area "Ingestion profile", global settings, never per user): close look at charts, at photos
-  (from a share of the page), picture context, page render size (`PDFExtractor(long_side=)`).
-  "Default" (no close look) and "Thorough" (everything — the behaviour before profiles) are
-  shipped and read-only; the admin's own are copies. Default is active out of the box. The
-  page pass always runs; the sidecar records the profile it was read with (`ingest_profile`).
-  A profile is not part of `PROMPT_VERSION`: switching it re-ingests nothing.
-- **Re-ingest is a user's, granted by the admin** (`pipelines/reingest.py`, Settings > Documents
-  "Re-ingest documents", `app_ui/reingest_settings.py`): off for everyone; the admin area switches
-  it on per user, for 1/3/7 days or until revoked (`grant`, names only — the admin never sees the
-  documents). The user sees only their own documents (catalogue as them, checked again with
-  `readable_ids` at start) with prompt version and profile, picks some and a profile
-  (`ingest_document(profile=)`). Standard ingestion stays the admin's active profile. One job at
-  a time in the app, its log the starter's only, never beside a sync (both hold
-  `sync_state.is_running`); a restart forgets it. The sync's own re-ingest of outdated sidecars
-  stays as it was.
+- **How a document is read is the admin's ingestion profile** (`services/ingest_profiles.py`, admin
+  area "Ingestion profile", global settings, never per user). Shipped, read-only: **"Hybrid"**
+  (`mode: hybrid`, see *Hybrid ingestion*) and **"Vision only"** (every page through the vision
+  model, no close look); the admin's own are copies with their thresholds. The old "Default" maps
+  to Vision only, an active "Thorough" became the admin's copy `thorough` (`_migrate`). The sidecar
+  records the profile it was read with (`ingest_profile`). A profile is not part of
+  `PROMPT_VERSION`: switching it re-ingests nothing.
+- **Ingestion is the dashboard's "Document reading" card** (`app_ui/ingest_control.py`, run
+  `pipelines/ingest_job.py`; "reading" is the UI's word for ingestion, 2026-12-18), not an
+  unlabelled sync icon: "Read new documents (n)" (only while there are), "Update outdated (m)"
+  (granted, only while there are) and **"Overview", always there** — the dialog opens any time,
+  with a one-line state (read / new / outdated / hybrid / vision only / rescan recommended).
+  Tabs New (all ticked) / Outdated (none ticked) / **Read** (every document already read: how —
+  version, Hybrid with pages by vision or Vision only, profile, outdated, rescan — and when, the
+  sidecar's date; tickable with the grant, so **any** read document can be read again, not only
+  outdated ones), a filter over title, correspondent and that line ("All shown" ticks what it
+  lets through; hidden rows keep their tick), thumbnails
+  (`/api/doc-thumb/{id}`, Paperless' own, access-checked), sortable columns, a profile per
+  document (bulk "Apply" or per row, preset = the active one), and the time it will take,
+  learned from earlier runs (`services/ingest_stats.py`: seconds per page per profile, else per
+  mode, else a default — said as "roughly" until learned). **A run reads only documents its user
+  can see** (catalogue as them, `readable_ids` again at start); documents deleted in Paperless
+  are removed for everyone. After the run: deadline review, text push, renames, field rules,
+  index, a push — what the old sync did. One run at a time in the app (`sync_state`), its log
+  the starter's; a restart forgets it. Nothing re-ingests outdated documents on its own any more.
+- **A run has two queues: reading and embedding** (`ingest_job._run`, 2026-12-18): reading
+  (Docling + the model, on the model host when configured) goes on with the next document while
+  this server embeds and stores the last one (`ingest_document(defer_store=True)` returns the
+  storing step as `store`; nothing of the document is in the index or on disk before it runs).
+  At most `EMBED_QUEUE_MAX` read documents wait. A stop ends the reading; what is read is still
+  embedded. Every other caller of `ingest_document` stores inline, as before.
+- **The run is drawn, not only logged** (`app_ui/ingest_run_view.py`, the card's "Reading run"
+  button): the two lanes now (reading on the model host with its step and tok/s, the queue,
+  embedding on this server), an activity chart of the last 5 minutes (Docling / model requests in
+  flight / embedding, one sample a second, `ingest_job._sampler`), and every document on one time
+  axis (its Docling / LLM / embedding phases, the wait, times, chunks, pages by path); the raw log
+  folds below. Each lane says how far it is (`services/ingest_progress.py`: the steps report Docling's
+  pages, the number check's and vision's pages, the reading's parts, the embedded chunks into the
+  run's per-task reporter; outside a run nothing listens). docling-serve gets `REMOTE_RUN_MAX`
+  pages per request, so its progress moves. The three kinds of work have a colour each (asked for,
+  always named beside it, embedding hatched); the LLM and embedding lanes carry the model's name.
+  While a run works the card shows the last 2 minutes small. Every vision client's request is
+  tracked (`inference_activity.track`) — the OpenAI-compatible and Anthropic ones were not, so the
+  LLM lane and the dashboard showed nothing while they read. The thumbnails in every tab of the reading dialog are Paperless'
+  own (`/api/doc-thumb`) and open the card hover preview.
+- **Reading again (Outdated / Read tabs) is an admin's, or a user's the admin granted it to** (`pipelines/reingest.py`
+  `granted`: admins always; others per grant for 1/3/7 days or until revoked, names only — the
+  admin never sees the documents; `app_ui/reingest_settings.grants_section`). New documents need
+  no grant. Settings has no re-ingest section any more.
 - **Greek symbols are not script drift** (`services/script_drift.drifted`, every check of a
   model answer for another script): Cyrillic, CJK, kana and Hangul count from the first character,
   Greek only as a word of three letters. The old check flagged any Greek character and dropped
@@ -525,6 +558,72 @@ rendering), `services/doc_image_service.py` (access gate + cache), `app_ui/doc_i
   some documents to a test (0.2 → 0.3: pictures), and a sidecar the test does not match is current.
   Add a step there only if nothing else in the prompt changed — otherwise documents silently keep
   an outdated extraction. `outdated_ids()` orders documents with pictures first, then newest.
+
+### Hybrid ingestion
+
+`docs/hybrid-ingestion-plan.md`. Code: `pipelines/hybrid_read.py` (pre-check, routing, the
+page reading), `services/docling_reader.py`, `services/number_check.py`,
+`services/scan_quality.py`, `pipelines/doc_reading.py` (the one call per document).
+
+- **Docling is core, not an extra.** With `DOCLING_URL` (docling-serve, `.env`: it is a server's
+  address) every page goes there; without, it runs in the app on the server's CPU, one run at a
+  time, at most `LOCAL_RUN_MAX` pages and holding `pdfium_lock` (pdfium is not thread-safe). The
+  GPU host's docling-serve sits behind the wake-on-request proxy on a port of its own
+  (wol-llm-proxy `listen_port`), so a request wakes the host like an inference request.
+- **Per page, cheapest reading that is good enough**, decided in code from measures, never by a
+  model: a pre-check (text layer? raster cover?) → born-digital pages from their text layer
+  (`docling`; lines Docling dropped come back from the layer, `restore_lost_lines`), scans by
+  RapidOCR (`docling_ocr`). A page goes to the vision model (`vision`) on a low scan score, a
+  blurred scan, low OCR/parse/layout scores, too little text, or a failed Docling run — never
+  lost. Thresholds are the profile's.
+- **A form's labels and values stay on one line** (`docling_reader.join_field_rows`, run by
+  `page_markdown`, `HYBRID_VERSION` 2): Docling reads a block of fields as two columns — every
+  label, then every value — so "Kennz.: KA-ZY 244" lost its pairing. Inside a `key_value_area` /
+  `form_area` group the items are sorted into rows by their vertical centre and joined left to
+  right.
+- **OCR's numbers are checked by the vision model** (`number_check`, thinking off, one call per
+  page): every OCR line with a number is cut out at 300 dpi and read again; a number group the
+  reading writes otherwise replaces OCR's (`merge`: only digit-bearing tokens, never words,
+  not when the reading has "?" or differs only in spacing). When more than `check_max_rate` of
+  at least `check_min_items` rows changed (handwriting), the whole page goes to vision. The
+  page's `number_check` record keeps what differed (`taken`: groups taken over, `kept`: rows
+  where OCR's text stayed), not only the counts. Measured
+  on 36 numbers: OCR 14, OCR + check 26, vision 27, this hybrid 31.
+- **OCR that lost words or tables is caught in code** (`HYBRID_VERSION` 3, #731): a paragraph
+  with a gap of three spaces or more (`line_check.garbled` — RapidOCR on tight typewriter lines
+  wrote "Abn   tr r r (Rte" for two whole lines, at page confidence 0.99) is cut out and read
+  again by the vision model (`line_check.check_page`, the number check's strips; the reading
+  replaces OCR's only when it keeps OCR's sound words, `accept`); more than `MAX_ITEMS` such
+  paragraphs, or a table Docling read as blocks (`docling_reader.collapsed_tables`: a cell with
+  three numbers, or two cells with two — no value kept its label), send the page to vision.
+  The page record keeps `line_check` (items, replaced, examples).
+- **The scan score is stored per page** (`scan_quality`: resolution, sharpness, contrast,
+  lighting, straightness, OCR) and per document (`scan_score`, the worst page). The document
+  dialog shows it with the weak parts; below `RESCAN_BELOW` it says "rescan recommended", and
+  the browser's PaperlessBrain facet offers "Rescan recommended" (`index.json` `scan_scores`).
+- **Actions are one per obligation** (`services/action_dedupe.py`): the page pass and the document
+  reading word one payment twice; on one day, the same amount (compared by value, "1189.00 EUR" =
+  "1.189,00 €", years excluded) is one obligation whatever the words, and an action naming several
+  amounts ("297,00 € Einkommensteuer und 20,00 € Soli") stands for the single ones it covers. An
+  action due before the document's own date is dropped at ingest (`before_document`): a misread
+  table cell, not something the letter asks.
+- **A scan page read by vision is corrected against OCR's spelling** (`spelling_ref` of
+  `analyze_document`, after the answer only, never in the prompt): words OCR read alike at least
+  twice in the document, through `text_layer.correct` — one OCR slip cannot "correct" the model.
+- **One text-only call per document, thinking on** (`doc_reading.read`, `DOCUMENT_READING_PROMPT`,
+  its own `DOCUMENT_PROMPT_VERSION`): page summaries for pages the vision model did not read,
+  summary, actions (ISO deadlines only), cross-references (only values the text holds), type.
+  The summary passes `numbers_supported`, as everywhere.
+- **Docling's pictures** (`page_pictures`): its classifier names the kind; logos, icons,
+  signatures and codes are dropped, the rest from `figure_min_pct` of the page get a close look
+  at their crop (`describe_pictures`), else their caption.
+- **Outdated, for a hybrid sidecar** (`extractor: hybrid`): its `hybrid_version` or
+  `document_prompt_version` is older than the code's; a `PROMPT_VERSION` step only when one of
+  its pages was read by the vision model.
+- **A document card's hover preview** (`app_ui/card_preview.py`, pointer devices only): the
+  small page renders of the Source pane, loaded as they scroll into view — a popover over the
+  card as in Paperless (title, then a `HEIGHT` px window scrolling the pages at full width), never
+  the window's height.
 
 ### Glossary
 

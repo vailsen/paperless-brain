@@ -181,3 +181,29 @@ async def web_image(u: str = "", s: str = ""):
         "Content-Security-Policy": "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'",
         "X-Content-Type-Options": "nosniff",
     })
+
+
+# ── Thumbnail of any visible document ───────────────────────────────────────
+# GET /api/doc-thumb/{doc_id} — Paperless' own thumbnail, for documents not
+# ingested yet (the ingest dialog); /thumbnails/ holds only ingested ones. Same
+# access check as the page image, fetched with the user's own token.
+
+
+@ng_app.get("/api/doc-thumb/{doc_id}")
+async def doc_thumb(doc_id: int):
+    try:
+        token = get_session_token()
+    except Exception:  # no session context
+        token = ""
+    found = await doc_image_service._visible_doc(doc_id, token)
+    if found is None:
+        return _not_found()
+    client, _doc = found
+    try:
+        data = await client.get_thumbnail(doc_id)
+    except Exception:  # noqa: BLE001 — gone or forbidden: the same 404
+        return _not_found()
+    media = ("image/webp" if data[:4] == b"RIFF" else
+             "image/png" if data[:4] == b"\x89PNG" else "image/jpeg")
+    return Response(content=data, media_type=media,
+                    headers={"Cache-Control": "private, max-age=86400"})

@@ -45,6 +45,11 @@ _SELF_PART_RE = re.compile(
     r"(?:\s+(?:zu|zum|zur|to|of|for)\b.*)?$",
     re.IGNORECASE,
 )
+#: A page counter: "00001 von 00004", "Blatt 2 von 4", "page 3 of 8".
+_COUNTER_RE = re.compile(
+    r"^(?:(?:blatt|seite|page|sheet|bl\.?|s\.|p\.)\s*)?\d{1,5}\s+(?:von|of|de|sur|di)\s+\d{1,5}$",
+    re.IGNORECASE,
+)
 #: A full date anywhere in the value ("23.11.2026 -ku-", an author stamp).
 _HAS_DATE_RE = re.compile(r"\b\d{1,2}\.\d{1,2}\.(?:19|20)?\d{2}\b")
 
@@ -54,7 +59,44 @@ def is_noise(value: str) -> bool:
     of this document, or a stamp with a date. Kept in the sidecar's list only
     when the model wrote it; never indexed (`_is_trivial`)."""
     v = " ".join((value or "").split())
-    return bool(_MEASURE_RE.match(v) or _SELF_PART_RE.match(v) or _HAS_DATE_RE.search(v))
+    return bool(_MEASURE_RE.match(v) or _SELF_PART_RE.match(v) or _HAS_DATE_RE.search(v)
+                or _COUNTER_RE.match(v))
+
+
+#: Pages on which a value must stand in a different variant to count as a
+#: page's own number.
+PAGE_VARIANTS_MIN = 3
+
+
+def varies_by_page(value: str, pages: list[dict] | None) -> bool:
+    """The value is one page's variant of a number every page prints with a
+    different count — a form number per sheet ("031214 G 001310101 / 007269"
+    on page 1, "031215 G …" on page 3, …, #731). It refers to nothing outside
+    the document. Judged on the page texts: one digit run of the value is
+    allowed to vary, and at least `PAGE_VARIANTS_MIN` different variants stand
+    on different pages. Two invoice numbers listed on one page stay."""
+    v = " ".join((value or "").split())
+    runs = list(re.finditer(r"\d{2,}", v))
+    if not runs or not pages or len(pages) < PAGE_VARIANTS_MIN:
+        return False
+    texts = [str(p.get("page_text") or "") for p in pages]
+    for run in runs:
+        parts = []
+        for i, ch in enumerate(v):
+            if run.start() <= i < run.end():
+                if i == run.start():
+                    parts.append(f"(\\d{{{run.end() - run.start()}}})")
+                continue
+            parts.append(r"\s*" if ch == " " else re.escape(ch))
+        pat = re.compile(r"(?<![\w])" + "".join(parts) + r"(?![\w])")
+        variants = set()
+        for t in texts:
+            found = {m.group(1) for m in pat.finditer(t)}
+            if len(found) == 1:   # one variant per page: a page's own number
+                variants |= found
+        if len(variants) >= PAGE_VARIANTS_MIN:
+            return True
+    return False
 
 
 def _is_trivial(value: str) -> bool:
@@ -182,6 +224,9 @@ _UNIT_RE = re.compile(
 _GROUPED_RE = re.compile(r"^\d{1,3}(?:[ .\u202f]\d{3})+(?:,\d+)?$")
 #: …or several values in one field ("10 000 / 200 000 / 3 000 000", "1 / 90").
 _LIST_RE = re.compile(r"\s[/|;=≥≤<>]\s|\s:\s")
+#: …or a table row's numbers ("verbleiben 8.431 8.431", "76.629 21.048"):
+#: several tokens, one of them grouped or with decimals.
+_NUMBERS_RE = re.compile(r"^(?=.*\d[.,]\d)\d[\d.,]*(?:\s+\d[\d.,]*)+$")
 LABEL_VALUE_MAX = 40
 
 
@@ -200,6 +245,7 @@ def label_refs(text: str) -> list[dict]:
             or _UNIT_RE.search(value)
             or _GROUPED_RE.match(value)
             or _LIST_RE.search(value)
+            or _NUMBERS_RE.match(value)
             or is_noise(value)
             or not links_by_value(value)
         ):
@@ -213,15 +259,23 @@ def complete(refs: list[dict], pages: list[dict] | None) -> list[dict]:
     `pages` whose value is not among them yet — compared normalised, so the
     model's "Teile-Nummer: D 042.0221" and the form's "Kopfteil: D 042.0221"
     are one reference."""
-    out = expand(refs or [])
-    seen = {_normalise(str(r.get("value") or "")) for r in out}
+    out, seen = [], set()
+    # One reference per value: "IdNr." and "IdNr" with the same number are one.
+    for r in expand(refs or []):
+        key = _normalise(str(r.get("value") or ""))
+        if key and key in seen:
+            continue
+        seen.add(key)
+        out.append(r)
     for page in pages or []:
         for ref in label_refs(page.get("page_text") or ""):
             key = _normalise(ref["value"])
             if key not in seen:
                 seen.add(key)
                 out.append(ref)
-    return out
+    return [r for r in out
+            if not _NUMBERS_RE.match(" ".join(str(r.get("value") or "").split()))
+            and not varies_by_page(str(r.get("value") or ""), pages)]
 
 
 def _normalise_type(type_label: str) -> str:
