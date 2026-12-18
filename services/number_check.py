@@ -173,7 +173,11 @@ class Result:
     items: int = 0
     changed: int = 0
     calls: int = 0
-    taken: list = field(default_factory=list)   # [(ocr, vision)] for the log
+    taken: list = field(default_factory=list)   # [(ocr, vision)] number groups taken over
+    #: [(ocr row, reading)] rows the reading wrote otherwise and OCR's text was
+    #: kept (only spacing, or "?" in the reading) — stored, so "changed 4"
+    #: can be traced in the sidecar.
+    kept: list = field(default_factory=list)
 
     @property
     def rate(self) -> float:
@@ -231,6 +235,8 @@ async def check_page(vision, doc, pdf_bytes: bytes, page_no: int) -> Result:
             new, taken, differing = merge(it.text, v)
             if differing:
                 res.changed += 1
+                if not taken:
+                    res.kept.append((it.text, v))
             if taken:
                 it.setter(new)
                 res.taken += taken

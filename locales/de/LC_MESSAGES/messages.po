@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-18 15:04+0100\n"
+"POT-Creation-Date: 2026-12-18 15:24+0100\n"
 "PO-Revision-Date: 2026-07-18 19:48+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -101,9 +101,9 @@ msgstr "Dienst gespeichert."
 
 #: app_ui/ai_models_settings.py:173 app_ui/ai_models_settings.py:369
 #: app_ui/ai_models_settings.py:416 app_ui/benchmark_case_dialog.py:161
-#: app_ui/compose_dialogs.py:319 app_ui/document_dialog.py:1046
+#: app_ui/compose_dialogs.py:319 app_ui/document_dialog.py:1058
 #: app_ui/field_area_dialog.py:212 app_ui/field_rules_settings.py:248
-#: app_ui/field_rules_settings.py:531 app_ui/ingest_control.py:345
+#: app_ui/field_rules_settings.py:531 app_ui/ingest_control.py:383
 #: app_ui/memory_save.py:144 app_ui/pages/admin.py:380
 #: app_ui/pages/admin.py:404 app_ui/pages/admin.py:423
 #: app_ui/pages/admin.py:506 app_ui/pages/admin.py:564
@@ -885,9 +885,9 @@ msgid "Next hit (Enter)"
 msgstr "Nächster Treffer (Enter)"
 
 #: app_ui/doc_library.py:278 app_ui/global_settings.py:143
-#: app_ui/ingest_control.py:326 app_ui/pages/browser.py:375
+#: app_ui/ingest_control.py:364 app_ui/pages/browser.py:375
 #: app_ui/pages/browser.py:472 app_ui/pages/browser.py:716
-#: app_ui/pages/browser.py:738 app_ui/pages/browser.py:824
+#: app_ui/pages/browser.py:738 app_ui/pages/browser.py:825
 msgid "Correspondent"
 msgstr "Korrespondent"
 
@@ -926,7 +926,7 @@ msgstr "(keine)"
 msgid "Loading …"
 msgstr "Lädt …"
 
-#: app_ui/doc_library.py:329 app_ui/ingest_control.py:376
+#: app_ui/doc_library.py:329 app_ui/ingest_control.py:414
 #: app_ui/pages/browser.py:383 app_ui/pages/browser.py:570
 #: app_ui/pages/experts.py:191 app_ui/pages/findings.py:1794
 #: app_ui/pages/findings.py:2267 app_ui/pages/findings.py:2451
@@ -968,8 +968,8 @@ msgstr "OCR-Konfidenz"
 msgid "Reading"
 msgstr "Lesart"
 
-#: app_ui/document_dialog.py:366 app_ui/ingest_control.py:50
-#: app_ui/ingest_control.py:62 app_ui/pages/admin.py:817
+#: app_ui/document_dialog.py:366 app_ui/ingest_control.py:84
+#: app_ui/ingest_control.py:96 app_ui/pages/admin.py:817
 #: app_ui/pages/admin.py:864 app_ui/pages/chat.py:3343
 msgid "Hybrid"
 msgstr "Hybrid"
@@ -994,34 +994,63 @@ msgstr "{n} per Vision-Modell"
 msgid "{n} blank"
 msgstr "{n} leer"
 
-#: app_ui/document_dialog.py:379
+#: app_ui/document_dialog.py:375 app_ui/ingest_control.py:84
+#: app_ui/ingest_control.py:98 app_ui/ingest_control.py:102
+#: app_ui/pages/admin.py:817 app_ui/pages/admin.py:864
+msgid "Vision only"
+msgstr "Nur Vision"
+
+#: app_ui/document_dialog.py:375
+#, python-brace-format
+msgid "{n} pages by the vision model"
+msgstr "{n} Seiten per Vision-Modell"
+
+#: app_ui/document_dialog.py:378
+#, python-brace-format
+msgid "reading version {v}"
+msgstr "Lese-Version {v}"
+
+#: app_ui/document_dialog.py:380 app_ui/ingest_control.py:103
+#, python-brace-format
+msgid "profile {name}"
+msgstr "Profil {name}"
+
+#: app_ui/document_dialog.py:386
 #, python-brace-format
 msgid "Scan score {score} / 100"
 msgstr "Scan-Qualität {score} / 100"
 
-#: app_ui/document_dialog.py:381 app_ui/ingest_control.py:71
+#: app_ui/document_dialog.py:388 app_ui/ingest_control.py:108
 msgid "rescan recommended"
 msgstr "neu scannen empfohlen"
 
-#: app_ui/document_dialog.py:386
+#: app_ui/document_dialog.py:393
 #, python-brace-format
 msgid "Page {n}: {score}"
 msgstr "Seite {n}: {score}"
 
-#: app_ui/document_dialog.py:455
+#: app_ui/document_dialog.py:396
+msgid "No scan score: the pages carry their own text."
+msgstr "Kein Scan-Score: die Seiten tragen ihren eigenen Text."
+
+#: app_ui/document_dialog.py:398
+msgid "No scan score: it is measured when a document is read the hybrid way."
+msgstr "Kein Scan-Score: er wird gemessen, wenn ein Dokument hybrid gelesen wird."
+
+#: app_ui/document_dialog.py:467
 #, python-brace-format
 msgid "Page {page}"
 msgstr "Seite {page}"
 
-#: app_ui/document_dialog.py:457
+#: app_ui/document_dialog.py:469
 msgid "whole page — position unknown"
 msgstr "ganze Seite — Position unbekannt"
 
-#: app_ui/document_dialog.py:464
+#: app_ui/document_dialog.py:476
 msgid "In this document:"
 msgstr "In diesem Dokument:"
 
-#: app_ui/document_dialog.py:469
+#: app_ui/document_dialog.py:481
 msgid ""
 "Read again from a high-resolution crop, with the page's text and the "
 "document's topic as context — its values are read off the picture."
@@ -1030,166 +1059,166 @@ msgstr ""
 "und dem Thema des Dokuments als Kontext — die Werte sind vom Bild "
 "abgelesen."
 
-#: app_ui/document_dialog.py:472
+#: app_ui/document_dialog.py:484
 msgid "First reading of the page"
 msgstr "Erste Beschreibung (ganze Seite)"
 
-#: app_ui/document_dialog.py:476
+#: app_ui/document_dialog.py:488
 msgid "Show in PDF"
 msgstr "Im PDF zeigen"
 
-#: app_ui/document_dialog.py:528 app_ui/document_dialog.py:623
+#: app_ui/document_dialog.py:540 app_ui/document_dialog.py:635
 #: proactive/deadlines.py:110 proactive/deadlines.py:111
 #: proactive/deep_dive_app.py:120 proactive/findings.py:470
 #: proactive/findings.py:879 proactive/findings.py:880
 msgid "Summary"
 msgstr "Zusammenfassung"
 
-#: app_ui/document_dialog.py:529 app_ui/pages/browser.py:686
+#: app_ui/document_dialog.py:541 app_ui/pages/browser.py:686
 msgid "Full text"
 msgstr "Volltext"
 
-#: app_ui/document_dialog.py:530
+#: app_ui/document_dialog.py:542
 msgid "Dates / References"
 msgstr "Termine / Referenzen"
 
-#: app_ui/document_dialog.py:531
+#: app_ui/document_dialog.py:543
 msgid "Tables"
 msgstr "Tabellen"
 
-#: app_ui/document_dialog.py:533
+#: app_ui/document_dialog.py:545
 msgid "Pictures"
 msgstr "Bilder"
 
-#: app_ui/document_dialog.py:549
+#: app_ui/document_dialog.py:561
 msgid "Metadata"
 msgstr "Metadaten"
 
-#: app_ui/document_dialog.py:573 app_ui/pages/chat.py:1954
+#: app_ui/document_dialog.py:585 app_ui/pages/chat.py:1954
 msgid "1 page"
 msgstr "1 Seite"
 
-#: app_ui/document_dialog.py:574 app_ui/pages/chat.py:1954
+#: app_ui/document_dialog.py:586 app_ui/pages/chat.py:1954
 #, python-brace-format
 msgid "{n} pages"
 msgstr "{n} Seiten"
 
-#: app_ui/document_dialog.py:597 app_ui/pages/browser.py:354
+#: app_ui/document_dialog.py:609 app_ui/pages/browser.py:354
 msgid "yes"
 msgstr "ja"
 
-#: app_ui/document_dialog.py:597 app_ui/pages/browser.py:354
+#: app_ui/document_dialog.py:609 app_ui/pages/browser.py:354
 msgid "no"
 msgstr "nein"
 
-#: app_ui/document_dialog.py:634 app_ui/pages/chat.py:4920
+#: app_ui/document_dialog.py:646 app_ui/pages/chat.py:4920
 #: app_ui/pwa_manifest.py:35 app_ui/quick_switcher.py:129
 #: app_ui/quick_switcher.py:151
 msgid "Notes"
 msgstr "Notizen"
 
-#: app_ui/document_dialog.py:657
+#: app_ui/document_dialog.py:669
 msgid "Deadlines / Actions"
 msgstr "Fristen / Aktionen"
 
-#: app_ui/document_dialog.py:674
+#: app_ui/document_dialog.py:686
 #, python-brace-format
 msgid "+{n} more in the \"Dates / References\" tab"
 msgstr "+{n} weitere im Tab „Termine / Referenzen“"
 
-#: app_ui/document_dialog.py:694
+#: app_ui/document_dialog.py:706
 msgid "No extracted text available."
 msgstr "Kein extrahierter Text verfügbar."
 
-#: app_ui/document_dialog.py:709
+#: app_ui/document_dialog.py:721
 msgid "Actions"
 msgstr "Aktionen"
 
-#: app_ui/document_dialog.py:717 app_ui/pages/dashboard.py:1380
+#: app_ui/document_dialog.py:729 app_ui/pages/dashboard.py:1380
 msgid "Description"
 msgstr "Beschreibung"
 
-#: app_ui/document_dialog.py:724 app_ui/findings_view.py:72
+#: app_ui/document_dialog.py:736 app_ui/findings_view.py:72
 #: app_ui/pages/findings.py:31
 msgid "Deadline"
 msgstr "Frist"
 
-#: app_ui/document_dialog.py:731 app_ui/pages/dashboard.py:1336
+#: app_ui/document_dialog.py:743 app_ui/pages/dashboard.py:1336
 msgid "Certain"
 msgstr "Sicher"
 
-#: app_ui/document_dialog.py:741
+#: app_ui/document_dialog.py:753
 msgid "Yes"
 msgstr "Ja"
 
-#: app_ui/document_dialog.py:743
+#: app_ui/document_dialog.py:755
 msgid "No"
 msgstr "Nein"
 
-#: app_ui/document_dialog.py:749
+#: app_ui/document_dialog.py:761
 msgid "No actions detected."
 msgstr "Keine Aktionen erkannt."
 
-#: app_ui/document_dialog.py:754
+#: app_ui/document_dialog.py:766
 msgid "Cross-references"
 msgstr "Querverweise"
 
-#: app_ui/document_dialog.py:806
+#: app_ui/document_dialog.py:818
 #, python-brace-format
 msgid "Page: {page}"
 msgstr "Seite: {page}"
 
-#: app_ui/document_dialog.py:835
+#: app_ui/document_dialog.py:847
 msgid "Field"
 msgstr "Feld"
 
-#: app_ui/document_dialog.py:836
+#: app_ui/document_dialog.py:848
 msgid "Value"
 msgstr "Wert"
 
-#: app_ui/document_dialog.py:867
+#: app_ui/document_dialog.py:879
 msgid "(empty table)"
 msgstr "(leere Tabelle)"
 
-#: app_ui/document_dialog.py:873
+#: app_ui/document_dialog.py:885
 msgid "No tables detected."
 msgstr "Keine Tabellen erkannt."
 
-#: app_ui/document_dialog.py:893
+#: app_ui/document_dialog.py:905
 msgid "PDF cannot be displayed."
 msgstr "PDF kann nicht angezeigt werden."
 
-#: app_ui/document_dialog.py:955 app_ui/pages/browser.py:876
+#: app_ui/document_dialog.py:967 app_ui/pages/browser.py:877
 #, python-brace-format
 msgid "Relevance: {score:.0%}"
 msgstr "Relevanz: {score:.0%}"
 
-#: app_ui/document_dialog.py:969
+#: app_ui/document_dialog.py:981
 msgid "Cross-reference cluster"
 msgstr "Querverweis-Cluster"
 
-#: app_ui/document_dialog.py:979
+#: app_ui/document_dialog.py:991
 msgid "Similar documents"
 msgstr "Ähnliche Dokumente"
 
-#: app_ui/document_dialog.py:994
+#: app_ui/document_dialog.py:1006
 msgid "Pinned — unpin"
 msgstr "Angeheftet — Lösen"
 
-#: app_ui/document_dialog.py:994 app_ui/pages/browser.py:913
+#: app_ui/document_dialog.py:1006 app_ui/pages/browser.py:914
 msgid "Pin"
 msgstr "Anheften"
 
-#: app_ui/document_dialog.py:1011
+#: app_ui/document_dialog.py:1023
 msgid "Open in Paperless-ngx"
 msgstr "In Paperless-ngx öffnen"
 
-#: app_ui/document_dialog.py:1021
+#: app_ui/document_dialog.py:1033
 #, python-brace-format
 msgid "Re-ingest document #{id}?"
 msgstr "Dokument #{id} neu einlesen?"
 
-#: app_ui/document_dialog.py:1024
+#: app_ui/document_dialog.py:1036
 msgid ""
 "Its extraction and search index are deleted and built again from the PDF."
 " Every page goes through the vision model once more, which can take a few"
@@ -1199,11 +1228,11 @@ msgstr ""
 "Jede Seite läuft dafür noch einmal durch das Vision-Modell – das kann "
 "einige Minuten dauern."
 
-#: app_ui/document_dialog.py:1030
+#: app_ui/document_dialog.py:1042
 msgid "Hint for the vision model (optional)"
 msgstr "Hinweis für das Vision-Modell (optional)"
 
-#: app_ui/document_dialog.py:1032
+#: app_ui/document_dialog.py:1044
 msgid ""
 "e.g. The blood pressure values are handwritten; the second one reads "
 "210/80, not 210/180."
@@ -1211,7 +1240,7 @@ msgstr ""
 "z. B. Die Blutdruckwerte sind handschriftlich; der zweite lautet 210/80, "
 "nicht 210/180."
 
-#: app_ui/document_dialog.py:1041
+#: app_ui/document_dialog.py:1053
 msgid ""
 "Tell the model what it misread and how to read it. The hint stays with "
 "the document and is used on every later re-ingest too; clear the field to"
@@ -1221,45 +1250,45 @@ msgstr ""
 "ist. Der Hinweis bleibt am Dokument und gilt bei jedem späteren Neu-"
 "Einlesen; leere das Feld, um ihn zu entfernen."
 
-#: app_ui/document_dialog.py:1050
+#: app_ui/document_dialog.py:1062
 msgid "Re-ingest"
 msgstr "Neu einlesen"
 
-#: app_ui/document_dialog.py:1077
+#: app_ui/document_dialog.py:1089
 #, python-brace-format
 msgid "Re-ingesting document #{id} …"
 msgstr "Dokument #{id} wird neu eingelesen …"
 
-#: app_ui/document_dialog.py:1087
+#: app_ui/document_dialog.py:1099
 #, python-brace-format
 msgid "#{id} re-ingested."
 msgstr "#{id} neu eingelesen."
 
-#: app_ui/document_dialog.py:1092
+#: app_ui/document_dialog.py:1104
 #, python-brace-format
 msgid "Error during re-ingest: {err}"
 msgstr "Fehler beim Neu-Einlesen: {err}"
 
-#: app_ui/document_dialog.py:1106
+#: app_ui/document_dialog.py:1118
 msgid "Download debug data (zip)"
 msgstr "Debug-Daten herunterladen (ZIP)"
 
-#: app_ui/document_dialog.py:1113
+#: app_ui/document_dialog.py:1125
 msgid "Re-ingest (extraction + embedding)"
 msgstr "Neu einlesen (Extraktion + Embedding)"
 
-#: app_ui/document_dialog.py:1162 app_ui/document_dialog.py:1167
+#: app_ui/document_dialog.py:1174 app_ui/document_dialog.py:1179
 #: app_ui/pages/chat.py:2355
 #, python-brace-format
 msgid "Show all {n}"
 msgstr "Alle {n} anzeigen"
 
-#: app_ui/document_dialog.py:1167 app_ui/pages/chat.py:2355
+#: app_ui/document_dialog.py:1179 app_ui/pages/chat.py:2355
 #: app_ui/pages/findings.py:315
 msgid "Show fewer"
 msgstr "Weniger anzeigen"
 
-#: app_ui/document_dialog.py:1172
+#: app_ui/document_dialog.py:1184
 msgid "Open in the browser"
 msgstr "Im Browser öffnen"
 
@@ -1361,7 +1390,7 @@ msgstr "Dokumente: {list}"
 msgid "Preview — title and text are yours to edit before saving"
 msgstr "Vorschau — Titel und Text kannst du vor dem Speichern ändern"
 
-#: app_ui/dossier_save.py:165 app_ui/ingest_control.py:323
+#: app_ui/dossier_save.py:165 app_ui/ingest_control.py:361
 #: app_ui/pages/browser.py:472 app_ui/pages/browser.py:715
 #: app_ui/pages/chat.py:5122 app_ui/pages/chat.py:5277
 msgid "Title"
@@ -1695,7 +1724,7 @@ msgstr ""
 msgid "Applying field rules … {done} of {total}"
 msgstr "Feldregeln werden angewendet … {done} von {total}"
 
-#: app_ui/field_rules_settings.py:175 app_ui/ingest_control.py:107
+#: app_ui/field_rules_settings.py:175 app_ui/ingest_control.py:145
 #: app_ui/pages/admin.py:254 app_ui/pages/admin.py:295
 #: app_ui/pages/benchmark.py:1226 app_ui/pages/experts.py:618
 #: app_ui/proactive_settings.py:487 app_ui/title_rename_settings.py:263
@@ -2500,7 +2529,7 @@ msgstr "Tag: KI-generiert"
 
 #: app_ui/global_settings.py:144 app_ui/pages/browser.py:375
 #: app_ui/pages/browser.py:472 app_ui/pages/browser.py:716
-#: app_ui/pages/browser.py:832
+#: app_ui/pages/browser.py:833
 msgid "Document type"
 msgstr "Dokumententyp"
 
@@ -2970,7 +2999,7 @@ msgstr "{n} Anfragen"
 msgid "Other models"
 msgstr "Andere Modelle"
 
-#: app_ui/inference_timeline.py:242 app_ui/ingest_control.py:207
+#: app_ui/inference_timeline.py:242 app_ui/ingest_control.py:245
 #, python-brace-format
 msgid "{n} failed"
 msgstr "{n} fehlgeschlagen"
@@ -3087,229 +3116,224 @@ msgstr "Nutzer"
 msgid "System"
 msgstr "System"
 
-#: app_ui/ingest_control.py:50 app_ui/ingest_control.py:64
-#: app_ui/pages/admin.py:817 app_ui/pages/admin.py:864
-msgid "Vision only"
-msgstr "Nur Vision"
-
-#: app_ui/ingest_control.py:61
+#: app_ui/ingest_control.py:95
 #, python-brace-format
 msgid "Hybrid · {v} of {n} pages by vision"
 msgstr "Hybrid · {v} von {n} Seiten per Vision"
 
-#: app_ui/ingest_control.py:68
+#: app_ui/ingest_control.py:105
 msgid "outdated"
 msgstr "veraltet"
 
-#: app_ui/ingest_control.py:90 app_ui/ingest_control.py:110
+#: app_ui/ingest_control.py:128 app_ui/ingest_control.py:148
 msgid "Reading log"
 msgstr "Einlese-Protokoll"
 
-#: app_ui/ingest_control.py:100 app_ui/ingest_control.py:299
+#: app_ui/ingest_control.py:138 app_ui/ingest_control.py:337
 msgid "Document reading"
 msgstr "Dokumente einlesen"
 
-#: app_ui/ingest_control.py:101
+#: app_ui/ingest_control.py:139
 msgid "Checking Paperless…"
 msgstr "Paperless wird abgefragt …"
 
-#: app_ui/ingest_control.py:102
+#: app_ui/ingest_control.py:140
 msgid "Read new documents"
 msgstr "Neue Dokumente einlesen"
 
-#: app_ui/ingest_control.py:104
+#: app_ui/ingest_control.py:142
 msgid "Update outdated"
 msgstr "Veraltete aktualisieren"
 
-#: app_ui/ingest_control.py:106 app_ui/pages/findings.py:966
+#: app_ui/ingest_control.py:144 app_ui/pages/findings.py:966
 #: app_ui/pages/findings.py:1093 app_ui/pages/findings.py:1327
 #: app_ui/pages/findings.py:1818
 msgid "Overview"
 msgstr "Übersicht"
 
-#: app_ui/ingest_control.py:121
+#: app_ui/ingest_control.py:159
 #, python-brace-format
 msgid "Read new documents ({n})"
 msgstr "Neue Dokumente einlesen ({n})"
 
-#: app_ui/ingest_control.py:123
+#: app_ui/ingest_control.py:161
 #, python-brace-format
 msgid "Update outdated ({n})"
 msgstr "Veraltete aktualisieren ({n})"
 
-#: app_ui/ingest_control.py:126
+#: app_ui/ingest_control.py:164
 #, python-brace-format
 msgid "All {n} documents you can see are read."
 msgstr "Alle {n} Dokumente, die du sehen kannst, sind eingelesen."
 
-#: app_ui/ingest_control.py:128
+#: app_ui/ingest_control.py:166
 #, python-brace-format
 msgid "{read} read · {new} new · {old} read with an older version"
 msgstr "{read} eingelesen · {new} neu · {old} mit älterer Version gelesen"
 
-#: app_ui/ingest_control.py:131
+#: app_ui/ingest_control.py:169
 #, python-brace-format
 msgid "{read} read · {new} new documents waiting"
 msgstr "{read} eingelesen · {new} neue Dokumente warten"
 
-#: app_ui/ingest_control.py:144 app_ui/ingest_control.py:169
+#: app_ui/ingest_control.py:182 app_ui/ingest_control.py:207
 msgid "Paperless did not answer."
 msgstr "Paperless hat nicht geantwortet."
 
-#: app_ui/ingest_control.py:198
+#: app_ui/ingest_control.py:236
 #, python-brace-format
 msgid "reading #{id} {title}"
 msgstr "lese #{id} {title}"
 
-#: app_ui/ingest_control.py:200
+#: app_ui/ingest_control.py:238
 msgid "embedding the last documents…"
 msgstr "bette die letzten Dokumente ein…"
 
-#: app_ui/ingest_control.py:201
+#: app_ui/ingest_control.py:239
 msgid "finishing (review, titles, index)…"
 msgstr "Abschluss (Prüfung, Titel, Index) …"
 
-#: app_ui/ingest_control.py:202
+#: app_ui/ingest_control.py:240
 #, python-brace-format
 msgid "about {t} left"
 msgstr "noch etwa {t}"
 
-#: app_ui/ingest_control.py:205
+#: app_ui/ingest_control.py:243
 #, python-brace-format
 msgid "{done} of {total}"
 msgstr "{done} von {total}"
 
-#: app_ui/ingest_control.py:206
+#: app_ui/ingest_control.py:244
 #, python-brace-format
 msgid "{n} waiting for embedding"
 msgstr "{n} warten auf Einbettung"
 
-#: app_ui/ingest_control.py:209
+#: app_ui/ingest_control.py:247
 msgid "Another user's reading run is in progress."
 msgstr "Das Einlesen eines anderen Benutzers läuft."
 
-#: app_ui/ingest_control.py:218
+#: app_ui/ingest_control.py:256
 msgid "Stopping after the current document…"
 msgstr "Stoppe nach dem aktuellen Dokument…"
 
-#: app_ui/ingest_control.py:237
+#: app_ui/ingest_control.py:275
 #, python-brace-format
 msgid "{n} read"
 msgstr "{n} eingelesen"
 
-#: app_ui/ingest_control.py:238 app_ui/pages/findings.py:2416
+#: app_ui/ingest_control.py:276 app_ui/pages/findings.py:2416
 #, python-brace-format
 msgid "{n} new"
 msgstr "{n} neu"
 
-#: app_ui/ingest_control.py:239
+#: app_ui/ingest_control.py:277
 #, python-brace-format
 msgid "{n} outdated"
 msgstr "{n} veraltet"
 
-#: app_ui/ingest_control.py:240
+#: app_ui/ingest_control.py:278
 #, python-brace-format
 msgid "{n} hybrid"
 msgstr "{n} hybrid"
 
-#: app_ui/ingest_control.py:241
+#: app_ui/ingest_control.py:279
 #, python-brace-format
 msgid "{n} vision only"
 msgstr "{n} nur Vision"
 
-#: app_ui/ingest_control.py:244
+#: app_ui/ingest_control.py:282
 #, python-brace-format
 msgid "{n} rescan recommended"
 msgstr "{n} neu scannen empfohlen"
 
-#: app_ui/ingest_control.py:303
+#: app_ui/ingest_control.py:341
 #, python-brace-format
 msgid "New ({n})"
 msgstr "Neu ({n})"
 
-#: app_ui/ingest_control.py:305
+#: app_ui/ingest_control.py:343
 #, python-brace-format
 msgid "Outdated ({n})"
 msgstr "Veraltet ({n})"
 
-#: app_ui/ingest_control.py:306
+#: app_ui/ingest_control.py:344
 #, python-brace-format
 msgid "Read ({n})"
 msgstr "Eingelesen ({n})"
 
-#: app_ui/ingest_control.py:309
+#: app_ui/ingest_control.py:347
 msgid "Filter: title, correspondent, Hybrid, Vision only, v0.7, rescan …"
 msgstr "Filter: Titel, Korrespondent, Hybrid, Nur Vision, v0.7, scannen …"
 
-#: app_ui/ingest_control.py:313
+#: app_ui/ingest_control.py:351
 msgid "Profile for the ticked documents"
 msgstr "Profil für die angehakten Dokumente"
 
-#: app_ui/ingest_control.py:315 app_ui/pages/brain.py:883
+#: app_ui/ingest_control.py:353 app_ui/pages/brain.py:883
 #: app_ui/pages/settings.py:1129
 msgid "Apply"
 msgstr "Übernehmen"
 
-#: app_ui/ingest_control.py:318
+#: app_ui/ingest_control.py:356
 msgid "All shown"
 msgstr "Alle angezeigten"
 
-#: app_ui/ingest_control.py:319 app_ui/model_tasks_settings.py:147
+#: app_ui/ingest_control.py:357 app_ui/model_tasks_settings.py:147
 #: app_ui/pages/benchmark.py:1019 app_ui/pages/settings.py:718
 msgid "None"
 msgstr "Keine"
 
-#: app_ui/ingest_control.py:328 app_ui/pages/chat.py:4119
+#: app_ui/ingest_control.py:366 app_ui/pages/chat.py:4119
 #: app_ui/pages/dashboard.py:1378 proactive/deadlines.py:51
 msgid "Date"
 msgstr "Datum"
 
-#: app_ui/ingest_control.py:330
+#: app_ui/ingest_control.py:368
 msgid "Pages"
 msgstr "Seiten"
 
-#: app_ui/ingest_control.py:331
+#: app_ui/ingest_control.py:369
 msgid "Read with"
 msgstr "Gelesen mit"
 
-#: app_ui/ingest_control.py:333
+#: app_ui/ingest_control.py:371
 msgid "Read on"
 msgstr "Eingelesen am"
 
-#: app_ui/ingest_control.py:335 app_ui/pages/admin.py:836
+#: app_ui/ingest_control.py:373 app_ui/pages/admin.py:836
 #: app_ui/pages/experts.py:268
 msgid "Profile"
 msgstr "Profil"
 
-#: app_ui/ingest_control.py:346 app_ui/pages/benchmark.py:1151
+#: app_ui/ingest_control.py:384 app_ui/pages/benchmark.py:1151
 #: werkbank/v2/ui/brief_dialog.py:159
 msgid "Start"
 msgstr "Starten"
 
-#: app_ui/ingest_control.py:348
+#: app_ui/ingest_control.py:386
 msgid "Reading documents again needs the admin's permission."
 msgstr "Dokumente erneut einlesen erfordert die Freigabe des Admins."
 
-#: app_ui/ingest_control.py:370
+#: app_ui/ingest_control.py:408
 msgid "Nothing ticked."
 msgstr "Nichts angehakt."
 
-#: app_ui/ingest_control.py:375
+#: app_ui/ingest_control.py:413
 #, python-brace-format
 msgid "{new} new, {old} read again"
 msgstr "{new} neu, {old} erneut einlesen"
 
-#: app_ui/ingest_control.py:378
+#: app_ui/ingest_control.py:416
 #, python-brace-format
 msgid "{what} · about {t}"
 msgstr "{what} · etwa {t}"
 
-#: app_ui/ingest_control.py:379
+#: app_ui/ingest_control.py:417
 #, python-brace-format
 msgid "{what} · roughly {t} (learned from your next runs)"
 msgstr "{what} · grob {t} (wird aus deinen nächsten Läufen gelernt)"
 
-#: app_ui/ingest_control.py:394
+#: app_ui/ingest_control.py:432
 msgid ""
 "Documents you can see that are not in the index yet. Unticked ones stay "
 "new for a later run."
@@ -3317,7 +3341,7 @@ msgstr ""
 "Dokumente, die du sehen kannst und die noch nicht im Index sind. Nicht "
 "angehakte bleiben neu für einen späteren Lauf."
 
-#: app_ui/ingest_control.py:396
+#: app_ui/ingest_control.py:434
 msgid ""
 "Documents read with an older version of the reading. Each is removed from"
 " the index and read again."
@@ -3325,7 +3349,7 @@ msgstr ""
 "Dokumente, die mit einer älteren Version gelesen wurden. Jedes wird aus "
 "dem Index entfernt und neu gelesen."
 
-#: app_ui/ingest_control.py:398
+#: app_ui/ingest_control.py:436
 msgid ""
 "Every document you can see that is read: how, with which version and "
 "when. Tick any to read it again — it is removed from the index and read "
@@ -3335,25 +3359,25 @@ msgstr ""
 " und wann. Hake beliebige an, um sie erneut einzulesen – sie werden aus "
 "dem Index entfernt und mit dem gewählten Profil neu gelesen."
 
-#: app_ui/ingest_control.py:401
+#: app_ui/ingest_control.py:439
 msgid "Every document you can see that is read: how, with which version and when."
 msgstr ""
 "Jedes eingelesene Dokument, das du sehen kannst: wie, mit welcher Version"
 " und wann."
 
-#: app_ui/ingest_control.py:453
+#: app_ui/ingest_control.py:491
 msgid "A reading run is already in progress. Try again when it is done."
 msgstr "Es läuft bereits ein Einlesen. Versuch es erneut, wenn es fertig ist."
 
-#: app_ui/ingest_control.py:456
+#: app_ui/ingest_control.py:494
 msgid "Re-ingesting is not switched on for you."
 msgstr "Neu einlesen ist für dich nicht freigeschaltet."
 
-#: app_ui/ingest_control.py:459
+#: app_ui/ingest_control.py:497
 msgid "None of these documents can be opened by you."
 msgstr "Keines dieser Dokumente kannst du öffnen."
 
-#: app_ui/ingest_control.py:462
+#: app_ui/ingest_control.py:500
 msgid "Reading started — it runs in the background; you may leave this page."
 msgstr ""
 "Einlesen gestartet – es läuft im Hintergrund, du kannst die Seite "
@@ -7648,7 +7672,7 @@ msgid "#{id} pinned"
 msgstr "#{id} angeheftet"
 
 #: app_ui/pages/browser.py:349 app_ui/pages/browser.py:482
-#: app_ui/pages/browser.py:894
+#: app_ui/pages/browser.py:895
 msgid "Action required"
 msgstr "Aktion erforderlich"
 
@@ -7665,7 +7689,7 @@ msgstr "Neu scannen empfohlen"
 msgid "Tags"
 msgstr "Tags"
 
-#: app_ui/pages/browser.py:376 app_ui/pages/browser.py:844
+#: app_ui/pages/browser.py:376 app_ui/pages/browser.py:845
 msgid "Owner"
 msgstr "Besitzer"
 
@@ -7762,33 +7786,33 @@ msgstr "Die Dokumentliste konnte nicht geladen werden: {err}"
 msgid "Could not open document #{id}: {err}"
 msgstr "Dokument #{id} konnte nicht geöffnet werden: {err}"
 
-#: app_ui/pages/browser.py:855
+#: app_ui/pages/browser.py:856
 msgid "Creation date"
 msgstr "Erstelldatum"
 
-#: app_ui/pages/browser.py:860
+#: app_ui/pages/browser.py:861
 msgid "Page count"
 msgstr "Seitenanzahl"
 
-#: app_ui/pages/browser.py:872
+#: app_ui/pages/browser.py:873
 #, python-brace-format
 msgid "Distance: {d:.3f}"
 msgstr "Abstand: {d:.3f}"
 
-#: app_ui/pages/browser.py:904
+#: app_ui/pages/browser.py:905
 msgid "Show cross-reference cluster"
 msgstr "Querverweis-Cluster anzeigen"
 
-#: app_ui/pages/browser.py:913
+#: app_ui/pages/browser.py:914
 msgid "Pinned — click to unpin"
 msgstr "Angeheftet — klicken zum Lösen"
 
-#: app_ui/pages/browser.py:931
+#: app_ui/pages/browser.py:932
 #, python-brace-format
 msgid "Download of document #{id} failed: {err}"
 msgstr "Download von Dokument #{id} fehlgeschlagen: {err}"
 
-#: app_ui/pages/browser.py:942
+#: app_ui/pages/browser.py:943
 msgid "Download PDF"
 msgstr "PDF herunterladen"
 
