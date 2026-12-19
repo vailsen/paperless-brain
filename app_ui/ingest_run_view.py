@@ -83,46 +83,56 @@ def _frac(sub: dict | None) -> float | None:
 def activity_svg(_, samples: list, *, span: int = 300, width: int = 640, compact: bool = False,
                  now: float | None = None, names: dict | None = None) -> str:
     """Three lanes over the last `span` seconds: Docling (model host's CPU),
-    LLM (requests in flight on the model host), embedding (this server)."""
+    LLM (requests in flight on the model host), embedding (this server).
+
+    Compact (the card): an SVG without text. Full (the run dialog): HTML rows
+    in the document rows' grid, so the lanes share their time track's width and
+    the labels keep the page's font size — text inside a stretched SVG grew
+    with the screen."""
     now = now or time.time()
     names = names or {}
     lanes = [("docling", lambda s: s[1] == "docling" or (len(s) > 4 and bool(s[4]))),
              ("llm", lambda s: s[1] == "model" or (s[3] or 0) > 0),
              ("embed", lambda s: bool(s[2]))]
-    lane_h = 9 if compact else 14
-    gap = 4 if compact else 6
-    label_w = 0 if compact else 170
-    h = len(lanes) * (lane_h + gap)
-    plot_w = width - label_w
-    out = [f'<svg viewBox="0 0 {width} {h + (0 if compact else 14)}" width="100%" '
-           f'style="display:block">']
     recent = [s for s in samples if now - s[0] <= span]
-    for k, (kind, busy) in enumerate(lanes):
-        y = k * (lane_h + gap)
-        out.append(f'<rect x="{label_w}" y="{y}" width="{plot_w}" height="{lane_h}" rx="2" '
-                   'fill="var(--c-border)" opacity="0.45"/>')
-        if not compact:
-            out.append(f'<text x="0" y="{y + lane_h - 3}" font-size="11" '
-                       f'fill="var(--c-text-2)">{_e(names.get(kind, kind)[:28])}</text>')
-        fill = f"var(--rv-{kind})"
-        start = None
+
+    def spans(busy) -> list[tuple[float, float]]:
+        """(left, right) as fractions of the window, one per busy stretch."""
+        out, start = [], None
         for i, s in enumerate(recent + [None]):
             on = s is not None and busy(s)
             if on and start is None:
                 start = s[0]
             if not on and start is not None:
                 end = recent[i - 1][0] + 1.0
-                x0 = label_w + plot_w * max(0.0, 1 - (now - start) / span)
-                x1 = label_w + plot_w * min(1.0, 1 - (now - end) / span)
-                out.append(f'<rect x="{x0:.1f}" y="{y}" width="{max(1.0, x1 - x0):.1f}" '
-                           f'height="{lane_h}" rx="2" fill="{fill}"/>')
+                out.append((max(0.0, 1 - (now - start) / span), min(1.0, 1 - (now - end) / span)))
                 start = None
+        return out
+
     if not compact:
-        for frac, lab in ((0, f"−{span // 60} min"), (1, _("now"))):
-            x = label_w + plot_w * frac
-            anchor = "start" if frac == 0 else "end"
-            out.append(f'<text x="{x:.0f}" y="{h + 11}" font-size="10" text-anchor="{anchor}" '
-                       f'fill="var(--c-text-muted)">{_e(lab)}</text>')
+        rows = []
+        for kind, busy in lanes:
+            fill = _FILL[kind]  # the embedding hatched, as in the document rows
+            bars = "".join(
+                f'<div class="pb-rv-bar" style="left:{a * 100:.2f}%;width:{max(0.3, (b - a) * 100):.2f}%;'
+                f'background:{fill}"></div>' for a, b in spans(busy))
+            label = names.get(kind, kind)
+            rows.append(f'<div class="pb-rv-row"><div class="pb-rv-name" title="{_e(label)}">{_e(label)}</div>'
+                        f'<div class="pb-rv-track">{bars}</div><div></div></div>')
+        rows.append(f'<div class="pb-rv-axis"><span></span><div><span>−{span // 60} min</span>'
+                    f'<span>{_e(_("now"))}</span></div></div>')
+        return "".join(rows)
+
+    lane_h, gap = 9, 4
+    h = len(lanes) * (lane_h + gap)
+    out = [f'<svg viewBox="0 0 {width} {h}" width="100%" style="display:block">']
+    for k, (kind, busy) in enumerate(lanes):
+        y = k * (lane_h + gap)
+        out.append(f'<rect x="0" y="{y}" width="{width}" height="{lane_h}" rx="2" '
+                   'fill="var(--c-border)" opacity="0.45"/>')
+        for a, b in spans(busy):
+            out.append(f'<rect x="{width * a:.1f}" y="{y}" width="{max(1.0, width * (b - a)):.1f}" '
+                       f'height="{lane_h}" rx="2" fill="var(--rv-{kind})"/>')
     out.append("</svg>")
     return "".join(out)
 
@@ -222,10 +232,17 @@ def docs_html(_, docs: list[dict], now: float | None = None) -> str:
         if st == "done":
             routes = d.get("routes") or {}
             how = ", ".join(f"{names.get(k, k)} {v}" for k, v in sorted(routes.items()))
+            n_chunks = d.get("chunks") or 0
+            # TODO i18n-plural: two msgids until ngettext exists
+            chunks = _("1 chunk") if n_chunks == 1 else _("{n} chunks").format(n=n_chunks)
             info = (f'{_fmt_s((d.get("read_end") or 0) - (d.get("read_start") or 0))} + '
                     f'{_fmt_s((d.get("embed_end") or 0) - (d.get("embed_start") or 0))}'
-                    f' · {_("{n} chunks").format(n=d.get("chunks") or 0)}' + (f" · {how}" if how else ""))
-            ahead_s = sum((b or now) - a for a, b in d.get("ahead") or [])
+                    f' · {chunks}' + (f" · {how}" if how else ""))
+            # Ahead is only what Docling did before this document's reading
+            # began: the first document's conversion, and the part the reading
+            # waited for, ran while nothing else did.
+            rs0 = d.get("read_start") or now
+            ahead_s = sum(max(0.0, min(b or now, rs0) - a) for a, b in d.get("ahead") or [])
             if ahead_s >= 0.5:
                 info += " · " + _("Docling ahead {t}").format(t=_fmt_s(ahead_s))
             mark = '<span class="pb-rv-ok">✓</span>'
@@ -269,7 +286,7 @@ body.body--light{--rv-docling:#257de0;--rv-llm:#d9601f;--rv-embed:#00916f}
 .pb-rv-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.72rem;color:var(--c-text-2);margin:2px 0 6px}
 .pb-rv-legend i{display:inline-block;width:16px;height:9px;border-radius:2px;margin-right:5px;vertical-align:middle}
 .pb-rv-legend i.w{height:2px;background:var(--c-text-muted)}
-.pb-rv-row{display:grid;grid-template-columns:minmax(9rem,16rem) 1fr minmax(9rem,20rem);gap:10px;
+.pb-rv-row{display:grid;grid-template-columns:minmax(9rem,16rem) 1fr minmax(9rem,26rem);gap:10px;
   align-items:center;padding:4px 6px;border-radius:4px}
 .pb-rv-row.is-reading,.pb-rv-row.is-embedding{background:var(--c-accent-soft)}
 .pb-rv-row.is-done{opacity:.55}
@@ -289,7 +306,7 @@ body.body--light{--rv-docling:#257de0;--rv-llm:#d9601f;--rv-embed:#00916f}
 .pb-rv-bar.ahead,.pb-rv-legend i.ahead{background:color-mix(in srgb,var(--rv-docling) 35%,transparent);
   box-shadow:inset 0 0 0 1px var(--rv-docling)}
 .pb-rv-wait{position:absolute;top:5px;height:2px;background:var(--c-text-muted)}
-.pb-rv-axis{display:grid;grid-template-columns:minmax(9rem,16rem) 1fr minmax(9rem,20rem);gap:10px;padding:0 6px;
+.pb-rv-axis{display:grid;grid-template-columns:minmax(9rem,16rem) 1fr minmax(9rem,26rem);gap:10px;padding:0 6px;
   font-size:.68rem;color:var(--c-text-muted)}
 .pb-rv-axis div{display:flex;justify-content:space-between}
 .pb-rv-empty{font-size:.8rem;color:var(--c-text-muted);padding:8px 0}
