@@ -86,7 +86,7 @@ def activity_svg(_, samples: list, *, span: int = 300, width: int = 640, compact
     LLM (requests in flight on the model host), embedding (this server)."""
     now = now or time.time()
     names = names or {}
-    lanes = [("docling", lambda s: s[1] == "docling"),
+    lanes = [("docling", lambda s: s[1] == "docling" or (len(s) > 4 and bool(s[4]))),
              ("llm", lambda s: s[1] == "model" or (s[3] or 0) > 0),
              ("embed", lambda s: bool(s[2]))]
     lane_h = 9 if compact else 14
