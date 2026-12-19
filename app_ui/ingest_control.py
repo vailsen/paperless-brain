@@ -136,7 +136,8 @@ def ingestion_card(_, username: str, token: str) -> None:
             ui.element("div").style("flex:1")
             ui.button(icon="close", on_click=log_dlg.close).props("flat round dense").classes("text-gray-400")
         rv_lanes = ui.html("", sanitize=False).classes("w-full")
-        ui.label(_("Activity, last 5 minutes")).classes("text-xs").style("color:var(--c-text-muted)")
+        rv_activity_label = ui.label(_("Activity, last 5 minutes")).classes("text-xs").style(
+            "color:var(--c-text-muted)")
         rv_activity = ui.html("", sanitize=False).classes("w-full")
         rv_legend = ui.html("", sanitize=False).classes("w-full")
         with ui.element("div").classes("w-full").style("flex:1 1 auto;min-height:120px;overflow:auto"):
@@ -201,8 +202,13 @@ def ingestion_card(_, username: str, token: str) -> None:
         rv_summary.set_text(" · ".join(parts))
         rv_lanes.set_content(rv.lanes_html(_, j) if j["running"] else "")
         rv_lanes.set_visibility(bool(j["running"]))
-        rv_activity.set_content(rv.activity_svg(_, j.get("samples") or [], span=300, width=1000, now=now,
-                                                names=rv.lane_names(_, j)))
+        # Only while the run works: afterwards the document rows tell it all,
+        # and five minutes later the chart is empty.
+        rv_activity_label.set_visibility(bool(j["running"]))
+        rv_activity.set_visibility(bool(j["running"]))
+        if j["running"]:
+            rv_activity.set_content(rv.activity_svg(_, j.get("samples") or [], span=300, now=now,
+                                                    names=rv.lane_names(_, j)))
         rv_legend.set_content(rv.legend_html(_, j))
         rv_docs.set_content(rv.docs_html(_, docs, now=now))
 

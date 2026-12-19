@@ -270,6 +270,19 @@ def test_label_refs_leaves_sender_data_out():
     assert [r["value"] for r in label_refs(letter)] == ["4711-0815", "RE-2026-0042", "3 O 123/24"]
 
 
+def test_complete_leaves_web_addresses_dates_and_counts_out():
+    # An English receipt: "https:" splits a link into label and value, the
+    # date is written with slashes, "1 patch" is a count.
+    receipt = (
+        "Receipt #: 69371242\nAmount Description: 1 patch\n"
+        "Donated At: 11/07/2026 20:48:54 EEST\nPaid: 2026-07-11\n"
+        "https://www.youtube.com/@SomeChannel\nOr Twitter: https://twitter.com/some\n"
+        "Contact: info@example.org\nKennz.: KA ZY 243\n"
+    )
+    refs = complete([], [{"page_text": receipt}])
+    assert [r["value"] for r in refs] == ["69371242", "KA ZY 243"]
+
+
 def test_complete_adds_what_the_model_left_out_once():
     model = [
         {"type": "Teile-Nummer", "value": "D 042.0221"},
