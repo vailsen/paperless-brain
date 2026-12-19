@@ -217,3 +217,36 @@ def test_a_picture_left_without_context_is_asked_for_once_more():
     assert asyncio.run(pc.add_context(v, pages, "", "German")) == 2
     assert [i["context"] for i in pages[0]["images"]] == ["Erstes Bild.", "Zweites Bild."]
     assert "Foto A" not in v.prompts[1] and "Foto B" in v.prompts[1]
+
+
+def test_batches_are_cut_by_count_and_by_description_length():
+    """Twenty pictures per call at most, and no more description text than a
+    local model's window takes; a single long one still goes alone."""
+    short = [(1, {"description": "x" * 100}) for _ in range(45)]
+    assert [len(b) for b in pc.batches(short)] == [20, 20, 5]
+    long_ = [(1, {"description": "x" * 4000}) for _ in range(20)]
+    sizes = [sum(len(i["description"]) for _, i in b) for b in pc.batches(long_)]
+    assert all(s <= pc.MAX_BATCH_DESCRIPTION_CHARS for s in sizes) and sum(sizes) == 80000
+    huge = [(1, {"description": "x" * (pc.MAX_BATCH_DESCRIPTION_CHARS + 1)}), (2, {"description": "y"})]
+    assert [len(b) for b in pc.batches(huge)] == [1, 1]
+
+
+def test_a_failed_call_costs_only_its_own_batch():
+    """A timeout on one batch of a long book leaves the next batches their call."""
+
+    class _FirstFails:
+        def __init__(self):
+            self.calls = 0
+
+        async def text_answer(self, prompt):
+            self.calls += 1
+            if self.calls == 1:
+                raise TimeoutError("host asleep")
+            return "\n".join(f"{n}: Zum Bericht." for n in range(1, 21))
+
+    pages = [{"page_number": 1, "page_text": "Bericht", "images": [
+        {"description": f"Foto {n}", "kind": "photo"} for n in range(25)]}]
+    v = _FirstFails()
+    # Round 1: batch 1 (20) fails, batch 2 (5) succeeds; round 2 asks for the 20 again.
+    assert asyncio.run(pc.add_context(v, pages, "", "German")) == 25
+    assert v.calls == 3
