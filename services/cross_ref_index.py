@@ -60,8 +60,12 @@ _DURATION_RE = re.compile(
     r"day|days|week|weeks|month|months|year|years)\b\.?$",
     re.IGNORECASE,
 )
-#: A full date anywhere in the value ("23.11.2026 -ku-", an author stamp).
-_HAS_DATE_RE = re.compile(r"\b\d{1,2}\.\d{1,2}\.(?:19|20)?\d{2}\b")
+#: A full date anywhere in the value ("23.11.2026 -ku-", an author stamp;
+#: "11/07/2026 20:48:54", "2026-07-11" on English and ISO forms).
+_HAS_DATE_RE = re.compile(
+    r"\b\d{1,2}\.\d{1,2}\.(?:19|20)?\d{2}\b|\b\d{1,2}/\d{1,2}/(?:19|20)\d{2}\b|\b(?:19|20)\d{2}-\d{2}-\d{2}\b")
+#: A count of something ("1 patch", "3 Stück"): a small number and one word.
+_QUANTITY_RE = re.compile(r"^\d{1,3}\s+[^\W\d_]{2,}\.?$")
 
 
 def is_noise(value: str) -> bool:
@@ -70,7 +74,8 @@ def is_noise(value: str) -> bool:
     when the model wrote it; never indexed (`_is_trivial`)."""
     v = " ".join((value or "").split())
     return bool(_MEASURE_RE.match(v) or _SELF_PART_RE.match(v) or _HAS_DATE_RE.search(v)
-                or _COUNTER_RE.match(v) or _HEADING_RE.match(v) or _DURATION_RE.match(v))
+                or _COUNTER_RE.match(v) or _HEADING_RE.match(v) or _DURATION_RE.match(v)
+                or _QUANTITY_RE.match(v))
 
 
 #: Pages on which a value must stand in a different variant to count as a
@@ -292,6 +297,9 @@ _IBAN_RE = re.compile(r"^[A-Z]{2}(?:\d{2}|XX)[A-Z0-9X*]{11,30}$")
 _CREDITOR_ID_RE = re.compile(r"^[A-Z]{2}\d{2}\s?ZZZ\s?[A-Z0-9]{6,}$", re.IGNORECASE)
 _VAT_ID_RE = re.compile(r"^(?:DE|AT|ATU|LU|NL|FR|BE|PL|IT|ES|CZ|CH)\s?(?:\d[\s.]?){8,11}(?:B\d{2})?$", re.IGNORECASE)
 _REGISTER_RE = re.compile(r"^(?:HRB|HRA|GnR)\s?\d", re.IGNORECASE)
+#: A web or mail address ("https://…", "www.…", "info@…") — the sender's
+#: contact data; a "label: value" split at "https:" leaves "//www.…".
+_WEB_RE = re.compile(r"://|^//|\bwww\.|^[\w.+-]+@[\w-]+(?:\.[\w-]+)+$", re.IGNORECASE)
 #: A street address ("Musterstr. 12, 86150 Augsburg") or a postcode and
 #: town ("L-1234 Luxembourg"): where someone lives or sits.
 _ADDRESS_RE = re.compile(
@@ -324,12 +332,12 @@ def _is_iban(value: str) -> bool:
 
 def is_sender_data(label: str, value: str) -> bool:
     """A bank account, creditor or VAT id, register number, phone number or
-    address: it identifies a sender (or the archive owner), not a case. One
+    address, web or mail address: it identifies a sender (or the archive owner), not a case. One
     company prints it on every letter, and the owner's own IBAN stood on 114
     documents — never a link. Judged by the value's shape first, then the label."""
     v = " ".join((value or "").split())
     if (_is_iban(v) or _CREDITOR_ID_RE.match(v) or _VAT_ID_RE.match(v)
-            or _REGISTER_RE.match(v) or _ADDRESS_RE.search(v)):
+            or _REGISTER_RE.match(v) or _ADDRESS_RE.search(v) or _WEB_RE.search(v)):
         return True
     return bool(_SENDER_ONLY_LABEL_RE.search(label or ""))
 
