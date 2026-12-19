@@ -500,7 +500,7 @@ def candidates(rule: Rule, sidecar: dict, title: str = "") -> list[Candidate]:
     for t in sidecar.get("tables") or []:
         if isinstance(t, dict):
             out += _table_candidates(rule, rx, t, labels, negs)
-    for ref in complete(sidecar.get("cross_refs") or [], pages):
+    for ref in complete(sidecar.get("cross_refs") or [], pages, sender=True):
         label, value = str(ref.get("type") or ""), str(ref.get("value") or "")
         for m in rx.finditer(value):
             cl = _compact(label)

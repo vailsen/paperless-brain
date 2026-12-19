@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-18 16:48+0100\n"
+"POT-Creation-Date: 2026-12-19 10:05+0100\n"
 "PO-Revision-Date: 2026-07-18 19:48+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -133,7 +133,7 @@ msgstr "Abbrechen"
 
 #: app_ui/ai_models_settings.py:174 app_ui/ai_models_settings.py:370
 #: app_ui/benchmark_case_dialog.py:162 app_ui/dossier_save.py:108
-#: app_ui/global_settings.py:203 app_ui/global_settings.py:223
+#: app_ui/global_settings.py:237 app_ui/global_settings.py:257
 #: app_ui/memo_dialog.py:302 app_ui/memory_save.py:145
 #: app_ui/pages/admin.py:507 app_ui/pages/admin.py:565
 #: app_ui/pages/admin.py:589 app_ui/pages/admin.py:985
@@ -884,7 +884,7 @@ msgstr "Vorheriger Treffer (Umschalt+Enter)"
 msgid "Next hit (Enter)"
 msgstr "Nächster Treffer (Enter)"
 
-#: app_ui/doc_library.py:278 app_ui/global_settings.py:143
+#: app_ui/doc_library.py:278 app_ui/global_settings.py:177
 #: app_ui/ingest_control.py:421 app_ui/pages/browser.py:375
 #: app_ui/pages/browser.py:472 app_ui/pages/browser.py:716
 #: app_ui/pages/browser.py:738 app_ui/pages/browser.py:825
@@ -2432,7 +2432,16 @@ msgstr "Gilt für alle Nutzer; legt der Admin fest."
 msgid "Change in the admin area"
 msgstr "Im Admin-Bereich ändern"
 
-#: app_ui/global_settings.py:57 app_ui/model_tasks_settings.py:116
+#: app_ui/global_settings.py:62
+msgid "every document whole"
+msgstr "jedes Dokument vollständig"
+
+#: app_ui/global_settings.py:62
+#, python-brace-format
+msgid "{n} pages of full text"
+msgstr "{n} Seiten Fließtext"
+
+#: app_ui/global_settings.py:66 app_ui/model_tasks_settings.py:116
 #: app_ui/pages/admin.py:585 app_ui/pages/admin.py:764
 #: app_ui/pages/admin.py:969 app_ui/pages/admin.py:1038
 #: app_ui/pages/experts.py:372 app_ui/pages/experts.py:514
@@ -2442,11 +2451,11 @@ msgstr "Im Admin-Bereich ändern"
 msgid "Saved."
 msgstr "Gespeichert."
 
-#: app_ui/global_settings.py:71
+#: app_ui/global_settings.py:80
 msgid "Processing new documents"
 msgstr "Verarbeitung neuer Dokumente"
 
-#: app_ui/global_settings.py:72
+#: app_ui/global_settings.py:81
 msgid ""
 "Vision model, extraction rules and summary language for newly synced "
 "documents"
@@ -2454,33 +2463,37 @@ msgstr ""
 "Vision-Modell, Extraktionsregeln und Sprache der Zusammenfassungen für "
 "neu synchronisierte Dokumente"
 
-#: app_ui/global_settings.py:80 app_ui/global_settings.py:94
+#: app_ui/global_settings.py:89 app_ui/global_settings.py:104
 msgid "Vision model"
 msgstr "Vision-Modell"
 
-#: app_ui/global_settings.py:81 app_ui/global_settings.py:112
+#: app_ui/global_settings.py:90 app_ui/global_settings.py:122
 msgid "No-ingest tag"
 msgstr "Kein-Ingest-Tag"
 
-#: app_ui/global_settings.py:82 app_ui/global_settings.py:117
+#: app_ui/global_settings.py:91 app_ui/global_settings.py:127
 msgid "Extraction profile"
 msgstr "Extraktions-Profil"
 
-#: app_ui/global_settings.py:83 app_ui/global_settings.py:123
+#: app_ui/global_settings.py:92 app_ui/global_settings.py:133
 msgid "Language of generated summaries"
 msgstr "Sprache generierter Zusammenfassungen"
 
-#: app_ui/global_settings.py:96 app_ui/global_settings.py:106
+#: app_ui/global_settings.py:93
+msgid "Read in full up to"
+msgstr "Vollständig lesen bis"
+
+#: app_ui/global_settings.py:106 app_ui/global_settings.py:116
 #, python-brace-format
 msgid "Server: {server}"
 msgstr "Server: {server}"
 
-#: app_ui/global_settings.py:97 app_ui/global_settings.py:107
+#: app_ui/global_settings.py:107 app_ui/global_settings.py:117
 #, python-brace-format
 msgid "Model ID: {model}"
 msgstr "Modell-ID: {model}"
 
-#: app_ui/global_settings.py:98
+#: app_ui/global_settings.py:108
 msgid ""
 "Any model with image input from your AI models — a model without vision "
 "fails on the first page. It also names documents for AI titles. Picked "
@@ -2492,11 +2505,11 @@ msgstr ""
 "Titel. Gewählt aus deiner eigenen Modellliste; die Verarbeitung nutzt den"
 " gleichnamigen Eintrag dessen, dessen Sync gerade läuft."
 
-#: app_ui/global_settings.py:115
+#: app_ui/global_settings.py:125
 msgid "Documents with this Paperless tag are not embedded during sync."
 msgstr "Dokumente mit diesem Paperless-Tag werden beim Sync nicht eingebettet."
 
-#: app_ui/global_settings.py:120
+#: app_ui/global_settings.py:130
 msgid ""
 "Which set of per-document-type extraction prompts to use. It follows the "
 "names of the document types in Paperless, not the documents' language."
@@ -2505,7 +2518,7 @@ msgstr ""
 "richtet sich nach den Namen der Dokumenttypen in Paperless, nicht nach "
 "der Sprache der Dokumente."
 
-#: app_ui/global_settings.py:126
+#: app_ui/global_settings.py:136
 msgid ""
 "Summaries and picture descriptions are written in this language, whatever"
 " the document's own; the page text is always kept verbatim. Applies to "
@@ -2515,29 +2528,50 @@ msgstr ""
 "geschrieben, unabhängig von der Sprache des Dokuments; der Seitentext "
 "bleibt immer wortgetreu. Gilt für neu verarbeitete Dokumente."
 
-#: app_ui/global_settings.py:138
+#: app_ui/global_settings.py:142
+msgid "Read in full up to (pages)"
+msgstr "Vollständig lesen bis (Seiten)"
+
+#: app_ui/global_settings.py:157
+msgid ""
+"Up to this many pages of full text, the model reads a document whole for "
+"its summary, deadlines and references. A longer one — a manual, a book — "
+"it reads at its beginning and its end, and writes the summary from those "
+"and the headings of all pages. Every page is still read and searchable. "
+"Measured in text, not sheets: a page of full text is about 2,500 "
+"characters. 0 reads every document whole."
+msgstr ""
+"Bis zu so vielen Seiten Fließtext liest das Modell ein Dokument ganz – "
+"für Zusammenfassung, Fristen und Referenzen. Ein längeres – ein Handbuch,"
+" ein Buch – liest es am Anfang und am Ende und schreibt die "
+"Zusammenfassung aus diesen und den Überschriften aller Seiten. Jede Seite"
+" wird trotzdem gelesen und ist durchsuchbar. Gemessen am Text, nicht an "
+"Blättern: eine Seite Fließtext sind etwa 2.500 Zeichen. 0 liest jedes "
+"Dokument ganz."
+
+#: app_ui/global_settings.py:172
 msgid "PDF → Paperless: default tags"
 msgstr "PDF → Paperless: Standard-Tags"
 
-#: app_ui/global_settings.py:139
+#: app_ui/global_settings.py:173
 msgid "Tags, correspondent and document type for AI-generated documents"
 msgstr "Tags, Korrespondent und Dokumententyp für KI-generierte Dokumente"
 
-#: app_ui/global_settings.py:141
+#: app_ui/global_settings.py:175
 msgid "Tag: Inbox"
 msgstr "Tag: Posteingang"
 
-#: app_ui/global_settings.py:142
+#: app_ui/global_settings.py:176
 msgid "Tag: AI-generated"
 msgstr "Tag: KI-generiert"
 
-#: app_ui/global_settings.py:144 app_ui/pages/browser.py:375
+#: app_ui/global_settings.py:178 app_ui/pages/browser.py:375
 #: app_ui/pages/browser.py:472 app_ui/pages/browser.py:716
 #: app_ui/pages/browser.py:833
 msgid "Document type"
 msgstr "Dokumententyp"
 
-#: app_ui/global_settings.py:157
+#: app_ui/global_settings.py:191
 msgid ""
 "Tags are picked from Paperless. Correspondent and document type: pick "
 "one, or type a new name — it is created in Paperless on the first upload."
@@ -2546,49 +2580,49 @@ msgstr ""
 "auswählen oder einen neuen Namen eintippen — er wird beim ersten Upload "
 "in Paperless angelegt."
 
-#: app_ui/global_settings.py:169 werkbank/v2/ui/page.py:569
+#: app_ui/global_settings.py:203 werkbank/v2/ui/page.py:569
 msgid "AI deep research"
 msgstr "KI-Tiefenrecherche"
 
-#: app_ui/global_settings.py:170
+#: app_ui/global_settings.py:204
 msgid "System prompts and token limits for the pipeline roles"
 msgstr "System-Prompts und Token-Limits der Pipeline-Rollen"
 
-#: app_ui/global_settings.py:172 app_ui/pages/experts.py:202
+#: app_ui/global_settings.py:206 app_ui/pages/experts.py:202
 #: app_ui/pages/experts.py:268
 msgid "Briefing"
 msgstr "Auftragsklärung"
 
-#: app_ui/global_settings.py:173
+#: app_ui/global_settings.py:207
 msgid "Planner"
 msgstr "Planner"
 
-#: app_ui/global_settings.py:174
+#: app_ui/global_settings.py:208
 msgid "Plan critic"
 msgstr "Plan-Kritiker"
 
-#: app_ui/global_settings.py:175
+#: app_ui/global_settings.py:209
 msgid "Fact critic"
 msgstr "Fakten-Kritiker"
 
-#: app_ui/global_settings.py:176
+#: app_ui/global_settings.py:210
 msgid "Contradiction checker"
 msgstr "Widerspruchsprüfer"
 
-#: app_ui/global_settings.py:177
+#: app_ui/global_settings.py:211
 msgid "Writer"
 msgstr "Verfasser"
 
-#: app_ui/global_settings.py:181 app_ui/inference_timeline.py:217
+#: app_ui/global_settings.py:215 app_ui/inference_timeline.py:217
 #, python-brace-format
 msgid "{n} tokens"
 msgstr "{n} Tokens"
 
-#: app_ui/global_settings.py:182
+#: app_ui/global_settings.py:216
 msgid "own prompt"
 msgstr "eigener Prompt"
 
-#: app_ui/global_settings.py:188
+#: app_ui/global_settings.py:222
 msgid ""
 "These prompts change what a role is asked. They cannot change what is "
 "verified — the evidence checks run in code after the model has answered."
@@ -2597,20 +2631,20 @@ msgstr ""
 "geprüft wird — die Belegprüfungen laufen im Code, nachdem das Modell "
 "geantwortet hat."
 
-#: app_ui/global_settings.py:191
+#: app_ui/global_settings.py:225
 msgid "Token limits per role"
 msgstr "Token-Limits pro Rolle"
 
-#: app_ui/global_settings.py:208
+#: app_ui/global_settings.py:242
 #, python-brace-format
 msgid "System prompt: {role}"
 msgstr "System-Prompt: {role}"
 
-#: app_ui/global_settings.py:220
+#: app_ui/global_settings.py:254
 msgid "Prompt reset."
 msgstr "Prompt zurückgesetzt."
 
-#: app_ui/global_settings.py:225 app_ui/title_rename_settings.py:135
+#: app_ui/global_settings.py:259 app_ui/title_rename_settings.py:135
 msgid "Reset to default"
 msgstr "Auf Standard zurücksetzen"
 
@@ -5183,7 +5217,7 @@ msgid "raw-conversation.md"
 msgstr "roh-gespraech.md"
 
 #: app_ui/pages/chat.py:2054 app_ui/pages/chat.py:5804
-#: app_ui/pages/chat.py:6260 app_ui/tool_trace.py:420
+#: app_ui/pages/chat.py:6264 app_ui/tool_trace.py:420
 msgid "Behind the answer"
 msgstr "Hinter der Antwort"
 
@@ -8950,7 +8984,7 @@ msgstr ""
 "Das Modell hat ohne Antwort aufgehört. Bitte schick deine Nachricht noch "
 "einmal."
 
-#: app_ui/pages/chat.py:6251
+#: app_ui/pages/chat.py:6255
 msgid "The answer is still being written …"
 msgstr "Die Antwort wird noch geschrieben …"
 
@@ -12356,7 +12390,7 @@ msgstr "📓 Durchsuche Notizen..."
 msgid "Loading skill..."
 msgstr "Lade Skill …"
 
-#: services/chat_service.py:4194
+#: services/chat_service.py:4206
 msgid ""
 "*I could not finish an answer within the steps one question may take. Ask"
 " again, perhaps more narrowly.*"

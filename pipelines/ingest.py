@@ -315,6 +315,26 @@ async def ingest_document(
         full_summary += "\n"
         full_summary += extr_page.page_summary
 
+    # A document longer than the admin's limit is read as an excerpt — its
+    # beginning and its end — plus the headings of all its pages
+    # (pipelines/doc_reading.py). Actions and references the page pass found
+    # between them are left out: in a manual or a compendium those are section
+    # numbers, norms and statutes; the form's "label: value" identifiers of
+    # every page still join in code (cross_ref_index.complete, below).
+    from pipelines import doc_reading as _doc_reading
+
+    read_plan = _doc_reading.plan(all_pages)
+    doc_outline: list[dict] = []
+    if read_plan.long:
+        _keep = read_plan.pages
+        all_actions = [a for e in extracted_pages if e.page in _keep for a in e.actions]
+        all_cross_references = [r for e in extracted_pages if e.page in _keep for r in e.cross_references]
+        doc_outline = _doc_reading.outline(all_pages)
+        _log(f"    long document ({len(all_pages)} pages): reading pages "
+             f"{read_plan.head[0]}–{read_plan.head[-1]}"
+             + (f" and {read_plan.tail[0]}–{read_plan.tail[-1]}" if read_plan.tail else "")
+             + f", outline of {len(doc_outline)} heading(s)")
+
     # The hybrid path: one text-only call over the whole document writes what
     # the page pass writes per page — page summaries, actions, cross-references,
     # the document type, and (one part) the summary (pipelines/doc_reading.py).
@@ -331,6 +351,7 @@ async def ingest_document(
         reading = await doc_reading.read(
             vision, all_pages, language=_archive_language_name(), rules=_type_rules,
             glossary=glossary.lines_for(doc_full_text, glossary_terms) if glossary_terms else "",
+            read_plan=read_plan,
         )
         vision_pages = {hp.page_number for hp in hybrid if hp.route == "vision"}
         for pd in all_pages:
@@ -397,8 +418,20 @@ async def ingest_document(
     # is embedded in every chunk's header, so "Druckwechselprüfung" finds a
     # report that only says "DWP".
     summary_terms = glossary.lines_for(doc_full_text, glossary_terms) if glossary_terms else ""
-    if reading is not None and reading.summary:
+    if reading is not None and reading.summary and not read_plan.long:
         full_summary_summarized = reading.summary
+    elif read_plan.long:
+        # The beginning's and the end's page summaries, and what lies between
+        # as its headings — not 2 000 page summaries in one prompt.
+        _summary_input = "\n".join(
+            pd.get("page_summary") or "" for pd in all_pages if pd["page_number"] in read_plan.pages)
+        _outline = _doc_reading.outline_text(doc_outline)
+        if _outline:
+            _summary_input += ("\n\nHeadings of the whole document "
+                               f"({len(all_pages)} pages; page: heading):\n{_outline}")
+        full_summary_summarized = await vision.summarize_document(
+            _summary_input, **({"glossary": summary_terms} if summary_terms else {})
+        )
     else:
         full_summary_summarized = await vision.summarize_document(
             full_summary, **({"glossary": summary_terms} if summary_terms else {})
@@ -462,6 +495,8 @@ async def ingest_document(
         chunks=len(chunks),
         prompt_version=PROMPT_VERSION,
         ingest_profile=ingest_profiles.summary(profile),
+        excerpt=read_plan.record(len(all_pages)) if read_plan.long else {},
+        outline=doc_outline,
         **(_hybrid_fields(hybrid) if hybrid is not None else {}),
     )
 
