@@ -220,9 +220,124 @@ def route_scan(p: HybridPage, profile) -> None:
 # ── the whole document ────────────────────────────────────────────────────────
 
 
-async def read(pdf_bytes: bytes, profile, vision, *, lang: str = "", log_fn=None) -> list[HybridPage]:
+#: Docling runs a `DoclingAhead` keeps converted and not yet taken, at most
+#: (a 2 000-page book read ahead whole would sit in memory).
+AHEAD_MAX_RUNS = 20
+
+
+class DoclingAhead:
+    """Docling's runs of one document, converted in the background in the
+    order `read` takes them — while the model works on the pages before, or on
+    the document before (`pipelines.ingest_job`, admin setting
+    "Docling reads ahead"). Only for docling-serve (`DOCLING_URL`): the app's
+    own Docling shares this server's CPU with the embedding and holds
+    `pdfium_lock`.
+
+    ``after``: another `DoclingAhead` whose conversions go first, so
+    docling-serve converts one document at a time. ``fetch``: a coroutine
+    function returning the PDF, when the bytes are not at hand yet."""
+
+    def __init__(self, pdf_bytes: bytes | None = None, *, lang: str = "", fetch=None,
+                 after: DoclingAhead | None = None):
+        self._pdf = pdf_bytes
+        self._fetch = fetch
+        self._lang = lang
+        self._after = after
+        self._futures: dict[tuple[int, int], asyncio.Future] = {}
+        self._room = asyncio.Semaphore(AHEAD_MAX_RUNS)
+        self._failed: BaseException | None = None
+        self._bytes_ready: asyncio.Future = asyncio.get_running_loop().create_future()
+        #: A conversion is running now (the reading run's activity chart).
+        self.converting = False
+        self.task = asyncio.create_task(self._run())
+
+    def _future(self, key: tuple[int, int]) -> asyncio.Future:
+        if key not in self._futures:
+            self._futures[key] = asyncio.get_running_loop().create_future()
+        return self._futures[key]
+
+    async def _run(self) -> None:
+        from services import docling_reader
+
+        try:
+            if self._pdf is None:
+                self._pdf = await self._fetch()
+            if not self._bytes_ready.done():
+                self._bytes_ready.set_result(self._pdf)
+            if self._after is not None:
+                await asyncio.wait({self._after.task})
+            checks, _sizes = await asyncio.to_thread(precheck, self._pdf)
+            for scan, first, last in runs(checks, REMOTE_RUN_MAX):
+                await self._room.acquire()
+                fut = self._future((first, last))
+                self.converting = True
+                try:
+                    run = await docling_reader.convert(self._pdf, first, last, scan=scan, lang=self._lang)
+                except asyncio.CancelledError:
+                    raise
+                except Exception as exc:  # noqa: BLE001 — `read` routes these pages to vision
+                    if not fut.done():
+                        fut.set_exception(exc)
+                    continue
+                finally:
+                    self.converting = False
+                if not fut.done():
+                    fut.set_result(run)
+            # A run `read` asks for that was not among these (never expected).
+            self._fail(LookupError("not read ahead"))
+        except asyncio.CancelledError:
+            self._fail(asyncio.CancelledError())
+            raise
+        except Exception as exc:  # noqa: BLE001 — `read` converts what is missing itself
+            log.warning("[hybrid] reading ahead failed: %s", exc)
+            self._fail(exc)
+
+    def _fail(self, exc: BaseException) -> None:
+        """No more conversions: what is done stays to be taken, the rest is
+        `read`'s to convert."""
+        self._failed = exc
+        if not self._bytes_ready.done():
+            self._bytes_ready.set_exception(exc if isinstance(exc, Exception) else RuntimeError("cancelled"))
+            self._bytes_ready.exception()  # retrieved: no "never retrieved" warning
+        for fut in self._futures.values():
+            if not fut.done():
+                fut.cancel()
+
+    async def pdf_bytes(self) -> bytes:
+        return await asyncio.shield(self._bytes_ready)
+
+    async def run(self, first: int, last: int):
+        """The conversion of pages `first`..`last`; raises as `convert` would.
+        Raises `LookupError` when reading ahead stopped before it — the caller
+        converts the pages itself."""
+        if self._failed is not None and (first, last) not in self._futures:
+            raise LookupError("reading ahead stopped")
+        fut = self._future((first, last))
+        try:
+            return await asyncio.shield(fut)
+        except asyncio.CancelledError:
+            if fut.cancelled():
+                raise LookupError("reading ahead stopped") from None
+            raise
+        finally:
+            if fut.done():
+                self._futures.pop((first, last), None)
+                self._room.release()
+
+    def cancel(self) -> None:
+        # Also here: a task cancelled before it ran never reaches its own
+        # handler, and a waiting `run` would wait for good.
+        self.task.cancel()
+        self._fail(asyncio.CancelledError())
+
+
+async def read(pdf_bytes: bytes, profile, vision, *, lang: str = "", log_fn=None,
+               ahead: DoclingAhead | None = None) -> list[HybridPage]:
     """Read every page the hybrid way. A page Docling could not read (a
-    failed request, an exception) is routed to vision — never lost."""
+    failed request, an exception) is routed to vision — never lost.
+
+    ``ahead``: the document's conversions, already running in the background
+    (`DoclingAhead`); a run it does not have is converted here as before."""
     from services import docling_reader, line_check, number_check, scan_quality
     from services.doc_image_service import pdfium_lock
 
@@ -264,7 +379,15 @@ async def read(pdf_bytes: bytes, profile, vision, *, lang: str = "", log_fn=None
         ingest_progress.report("docling", "docling", first - 1, n_pages, first=first, last=last,
                                ocr=bool(scan))
         try:
-            if remote:
+            run = None
+            if ahead is not None and remote:
+                try:
+                    run = await ahead.run(first, last)
+                except LookupError:
+                    run = None
+            if run is not None:
+                pass
+            elif remote:
                 run = await docling_reader.convert(pdf_bytes, first, last, scan=scan, lang=lang)
             else:
                 # pdfium is not thread-safe; Docling renders with it.

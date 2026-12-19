@@ -91,6 +91,7 @@ def ingestion_section(username: str, token: str, *, editable: bool) -> None:
             (_("Extraction profile"), get_active_profile()),
             (_("Language of generated summaries"), langs.get(lang, lang or "English")),
             (_("Read in full up to"), _full_read_label(_)),
+            (_("Docling reads ahead"), _("on") if ws.get_docling_ahead() else _("off")),
         ])
         admin_note(_)
         return
@@ -159,6 +160,13 @@ def ingestion_section(username: str, token: str, *, editable: bool) -> None:
             "and its end, and writes the summary from those and the headings of all pages. Every page "
             "is still read and searchable. Measured in text, not sheets: a page of full text is about "
             "2,500 characters. 0 reads every document whole."))
+
+    ahead = ui.switch(_("Docling reads ahead"), value=ws.get_docling_ahead()).classes("mt-3")
+    ahead.on_value_change(lambda e: (ws.set_value(ws.DOCLING_AHEAD, "1" if e.value else "0"), _saved(_)))
+    _hint(_("While the model reads one document, Docling already converts the next. Faster when "
+            "Docling and the model do not share a graphics card — Docling on its own server, or on "
+            "the model host's processor. Leave it off when both run on the same card: together they "
+            "may need more memory than it has. Only with a Docling server (DOCLING_URL)."))
 
 
 # ── PDF → Paperless defaults ────────────────────────────────────────────────
