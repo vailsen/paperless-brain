@@ -2046,10 +2046,22 @@ async def _tool_get_document_details(inputs: dict) -> tuple[str, list[DocumentRe
             # pictures; a picture book's eighty stay short.
             few = n_pictures <= _DETAIL_PICTURES_FULL
             desc_max, ctx_max = (300, 420) if few else (110, 160)
+            # A long document was read as an excerpt (pipelines/doc_reading.py):
+            # its headings stand for the pages between, not one line per page.
+            excerpt = sc.get("excerpt") or {}
+            spans = [r for r in (excerpt.get("head"), excerpt.get("tail")) if r and len(r) == 2]
+            if excerpt:
+                from pipelines.doc_reading import outline_text
+
+                lines.append(f"Long document ({excerpt.get('pages', len(pages))} pages): summaries cover "
+                             "its beginning and end. Headings (page: heading):")
+                lines.extend("  " + ln for ln in outline_text(sc.get("outline") or [], 3000).splitlines())
             lines.append("Page summaries:")
             for p in pages:
                 page_n = p.get("page_number", p.get("page", "?"))
                 ps = p.get("page_summary", "").strip()
+                if ps and spans and not (isinstance(page_n, int) and any(a <= page_n <= b for a, b in spans)):
+                    ps = ""
                 if ps:
                     ref = cite_ref(doc_id, page_n if isinstance(page_n, int) else None)
                     lines.append(f"  page {page_n} {ref}: {ps}")

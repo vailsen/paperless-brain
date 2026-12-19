@@ -9,6 +9,14 @@ condensed summary of several parts comes from their page summaries (reduce,
 
 Numbers the summary names must be in the document's text (`numbers_supported`),
 else it is dropped and the reduce step writes it — a summary heads every chunk.
+
+A document longer than the admin's limit (`full_read_limit`) is read as an
+excerpt (`plan`): its beginning and its end, plus the headings of all its pages
+(`outline`). A 2 000-page compendium would otherwise take ~200 calls whose
+references are section numbers and statutes; what a document is, its parties,
+deadlines and file numbers stand at its beginning and end. Every page is still
+read (Docling, vision) and embedded; the form's own "label: value" identifiers
+of every page still join in code (`cross_ref_index.complete`).
 """
 
 from __future__ import annotations
@@ -23,6 +31,113 @@ log = logging.getLogger(__name__)
 #: Characters of document text per call (~8 000 tokens): leaves room for the
 #: prompt, the thinking and the answer in a 32k window.
 PART_CHARS = 24_000
+
+
+#: A page of full text, in characters — the admin sets the limit in pages.
+CHARS_PER_PAGE = 2_500
+#: Read in full up to this many pages of full text (`full_read_limit`).
+DEFAULT_FULL_READ_PAGES = 30
+#: Of the limit, the share read at the beginning and at the end of a longer
+#: document (at least its first and its last page).
+HEAD_SHARE = 0.6
+TAIL_SHARE = 0.15
+#: The outline a long document's summary is written from.
+OUTLINE_CHARS = 6_000
+_HEADING_RE = re.compile(r"^(#{1,3})\s+(.+?)\s*#*\s*$", re.MULTILINE)
+
+
+def full_read_limit() -> int:
+    """Characters of text up to which a document is read in full; 0 = no limit
+    (admin area, in pages of full text)."""
+    from werkbank import settings_store as ws
+
+    pages = ws.get_full_read_pages()
+    return (DEFAULT_FULL_READ_PAGES if pages is None else pages) * CHARS_PER_PAGE
+
+
+def text_size(pages: list[dict]) -> int:
+    """The document's text as the model would read it, in characters."""
+    return sum(len(page_block(p)) for p in pages)
+
+
+@dataclass
+class Plan:
+    """Which pages the model reads: all (`long` False), or the beginning
+    (`head`) and the end (`tail`) of a long document, as page numbers."""
+    long: bool = False
+    head: list[int] = field(default_factory=list)
+    tail: list[int] = field(default_factory=list)
+    limit: int = 0
+
+    @property
+    def pages(self) -> set[int]:
+        return set(self.head) | set(self.tail)
+
+    def record(self, n_pages: int) -> dict:
+        """What the sidecar keeps of it (`excerpt`), for the re-ingest check."""
+        return {"limit": self.limit, "pages": n_pages,
+                "head": [self.head[0], self.head[-1]] if self.head else [],
+                "tail": [self.tail[0], self.tail[-1]] if self.tail else []}
+
+
+def plan(pages: list[dict], limit: int | None = None) -> Plan:
+    """The reading plan for `pages` (sidecar page dicts, in order)."""
+    limit = full_read_limit() if limit is None else limit
+    nums = [p["page_number"] for p in pages]
+    if not limit or len(pages) < 3 or text_size(pages) <= limit:
+        return Plan(head=nums, limit=limit)
+    sizes = [len(page_block(p)) for p in pages]
+    head, size = [], 0
+    for n, sz in zip(nums, sizes):
+        if head and size + sz > limit * HEAD_SHARE:
+            break
+        head.append(n)
+        size += sz
+    tail, size = [], 0
+    for n, sz in zip(reversed(nums), reversed(sizes)):
+        if n in head or (tail and size + sz > limit * TAIL_SHARE):
+            break
+        tail.insert(0, n)
+        size += sz
+    return Plan(long=True, head=head, tail=tail, limit=limit)
+
+
+def outline(pages: list[dict]) -> list[dict]:
+    """The headings of `pages` (Markdown "#" to "###" in the page text, as
+    Docling writes them), each with its page: [{"page", "level", "heading"}].
+    A heading repeated on the next pages (a running head) is kept once."""
+    out, seen = [], set()
+    for p in pages:
+        for m in _HEADING_RE.finditer(p.get("page_text") or ""):
+            heading = " ".join(m.group(2).split())[:160]
+            key = heading.casefold()
+            if not heading or key in seen or not any(c.isalpha() for c in heading):
+                continue
+            seen.add(key)
+            out.append({"page": p["page_number"], "level": len(m.group(1)), "heading": heading})
+    return out
+
+
+def outline_text(items: list[dict], limit: int = OUTLINE_CHARS) -> str:
+    """An outline as lines ("p. 12: 3.2 Testing"), within `limit` characters:
+    the deepest level goes first, then headings are taken evenly across the
+    document — a 2 000-page book keeps its chapters from start to end."""
+    def lines(xs):
+        return [f"p. {x['page']}: {'  ' * (x['level'] - 1)}{x['heading']}" for x in xs]
+
+    for depth in (3, 2, 1):
+        xs = [x for x in items if x["level"] <= depth]
+        if xs and len("\n".join(lines(xs))) <= limit:
+            return "\n".join(lines(xs))
+    xs = [x for x in items if x["level"] == min((x["level"] for x in items), default=1)]
+    all_lines = lines(xs)
+    if not all_lines:
+        return ""
+    avg = max(1, len("\n".join(all_lines)) // len(all_lines))
+    keep = max(1, limit // (avg + 1))
+    step = max(1.0, len(all_lines) / keep)
+    picked = [all_lines[int(i * step)] for i in range(min(keep, len(all_lines)))]
+    return "\n".join(picked)[:limit]
 
 
 @dataclass
@@ -108,15 +223,27 @@ def _clean_refs(items: list[dict], text: str) -> list[dict]:
 
 
 async def read(vision, pages: list[dict], *, language: str, rules: str = "",
-               glossary: str = "") -> Reading:
-    """Read `pages` (sidecar page dicts with `page_text` and `images`). Never
+               glossary: str = "", read_plan: Plan | None = None) -> Reading:
+    """Read `pages` (sidecar page dicts with `page_text` and `images`) — for a
+    long document (`read_plan.long`) only its beginning and its end. Never
     raises: a part that fails leaves its pages without summaries."""
     from config.extraction_rules import DOCUMENT_READING_PROMPT
     from services.picture_context import numbers_supported
     from services.script_drift import drifted
 
     res = Reading()
-    groups = parts(pages)
+    excerpt = ""
+    if read_plan is not None and read_plan.long:
+        by_num = {p["page_number"]: p for p in pages}
+        groups = (parts([by_num[n] for n in read_plan.head if n in by_num])
+                  + parts([by_num[n] for n in read_plan.tail if n in by_num]))
+        pages = [p for g in groups for p in g]
+        excerpt = (f" — an excerpt of a document of {len(by_num)} pages: its beginning"
+                   f" (pages {read_plan.head[0]}–{read_plan.head[-1]})"
+                   + (f" and its end (pages {read_plan.tail[0]}–{read_plan.tail[-1]})" if read_plan.tail else "")
+                   + "; the pages between are not shown")
+    else:
+        groups = parts(pages)
     full_text = "\n\n".join(page_block(p) for p in pages)
     part_summaries = []
     from services import ingest_progress
@@ -127,7 +254,7 @@ async def read(vision, pages: list[dict], *, language: str, rules: str = "",
         text = "\n\n".join(page_block(p) for p in group)[: PART_CHARS * 2]
         many = len(groups) > 1
         prompt = DOCUMENT_READING_PROMPT.format(
-            part=(f" (part {k + 1} of {len(groups)})" if many else ""),
+            part=(f" (part {k + 1} of {len(groups)}{excerpt})" if many or excerpt else ""),
             part_of=(" part" if many else ""),
             language=language,
             rules=(f"\n{rules.strip()}\n" if rules.strip() else "")

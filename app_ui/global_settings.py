@@ -53,6 +53,15 @@ def admin_note(_) -> None:
             ui.link(_("Change in the admin area"), "/admin").classes("text-xs pb-accent-text")
 
 
+def _full_read_label(_) -> str:
+    from pipelines.doc_reading import DEFAULT_FULL_READ_PAGES
+    from werkbank import settings_store as ws
+
+    pages = ws.get_full_read_pages()
+    pages = DEFAULT_FULL_READ_PAGES if pages is None else pages
+    return _("every document whole") if pages == 0 else _("{n} pages of full text").format(n=pages)
+
+
 def _saved(_) -> None:
     ui.notify(_("Saved."), type="positive")
 
@@ -81,6 +90,7 @@ def ingestion_section(username: str, token: str, *, editable: bool) -> None:
             (_("No-ingest tag"), ws.get_no_ingest_tag()),
             (_("Extraction profile"), get_active_profile()),
             (_("Language of generated summaries"), langs.get(lang, lang or "English")),
+            (_("Read in full up to"), _full_read_label(_)),
         ])
         admin_note(_)
         return
@@ -125,6 +135,30 @@ def ingestion_section(username: str, token: str, *, editable: bool) -> None:
     lsel.on_value_change(lambda e: (ws.set_value(ws.ARCHIVE_LANGUAGE, e.value or ""), _saved(_)))
     _hint(_("Summaries and picture descriptions are written in this language, whatever the document's "
             "own; the page text is always kept verbatim. Applies to newly ingested documents."))
+
+    from pipelines.doc_reading import DEFAULT_FULL_READ_PAGES
+
+    stored = ws.get_full_read_pages()
+    full = ui.number(_("Read in full up to (pages)"), min=0, step=5, format="%d",
+                     value=DEFAULT_FULL_READ_PAGES if stored is None else stored).props(
+        "outlined dark dense").classes("w-full mt-3")
+
+    def _on_full(_e=None) -> None:
+        try:
+            v = max(0, int(full.value))
+        except (TypeError, ValueError):
+            return
+        if v != ws.get_full_read_pages():
+            ws.set_value(ws.FULL_READ_PAGES, str(v))
+            _saved(_)
+
+    full.on("blur", _on_full)
+    full.on("keydown.enter", _on_full)
+    _hint(_("Up to this many pages of full text, the model reads a document whole for its summary, "
+            "deadlines and references. A longer one — a manual, a book — it reads at its beginning "
+            "and its end, and writes the summary from those and the headings of all pages. Every page "
+            "is still read and searchable. Measured in text, not sheets: a page of full text is about "
+            "2,500 characters. 0 reads every document whole."))
 
 
 # ── PDF → Paperless defaults ────────────────────────────────────────────────
