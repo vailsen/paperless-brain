@@ -61,19 +61,33 @@ _SCOPED_CHANGES: dict[tuple[str, str], object] = {
 }
 
 
+def _read_as_excerpt(sidecar: dict) -> bool:
+    """Whether the document reading would read this document as an excerpt
+    now (`doc_reading.plan`) — a long document read in full before that
+    existed, or one the admin's limit now puts on the other side."""
+    from pipelines.doc_reading import plan
+
+    pages = [p for p in sidecar.get("pages") or [] if isinstance(p, dict) and "page_number" in p]
+    return plan(pages).long if pages else False
+
+
 def is_outdated(sidecar: dict, current_version: str) -> bool:
     """Whether a re-ingest with the current prompt would change this sidecar.
 
     A sidecar of the hybrid path (`extractor: hybrid`) is outdated when its
     Docling reading or its document reading is older than the code's, and by
     the page prompt only when the page pass read one of its pages — a
-    `PROMPT_VERSION` step concerns vision pages alone."""
+    `PROMPT_VERSION` step concerns vision pages alone. A long document read in
+    full before excerpts existed is outdated too (`_read_as_excerpt`), and
+    only such a document."""
     if sidecar.get("extractor") == "hybrid":
         from config.extraction_rules import DOCUMENT_PROMPT_VERSION
         from pipelines.hybrid_read import HYBRID_VERSION
 
         if (str(sidecar.get("hybrid_version", "")) != HYBRID_VERSION
                 or str(sidecar.get("document_prompt_version", "")) != DOCUMENT_PROMPT_VERSION):
+            return True
+        if _read_as_excerpt(sidecar) != bool(sidecar.get("excerpt")):
             return True
         if not any(p.get("extractor") == "vision" for p in sidecar.get("pages") or []):
             return False

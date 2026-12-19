@@ -50,6 +50,16 @@ _COUNTER_RE = re.compile(
     r"^(?:(?:blatt|seite|page|sheet|bl\.?|s\.|p\.)\s*)?\d{1,5}\s+(?:von|of|de|sur|di)\s+\d{1,5}$",
     re.IGNORECASE,
 )
+#: A heading of the document's own text ("## 2 Internet-Zugang", seen on a
+#: 57-page contract): a section of this document, not a reference.
+_HEADING_RE = re.compile(r"^#{1,6}\s")
+#: A duration ("1 Monat", "14 Tage", "3 months") — a period of notice on six
+#: contracts made them all "related".
+_DURATION_RE = re.compile(
+    r"^\d{1,3}\s*(?:tag|tage|tagen|woche|wochen|monat|monate|monaten|jahr|jahre|jahren|"
+    r"day|days|week|weeks|month|months|year|years)\b\.?$",
+    re.IGNORECASE,
+)
 #: A full date anywhere in the value ("23.11.2026 -ku-", an author stamp).
 _HAS_DATE_RE = re.compile(r"\b\d{1,2}\.\d{1,2}\.(?:19|20)?\d{2}\b")
 
@@ -60,7 +70,7 @@ def is_noise(value: str) -> bool:
     when the model wrote it; never indexed (`_is_trivial`)."""
     v = " ".join((value or "").split())
     return bool(_MEASURE_RE.match(v) or _SELF_PART_RE.match(v) or _HAS_DATE_RE.search(v)
-                or _COUNTER_RE.match(v))
+                or _COUNTER_RE.match(v) or _HEADING_RE.match(v) or _DURATION_RE.match(v))
 
 
 #: Pages on which a value must stand in a different variant to count as a
@@ -113,12 +123,17 @@ def _is_trivial(value: str) -> bool:
 _YEAR_ID_RE = re.compile(r"^([^\W\d_]{1,4})\s*(?:19|20)(\d{2})\s*/\s*(\d+\S*)$")
 
 
+_NR_PREFIX_RE = re.compile(r"^[\s:#]*(?:nr|no|nummer|number|num)\b\.?[\s:#]*(?=\d)")
+
+
 def _normalise(value: str) -> str:
     """Lookup key for a reference value: case, spaces and separators removed, so
     'DE89 3704 0044' and 'de8937040044', 'RE-2023/0815' and 'RE 2023 0815' meet;
     a four-digit year before a slash counts as its last two digits
     ('VS 2026/199' = 'VS 26/199')."""
     v = value.lower().strip()
+    # "Nr.55099014" is "55099014": the model copies the form's "Nr." with it.
+    v = _NR_PREFIX_RE.sub("", v)
     m = _YEAR_ID_RE.match(v)
     if m:
         v = f"{m.group(1)}{m.group(2)}/{m.group(3)}"
@@ -143,10 +158,26 @@ _DECIMAL_RE = re.compile(r"^[\d\s.]*\d,\d+$")
 _DATE_RE = re.compile(r"^\s*(\d{1,2}[./-]\d{1,2}[./-]\d{2,4}|\d{4}-\d{2}-\d{2})\s*$")
 
 
+#: A norm or a legal act, like a statute: "ISO 23369", "DIN EN 10204",
+#: "Richtlinie (EU) 2018/1972". Every document citing it would be "related";
+#: it links only under the same label.
+_RULEBOOK_RE = re.compile(
+    r"^(?:iso|din|en|iec|vde|vdi|astm|sae|ansi|bs|nf|önorm|oenorm|ece)\b|^un\s?r\s?\d|"
+    r"\b(?:richtlinie|directive|verordnung|regulation|gesetz|act)\b|\((?:eu|eg|ewg|ec|eec)\)",
+    re.IGNORECASE,
+)
+#: A company by its legal form ("Muster24 GmbH"): a name, not an identifier.
+_COMPANY_RE = re.compile(
+    r"\b(?:gmbh|ag|kg|kgaa|se|ug|ohg|gbr|e\.\s?v|ltd|inc|llc|plc|s\.?a\.?r\.?l|b\.?v|sp\.?\s?z\s?o\.?\s?o)\.?$",
+    re.IGNORECASE,
+)
+
+
 def links_by_value(value: str) -> bool:
     """Whether `value` is an identifier that links documents whatever its label."""
     v = (value or "").strip()
-    if "§" in v or v.lower().startswith(("art.", "art ")) or _DATE_RE.match(v) or _AMOUNT_RE.search(v):
+    if ("§" in v or v.lower().startswith(("art.", "art ")) or _DATE_RE.match(v) or _AMOUNT_RE.search(v)
+            or _RULEBOOK_RE.search(v) or _COMPANY_RE.search(v)):
         return False
     if _DECIMAL_RE.match(v):  # "16,17", "1.234,5" — a measured number
         return False
@@ -254,11 +285,61 @@ def label_refs(text: str) -> list[dict]:
     return out
 
 
-def complete(refs: list[dict], pages: list[dict] | None) -> list[dict]:
+#: Values that are sender (or account) data by their shape, whatever label the
+#: model gave them: an IBAN, a creditor id, a VAT id, a register number.
+#: An IBAN: country, check digits, 11–30 more (an "X" or "*" masks a digit).
+_IBAN_RE = re.compile(r"^[A-Z]{2}(?:\d{2}|XX)[A-Z0-9X*]{11,30}$")
+_CREDITOR_ID_RE = re.compile(r"^[A-Z]{2}\d{2}\s?ZZZ\s?[A-Z0-9]{6,}$", re.IGNORECASE)
+_VAT_ID_RE = re.compile(r"^(?:DE|AT|ATU|LU|NL|FR|BE|PL|IT|ES|CZ|CH)\s?(?:\d[\s.]?){8,11}(?:B\d{2})?$", re.IGNORECASE)
+_REGISTER_RE = re.compile(r"^(?:HRB|HRA|GnR)\s?\d", re.IGNORECASE)
+#: A street address ("Musterstr. 12, 86150 Augsburg") or a postcode and
+#: town ("L-1234 Luxembourg"): where someone lives or sits.
+_ADDRESS_RE = re.compile(
+    r"(?:stra(?:ß|ss)e|str\.|weg|gasse|platz|allee|ring|damm|ufer|chaussee|street|road|avenue)\s*\d+\s*[a-z]?\b"
+    r"|^(?:[A-Z]{1,2}-)?\d{4,5}\s+[^\W\d_][\w\s.-]+$",
+    re.IGNORECASE,
+)
+#: Labels that only ever name sender, account or contact data. Narrower than
+#: `_SENDER_LABEL_RE`: "Steuernummer" on a tax assessment and "Kontonummer"
+#: of a building-society contract are the case's own numbers and stay.
+_SENDER_ONLY_LABEL_RE = re.compile(
+    r"\b(iban|bic|swift|blz|bankleitzahl|ust\w*|vat|umsatzsteuer\w*|hrb|hra|handelsregister\w*|"
+    r"registernummer|registergericht|amtsgericht|gläubiger\w*|creditor|weee\w*|tel|telefon\w*|"
+    r"telefax|fax|phone|mobil\w*|e-?mail|www|web|sitz|adresse|anschrift|address|stra(?:ß|ss)e|"
+    r"strasse|serviceadresse|wohnort|plz|postleitzahl|postcode|zip)\b",
+    re.IGNORECASE,
+)
+
+
+def _is_iban(value: str) -> bool:
+    """An IBAN by its checksum (mod 97), or a masked one ("DEXX1203…XXX384")."""
+    v = value.replace(" ", "").upper()
+    if not _IBAN_RE.match(v):
+        return False
+    if "X" in v[2:] or "*" in v:
+        return bool(re.search(r"(?:X{2,}|\*{2,})", v[2:]))
+    digits = "".join(str(int(c, 36)) for c in v[4:] + v[:4])
+    return int(digits) % 97 == 1
+
+
+def is_sender_data(label: str, value: str) -> bool:
+    """A bank account, creditor or VAT id, register number, phone number or
+    address: it identifies a sender (or the archive owner), not a case. One
+    company prints it on every letter, and the owner's own IBAN stood on 114
+    documents — never a link. Judged by the value's shape first, then the label."""
+    v = " ".join((value or "").split())
+    if (_is_iban(v) or _CREDITOR_ID_RE.match(v) or _VAT_ID_RE.match(v)
+            or _REGISTER_RE.match(v) or _ADDRESS_RE.search(v)):
+        return True
+    return bool(_SENDER_ONLY_LABEL_RE.search(label or ""))
+
+
+def complete(refs: list[dict], pages: list[dict] | None, *, sender: bool = False) -> list[dict]:
     """`refs` (the model's, `expand`ed) plus every `label_refs` identifier of
     `pages` whose value is not among them yet — compared normalised, so the
     model's "Teile-Nummer: D 042.0221" and the form's "Kopfteil: D 042.0221"
-    are one reference."""
+    are one reference. Sender data (`is_sender_data`) is left out, the model's
+    too — unless `sender` (a field rule may well look for an IBAN)."""
     out, seen = [], set()
     # One reference per value: "IdNr." and "IdNr" with the same number are one.
     for r in expand(refs or []):
@@ -275,6 +356,7 @@ def complete(refs: list[dict], pages: list[dict] | None) -> list[dict]:
                 out.append(ref)
     return [r for r in out
             if not _NUMBERS_RE.match(" ".join(str(r.get("value") or "").split()))
+            and (sender or not is_sender_data(str(r.get("type") or ""), str(r.get("value") or "")))
             and not varies_by_page(str(r.get("value") or ""), pages)]
 
 

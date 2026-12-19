@@ -10,6 +10,7 @@ appear related to every other.
 import json
 
 import pytest
+from services import cross_ref_index
 
 from services.cross_ref_index import (
     CrossRefIndex,
@@ -179,12 +180,12 @@ def test_remove_unknown_document_is_a_noop(tmp_sidecar_dir):
 
 
 def test_find_by_value_ignores_spacing_and_case(tmp_sidecar_dir):
-    _sidecar(tmp_sidecar_dir, 1, [{"type": "IBAN", "value": "DE89 3704 0044 0532 0130 00"}])
+    _sidecar(tmp_sidecar_dir, 1, [{"type": "Vertragsnummer", "value": "VT 3704 0044 0532 01"}])
     _sidecar(tmp_sidecar_dir, 2, [{"type": "Rechnungsnummer", "value": "vr1000631423"}])
     idx = CrossRefIndex()
     idx.build(str(tmp_sidecar_dir))
-    assert idx.find_by_value("DE89370400440532013000") == {1}
-    assert idx.find_by_value("de89 3704-0044 0532 0130 00") == {1}
+    assert idx.find_by_value("vt37040044053201") == {1}
+    assert idx.find_by_value("Vt 3704-0044 0532 01") == {1}
     assert idx.find_by_value("VR 1000631423") == {2}
 
 
@@ -354,3 +355,72 @@ def test_two_invoices_on_one_page_stay():
     refs = complete([{"type": "Rechnung", "value": "RE-2026-000123"},
                      {"type": "Rechnung", "value": "RE-2026-000124"}], pages)
     assert len(refs) == 2
+
+
+# ── Sender data, norms and other non-links ───────────────────────────────────
+
+
+@pytest.mark.parametrize("label,value", [
+    ("IBAN", "DE89 3704 0044 0532 0130 00"),
+    ("Bankverbindung", "DE89370400440532013000"),       # shape, whatever the label
+    ("IBAN", "DEXX370400440XXXXXX000"),
+    ("BIC", "COBADEFFXXX"),
+    ("Gläubiger-ID", "DE98ZZZ09999999999"),
+    ("Referenz", "DE98ZZZ09999999999"),
+    ("USt-IdNr.", "DE123456789"),
+    ("Steuernummer", "DE987654321"),                    # a VAT id under another label
+    ("Registernummer", "HRB 12345"),
+    ("Telefax", "0821 - 123 456"),
+    ("Serviceadresse", "Musterstr. 12, 86150 Augsburg"),
+    ("Strasse", "Musterstr. 12"),
+    ("Sitz der Gesellschaft", "L-1234 Luxembourg"),
+    ("Wohnort", "86150 Augsburg"),
+])
+def test_sender_data(label, value):
+    assert cross_ref_index.is_sender_data(label, value)
+
+
+@pytest.mark.parametrize("label,value", [
+    ("Kundennummer", "123456789"),
+    ("Steuernr.", "12/345/67890"),          # the case's own number at the tax office
+    ("Kontonummer", "700123456"),           # a building-society contract
+    ("Rechnungsnummer", "VR 1000631423"),
+    ("Amtl. Kennzeichen", "A - BC 123"),
+    ("Ident-Nr", "WVWZZZ1JZXW000001"),
+    ("Mandatsreferenz", "MANDAT-0001-4711"),
+    ("Zählernummer", "1ABC0001234567"),
+    ("Prüfbericht", "VS 2026/226"),
+    ("Flurstück", "1234/5"),
+])
+def test_case_numbers_are_not_sender_data(label, value):
+    assert not cross_ref_index.is_sender_data(label, value)
+
+
+def test_sender_data_is_never_indexed(tmp_sidecar_dir):
+    for i in (1, 2):
+        _sidecar(tmp_sidecar_dir, i, [{"type": "IBAN", "value": "DE89 3704 0044 0532 0130 00"},
+                                     {"type": "Kundennummer", "value": "123456789"}])
+    idx = CrossRefIndex()
+    idx.build(str(tmp_sidecar_dir))
+    assert idx.find_by_value("DE89370400440532013000") == set()
+    assert [r["value"] for r in idx.refs_of(1)] == ["123456789"]
+    assert idx.get_related(1)[0]["matching_ids"] == [2]
+
+
+@pytest.mark.parametrize("value", ["## 2 Internet-Zugang", "1 Monat", "14 Tage", "3 months"])
+def test_headings_and_durations_are_noise(value):
+    assert cross_ref_index.is_noise(value)
+
+
+@pytest.mark.parametrize("value", [
+    "ISO 23369", "DIN EN 10204", "Richtlinie (EU) 2018/1972", "ECE R124 000659",
+    "Best4Tires GmbH", "Muster 24 AG",
+])
+def test_norms_acts_and_companies_link_only_by_label(value):
+    assert not links_by_value(value)
+
+
+def test_nr_prefix_is_not_part_of_the_key():
+    assert cross_ref_index._normalise("Nr.55099014") == cross_ref_index._normalise("55099014")
+    assert cross_ref_index._normalise("Nr. 4711-0815") == "47110815"
+    assert cross_ref_index._normalise("Nordring 12") != "12"

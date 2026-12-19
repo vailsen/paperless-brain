@@ -29,6 +29,7 @@ ARCHIVE_LANGUAGE     = "archive_language"
 SEARCH_MAX_RESULTS   = "search_max_results"
 BRAIN_HINT_THRESHOLD = "brain_hint_threshold"
 BRAIN_HINT_WINDOW    = "brain_hint_window"
+FULL_READ_PAGES      = "full_read_pages"
 
 _DEFAULT_TOKENS = 16_000
 
@@ -180,6 +181,16 @@ def get_ingest_doc_type() -> str:
         return stored
     from config.settings import settings
     return settings.ai_generated_doc_type
+
+
+def get_full_read_pages() -> int | None:
+    """Pages of full text up to which the ingestion model reads a document in
+    full (`pipelines.doc_reading.full_read_limit`); None when not set, 0 = all."""
+    try:
+        v = int(get(FULL_READ_PAGES))
+    except (ValueError, TypeError):
+        return None
+    return max(0, v)
 
 
 def get_search_max_results() -> int:

@@ -34,6 +34,8 @@ Write from the perspective of a reader who has never seen the document.
 Focus on the essentials: What is it about? What is the result or core statement? Are there important amounts, deadlines or parties?
 Take every number, count and result exactly as the page summaries state it: never recount, recompute or reword it ("2 of 3" stays "2 of 3"), and never add a value they do not contain.
 
+For a long document you receive only the summaries of its first and last pages, followed by the headings of the whole document: describe the whole document from them — what it is, what it covers — not just its first pages.
+
 Ignore meaningless pages such as privacy notices, terms-and-conditions appendices, mandatory legal boilerplate, empty pages or pure form pages without informative content.
 
 Respond exclusively in {language} and only with the summary text — no JSON, no heading, no introduction.\

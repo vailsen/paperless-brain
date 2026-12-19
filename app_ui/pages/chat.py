@@ -6220,8 +6220,12 @@ window.__openVaultNote = function(noteId) {{
             if (_s.get("conv_id") and (_tool_trace or _model_calls) and _s["messages"]
                     and _s["messages"][-1].get("role") == "assistant"):
                 _tt.keep((_u, _s["conv_id"], len(_s["messages"]) - 1), _trace_rec)
-            if not (_tool_trace or _model_calls):
-                _tv_btn.delete()
+            if not (_tool_trace or _model_calls) and not _tv_btn.is_deleted:
+                # A stopped turn may have cleared the bubble around it already.
+                try:
+                    _tv_btn.delete()
+                except ValueError:
+                    pass
             if _md_raw:
                 with menu_slot[0]:
                     _answer_menu(len(_s["messages"]) - 1, bubble[0], _md_raw, inline=True)
