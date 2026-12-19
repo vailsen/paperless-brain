@@ -73,7 +73,8 @@ def state(username: str) -> dict:
                 "eta": 0.0, "finished": _JOB["finished"]}
     j = {k: v for k, v in _JOB.items() if k not in ("log", "docs", "samples")}
     j["log"] = list(_JOB["log"])
-    j["docs"] = [{**d, "phases": [list(p) for p in d.get("phases") or []]} for d in _JOB["docs"]]
+    j["docs"] = [{**d, "phases": [list(p) for p in d.get("phases") or []],
+                  "ahead": [list(p) for p in d.get("ahead") or []]} for d in _JOB["docs"]]
     # Counts down while a document is read: the documents after it, plus what
     # is left of this one's estimate (it stood still on the last document).
     if _JOB["running"] and _JOB["current"]:
@@ -335,6 +336,8 @@ async def _run(items: list[Item], username: str, token: str, client, vision) -> 
             a = hybrid_read.DoclingAhead(lang=ahead_lang, after=after,
                                          fetch=lambda: paperless.download_document(doc_id))
             _AHEADS.append(a)
+            # Its conversions show in the document's row (run view).
+            _doc(doc_id)["ahead"] = a.spans
             return a
 
         async def _reader() -> None:

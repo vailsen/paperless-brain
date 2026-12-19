@@ -111,7 +111,7 @@ def test_docling_reads_the_next_document_ahead(run_env, monkeypatch):
 
     class _Ahead:
         def __init__(self, pdf_bytes=None, *, lang="", fetch=None, after=None):
-            self.after, self.cancelled, self.converting = after, False, False
+            self.after, self.cancelled, self.converting, self.spans = after, False, False, []
             made.append(self)
             run_env.append(f"ahead {len(made)}")
 

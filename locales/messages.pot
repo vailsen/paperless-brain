@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-19 13:02+0100\n"
+"POT-Creation-Date: 2026-12-19 13:54+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3276,7 +3276,7 @@ msgstr ""
 msgid "Embedding"
 msgstr ""
 
-#: app_ui/ingest_run_view.py:46 app_ui/ingest_run_view.py:195
+#: app_ui/ingest_run_view.py:46 app_ui/ingest_run_view.py:198
 msgid "OCR"
 msgstr ""
 
@@ -3366,35 +3366,44 @@ msgid "this server"
 msgstr ""
 
 #: app_ui/ingest_run_view.py:172
+msgid "Docling, read ahead"
+msgstr ""
+
+#: app_ui/ingest_run_view.py:174
 msgid "waiting for embedding"
 msgstr ""
 
-#: app_ui/ingest_run_view.py:181
+#: app_ui/ingest_run_view.py:184
 msgid "Nothing read yet."
 msgstr ""
 
-#: app_ui/ingest_run_view.py:195
+#: app_ui/ingest_run_view.py:198
 msgid "PDF text"
 msgstr ""
 
-#: app_ui/ingest_run_view.py:195
+#: app_ui/ingest_run_view.py:198
 msgid "vision"
 msgstr ""
 
-#: app_ui/ingest_run_view.py:195
+#: app_ui/ingest_run_view.py:198
 msgid "blank"
 msgstr ""
 
-#: app_ui/ingest_run_view.py:220
+#: app_ui/ingest_run_view.py:227
 #, python-brace-format
 msgid "{n} chunks"
 msgstr ""
 
-#: app_ui/ingest_run_view.py:228
+#: app_ui/ingest_run_view.py:230
+#, python-brace-format
+msgid "Docling ahead {t}"
+msgstr ""
+
+#: app_ui/ingest_run_view.py:238
 msgid "read, waiting for embedding"
 msgstr ""
 
-#: app_ui/ingest_run_view.py:230 app_ui/worker_admin.py:153
+#: app_ui/ingest_run_view.py:240 app_ui/worker_admin.py:153
 #: werkbank/v2/ui/style.py:98
 msgid "waiting"
 msgstr ""
@@ -11076,7 +11085,7 @@ msgid ""
 "regenerate it in Paperless, you must re-enter the settings."
 msgstr ""
 
-#: pipelines/ingest_job.py:455
+#: pipelines/ingest_job.py:458
 #, python-brace-format
 msgid "{new} new, {removed} removed"
 msgstr ""
