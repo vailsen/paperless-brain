@@ -96,3 +96,62 @@ def test_stop_still_stores_what_was_read(run_env, monkeypatch):
     monkeypatch.setattr(ingest_mod, "ingest_document", _counting)
     asyncio.run(ingest_job._run(_items(3), "u", "", None, object()))
     assert "store-end 1" in run_env and "read-start 2" not in run_env
+
+
+def test_docling_reads_the_next_document_ahead(run_env, monkeypatch):
+    """With the admin's switch and docling-serve, each document gets its
+    conversions read ahead, the next one's started (after this one's) while
+    this one is read; every one is cancelled when its reading is done."""
+    import pipelines.ingest as ingest_mod
+    from pipelines import hybrid_read
+    from services import docling_reader, ingest_profiles
+    from werkbank import settings_store as ws
+
+    made: list = []
+
+    class _Ahead:
+        def __init__(self, pdf_bytes=None, *, lang="", fetch=None, after=None):
+            self.after, self.cancelled, self.converting = after, False, False
+            made.append(self)
+            run_env.append(f"ahead {len(made)}")
+
+        def cancel(self):
+            self.cancelled = True
+
+    monkeypatch.setattr(hybrid_read, "DoclingAhead", _Ahead)
+    monkeypatch.setattr(ws, "get_docling_ahead", lambda: True)
+    monkeypatch.setattr(ws, "get_archive_language", lambda: "de")
+    monkeypatch.setattr(docling_reader, "endpoint", lambda: "http://docling")
+    monkeypatch.setattr(ingest_profiles, "get_profile",
+                        lambda _p: types.SimpleNamespace(mode="hybrid", name="Hybrid"))
+    got: list = []
+    inner = ingest_mod.ingest_document
+
+    async def _seen(doc_id, *a, docling_ahead=None, **k):
+        got.append(docling_ahead)
+        return await inner(doc_id, *a, **k)
+
+    monkeypatch.setattr(ingest_mod, "ingest_document", _seen)
+    asyncio.run(ingest_job._run(_items(3), "u", "", None, object()))
+    assert got == made and len(made) == 3
+    assert made[0].after is None and made[1].after is made[0] and made[2].after is made[1]
+    # Document 2's conversions were started before document 1 was read.
+    assert run_env.index("ahead 2") < run_env.index("read-end 1")
+    assert all(a.cancelled for a in made) and ingest_job._AHEADS == []
+
+
+def test_no_reading_ahead_without_the_switch(run_env, monkeypatch):
+    import pipelines.ingest as ingest_mod
+    from werkbank import settings_store as ws
+
+    monkeypatch.setattr(ws, "get_docling_ahead", lambda: False)
+    got: list = []
+    inner = ingest_mod.ingest_document
+
+    async def _seen(doc_id, *a, docling_ahead=None, **k):
+        got.append(docling_ahead)
+        return await inner(doc_id, *a, **k)
+
+    monkeypatch.setattr(ingest_mod, "ingest_document", _seen)
+    asyncio.run(ingest_job._run(_items(2), "u", "", None, object()))
+    assert got == [None, None]

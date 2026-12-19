@@ -80,6 +80,7 @@ async def ingest_document(
     hint: str | None = None,
     profile=None,
     defer_store: bool = False,
+    docling_ahead=None,
 ):
     """pipeline for ingesting a paperless document by id into the vector database.
 
@@ -98,6 +99,10 @@ async def ingest_document(
     and saves sidecar and thumbnail. The reading run (`pipelines.ingest_job`)
     hands it to its own embedding queue and reads the next document meanwhile.
     Nothing of the document is in the index or on disk before it runs.
+
+    ``docling_ahead``: this document's Docling conversions, started in the
+    background by the reading run (`hybrid_read.DoclingAhead`); it holds the
+    PDF too. Used by a hybrid profile only.
     """
 
     def _log(msg: str) -> None:
@@ -108,7 +113,14 @@ async def ingest_document(
 
     _started = _time.monotonic()
     document = await paperless.get_document(doc_id)
-    doc_bytes = await paperless.download_document(doc_id)
+    doc_bytes = None
+    if docling_ahead is not None:
+        try:
+            doc_bytes = await docling_ahead.pdf_bytes()
+        except Exception:  # noqa: BLE001 — fetched here instead
+            docling_ahead = None
+    if doc_bytes is None:
+        doc_bytes = await paperless.download_document(doc_id)
     thumb_bytes = await thumbnail_service.get_thumbnail(doc_id)
 
     doc_type = document.document_type
@@ -136,6 +148,7 @@ async def ingest_document(
             hybrid = await hybrid_read.read(
                 doc_bytes, profile, vision,
                 lang=docling_reader.ocr_lang(get_archive_language()), log_fn=_log,
+                ahead=docling_ahead,
             )
         except Exception as exc:  # noqa: BLE001
             print(f"[WARN] doc {doc_id}: hybrid reading failed ({type(exc).__name__}: {exc}) "

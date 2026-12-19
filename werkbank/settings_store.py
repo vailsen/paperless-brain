@@ -30,6 +30,7 @@ SEARCH_MAX_RESULTS   = "search_max_results"
 BRAIN_HINT_THRESHOLD = "brain_hint_threshold"
 BRAIN_HINT_WINDOW    = "brain_hint_window"
 FULL_READ_PAGES      = "full_read_pages"
+DOCLING_AHEAD        = "docling_ahead"
 
 _DEFAULT_TOKENS = 16_000
 
@@ -191,6 +192,14 @@ def get_full_read_pages() -> int | None:
     except (ValueError, TypeError):
         return None
     return max(0, v)
+
+
+def get_docling_ahead() -> bool:
+    """Whether a reading run lets docling-serve convert the next document
+    while the model reads this one (`hybrid_read.DoclingAhead`). Off unless
+    the admin turns it on: on a card that runs both Docling and the model it
+    costs memory the model may need."""
+    return (get(DOCLING_AHEAD) or "").strip().lower() in ("1", "true", "on", "yes")
 
 
 def get_search_max_results() -> int:
