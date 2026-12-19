@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-19 10:05+0100\n"
+"POT-Creation-Date: 2026-12-19 13:02+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -130,7 +130,7 @@ msgstr ""
 
 #: app_ui/ai_models_settings.py:174 app_ui/ai_models_settings.py:370
 #: app_ui/benchmark_case_dialog.py:162 app_ui/dossier_save.py:108
-#: app_ui/global_settings.py:237 app_ui/global_settings.py:257
+#: app_ui/global_settings.py:245 app_ui/global_settings.py:265
 #: app_ui/memo_dialog.py:302 app_ui/memory_save.py:145
 #: app_ui/pages/admin.py:507 app_ui/pages/admin.py:565
 #: app_ui/pages/admin.py:589 app_ui/pages/admin.py:985
@@ -841,7 +841,7 @@ msgstr ""
 msgid "Next hit (Enter)"
 msgstr ""
 
-#: app_ui/doc_library.py:278 app_ui/global_settings.py:177
+#: app_ui/doc_library.py:278 app_ui/global_settings.py:185
 #: app_ui/ingest_control.py:421 app_ui/pages/browser.py:375
 #: app_ui/pages/browser.py:472 app_ui/pages/browser.py:716
 #: app_ui/pages/browser.py:738 app_ui/pages/browser.py:825
@@ -2343,19 +2343,19 @@ msgid ""
 "documents"
 msgstr ""
 
-#: app_ui/global_settings.py:89 app_ui/global_settings.py:104
+#: app_ui/global_settings.py:89 app_ui/global_settings.py:105
 msgid "Vision model"
 msgstr ""
 
-#: app_ui/global_settings.py:90 app_ui/global_settings.py:122
+#: app_ui/global_settings.py:90 app_ui/global_settings.py:123
 msgid "No-ingest tag"
 msgstr ""
 
-#: app_ui/global_settings.py:91 app_ui/global_settings.py:127
+#: app_ui/global_settings.py:91 app_ui/global_settings.py:128
 msgid "Extraction profile"
 msgstr ""
 
-#: app_ui/global_settings.py:92 app_ui/global_settings.py:133
+#: app_ui/global_settings.py:92 app_ui/global_settings.py:134
 msgid "Language of generated summaries"
 msgstr ""
 
@@ -2363,17 +2363,29 @@ msgstr ""
 msgid "Read in full up to"
 msgstr ""
 
-#: app_ui/global_settings.py:106 app_ui/global_settings.py:116
-#, python-brace-format
-msgid "Server: {server}"
+#: app_ui/global_settings.py:94 app_ui/global_settings.py:164
+msgid "Docling reads ahead"
+msgstr ""
+
+#: app_ui/global_settings.py:94
+msgid "on"
+msgstr ""
+
+#: app_ui/global_settings.py:94
+msgid "off"
 msgstr ""
 
 #: app_ui/global_settings.py:107 app_ui/global_settings.py:117
 #, python-brace-format
+msgid "Server: {server}"
+msgstr ""
+
+#: app_ui/global_settings.py:108 app_ui/global_settings.py:118
+#, python-brace-format
 msgid "Model ID: {model}"
 msgstr ""
 
-#: app_ui/global_settings.py:108
+#: app_ui/global_settings.py:109
 msgid ""
 "Any model with image input from your AI models — a model without vision "
 "fails on the first page. It also names documents for AI titles. Picked "
@@ -2381,28 +2393,28 @@ msgid ""
 "whoever's sync runs."
 msgstr ""
 
-#: app_ui/global_settings.py:125
+#: app_ui/global_settings.py:126
 msgid "Documents with this Paperless tag are not embedded during sync."
 msgstr ""
 
-#: app_ui/global_settings.py:130
+#: app_ui/global_settings.py:131
 msgid ""
 "Which set of per-document-type extraction prompts to use. It follows the "
 "names of the document types in Paperless, not the documents' language."
 msgstr ""
 
-#: app_ui/global_settings.py:136
+#: app_ui/global_settings.py:137
 msgid ""
 "Summaries and picture descriptions are written in this language, whatever"
 " the document's own; the page text is always kept verbatim. Applies to "
 "newly ingested documents."
 msgstr ""
 
-#: app_ui/global_settings.py:142
+#: app_ui/global_settings.py:143
 msgid "Read in full up to (pages)"
 msgstr ""
 
-#: app_ui/global_settings.py:157
+#: app_ui/global_settings.py:158
 msgid ""
 "Up to this many pages of full text, the model reads a document whole for "
 "its summary, deadlines and references. A longer one — a manual, a book — "
@@ -2412,96 +2424,105 @@ msgid ""
 "characters. 0 reads every document whole."
 msgstr ""
 
-#: app_ui/global_settings.py:172
+#: app_ui/global_settings.py:166
+msgid ""
+"While the model reads one document, Docling already converts the next. "
+"Faster when Docling and the model do not share a graphics card — Docling "
+"on its own server, or on the model host's processor. Leave it off when "
+"both run on the same card: together they may need more memory than it "
+"has. Only with a Docling server (DOCLING_URL)."
+msgstr ""
+
+#: app_ui/global_settings.py:180
 msgid "PDF → Paperless: default tags"
 msgstr ""
 
-#: app_ui/global_settings.py:173
+#: app_ui/global_settings.py:181
 msgid "Tags, correspondent and document type for AI-generated documents"
 msgstr ""
 
-#: app_ui/global_settings.py:175
+#: app_ui/global_settings.py:183
 msgid "Tag: Inbox"
 msgstr ""
 
-#: app_ui/global_settings.py:176
+#: app_ui/global_settings.py:184
 msgid "Tag: AI-generated"
 msgstr ""
 
-#: app_ui/global_settings.py:178 app_ui/pages/browser.py:375
+#: app_ui/global_settings.py:186 app_ui/pages/browser.py:375
 #: app_ui/pages/browser.py:472 app_ui/pages/browser.py:716
 #: app_ui/pages/browser.py:833
 msgid "Document type"
 msgstr ""
 
-#: app_ui/global_settings.py:191
+#: app_ui/global_settings.py:199
 msgid ""
 "Tags are picked from Paperless. Correspondent and document type: pick "
 "one, or type a new name — it is created in Paperless on the first upload."
 msgstr ""
 
-#: app_ui/global_settings.py:203 werkbank/v2/ui/page.py:569
+#: app_ui/global_settings.py:211 werkbank/v2/ui/page.py:569
 msgid "AI deep research"
 msgstr ""
 
-#: app_ui/global_settings.py:204
+#: app_ui/global_settings.py:212
 msgid "System prompts and token limits for the pipeline roles"
 msgstr ""
 
-#: app_ui/global_settings.py:206 app_ui/pages/experts.py:202
+#: app_ui/global_settings.py:214 app_ui/pages/experts.py:202
 #: app_ui/pages/experts.py:268
 msgid "Briefing"
 msgstr ""
 
-#: app_ui/global_settings.py:207
+#: app_ui/global_settings.py:215
 msgid "Planner"
 msgstr ""
 
-#: app_ui/global_settings.py:208
+#: app_ui/global_settings.py:216
 msgid "Plan critic"
 msgstr ""
 
-#: app_ui/global_settings.py:209
+#: app_ui/global_settings.py:217
 msgid "Fact critic"
 msgstr ""
 
-#: app_ui/global_settings.py:210
+#: app_ui/global_settings.py:218
 msgid "Contradiction checker"
 msgstr ""
 
-#: app_ui/global_settings.py:211
+#: app_ui/global_settings.py:219
 msgid "Writer"
 msgstr ""
 
-#: app_ui/global_settings.py:215 app_ui/inference_timeline.py:217
+#: app_ui/global_settings.py:223 app_ui/inference_timeline.py:217
 #, python-brace-format
 msgid "{n} tokens"
 msgstr ""
 
-#: app_ui/global_settings.py:216
+#: app_ui/global_settings.py:224
 msgid "own prompt"
 msgstr ""
 
-#: app_ui/global_settings.py:222
+#: app_ui/global_settings.py:230
 msgid ""
 "These prompts change what a role is asked. They cannot change what is "
 "verified — the evidence checks run in code after the model has answered."
 msgstr ""
 
-#: app_ui/global_settings.py:225
+#: app_ui/global_settings.py:233
 msgid "Token limits per role"
 msgstr ""
 
-#: app_ui/global_settings.py:242
+#: app_ui/global_settings.py:250
 #, python-brace-format
 msgid "System prompt: {role}"
 msgstr ""
 
-#: app_ui/global_settings.py:254
+#: app_ui/global_settings.py:262
 msgid "Prompt reset."
 msgstr ""
 
-#: app_ui/global_settings.py:259 app_ui/title_rename_settings.py:135
+#: app_ui/global_settings.py:267 app_ui/title_rename_settings.py:135
 msgid "Reset to default"
 msgstr ""
 
@@ -11055,7 +11076,7 @@ msgid ""
 "regenerate it in Paperless, you must re-enter the settings."
 msgstr ""
 
-#: pipelines/ingest_job.py:406
+#: pipelines/ingest_job.py:455
 #, python-brace-format
 msgid "{new} new, {removed} removed"
 msgstr ""

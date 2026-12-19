@@ -55,6 +55,8 @@ _JOB: dict = {
 #: Documents read and waiting to be embedded, at most: past it the reading
 #: waits (each holds its PDF and pages in memory).
 EMBED_QUEUE_MAX = 3
+#: Docling conversions running ahead of the reading (`hybrid_read.DoclingAhead`).
+_AHEADS: list = []
 _TASK: list = [None]
 
 
@@ -247,6 +249,8 @@ async def _sampler(vision) -> None:
         reading = next((d for d in _JOB["docs"] if d["state"] == "reading"), None)
         sub_kind = ((reading or {}).get("sub") or {}).get("kind")
         snap = inference_activity.snapshot(host) if host else {"running": [], "last": None}
+        # Docling converting a later document meanwhile (`DoclingAhead`).
+        ahead = any(a.converting for a in _AHEADS)
         if snap.get("last"):
             _JOB["tps"] = snap["last"].get("tps")
         _JOB["samples"].append((
@@ -255,6 +259,7 @@ async def _sampler(vision) -> None:
              phase_of(reading["step"]) if reading else ""),
             any(d["state"] == "embedding" for d in _JOB["docs"]),
             len(snap.get("running") or []),
+            ahead,
         ))
         await asyncio.sleep(1.0)
 
@@ -309,12 +314,50 @@ async def _run(items: list[Item], username: str, token: str, client, vision) -> 
         # ends the reading; what is already read is still embedded.
         to_store: asyncio.Queue = asyncio.Queue(maxsize=EMBED_QUEUE_MAX)
 
+        # Docling reads ahead (admin setting, docling-serve only): the next
+        # document's conversion runs while the model reads this one.
+        from pipelines import hybrid_read
+        from services import docling_reader
+        from werkbank import settings_store as ws
+
+        use_ahead = ws.get_docling_ahead() and bool(docling_reader.endpoint())
+        ahead_lang = docling_reader.ocr_lang(ws.get_archive_language()) if use_ahead else ""
+        aheads: dict[int, hybrid_read.DoclingAhead] = {}
+
+        def _profile_of(it: Item):
+            return ingest_profiles.get_profile(it.profile_id) or ingest_profiles.active()
+
+        def _ahead(idx: int, after) -> hybrid_read.DoclingAhead | None:
+            """Start reading item `idx` ahead (0-based), after `after`'s conversions."""
+            if not use_ahead or idx >= len(items) or getattr(_profile_of(items[idx]), "mode", "") != "hybrid":
+                return None
+            doc_id = items[idx].doc_id
+            a = hybrid_read.DoclingAhead(lang=ahead_lang, after=after,
+                                         fetch=lambda: paperless.download_document(doc_id))
+            _AHEADS.append(a)
+            return a
+
         async def _reader() -> None:
+            try:
+                await _read_all()
+            finally:
+                for a in _AHEADS:
+                    a.cancel()
+                _AHEADS.clear()
+
+        async def _read_all() -> None:
+            if use_ahead:
+                _log("Docling reads ahead: the next document is converted while the model reads this one")
             for i, it in enumerate(items, 1):
                 if _stopped():
                     _log("⏹ Stopped")
                     break
-                profile = ingest_profiles.get_profile(it.profile_id) or ingest_profiles.active()
+                profile = _profile_of(it)
+                cur = aheads.pop(i - 1, None) or _ahead(i - 1, None)
+                if i < len(items):
+                    nxt = _ahead(i, cur)
+                    if nxt is not None:
+                        aheads[i] = nxt
                 _JOB.update(current=it.doc_id, current_title=it.title, current_started=time.monotonic())
                 d = _doc(it.doc_id)
                 d.update(state="reading", step="", read_start=time.time(), profile=profile.name)
@@ -329,10 +372,16 @@ async def _run(items: list[Item], username: str, token: str, client, vision) -> 
                     try:
                         res = await ingest_document(it.doc_id, paperless, chroma, vision, sidecar_service,
                                                     thumbnail_service, log=_doc_logger(d), profile=profile,
-                                                    defer_store=True)
+                                                    defer_store=True, docling_ahead=cur)
                     finally:
                         ingest_progress.bind(None)
                         del tok
+                        if cur is not None:
+                            # Done with it: whatever it still holds frees the
+                            # next document's turn at docling-serve.
+                            cur.cancel()
+                            if cur in _AHEADS:
+                                _AHEADS.remove(cur)
                     _JOB["read"] += 1
                     _JOB["embed_waiting"] += 1
                     _phase(d, "")
