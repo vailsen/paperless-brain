@@ -56,6 +56,10 @@ DETAIL_MIN_CHARS, DETAIL_MAX_CHARS = 80, 4000
 MAX_DOC_CHARS = 12000
 #: Pictures per call; a picture book's 80 photos are not one prompt.
 MAX_PICTURES = 20
+#: Description characters per call, at most (a close look runs to 4000, so 20
+#: of them were 80 000 characters next to the document text — past a local
+#: model's window). A single picture longer than this still goes alone.
+MAX_BATCH_DESCRIPTION_CHARS = 24000
 #: Two sentences naming item, test piece and values run 300–450 characters.
 MAX_CONTEXT_CHARS = 600
 
@@ -142,6 +146,24 @@ def build_prompt(pages: list[dict], pictures: list[tuple[int, dict]], summary: s
     )
 
 
+def batches(pictures: list[tuple[int, dict]]) -> list[list[tuple[int, dict]]]:
+    """`pictures` in order, cut into calls of at most `MAX_PICTURES` pictures
+    and `MAX_BATCH_DESCRIPTION_CHARS` description characters."""
+    out: list[list[tuple[int, dict]]] = []
+    cur: list[tuple[int, dict]] = []
+    size = 0
+    for pic in pictures:
+        n = len(pic[1].get("description") or "")
+        if cur and (len(cur) >= MAX_PICTURES or size + n > MAX_BATCH_DESCRIPTION_CHARS):
+            out.append(cur)
+            cur, size = [], 0
+        cur.append(pic)
+        size += n
+    if cur:
+        out.append(cur)
+    return out
+
+
 def parse_answer(raw: str, count: int) -> dict[int, str]:
     """{picture number (1-based): context} from the model's lines."""
     out: dict[int, str] = {}
@@ -174,14 +196,16 @@ async def add_context(vision, pages: list[dict], summary: str, language: str) ->
     added = 0
     for _round in range(CONTEXT_ROUNDS):
         todo = [pic for pic in pictures if not pic[1].get("context")]
-        for start in range(0, len(todo), MAX_PICTURES):
-            batch = todo[start : start + MAX_PICTURES]
+        for batch in batches(todo):
             prompt = build_prompt(pages, batch, summary, language)
             try:
                 raw = await vision.text_answer(prompt)
-            except Exception:  # noqa: BLE001 — the pictures keep their descriptions
-                log.warning("[picture-context] call failed", exc_info=True)
-                return added
+            except Exception:  # noqa: BLE001 — these pictures keep their descriptions
+                # One failed call costs its own batch only: a book's 30 batches
+                # must not all end at the first timeout.
+                log.warning("[picture-context] call failed (pages %s–%s)",
+                            batch[0][0], batch[-1][0], exc_info=True)
+                continue
             for n, context in parse_answer(raw, len(batch)).items():
                 img = batch[n - 1][1]
                 if len(context) > MAX_CONTEXT_CHARS or drifted(context):
