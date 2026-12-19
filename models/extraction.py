@@ -41,3 +41,8 @@ class JsonSidecar(BaseModel):
     hybrid_version: str = ""
     document_prompt_version: str = ""
     scan_score: int | None = None
+    # A document longer than the full-read limit (pipelines/doc_reading.py):
+    # the pages the model read ({"limit", "pages", "head", "tail"}), and the
+    # headings of all pages ([{"page", "level", "heading"}]). Empty otherwise.
+    excerpt: dict = {}
+    outline: list[dict] = []
