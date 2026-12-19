@@ -168,6 +168,8 @@ def lanes_html(_, j: dict) -> str:
 def legend_html(_, j: dict) -> str:
     names = lane_names(_, j)
     items = "".join(f'<span><i style="background:{_FILL[k]}"></i>{_e(names[k])}</span>' for k in KINDS)
+    if any(d.get("ahead") for d in j.get("docs") or []):
+        items += f'<span><i class="ahead"></i>{_e(_("Docling, read ahead"))}</span>'
     return (f'<div class="pb-rv-legend">{items}'
             f'<span><i class="w"></i>{_e(_("waiting for embedding"))}</span></div>')
 
@@ -176,7 +178,8 @@ def docs_html(_, docs: list[dict], now: float | None = None) -> str:
     """Every document of the run on one time axis: its Docling, LLM and
     embedding phases and the wait between; times and what came out beside it."""
     now = now or time.time()
-    starts = [d["read_start"] for d in docs if d.get("read_start")]
+    starts = [d["read_start"] for d in docs if d.get("read_start")] + [
+        a for d in docs for a, _b in d.get("ahead") or []]
     if not starts:
         return f'<div class="pb-rv-empty">{_e(_("Nothing read yet."))}</div>'
     t0 = min(starts)
@@ -204,6 +207,10 @@ def docs_html(_, docs: list[dict], now: float | None = None) -> str:
         if rs and re_:
             bars += (f'<div class="pb-rv-bar base" style="left:{pct(rs):.2f}%;'
                      f'width:{max(0.3, pct(re_) - pct(rs)):.2f}%"></div>')
+        # Docling converting it ahead, while the model read the one before.
+        for a, b in d.get("ahead") or []:
+            bars += (f'<div class="pb-rv-bar ahead" style="left:{pct(a):.2f}%;'
+                     f'width:{max(0.3, pct(b or now) - pct(a)):.2f}%"></div>')
         for kind, a, b in d.get("phases") or []:
             if kind in _FILL:
                 bars += seg(a, b or now, kind)
@@ -218,6 +225,9 @@ def docs_html(_, docs: list[dict], now: float | None = None) -> str:
             info = (f'{_fmt_s((d.get("read_end") or 0) - (d.get("read_start") or 0))} + '
                     f'{_fmt_s((d.get("embed_end") or 0) - (d.get("embed_start") or 0))}'
                     f' · {_("{n} chunks").format(n=d.get("chunks") or 0)}' + (f" · {how}" if how else ""))
+            ahead_s = sum((b or now) - a for a, b in d.get("ahead") or [])
+            if ahead_s >= 0.5:
+                info += " · " + _("Docling ahead {t}").format(t=_fmt_s(ahead_s))
             mark = '<span class="pb-rv-ok">✓</span>'
         elif st == "failed":
             info, mark = d.get("error") or "", '<span class="pb-rv-bad">✗</span>'
@@ -276,6 +286,8 @@ body.body--light{--rv-docling:#257de0;--rv-llm:#d9601f;--rv-embed:#00916f}
 .pb-rv-track{position:relative;height:12px;background:color-mix(in srgb,var(--c-border) 40%,transparent);border-radius:3px}
 .pb-rv-bar{position:absolute;top:1px;bottom:1px;border-radius:2px}
 .pb-rv-bar.base{background:var(--c-text-muted);opacity:.45}
+.pb-rv-bar.ahead,.pb-rv-legend i.ahead{background:color-mix(in srgb,var(--rv-docling) 35%,transparent);
+  box-shadow:inset 0 0 0 1px var(--rv-docling)}
 .pb-rv-wait{position:absolute;top:5px;height:2px;background:var(--c-text-muted)}
 .pb-rv-axis{display:grid;grid-template-columns:minmax(9rem,16rem) 1fr minmax(9rem,20rem);gap:10px;padding:0 6px;
   font-size:.68rem;color:var(--c-text-muted)}
