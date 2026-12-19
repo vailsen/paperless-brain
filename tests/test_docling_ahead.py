@@ -145,3 +145,30 @@ def test_reading_ahead_is_off_unless_the_admin_turns_it_on(monkeypatch):
     assert ws.get_docling_ahead() is True
     store[ws.DOCLING_AHEAD] = "0"
     assert ws.get_docling_ahead() is False
+
+
+def test_conversions_ahead_are_timed_for_the_run_view(fake_docling):
+    async def go():
+        ahead = DoclingAhead(b"A")
+        await ahead.task
+        return ahead.spans
+
+    spans = asyncio.run(go())
+    assert len(spans) == 3 and all(a <= b for a, b in spans)
+
+
+def test_the_run_view_draws_docling_ahead_in_the_documents_row():
+    from app_ui import ingest_run_view as rv
+
+    def _(s):
+        return s
+
+    d = {"id": 7, "title": "Brief", "state": "done", "read_start": 110.0, "read_end": 120.0,
+         "embed_start": 120.0, "embed_end": 122.0, "chunks": 2, "routes": {"docling": 1},
+         "phases": [["llm", 111.0, 120.0]], "ahead": [[100.0, 104.0]]}
+    out = rv.docs_html(_, [d], now=130.0)
+    assert 'pb-rv-bar ahead' in out and "Docling ahead" in out
+    # The axis starts at the conversion ahead, not at the reading.
+    assert 'left:0.00%' in out
+    assert "Docling, read ahead" in rv.legend_html(_, {"docs": [d]})
+    assert "Docling, read ahead" not in rv.legend_html(_, {"docs": [{**d, "ahead": []}]})

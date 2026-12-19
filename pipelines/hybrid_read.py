@@ -22,6 +22,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import re
+import time
 import unicodedata
 from dataclasses import dataclass, field
 
@@ -249,6 +250,9 @@ class DoclingAhead:
         self._bytes_ready: asyncio.Future = asyncio.get_running_loop().create_future()
         #: A conversion is running now (the reading run's activity chart).
         self.converting = False
+        #: [start, end] of each conversion (wall clock; end None while it
+        #: runs): the run view draws them in the document's row.
+        self.spans: list[list] = []
         self.task = asyncio.create_task(self._run())
 
     def _future(self, key: tuple[int, int]) -> asyncio.Future:
@@ -271,6 +275,8 @@ class DoclingAhead:
                 await self._room.acquire()
                 fut = self._future((first, last))
                 self.converting = True
+                span = [time.time(), None]
+                self.spans.append(span)
                 try:
                     run = await docling_reader.convert(self._pdf, first, last, scan=scan, lang=self._lang)
                 except asyncio.CancelledError:
@@ -281,6 +287,7 @@ class DoclingAhead:
                     continue
                 finally:
                     self.converting = False
+                    span[1] = time.time()
                 if not fut.done():
                     fut.set_result(run)
             # A run `read` asks for that was not among these (never expected).
