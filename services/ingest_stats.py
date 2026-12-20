@@ -79,6 +79,26 @@ def _load(path: Path) -> list[dict]:
     return out
 
 
+def history(path: Path | None = None) -> list[dict]:
+    """Every recorded document reading, newest first (failed ones too) — the
+    reading dialog's "History" tab. Rows carry document ids only: the caller
+    keeps those its user can see."""
+    try:
+        lines = (path or default_path()).read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return []
+    out = []
+    for ln in lines[-KEEP:]:
+        try:
+            d = json.loads(ln)
+        except ValueError:
+            continue
+        if isinstance(d, dict) and isinstance(d.get("doc"), int):
+            out.append(d)
+    out.reverse()
+    return out
+
+
 def seconds_per_page(profile_id: str, mode: str, rows: list[dict] | None = None,
                      path: Path | None = None) -> tuple[float, bool]:
     """(median seconds per page, learned) for a profile: its own last documents,

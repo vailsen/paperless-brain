@@ -71,6 +71,30 @@ _THUMB_SLOT = r"""
 """
 
 
+#: The title opens the document dialog (`data-pb-open`, see `ingestion_card`).
+_TITLE_SLOT = r"""
+<q-td :props="props" style="white-space:normal;min-width:10rem">
+  <a class="pb-doc-link" href="#" :data-pb-open="props.row.id">{{ props.row.title || ('#' + props.row.id) }}</a>
+</q-td>
+"""
+
+#: A click on any `data-pb-open` link — the overview's titles, the run view's
+#: documents — asks the page to open that document (event `pb_ingest_doc`).
+_OPEN_DOC_JS = """<script>
+(() => {
+  if (window.__pbIngestDoc) return;
+  window.__pbIngestDoc = true;
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest && e.target.closest('[data-pb-open]');
+    if (!a) return;
+    e.preventDefault();
+    e.stopPropagation();
+    emitEvent('pb_ingest_doc', a.dataset.pbOpen);
+  }, true);
+})();
+</script>"""
+
+
 _PROFILE_SLOT = r"""
 <q-td :props="props" style="min-width:9rem">
   <q-select dense borderless options-dense emit-value map-options
@@ -111,8 +135,10 @@ def _read_txt(_, r: dict) -> str:
     return " · ".join(parts)
 
 
-def ingestion_card(_, username: str, token: str) -> None:
-    """The card: counts, the buttons, the running run, its log."""
+def ingestion_card(_, username: str, token: str, open_doc=None) -> None:
+    """The card: counts, the buttons, the running run, its log. `open_doc(id)`
+    (async) opens a document's dialog — the titles in the overview and the run
+    view are links to it."""
     from pipelines import ingest_job, reingest
     from services.clients import get_session_paperless
 
@@ -120,6 +146,16 @@ def ingestion_card(_, username: str, token: str) -> None:
     st: dict = {"cands": None, "loading": False, "seq": -1, "finished": -1}
     ui.add_css(_RESIZABLE_CSS)   # the dialog's resize corner (open_ingest_dialog)
     ui.add_body_html(_RESIZABLE_JS)
+    if open_doc is not None:
+        async def _open_doc(e) -> None:
+            try:
+                doc_id = int(e.args if not isinstance(e.args, (list, tuple)) else e.args[0])
+            except (TypeError, ValueError, IndexError):
+                return
+            await open_doc(doc_id)
+
+        ui.on("pb_ingest_doc", _open_doc)
+        ui.add_body_html(_OPEN_DOC_JS)
 
     # ── run view: the two lanes, the activity, every document; the log below ──
     from app_ui import ingest_run_view as rv
@@ -141,7 +177,9 @@ def ingestion_card(_, username: str, token: str) -> None:
         rv_activity = ui.html("", sanitize=False).classes("w-full")
         rv_legend = ui.html("", sanitize=False).classes("w-full")
         with ui.element("div").classes("w-full").style("flex:1 1 auto;min-height:120px;overflow:auto"):
-            rv_docs = ui.html("", sanitize=False).classes("w-full")
+            # Its own sideways scroller: a run of many documents widens the
+            # time axis (ingest_run_view.WIDE_FROM), and a repaint keeps the place.
+            rv_docs = ui.html("", sanitize=False).classes("w-full").style("overflow-x:auto")
             with ui.expansion(_("Log"), icon="article").props("dense").classes("w-full mt-2"):
                 log_scroll = ui.scroll_area().style("height:300px;width:100%;max-width:100%;overflow-x:hidden;")
                 with log_scroll:
@@ -353,6 +391,7 @@ def open_ingest_dialog(_, username: str, token: str, st: dict, tab: str, reload)
     from pipelines import ingest_job, reingest
     from services import ingest_profiles as ip
     from services import ingest_stats
+    from app_ui.ingest_run_view import _fmt_s
     from services.clients import get_session_paperless
 
     cands = st.get("cands") or {"new": [], "outdated": [], "read": []}
@@ -364,7 +403,7 @@ def open_ingest_dialog(_, username: str, token: str, st: dict, tab: str, reload)
     # Per document: its profile (the active one until changed).
     chosen: dict[int, str] = {}
     sel: dict[str, set[int]] = {"new": {r["id"] for r in cands["new"]}, "outdated": set(), "read": set()}
-    view = {"tab": tab if (tab in ("new", "read") or granted) else "new", "q": ""}
+    view = {"tab": tab if (tab in ("new", "read", "history") or granted) else "new", "q": ""}
 
     opts = [{"label": v, "value": k} for k, v in names.items()]
 
@@ -379,6 +418,7 @@ def open_ingest_dialog(_, username: str, token: str, st: dict, tab: str, reload)
                 continue
             out.append({
                 **r,
+                "key": r["id"],
                 # Paperless' own thumbnail (access-checked) for every tab.
                 "thumb": f"/api/doc-thumb/{r['id']}",
                 "pages_txt": str(r.get("pages") or "–"),
@@ -388,6 +428,39 @@ def open_ingest_dialog(_, username: str, token: str, st: dict, tab: str, reload)
                 "read_txt": read_txt,
                 "read_on": r.get("read_on", ""),
             })
+        return out
+
+    visible = {r["id"]: r for kind in ("new", "read") for r in cands[kind]}
+    route_names = {"docling": _("PDF text"), "docling_ocr": _("OCR"), "vision": _("vision"),
+                   "empty": _("blank")}
+
+    def _history_rows() -> list[dict]:
+        """Every recorded reading of a document the user can see, newest first."""
+        import datetime as _dt
+
+        out = []
+        q = view["q"].strip().lower()
+        for i, h in enumerate(ingest_stats.history()):
+            r = visible.get(h["doc"])
+            if r is None:   # not the user's to see, or gone from Paperless
+                continue
+            routes = h.get("routes") or {}
+            how = ", ".join(f"{route_names.get(k, k)} {v}" for k, v in sorted(routes.items()))
+            prof = names.get(h.get("profile") or "", h.get("profile") or "")
+            when = _dt.datetime.fromtimestamp(h.get("ts") or 0).strftime("%Y-%m-%d %H:%M")
+            row = {
+                "key": f"h{i}", "id": h["doc"], "title": r.get("title", ""),
+                "correspondent": r.get("correspondent", ""),
+                "thumb": f"/api/doc-thumb/{h['doc']}", "pages": h.get("pages") or r.get("pages"),
+                "when": when, "secs": h.get("seconds") or 0,
+                "secs_txt": _fmt_s(h.get("seconds") or 0),
+                "how": " · ".join(x for x in (prof, how, h.get("model") or "") if x),
+                "ok_txt": "" if h.get("ok", True) else _("failed"),
+            }
+            if q and q not in " ".join(str(v) for v in (row["id"], row["title"], row["correspondent"],
+                                                        row["how"], row["when"], row["ok_txt"])).lower():
+                continue
+            out.append(row)
         return out
 
     # With a mouse the dialog is resizable at its lower right corner
@@ -405,6 +478,7 @@ def open_ingest_dialog(_, username: str, token: str, st: dict, tab: str, reload)
         if granted:
             tabs["outdated"] = _("Outdated ({n})").format(n=len(cands["outdated"]))
         tabs["read"] = _("Read ({n})").format(n=len(cands["read"]))
+        tabs["history"] = _("Reading history")
         toggle = ui.toggle(tabs, value=view["tab"]).props("dense no-caps")
         hint = ui.label("").classes("text-xs").style("color:var(--c-text-muted)")
         filt = ui.input(placeholder=_("Filter: title, correspondent, Hybrid, Vision only, v0.7, rescan …")).props(
@@ -421,6 +495,7 @@ def open_ingest_dialog(_, username: str, token: str, st: dict, tab: str, reload)
 
         columns = [
             {"name": "thumb", "label": "", "field": "thumb", "align": "left"},
+            {"name": "id", "label": _("ID"), "field": "id", "align": "right", "sortable": True},
             {"name": "title", "label": _("Title"), "field": "title", "align": "left", "sortable": True,
              "style": "white-space:normal;min-width:10rem"},
             # Narrow screens: title, pages, version and profile only (gt-xs).
@@ -435,11 +510,25 @@ def open_ingest_dialog(_, username: str, token: str, st: dict, tab: str, reload)
              "classes": "gt-xs", "headerClasses": "gt-xs"},
             {"name": "profile", "label": _("Profile"), "field": "profile_txt", "align": "left", "sortable": True},
         ]
-        table = ui.table(columns=columns, rows=[], row_key="id", selection="multiple",
+        hist_columns = [
+            {"name": "thumb", "label": "", "field": "thumb", "align": "left"},
+            {"name": "when", "label": _("Read on"), "field": "when", "align": "left", "sortable": True},
+            {"name": "id", "label": _("ID"), "field": "id", "align": "right", "sortable": True},
+            {"name": "title", "label": _("Title"), "field": "title", "align": "left", "sortable": True,
+             "style": "white-space:normal;min-width:10rem"},
+            {"name": "pages", "label": _("Pages"), "field": "pages", "align": "right", "sortable": True},
+            {"name": "secs", "label": _("Duration"), "field": "secs_txt", "align": "right",
+             "classes": "gt-xs", "headerClasses": "gt-xs"},
+            {"name": "how", "label": _("Read with"), "field": "how", "align": "left",
+             "style": "white-space:normal;min-width:9rem", "classes": "gt-xs", "headerClasses": "gt-xs"},
+            {"name": "ok", "label": "", "field": "ok_txt", "align": "left"},
+        ]
+        table = ui.table(columns=columns, rows=[], row_key="key", selection="multiple",
                          pagination={"rowsPerPage": 50, "sortBy": "created", "descending": True}).props(
             "dense flat dark").classes("w-full").style("flex:1 1 auto;min-height:0;overflow:auto;")
         table.add_slot("body-cell-thumb", _THUMB_SLOT)
         table.add_slot("body-cell-profile", _PROFILE_SLOT)
+        table.add_slot("body-cell-title", _TITLE_SLOT)
 
         with ui.row().classes("w-full items-center gap-2 no-wrap"):
             est = ui.label("").classes("text-sm").style("color:var(--c-text-2);flex:1;min-width:0")
@@ -482,6 +571,17 @@ def open_ingest_dialog(_, username: str, token: str, st: dict, tab: str, reload)
 
     def _show() -> None:
         kind = view["tab"]
+        if kind == "history":
+            table.rows = _history_rows()
+            table.columns = hist_columns
+            table.set_selection("none")
+            table.selected = []
+            table.update()
+            pick_row.set_visibility(False)
+            hint.set_text(_("Every reading of a document you can see, newest first. A title opens "
+                            "the document."))
+            _paint_estimate()
+            return
         rows = _rows(kind)
         table.rows = rows
         tickable = kind == "new" or granted
@@ -506,12 +606,16 @@ def open_ingest_dialog(_, username: str, token: str, st: dict, tab: str, reload)
     def _on_select(_e=None) -> None:
         # Rows the filter hides keep their tick.
         kind = view["tab"]
+        if kind == "history":
+            return
         shown = {int(r["id"]) for r in table.rows}
         sel[kind] = (sel[kind] - shown) | {int(r["id"]) for r in table.selected}
         _paint_estimate()
 
     def _select(on: bool) -> None:
         kind = view["tab"]
+        if kind == "history":
+            return
         # "All shown": what the filter lets through, on top of what is ticked.
         sel[kind] = (sel[kind] | {r["id"] for r in _rows(kind)}) if on else set()
         _show()
@@ -522,6 +626,8 @@ def open_ingest_dialog(_, username: str, token: str, st: dict, tab: str, reload)
 
     def _apply_profile() -> None:
         kind = view["tab"]
+        if kind == "history":
+            return
         for i in sel[kind]:
             chosen[i] = prof_sel.value or active
         _show()
@@ -535,6 +641,11 @@ def open_ingest_dialog(_, username: str, token: str, st: dict, tab: str, reload)
         _show()
 
     def _tab(e) -> None:
+        # The history sorts by when it was read, the lists by the document's date;
+        # a tick or a filter within a tab keeps the user's sort and page.
+        if (e.value == "history") != (view["tab"] == "history"):
+            table.pagination = {"rowsPerPage": 50, "descending": True,
+                                "sortBy": "when" if e.value == "history" else "created"}
         view["tab"] = e.value
         _show()
 

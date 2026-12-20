@@ -437,3 +437,11 @@ def test_nr_prefix_is_not_part_of_the_key():
     assert cross_ref_index._normalise("Nr.55099014") == cross_ref_index._normalise("55099014")
     assert cross_ref_index._normalise("Nr. 4711-0815") == "47110815"
     assert cross_ref_index._normalise("Nordring 12") != "12"
+
+
+def test_label_refs_skips_crossed_out_values():
+    # Extraction prompt 0.9 writes crossed-out text as ~~…~~: no longer valid.
+    text = "Vertragsnummer: ~~VN-4711-22~~ VN-4711-23\nKundennummer: ~~K-99812~~\n"
+    values = [r["value"] for r in label_refs(text)]
+    assert "VN-4711-23" in values
+    assert not any("4711-22" in v or "K-99812" in v for v in values)

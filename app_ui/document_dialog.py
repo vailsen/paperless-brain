@@ -34,7 +34,9 @@ os.makedirs(_PDF_CACHE, exist_ok=True)
 def _wrap_pre(html: str) -> str:
     from app_ui.markdown_extras import math_in_html
 
-    # Page text carries formulas as LaTeX (extraction prompt 0.4): shown as maths.
+    # Page text carries formulas as LaTeX (extraction prompt 0.4): shown as maths;
+    # crossed-out text as ~~…~~ (0.9): shown struck through.
+    html = re.sub(r"~~([^~\n]+)~~", r"<s>\1</s>", html)
     return (
         '<pre style="white-space:pre-wrap;font-family:inherit;font-size:0.875rem;'
         f'color:var(--c-text-2);margin:0;line-height:1.6;">{math_in_html(html)}</pre>'

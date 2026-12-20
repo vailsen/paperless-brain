@@ -22,6 +22,13 @@ def _e(s) -> str:
     return html.escape(str(s or ""))
 
 
+def doc_link(doc_id, title) -> str:
+    """"#12 Title" as a link: a click opens the document dialog
+    (`ingest_control.ingestion_card` listens for `data-pb-open`)."""
+    return (f'<a class="pb-doc-link" href="#" data-pb-open="{int(doc_id)}">'
+            f'#{int(doc_id)} {_e(title)}</a>')
+
+
 def _fmt_s(secs: float | None) -> str:
     if secs is None:
         return ""
@@ -163,7 +170,7 @@ def lanes_html(_, j: dict) -> str:
         bar = (f'<div class="pb-rv-prog"><i class="k-{kind_now}" style="width:{f * 100:.0f}%"></i></div>'
                if f is not None else "")
         return (f'<div class="pb-rv-lane">{head}'
-                f'<div class="pb-rv-doc">#{d["id"]} {_e(d.get("title"))}</div>'
+                f'<div class="pb-rv-doc">{doc_link(d["id"], d.get("title"))}</div>'
                 f'<div class="pb-rv-step">{tag}{_e(line)}'
                 + (f' · {_fmt_s(now - since)}' if since else "") + f'</div>{bar}</div>')
 
@@ -182,6 +189,12 @@ def legend_html(_, j: dict) -> str:
         items += f'<span><i class="ahead"></i>{_e(_("Docling, read ahead"))}</span>'
     return (f'<div class="pb-rv-legend">{items}'
             f'<span><i class="w"></i>{_e(_("waiting for embedding"))}</span></div>')
+
+
+#: Documents in a run from which its time axis scrolls sideways, and the
+#: axis' width per document then.
+WIDE_FROM = 30
+WIDE_PX_PER_DOC = 28
 
 
 def docs_html(_, docs: list[dict], now: float | None = None) -> str:
@@ -206,6 +219,15 @@ def docs_html(_, docs: list[dict], now: float | None = None) -> str:
                 f'background:{_FILL[kind]}"></div>')
 
     names = {"docling": _("PDF text"), "docling_ocr": _("OCR"), "vision": _("vision"), "empty": _("blank")}
+    # From `WIDE_FROM` documents the time axis grows with the run and scrolls
+    # sideways (the run view's `rv_docs` is the scroller, so a repaint keeps
+    # its place); name and info stay at the edges. Squeezed into the dialog,
+    # a hundred documents' bars were slivers.
+    grid = ""
+    if len(docs) >= WIDE_FROM:
+        grid = (f' style="grid-template-columns:minmax(9rem,16rem) '
+                f'{len(docs) * WIDE_PX_PER_DOC}px minmax(9rem,26rem)"')
+    wide = " is-wide" if grid else ""
     rows = []
     for d in docs:
         st = d["state"]
@@ -256,11 +278,11 @@ def docs_html(_, docs: list[dict], now: float | None = None) -> str:
         else:
             info, mark = _("waiting"), ""
         rows.append(
-            f'<div class="pb-rv-row is-{st}"><div class="pb-rv-name" title="{_e(d.get("title"))}">'
-            f'{mark}#{d["id"]} {_e(d.get("title"))}</div>'
+            f'<div class="pb-rv-row is-{st}{wide}"{grid}><div class="pb-rv-name" title="{_e(d.get("title"))}">'
+            f'{mark}{doc_link(d["id"], d.get("title"))}</div>'
             f'<div class="pb-rv-track">{bars}</div>'
             f'<div class="pb-rv-info" title="{_e(info)}">{_e(info)}</div></div>')
-    axis = (f'<div class="pb-rv-axis"><span></span><div><span>0</span>'
+    axis = (f'<div class="pb-rv-axis{wide}"{grid}><span></span><div><span>0</span>'
             f'<span>{_fmt_s(span)}</span></div></div>')
     return "".join(rows) + axis
 
@@ -309,6 +331,13 @@ body.body--light{--rv-docling:#257de0;--rv-llm:#d9601f;--rv-embed:#00916f}
 .pb-rv-axis{display:grid;grid-template-columns:minmax(9rem,16rem) 1fr minmax(9rem,26rem);gap:10px;padding:0 6px;
   font-size:.68rem;color:var(--c-text-muted)}
 .pb-rv-axis div{display:flex;justify-content:space-between}
+.pb-doc-link{color:inherit;text-decoration:none;cursor:pointer}
+.pb-doc-link:hover{text-decoration:underline}
+.pb-rv-row.is-wide,.pb-rv-axis.is-wide{width:max-content;min-width:100%}
+.pb-rv-row.is-wide>.pb-rv-name,.pb-rv-row.is-wide>.pb-rv-info,.pb-rv-axis.is-wide>span{position:sticky;z-index:1;
+  background:var(--c-surface)}
+.pb-rv-row.is-wide>.pb-rv-name,.pb-rv-axis.is-wide>span{left:0}
+.pb-rv-row.is-wide>.pb-rv-info{right:0}
 .pb-rv-empty{font-size:.8rem;color:var(--c-text-muted);padding:8px 0}
 @media (max-width:600px){.pb-rv-row,.pb-rv-axis{grid-template-columns:7rem 1fr}.pb-rv-info{grid-column:1/-1}}
 """
