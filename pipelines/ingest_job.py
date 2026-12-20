@@ -296,6 +296,15 @@ async def _run(items: list[Item], username: str, token: str, client, vision) -> 
     model = getattr(vision, "model", "") or "?"
     base = getattr(vision, "base_url", "")
     _log(f"Ingestion started — {len(items)} document(s), model {model}" + (f" @ {base}" if base else ""))
+
+    async def _warm() -> None:
+        # The model loads (and a sleeping host wakes) while Docling converts
+        # the first document, not when its first page reaches the model.
+        secs = await vision.warm_up()
+        if secs is not None:
+            _log(f"Model {model} ready after {secs:.0f} s")
+
+    warm = asyncio.create_task(_warm())
     try:
         # What Paperless no longer has leaves the index (global: it reveals nothing).
         try:
@@ -462,6 +471,8 @@ async def _run(items: list[Item], username: str, token: str, client, vision) -> 
     except Exception as exc:  # noqa: BLE001
         _log(f"❌ Error: {exc}")
     finally:
+        if not warm.done():
+            warm.cancel()
         _JOB.update(running=False, stop=False, current=None, current_title="", eta=0.0,
                     finished=_JOB["finished"] + 1)
         sync_state.is_running[0] = False
