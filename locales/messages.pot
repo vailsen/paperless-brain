@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-20 11:17+0100\n"
+"POT-Creation-Date: 2026-12-20 12:37+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -100,7 +100,7 @@ msgstr ""
 #: app_ui/ai_models_settings.py:416 app_ui/benchmark_case_dialog.py:161
 #: app_ui/compose_dialogs.py:319 app_ui/document_dialog.py:1064
 #: app_ui/field_area_dialog.py:212 app_ui/field_rules_settings.py:248
-#: app_ui/field_rules_settings.py:531 app_ui/ingest_control.py:535
+#: app_ui/field_rules_settings.py:531 app_ui/ingest_control.py:584
 #: app_ui/memory_save.py:144 app_ui/pages/admin.py:380
 #: app_ui/pages/admin.py:404 app_ui/pages/admin.py:423
 #: app_ui/pages/admin.py:506 app_ui/pages/admin.py:564
@@ -842,7 +842,7 @@ msgid "Next hit (Enter)"
 msgstr ""
 
 #: app_ui/doc_library.py:278 app_ui/global_settings.py:185
-#: app_ui/ingest_control.py:502 app_ui/pages/browser.py:375
+#: app_ui/ingest_control.py:551 app_ui/pages/browser.py:375
 #: app_ui/pages/browser.py:472 app_ui/pages/browser.py:716
 #: app_ui/pages/browser.py:738 app_ui/pages/browser.py:825
 msgid "Correspondent"
@@ -883,7 +883,7 @@ msgstr ""
 msgid "Loading …"
 msgstr ""
 
-#: app_ui/doc_library.py:329 app_ui/ingest_control.py:566
+#: app_ui/doc_library.py:329 app_ui/ingest_control.py:615
 #: app_ui/pages/browser.py:383 app_ui/pages/browser.py:570
 #: app_ui/pages/experts.py:191 app_ui/pages/findings.py:1794
 #: app_ui/pages/findings.py:2267 app_ui/pages/findings.py:2451
@@ -925,8 +925,8 @@ msgstr ""
 msgid "Reading"
 msgstr ""
 
-#: app_ui/document_dialog.py:368 app_ui/ingest_control.py:110
-#: app_ui/ingest_control.py:122 app_ui/pages/admin.py:817
+#: app_ui/document_dialog.py:368 app_ui/ingest_control.py:154
+#: app_ui/ingest_control.py:166 app_ui/pages/admin.py:817
 #: app_ui/pages/admin.py:864 app_ui/pages/chat.py:3343
 msgid "Hybrid"
 msgstr ""
@@ -951,8 +951,8 @@ msgstr ""
 msgid "{n} blank"
 msgstr ""
 
-#: app_ui/document_dialog.py:377 app_ui/ingest_control.py:110
-#: app_ui/ingest_control.py:124 app_ui/ingest_control.py:128
+#: app_ui/document_dialog.py:377 app_ui/ingest_control.py:154
+#: app_ui/ingest_control.py:168 app_ui/ingest_control.py:172
 #: app_ui/pages/admin.py:817 app_ui/pages/admin.py:864
 msgid "Vision only"
 msgstr ""
@@ -967,7 +967,7 @@ msgstr ""
 msgid "reading version {v}"
 msgstr ""
 
-#: app_ui/document_dialog.py:382 app_ui/ingest_control.py:129
+#: app_ui/document_dialog.py:382 app_ui/ingest_control.py:173
 #, python-brace-format
 msgid "profile {name}"
 msgstr ""
@@ -977,7 +977,7 @@ msgstr ""
 msgid "Scan score {score} / 100"
 msgstr ""
 
-#: app_ui/document_dialog.py:390 app_ui/ingest_control.py:134
+#: app_ui/document_dialog.py:390 app_ui/ingest_control.py:178
 msgid "rescan recommended"
 msgstr ""
 
@@ -1340,8 +1340,8 @@ msgstr ""
 msgid "Preview — title and text are yours to edit before saving"
 msgstr ""
 
-#: app_ui/dossier_save.py:165 app_ui/ingest_control.py:499
-#: app_ui/ingest_control.py:517 app_ui/pages/browser.py:472
+#: app_ui/dossier_save.py:165 app_ui/ingest_control.py:548
+#: app_ui/ingest_control.py:566 app_ui/pages/browser.py:472
 #: app_ui/pages/browser.py:715 app_ui/pages/chat.py:5122
 #: app_ui/pages/chat.py:5277
 msgid "Title"
@@ -1656,7 +1656,7 @@ msgstr ""
 msgid "Applying field rules … {done} of {total}"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:175 app_ui/ingest_control.py:199
+#: app_ui/field_rules_settings.py:175 app_ui/ingest_control.py:248
 #: app_ui/pages/admin.py:254 app_ui/pages/admin.py:295
 #: app_ui/pages/benchmark.py:1226 app_ui/pages/experts.py:618
 #: app_ui/proactive_settings.py:487 app_ui/title_rename_settings.py:263
@@ -2129,8 +2129,8 @@ msgid "Area drawn"
 msgstr ""
 
 #: app_ui/field_rules_settings.py:709
-#, python-brace-format, python-format
-msgid "{a} – {b} % from the top"
+#, python-brace-format
+msgid "From the top: {a} – {b} %"
 msgstr ""
 
 #: app_ui/field_rules_settings.py:717
@@ -2873,8 +2873,8 @@ msgstr ""
 msgid "Other models"
 msgstr ""
 
-#: app_ui/inference_timeline.py:242 app_ui/ingest_control.py:237
-#: app_ui/ingest_control.py:344
+#: app_ui/inference_timeline.py:242 app_ui/ingest_control.py:286
+#: app_ui/ingest_control.py:393
 #, python-brace-format
 msgid "{n} failed"
 msgstr ""
@@ -2987,315 +2987,315 @@ msgstr ""
 msgid "System"
 msgstr ""
 
-#: app_ui/ingest_control.py:121
+#: app_ui/ingest_control.py:165
 #, python-brace-format
 msgid "Hybrid · {v} of {n} pages by vision"
 msgstr ""
 
-#: app_ui/ingest_control.py:131
+#: app_ui/ingest_control.py:175
 msgid "outdated"
 msgstr ""
 
-#: app_ui/ingest_control.py:170 app_ui/ingest_control.py:202
+#: app_ui/ingest_control.py:215 app_ui/ingest_control.py:251
 msgid "Reading run"
 msgstr ""
 
-#: app_ui/ingest_control.py:175
+#: app_ui/ingest_control.py:220
 msgid "Activity, last 5 minutes"
 msgstr ""
 
-#: app_ui/ingest_control.py:183
+#: app_ui/ingest_control.py:232
 msgid "Log"
 msgstr ""
 
-#: app_ui/ingest_control.py:192 app_ui/ingest_control.py:473
+#: app_ui/ingest_control.py:241 app_ui/ingest_control.py:522
 msgid "Document reading"
 msgstr ""
 
-#: app_ui/ingest_control.py:193
+#: app_ui/ingest_control.py:242
 msgid "Checking Paperless…"
 msgstr ""
 
-#: app_ui/ingest_control.py:194
+#: app_ui/ingest_control.py:243
 msgid "Read new documents"
 msgstr ""
 
-#: app_ui/ingest_control.py:196
+#: app_ui/ingest_control.py:245
 msgid "Update outdated"
 msgstr ""
 
-#: app_ui/ingest_control.py:198 app_ui/pages/findings.py:966
+#: app_ui/ingest_control.py:247 app_ui/pages/findings.py:966
 #: app_ui/pages/findings.py:1093 app_ui/pages/findings.py:1327
 #: app_ui/pages/findings.py:1818
 msgid "Overview"
 msgstr ""
 
-#: app_ui/ingest_control.py:214
+#: app_ui/ingest_control.py:263
 msgid "Last 2 minutes, top to bottom: Docling · LLM · embedding"
 msgstr ""
 
-#: app_ui/ingest_control.py:233 app_ui/ingest_control.py:342
+#: app_ui/ingest_control.py:282 app_ui/ingest_control.py:391
 #, python-brace-format
 msgid "{done} of {total}"
 msgstr ""
 
-#: app_ui/ingest_control.py:235 app_ui/ingest_control.py:339
+#: app_ui/ingest_control.py:284 app_ui/ingest_control.py:388
 #, python-brace-format
 msgid "about {t} left"
 msgstr ""
 
-#: app_ui/ingest_control.py:239
+#: app_ui/ingest_control.py:288
 msgid "finished"
 msgstr ""
 
-#: app_ui/ingest_control.py:258
+#: app_ui/ingest_control.py:307
 #, python-brace-format
 msgid "Read new documents ({n})"
 msgstr ""
 
-#: app_ui/ingest_control.py:260
+#: app_ui/ingest_control.py:309
 #, python-brace-format
 msgid "Update outdated ({n})"
 msgstr ""
 
-#: app_ui/ingest_control.py:263
+#: app_ui/ingest_control.py:312
 #, python-brace-format
 msgid "All {n} documents you can see are read."
 msgstr ""
 
-#: app_ui/ingest_control.py:265
+#: app_ui/ingest_control.py:314
 #, python-brace-format
 msgid "{read} read · {new} new · {old} read with an older version"
 msgstr ""
 
-#: app_ui/ingest_control.py:268
+#: app_ui/ingest_control.py:317
 #, python-brace-format
 msgid "{read} read · {new} new documents waiting"
 msgstr ""
 
-#: app_ui/ingest_control.py:281 app_ui/ingest_control.py:306
+#: app_ui/ingest_control.py:330 app_ui/ingest_control.py:355
 msgid "Paperless did not answer."
 msgstr ""
 
-#: app_ui/ingest_control.py:335
+#: app_ui/ingest_control.py:384
 #, python-brace-format
 msgid "reading #{id} {title}"
 msgstr ""
 
-#: app_ui/ingest_control.py:337
+#: app_ui/ingest_control.py:386
 msgid "embedding the last documents…"
 msgstr ""
 
-#: app_ui/ingest_control.py:338
+#: app_ui/ingest_control.py:387
 msgid "finishing (review, titles, index)…"
 msgstr ""
 
-#: app_ui/ingest_control.py:343
+#: app_ui/ingest_control.py:392
 #, python-brace-format
 msgid "{n} waiting for embedding"
 msgstr ""
 
-#: app_ui/ingest_control.py:346
+#: app_ui/ingest_control.py:395
 msgid "Another user's reading run is in progress."
 msgstr ""
 
-#: app_ui/ingest_control.py:356
+#: app_ui/ingest_control.py:405
 msgid "Stopping after the current document…"
 msgstr ""
 
-#: app_ui/ingest_control.py:375
+#: app_ui/ingest_control.py:424
 #, python-brace-format
 msgid "{n} read"
 msgstr ""
 
-#: app_ui/ingest_control.py:376 app_ui/pages/findings.py:2416
+#: app_ui/ingest_control.py:425 app_ui/pages/findings.py:2416
 #, python-brace-format
 msgid "{n} new"
 msgstr ""
 
-#: app_ui/ingest_control.py:377
+#: app_ui/ingest_control.py:426
 #, python-brace-format
 msgid "{n} outdated"
 msgstr ""
 
-#: app_ui/ingest_control.py:378
+#: app_ui/ingest_control.py:427
 #, python-brace-format
 msgid "{n} hybrid"
 msgstr ""
 
-#: app_ui/ingest_control.py:379
+#: app_ui/ingest_control.py:428
 #, python-brace-format
 msgid "{n} vision only"
 msgstr ""
 
-#: app_ui/ingest_control.py:382
+#: app_ui/ingest_control.py:431
 #, python-brace-format
 msgid "{n} rescan recommended"
 msgstr ""
 
-#: app_ui/ingest_control.py:434 app_ui/ingest_run_view.py:221
+#: app_ui/ingest_control.py:483 app_ui/ingest_run_view.py:221
 msgid "PDF text"
 msgstr ""
 
-#: app_ui/ingest_control.py:434 app_ui/ingest_run_view.py:53
+#: app_ui/ingest_control.py:483 app_ui/ingest_run_view.py:53
 #: app_ui/ingest_run_view.py:221
 msgid "OCR"
 msgstr ""
 
-#: app_ui/ingest_control.py:434 app_ui/ingest_run_view.py:221
+#: app_ui/ingest_control.py:483 app_ui/ingest_run_view.py:221
 msgid "vision"
 msgstr ""
 
-#: app_ui/ingest_control.py:435 app_ui/ingest_run_view.py:221
+#: app_ui/ingest_control.py:484 app_ui/ingest_run_view.py:221
 msgid "blank"
 msgstr ""
 
-#: app_ui/ingest_control.py:458 app_ui/pages/benchmark.py:1543
+#: app_ui/ingest_control.py:507 app_ui/pages/benchmark.py:1543
 #: app_ui/pages/benchmark.py:1689
 msgid "failed"
 msgstr ""
 
-#: app_ui/ingest_control.py:477
+#: app_ui/ingest_control.py:526
 #, python-brace-format
 msgid "New ({n})"
 msgstr ""
 
-#: app_ui/ingest_control.py:479
+#: app_ui/ingest_control.py:528
 #, python-brace-format
 msgid "Outdated ({n})"
 msgstr ""
 
-#: app_ui/ingest_control.py:480
+#: app_ui/ingest_control.py:529
 #, python-brace-format
 msgid "Read ({n})"
 msgstr ""
 
-#: app_ui/ingest_control.py:481
+#: app_ui/ingest_control.py:530
 msgid "Reading history"
 msgstr ""
 
-#: app_ui/ingest_control.py:484
+#: app_ui/ingest_control.py:533
 msgid "Filter: title, correspondent, Hybrid, Vision only, v0.7, rescan …"
 msgstr ""
 
-#: app_ui/ingest_control.py:488
+#: app_ui/ingest_control.py:537
 msgid "Profile for the ticked documents"
 msgstr ""
 
-#: app_ui/ingest_control.py:490 app_ui/pages/brain.py:883
+#: app_ui/ingest_control.py:539 app_ui/pages/brain.py:883
 #: app_ui/pages/settings.py:1129
 msgid "Apply"
 msgstr ""
 
-#: app_ui/ingest_control.py:493
+#: app_ui/ingest_control.py:542
 msgid "All shown"
 msgstr ""
 
-#: app_ui/ingest_control.py:494 app_ui/model_tasks_settings.py:147
+#: app_ui/ingest_control.py:543 app_ui/model_tasks_settings.py:147
 #: app_ui/pages/benchmark.py:1019 app_ui/pages/settings.py:718
 msgid "None"
 msgstr ""
 
-#: app_ui/ingest_control.py:498 app_ui/ingest_control.py:516
+#: app_ui/ingest_control.py:547 app_ui/ingest_control.py:565
 msgid "ID"
 msgstr ""
 
-#: app_ui/ingest_control.py:504 app_ui/pages/chat.py:4119
+#: app_ui/ingest_control.py:553 app_ui/pages/chat.py:4119
 #: app_ui/pages/dashboard.py:1378 proactive/deadlines.py:51
 msgid "Date"
 msgstr ""
 
-#: app_ui/ingest_control.py:506 app_ui/ingest_control.py:519
+#: app_ui/ingest_control.py:555 app_ui/ingest_control.py:568
 msgid "Pages"
 msgstr ""
 
-#: app_ui/ingest_control.py:507 app_ui/ingest_control.py:522
+#: app_ui/ingest_control.py:556 app_ui/ingest_control.py:571
 msgid "Read with"
 msgstr ""
 
-#: app_ui/ingest_control.py:509 app_ui/ingest_control.py:515
+#: app_ui/ingest_control.py:558 app_ui/ingest_control.py:564
 msgid "Read on"
 msgstr ""
 
-#: app_ui/ingest_control.py:511 app_ui/pages/admin.py:836
+#: app_ui/ingest_control.py:560 app_ui/pages/admin.py:836
 #: app_ui/pages/experts.py:268
 msgid "Profile"
 msgstr ""
 
-#: app_ui/ingest_control.py:520
+#: app_ui/ingest_control.py:569
 msgid "Duration"
 msgstr ""
 
-#: app_ui/ingest_control.py:536 app_ui/pages/benchmark.py:1151
+#: app_ui/ingest_control.py:585 app_ui/pages/benchmark.py:1151
 #: werkbank/v2/ui/brief_dialog.py:159
 msgid "Start"
 msgstr ""
 
-#: app_ui/ingest_control.py:538
+#: app_ui/ingest_control.py:587
 msgid "Reading documents again needs the admin's permission."
 msgstr ""
 
-#: app_ui/ingest_control.py:560
+#: app_ui/ingest_control.py:609
 msgid "Nothing ticked."
 msgstr ""
 
-#: app_ui/ingest_control.py:565
+#: app_ui/ingest_control.py:614
 #, python-brace-format
 msgid "{new} new, {old} read again"
 msgstr ""
 
-#: app_ui/ingest_control.py:568
+#: app_ui/ingest_control.py:617
 #, python-brace-format
 msgid "{what} · about {t}"
 msgstr ""
 
-#: app_ui/ingest_control.py:569
+#: app_ui/ingest_control.py:618
 #, python-brace-format
 msgid "{what} · roughly {t} (learned from your next runs)"
 msgstr ""
 
-#: app_ui/ingest_control.py:581
+#: app_ui/ingest_control.py:630
 msgid ""
 "Every reading of a document you can see, newest first. A title opens the "
 "document."
 msgstr ""
 
-#: app_ui/ingest_control.py:595
+#: app_ui/ingest_control.py:644
 msgid ""
 "Documents you can see that are not in the index yet. Unticked ones stay "
 "new for a later run."
 msgstr ""
 
-#: app_ui/ingest_control.py:597
+#: app_ui/ingest_control.py:646
 msgid ""
 "Documents read with an older version of the reading. Each is removed from"
 " the index and read again."
 msgstr ""
 
-#: app_ui/ingest_control.py:599
+#: app_ui/ingest_control.py:648
 msgid ""
 "Every document you can see that is read: how, with which version and "
 "when. Tick any to read it again — it is removed from the index and read "
 "with the profile chosen."
 msgstr ""
 
-#: app_ui/ingest_control.py:602
+#: app_ui/ingest_control.py:651
 msgid "Every document you can see that is read: how, with which version and when."
 msgstr ""
 
-#: app_ui/ingest_control.py:665
+#: app_ui/ingest_control.py:714
 msgid "A reading run is already in progress. Try again when it is done."
 msgstr ""
 
-#: app_ui/ingest_control.py:668
+#: app_ui/ingest_control.py:717
 msgid "Re-ingesting is not switched on for you."
 msgstr ""
 
-#: app_ui/ingest_control.py:671
+#: app_ui/ingest_control.py:720
 msgid "None of these documents can be opened by you."
 msgstr ""
 
-#: app_ui/ingest_control.py:674
+#: app_ui/ingest_control.py:723
 msgid "Reading started — it runs in the background; you may leave this page."
 msgstr ""
 
@@ -3414,25 +3414,25 @@ msgstr ""
 msgid "Nothing read yet."
 msgstr ""
 
-#: app_ui/ingest_run_view.py:259
+#: app_ui/ingest_run_view.py:262
 msgid "1 chunk"
 msgstr ""
 
-#: app_ui/ingest_run_view.py:259
+#: app_ui/ingest_run_view.py:262
 #, python-brace-format
 msgid "{n} chunks"
 msgstr ""
 
-#: app_ui/ingest_run_view.py:269
+#: app_ui/ingest_run_view.py:272
 #, python-brace-format
 msgid "Docling ahead {t}"
 msgstr ""
 
-#: app_ui/ingest_run_view.py:277
+#: app_ui/ingest_run_view.py:280
 msgid "read, waiting for embedding"
 msgstr ""
 
-#: app_ui/ingest_run_view.py:279 app_ui/worker_admin.py:153
+#: app_ui/ingest_run_view.py:282 app_ui/worker_admin.py:153
 #: werkbank/v2/ui/style.py:98
 msgid "waiting"
 msgstr ""

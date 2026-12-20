@@ -706,7 +706,7 @@ async def _editor(username: str, token: str, rule: fr.Rule | None, prefill: dict
                 band_lbl.set_text(_("Area drawn on #{id}, page {p}").format(id=ref, p=reg.get("ref_page") or 1)
                                   if ref else _("Area drawn"))
             else:
-                band_lbl.set_text(_("{a} – {b} % from the top").format(
+                band_lbl.set_text(_("From the top: {a} – {b} %").format(
                     a=int(reg.get("top") or 0), b=int(reg.get("bottom") if reg.get("bottom") is not None else 100)))
             if ref:
                 from app_ui.field_area_dialog import region_path, thumb_html
