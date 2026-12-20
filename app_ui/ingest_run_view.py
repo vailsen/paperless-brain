@@ -219,14 +219,17 @@ def docs_html(_, docs: list[dict], now: float | None = None) -> str:
                 f'background:{_FILL[kind]}"></div>')
 
     names = {"docling": _("PDF text"), "docling_ocr": _("OCR"), "vision": _("vision"), "empty": _("blank")}
-    # From `WIDE_FROM` documents the time axis grows with the run and scrolls
-    # sideways (the run view's `rv_docs` is the scroller, so a repaint keeps
-    # its place); name and info stay at the edges. Squeezed into the dialog,
+    # From `WIDE_FROM` begun documents the time axis grows with the run and scrolls
+    # sideways (in the run view's own scroll box, which keeps the newest end
+    # in view); name and info stay at the edges. Squeezed into the dialog,
     # a hundred documents' bars were slivers.
+    # Counted are the documents the run has begun: a run of a hundred starts
+    # narrow and widens as it goes.
+    begun = sum(1 for d in docs if d.get("read_start") or d.get("ahead"))
     grid = ""
-    if len(docs) >= WIDE_FROM:
+    if begun >= WIDE_FROM:
         grid = (f' style="grid-template-columns:minmax(9rem,16rem) '
-                f'{len(docs) * WIDE_PX_PER_DOC}px minmax(9rem,26rem)"')
+                f'{begun * WIDE_PX_PER_DOC}px minmax(9rem,26rem)"')
     wide = " is-wide" if grid else ""
     rows = []
     for d in docs:

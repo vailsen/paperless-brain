@@ -39,3 +39,9 @@ def test_run_view_scrolls_sideways_from_many_documents():
     assert "is-wide" not in few
     assert "is-wide" in many
     assert f"{rv.WIDE_FROM * rv.WIDE_PX_PER_DOC}px" in many
+
+
+def test_run_view_widens_only_with_begun_documents():
+    waiting = [{"id": 900 + i, "title": "w", "state": "waiting"} for i in range(rv.WIDE_FROM * 2)]
+    html = rv.docs_html(_t, [_doc(1)] + waiting, now=500.0)
+    assert "is-wide" not in html

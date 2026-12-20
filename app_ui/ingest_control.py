@@ -95,6 +95,50 @@ _OPEN_DOC_JS = """<script>
 </script>"""
 
 
+#: The run view's document box keeps the newest document in view while the
+#: run goes on: sideways the axis' right end, down the last begun row. Each
+#: way lets go when the user scrolls away and follows again once the newest
+#: is back in view.
+_FOLLOW_NEWEST_JS = """<script>
+(() => {
+  if (window.__pbFollowNewest) return;
+  window.__pbFollowNewest = true;
+  const seen = new WeakSet();
+  const BEGUN = '.pb-rv-row.is-reading,.pb-rv-row.is-embedding,.pb-rv-row.is-queued,.pb-rv-row.is-done,.pb-rv-row.is-failed';
+  function newest(el) { const r = el.querySelectorAll(BEGUN); return r.length ? r[r.length - 1] : null; }
+  function shown(el, row) {
+    const b = el.getBoundingClientRect(), r = row.getBoundingClientRect();
+    return r.top >= b.top - 1 && r.bottom <= b.bottom + 1;
+  }
+  function watch(el) {
+    if (seen.has(el)) return;
+    seen.add(el);
+    let h = true, v = true, autoUntil = 0;
+    el.addEventListener('scroll', () => {
+      if (performance.now() < autoUntil) return;
+      h = el.scrollLeft + el.clientWidth >= el.scrollWidth - 8;
+      const row = newest(el);
+      v = !row || shown(el, row);
+    }, {passive: true});
+    new MutationObserver(() => {
+      if (h && el.scrollWidth > el.clientWidth) {
+        const right = el.scrollWidth - el.clientWidth;
+        if (Math.abs(el.scrollLeft - right) > 1) { autoUntil = performance.now() + 150; el.scrollLeft = right; }
+      }
+      const row = newest(el);
+      if (v && row && !shown(el, row)) {
+        const b = el.getBoundingClientRect(), r = row.getBoundingClientRect();
+        autoUntil = performance.now() + 150;
+        el.scrollTop += r.bottom > b.bottom ? r.bottom - b.bottom + 8 : r.top - b.top - 8;
+      }
+    }).observe(el, {childList: true, subtree: true});
+  }
+  new MutationObserver(() => document.querySelectorAll('.pb-rv-follow').forEach(watch))
+    .observe(document.body, {childList: true, subtree: true});
+})();
+</script>"""
+
+
 _PROFILE_SLOT = r"""
 <q-td :props="props" style="min-width:9rem">
   <q-select dense borderless options-dense emit-value map-options
@@ -146,6 +190,7 @@ def ingestion_card(_, username: str, token: str, open_doc=None) -> None:
     st: dict = {"cands": None, "loading": False, "seq": -1, "finished": -1}
     ui.add_css(_RESIZABLE_CSS)   # the dialog's resize corner (open_ingest_dialog)
     ui.add_body_html(_RESIZABLE_JS)
+    ui.add_body_html(_FOLLOW_NEWEST_JS)
     if open_doc is not None:
         async def _open_doc(e) -> None:
             try:
@@ -176,14 +221,18 @@ def ingestion_card(_, username: str, token: str, open_doc=None) -> None:
             "color:var(--c-text-muted)")
         rv_activity = ui.html("", sanitize=False).classes("w-full")
         rv_legend = ui.html("", sanitize=False).classes("w-full")
-        with ui.element("div").classes("w-full").style("flex:1 1 auto;min-height:120px;overflow:auto"):
-            # Its own sideways scroller: a run of many documents widens the
-            # time axis (ingest_run_view.WIDE_FROM), and a repaint keeps the place.
-            rv_docs = ui.html("", sanitize=False).classes("w-full").style("overflow-x:auto")
-            with ui.expansion(_("Log"), icon="article").props("dense").classes("w-full mt-2"):
-                log_scroll = ui.scroll_area().style("height:300px;width:100%;max-width:100%;overflow-x:hidden;")
-                with log_scroll:
-                    log_col = ui.column().classes("gap-0 p-1 w-full").style("max-width:100%;")
+        # The documents scroll inside their own box, both ways, never the
+        # dialog: down through a long run, sideways once its time axis widens
+        # (ingest_run_view.WIDE_FROM). Sideways it follows the newest end
+        # and the newest row until the user scrolls away (`pb-rv-follow`,
+        # _FOLLOW_NEWEST_JS).
+        with ui.element("div").classes("w-full pb-rv-follow").style(
+                "flex:1 1 0;min-height:120px;overflow:auto"):
+            rv_docs = ui.html("", sanitize=False).classes("w-full")
+        with ui.expansion(_("Log"), icon="article").props("dense").classes("w-full").style("flex:none"):
+            log_scroll = ui.scroll_area().style("height:240px;width:100%;max-width:100%;overflow-x:hidden;")
+            with log_scroll:
+                log_col = ui.column().classes("gap-0 p-1 w-full").style("max-width:100%;")
 
     with ui.element("div").classes("dash-card w-full").style("padding:14px 18px;"):
         with ui.row().classes("w-full items-center gap-3").style("flex-wrap:wrap;"):
