@@ -41,8 +41,9 @@ def _readonly_rows(rows: list[tuple[str, str]]) -> None:
             ui.label(value or "—").classes("text-sm").style("color:var(--c-text);overflow-wrap:anywhere")
 
 
-def admin_note(_) -> None:
-    """Under a read-only section: who changes it, and for an admin where."""
+def admin_note(_, group: str = "") -> None:
+    """Under a read-only section: who changes it, and for an admin where
+    (`group`: the admin area's group, `/admin?s=<group>`)."""
     from services.admin import current_is_admin
 
     with ui.row().classes("items-center gap-2 mt-2 no-wrap"):
@@ -50,7 +51,7 @@ def admin_note(_) -> None:
         ui.label(_("Applies to every user; set by the admin.")).classes("text-xs").style(
             "color:var(--c-text-muted)")
         if current_is_admin():
-            ui.link(_("Change in the admin area"), "/admin").classes("text-xs pb-accent-text")
+            ui.link(_("Change in the admin area"), f"/admin?s={group}" if group else "/admin").classes("text-xs pb-accent-text")
 
 
 def _full_read_label(_) -> str:
@@ -93,7 +94,7 @@ def ingestion_section(username: str, token: str, *, editable: bool) -> None:
             (_("Read in full up to"), _full_read_label(_)),
             (_("Docling reads ahead"), _("on") if ws.get_docling_ahead() else _("off")),
         ])
-        admin_note(_)
+        admin_note(_, "reading")
         return
 
     from app_ui import model_tasks_settings as mts
@@ -187,7 +188,7 @@ def pdf_defaults_section(*, editable: bool) -> None:
     ]
     if not editable:
         _readonly_rows([(label, cur) for label, _k, cur, _kind, _c in fields])
-        admin_note(_)
+        admin_note(_, "reading")
         return
 
     from app_ui.pages.settings import _paperless_pick
@@ -224,7 +225,7 @@ def research_section(*, editable: bool) -> None:
              + (" · " + _("own prompt") if wb2p.is_overridden(r) else ""))
             for r, label in roles.items()
         ])
-        admin_note(_)
+        admin_note(_, "ai")
         return
 
     ui.label(_("These prompts change what a role is asked. They cannot change what is verified — the "

@@ -20,6 +20,7 @@ has no way to recover a page it could not read.
 """
 
 import base64
+import logging
 import json
 import re
 from abc import ABC, abstractmethod
@@ -93,6 +94,25 @@ class VisionClient(ABC):
         server can switch it off — for narrow reading tasks only (the number
         check of `services.number_check`). Default: `_vision_text`."""
         return await self._vision_text(prompt, image_b64)
+
+    async def _ping(self) -> None:
+        """The smallest request that makes the server load the model."""
+        await self._text(WARM_UP_PROMPT)
+
+    async def warm_up(self) -> float | None:
+        """Load the model before the first page needs it (`ingest_job._run`
+        starts this with the run, so the model loads while Docling converts).
+        Seconds until it answered, or None — never raises: a model that cannot
+        answer fails the first page with its own error."""
+        import time as _time
+
+        t0 = _time.monotonic()
+        try:
+            await self._ping()
+        except Exception as exc:  # noqa: BLE001
+            logging.getLogger(__name__).info("[vision] warm-up failed: %s", exc)
+            return None
+        return _time.monotonic() - t0
 
     # ── Shared behaviour ─────────────────────────────────────────────────────
 
@@ -382,6 +402,9 @@ def repair_latex_escapes(raw: str) -> str:
     return "".join(out)
 
 
+WARM_UP_PROMPT = "Reply with the single word OK."
+
+
 class OllamaVisionClient(VisionClient):
     """Native Ollama. `format` constrains decoding to the extraction schema."""
 
@@ -624,6 +647,11 @@ class OpenAICompatibleVisionClient(VisionClient):
         )
         return data["choices"][0]["message"]["content"]
 
+    async def _ping(self) -> None:
+        # One token is enough to load the model; thinking would only spend it.
+        await self._post({"model": self.model, "messages": [{"role": "user", "content": WARM_UP_PROMPT}],
+                          "stream": False, "max_tokens": 1}, timeout=model_host.read_timeout(120))
+
     async def _vision_quick(self, prompt: str, image_b64: str) -> str:
         # `reasoning_effort: "none"` turns thinking off on Ollama's /v1 and on
         # Basalt (measured: 0 reasoning tokens); a server that rejects the
@@ -652,6 +680,9 @@ class OpenAICompatibleVisionClient(VisionClient):
 
 class AnthropicVisionClient(VisionClient):
     """Claude via /v1/messages. A tool schema takes the place of `format`."""
+
+    async def warm_up(self) -> float | None:
+        return None   # a cloud model has nothing to load
 
     _API = "https://api.anthropic.com/v1/messages"
     _VERSION = "2023-06-01"
