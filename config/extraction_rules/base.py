@@ -7,7 +7,7 @@ instructions prepended to every per-type prompt, and the condensed-summary
 prompt. The per-document-type rules live in the profile modules (de.py, en.py).
 """
 
-PROMPT_VERSION = "0.8"
+PROMPT_VERSION = "0.9"
 # 0.3: pictures in a structured "images" field, not inline
 # 0.4: formulas as LaTeX — re-ingests only pages that show one
 #      (sidecar_service._SCOPED_CHANGES); change nothing else in the same step
@@ -25,6 +25,10 @@ PROMPT_VERSION = "0.8"
 #      other) — charts, diagrams and drawings get a second, close look after
 #      all pages (services/picture_context.refine_details). Re-ingests nothing:
 #      an older picture without a kind just gets no second look
+# 0.9: crossed-out text is written as ~~…~~ and is never a current value
+#      (a form corrected by hand: "~~Heizöl~~ Erdgas"). Re-ingests nothing
+#      (sidecar_service._SCOPED_CHANGES): which old page has a strike cannot
+#      be told from its text
 
 CONDENSED_SUMMARY_PROMPT = """\
 You receive the page summaries of a scanned document — one summary per page.
@@ -89,6 +93,11 @@ Tasks:
      (e.g. $$U = R \\cdot I$$, $\\sigma = \\frac{F}{A}$). Copy every symbol, index
      and exponent exactly; do NOT simplify, solve or rename anything. Values
      with units are not formulas: "5 m²", "210/80 mmHg", "19 % VAT" stay plain text.
+   - Crossed-out text (struck through by hand or in print): copy it between
+     ~~…~~ where it stands, followed by what replaced it, if anything
+     ("Energy type: ~~heating oil~~ natural gas", "~~10.00 kWh~~"). In
+     tables too. Crossed-out text is no longer valid: never use it as a
+     value in tables, actions, cross-references or the summary.
    - Logos and decorative elements: skip. The TEXT of a letterhead or footer
      stays: sender, address, phone, e-mail, bank details (IBAN, BIC),
      opening hours, register numbers.
@@ -208,6 +217,8 @@ Tasks:
    - NO: the issue date, invoice date, date of a correction, periods ("billing period 01.01–31.12"), purely informational dates, calls to action without a concrete date.
 4. "cross_references": references to other paperwork — file numbers, case numbers, policy numbers, invoice numbers, customer and contract numbers — each {{"type": "...", "value": "..."}} with the value copied exactly as printed.
 5. "document_type": the kind of document in a few words.
+
+Text between ~~…~~ was crossed out on the paper: it is no longer valid — never state it as a fact, an action or a reference.
 
 Write the summaries in {language}. Values in actions and cross_references stay as printed.
 {rules}

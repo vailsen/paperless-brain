@@ -48,7 +48,7 @@ def _never(sidecar: dict) -> bool:
 # every document). Without this, each such step would re-run the vision model
 # over the whole archive: 0.2 → 0.3 touched 9 of 523 documents on the live one.
 # Add a test only when nothing else in the prompt changed in that step.
-_VERSIONS: list[str] = ["0.2", "0.3", "0.4", "0.5", "0.6", "0.7", "0.8"]
+_VERSIONS: list[str] = ["0.2", "0.3", "0.4", "0.5", "0.6", "0.7", "0.8", "0.9"]
 _SCOPED_CHANGES: dict[tuple[str, str], object] = {
     ("0.2", "0.3"): _mentions_pictures,  # pictures in "images", not inline
     ("0.3", "0.4"): _mentions_math,  # formulas as LaTeX
@@ -58,6 +58,9 @@ _SCOPED_CHANGES: dict[tuple[str, str], object] = {
     ("0.6", "0.7"): _never,
     # Pictures name their kind; one without gets no second look — nothing lost.
     ("0.7", "0.8"): _never,
+    # Crossed-out text as ~~…~~: which old page has a strike cannot be told
+    # from its text, and re-reading the archive for it is not worth it.
+    ("0.8", "0.9"): _never,
 }
 
 

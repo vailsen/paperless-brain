@@ -419,7 +419,7 @@ async def dashboard():
             # labelled controls instead of the old unlabelled sync icon.
             from app_ui.ingest_control import ingestion_card
 
-            ingestion_card(_, _username, _token or "")
+            ingestion_card(_, _username, _token or "", open_doc=lambda i: _open_doc_id(i))
 
             # The module overview moved to the "?" in the header (app_ui/help_dialog.py).
 
