@@ -250,6 +250,7 @@ _SENDER_LABEL_RE = re.compile(
     r"gläubiger\w*|creditor|nip|regon|krs|www|web|internet)\b",
     re.IGNORECASE,
 )
+_STRUCK_RE = re.compile(r"~~[^~\n]+~~")
 _LABEL_LINE_RE = re.compile(r"^\s*(?P<label>[^\W\d_][^:\n|]{1,40}?)\s*:\s*(?P<value>[^\n]+?)\s*$", re.MULTILINE)
 #: A measured value, not a name for something: a unit after a number…
 _UNIT_RE = re.compile(
@@ -270,7 +271,9 @@ def label_refs(text: str) -> list[dict]:
     """The identifiers `text` prints as "label: value" lines, as references
     (type = the label). See `_SENDER_LABEL_RE` for what is left out."""
     out: list[dict] = []
-    for m in _LABEL_LINE_RE.finditer(text or ""):
+    # Crossed-out text (~~…~~, extraction prompt 0.9) is no longer valid.
+    text = _STRUCK_RE.sub(" ", text or "")
+    for m in _LABEL_LINE_RE.finditer(text):
         label, value = m.group("label").strip(), m.group("value").strip().rstrip(".,;")
         if (
             len(label.split()) > 5

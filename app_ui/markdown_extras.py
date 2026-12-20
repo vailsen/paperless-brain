@@ -20,7 +20,7 @@ log = logging.getLogger(__name__)
 # writes checklists back in the same syntax.
 # cuddled-lists: models write a list right under a bold heading line, with no
 # blank line in between — without it the items run on as one paragraph.
-MD_EXTRAS = ["fenced-code-blocks", "tables", "latex", "task_list", "cuddled-lists"]
+MD_EXTRAS = ["fenced-code-blocks", "tables", "latex", "task_list", "cuddled-lists", "strike"]
 
 _BLOCK_RE = re.compile(r"\$\$([^$<]{1,2000}?)\$\$")
 # Inline: no space inside the dollars at either end, and something only a
