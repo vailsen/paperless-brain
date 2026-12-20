@@ -15,7 +15,7 @@ import statistics
 from nicegui import app as ng_app, ui
 
 from app_ui.layout import page_layout, require_auth
-from i18n import get_translator
+from i18n import N_, get_translator
 from services import embedding_index as ei
 from services import embedding_registry as reg
 from services import embeddings as emb
@@ -57,8 +57,28 @@ def _fmt_s(secs: float) -> str:
     return f"{secs / 3600:.1f} h"
 
 
+#: The admin area's groups, in menu order: key, icon, title, subtitle (the
+#: titles are translated at render). Each section of the page is built in
+#: its old order and moved into its group (`_mark`), as Settings shows one
+#: group at a time (`app_ui/pages/settings.py`).
+_GROUPS = [
+    ("search", "hub", N_("Search & index"), N_("Embedding models, search, comparing indexes")),
+    ("reading", "auto_stories", N_("Document reading"),
+     N_("Processing new documents, ingestion profiles, re-ingest, filed PDFs")),
+    ("ai", "smart_toy", N_("AI"), N_("Deep research and the model benchmark")),
+    ("signin", "key", N_("Sign-in"), N_("How users sign in")),
+    ("system", "settings", N_("System"), N_("Background worker and debug mode")),
+]
+
+_ADMIN_CSS = """
+.pb-set.is-admin{grid-template-columns:minmax(220px,1fr) minmax(0,980px) minmax(0,1fr)}
+.pb-set.is-admin .pb-set-main{max-width:980px}
+@media (max-width:767px){.pb-set.is-admin{grid-template-columns:minmax(0,1fr)}}
+"""
+
+
 @ui.page("/admin")
-async def admin_page():
+async def admin_page(s: str = ""):
     if not require_auth():
         return
     page_layout()
@@ -83,11 +103,60 @@ async def admin_page():
                   "rechunk": _("Documents rebuilt")}
     _cmp_pref: dict = {}
 
-    with ui.column().classes("adm-wrap p-3 gap-3"):
-        with ui.column().classes("gap-0"):
-            ui.label(_("Admin")).classes("text-xl font-semibold text-gray-100")
+    # The layout of Settings: a menu on the left, one group at a time.
+    from app_ui.pages.settings import _SETTINGS_CSS
+
+    ui.add_css(_SETTINGS_CSS)
+    ui.add_css(_ADMIN_CSS)
+    with ui.element("div").classes("pb-set is-admin"):
+        nav = ui.element("nav").classes("pb-set-nav")
+        with nav:
+            ui.label(_("Admin")).classes("pb-set-title")
             ui.label(_("Settings for every user. Admins are named in ADMIN_USERS on the server.")).classes(
-                "text-xs text-gray-500")
+                "pb-set-rule")
+        with ui.element("div").classes("pb-set-scroll"):
+            main = ui.element("div").classes("pb-set-main")
+    groups: dict[str, ui.element] = {}
+    items: dict[str, ui.element] = {}
+
+    def _show(key: str) -> None:
+        for k, sec in groups.items():
+            sec.set_visibility(k == key)
+            items[k].classes(add="is-active") if k == key else items[k].classes(remove="is-active")
+        ui.run_javascript(
+            f"history.replaceState(null,'','/admin?s={key}');"
+            "var sc=document.querySelector('.pb-set-scroll');if(sc)sc.scrollTop=0;"
+            "setTimeout(function(){var a=document.querySelector('.pb-set-item.is-active');"
+            "if(a)a.scrollIntoView({inline:'center',block:'nearest'});},50)")
+
+    for key, icon, title, sub in _GROUPS:
+        with nav:
+            item = ui.element("div").classes("pb-set-item")
+            item.on("click", lambda _e, k=key: _show(k))
+            with item:
+                ui.icon(icon)
+                ui.label(_(title)).classes("t")
+        items[key] = item
+        with main:
+            with ui.element("section").classes("pb-set-sec") as sec:
+                with ui.column().classes("pb-set-head gap-0"):
+                    ui.label(_(title)).classes("h")
+                    ui.label(_(sub)).classes("s")
+                body = ui.column().classes("w-full gap-3 mt-2")
+        groups[key] = sec
+        groups[key].body = body   # type: ignore[attr-defined]
+
+    # Every section is built below in one column, as before; `_mark(group)`
+    # says which group the elements from here on belong to, and they are
+    # moved there at the end.
+    marks: list[tuple[str, int]] = []
+    stage = ui.column().classes("adm-wrap p-3 gap-3")
+
+    def _mark(group: str) -> None:
+        marks.append((group, len(stage.default_slot.children)))
+
+    with stage:
+        _mark("search")
 
         # ── Embedding models ─────────────────────────────────────────────────
         with ui.row().classes("w-full items-center justify-between no-wrap mt-2"):
@@ -589,15 +658,15 @@ async def admin_page():
             ui.button(_("Save"), on_click=_save_max).props("unelevated dark dense").classes("bg-primary text-white")
 
         # ── Sign-in: the password switch ─────────────────────────────────────
+        _mark("signin")
         _signin_section(_)
 
         # ── Settings for every user (were in each user's Settings) ───────────
-        _global_sections(_, user)
+        from app_ui import global_settings as gs
+        from services.session_auth import get_session_token
 
-        # ── The proactive worker's queue (only with PROACTIVE_ENABLED) ───────
-        from app_ui.worker_admin import worker_section
-
-        worker_section(_)
+        _mark("reading")
+        _global_section(lambda: gs.ingestion_section(user, get_session_token() or "", editable=True))
 
         # ── Ingestion profiles ───────────────────────────────────────────────
         _ingest_section(_)
@@ -607,13 +676,25 @@ async def admin_page():
 
         grants_section(_)
 
-        # ── Model benchmark (every user) ─────────────────────────────────────
+        # ── Filed PDFs' defaults ─────────────────────────────────────────────
+        _global_section(lambda: gs.pdf_defaults_section(editable=True))
+
+        # ── Deep research roles, model benchmark (every user) ───────────────
+        _mark("ai")
+        _global_section(lambda: gs.research_section(editable=True))
         _benchmark_section(_)
+
+        # ── The proactive worker's queue (only with PROACTIVE_ENABLED) ───────
+        from app_ui.worker_admin import worker_section
+
+        _mark("system")
+        worker_section(_)
 
         # ── Debug mode ───────────────────────────────────────────────────────
         _debug_section(_)
 
         # ── Comparison ───────────────────────────────────────────────────────
+        _mark("search")
 
         ui.separator().classes("mt-2")
         with ui.row().classes("items-center gap-3 no-wrap"):
@@ -745,6 +826,20 @@ async def admin_page():
                                                 "" if move == 0 else (f"↑{move}" if move > 0 else f"↓{-move}"))
                                             ui.label(f"{d['distance']:.3f} {note}".strip()).classes("d")
 
+    # Into the groups: each run of elements after a mark, in build order.
+    children = list(stage.default_slot.children)
+    bounds = [i for _g, i in marks[1:]] + [len(children)]
+    for (group, start), end in zip(marks, bounds):
+        for el in children[start:end]:
+            el.move(groups[group].body)
+    for key in groups:
+        # A group starts with its first section's heading, not a rule.
+        first = groups[key].body.default_slot.children[:1]
+        if first and isinstance(first[0], ui.separator):
+            first[0].delete()
+    stage.delete()
+    _show(s if s in groups else _GROUPS[0][0])
+
 
 def _signin_section(_) -> None:
     """Signing in with the Paperless password — off by default
@@ -775,20 +870,13 @@ def _signin_section(_) -> None:
         else _("not available — set SMTP_* in .env"))).classes("text-xs text-gray-500")
 
 
-def _global_sections(_, user: str) -> None:
-    """Processing of new documents, the defaults of filed PDFs and the deep
-    research roles — every user's Settings shows them read-only
-    (`app_ui/global_settings.py`)."""
-    from app_ui import global_settings as gs
-    from services.session_auth import get_session_token
-
-    token = get_session_token() or ""
-    for build in (lambda: gs.ingestion_section(user, token, editable=True),
-                  lambda: gs.pdf_defaults_section(editable=True),
-                  lambda: gs.research_section(editable=True)):
-        ui.separator().classes("mt-2")
-        with ui.column().classes("w-full gap-0"):
-            build()
+def _global_section(build) -> None:
+    """One of the settings every user's Settings shows read-only
+    (`app_ui/global_settings.py`): processing of new documents, the defaults
+    of filed PDFs, the deep research roles."""
+    ui.separator().classes("mt-2")
+    with ui.column().classes("w-full gap-0"):
+        build()
 
 
 def _ingest_section(_) -> None:
