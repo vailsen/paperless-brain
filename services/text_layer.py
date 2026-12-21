@@ -108,6 +108,35 @@ def _is_scan(page) -> bool:
     return bool(modes) and all(m == raw.FPDF_TEXTRENDERMODE_INVISIBLE for m in modes)
 
 
+#: Above this share of a page's characters without a Unicode mapping, its text
+#: layer is the font's glyph codes, not its text.
+UNMAPPED_MAX = 0.3
+
+
+def unmapped_share(textpage) -> float:
+    """The share of the page's visible characters pdfium could not map to
+    Unicode — drawn in a font without a ToUnicode table and with a custom
+    encoding (a Type 3 font, typical of charts exported by measuring
+    software). Such text comes out as glyph codes: "0121341 567 910111213",
+    "$0(! %" for a chart's labels (VS 2026/22, #993). 0.0 when pdfium cannot
+    say."""
+    try:
+        import pypdfium2.raw as raw
+
+        n = textpage.count_chars()
+        seen = bad = 0
+        for i in range(n):
+            ch = raw.FPDFText_GetUnicode(textpage.raw, i)
+            if ch and chr(ch).isspace():
+                continue
+            seen += 1
+            if raw.FPDFText_HasUnicodeMapError(textpage.raw, i) == 1:
+                bad += 1
+        return bad / seen if seen else 0.0
+    except Exception:  # noqa: BLE001 — an older pdfium: no measure
+        return 0.0
+
+
 def _usable(text: str) -> bool:
     letters = sum(c.isalpha() for c in text)
     if letters < MIN_LETTERS:
@@ -181,6 +210,9 @@ def page_texts(pdf_bytes: bytes) -> list[str]:
                     out.append("")
                     continue
                 textpage = page.get_textpage()
+                if unmapped_share(textpage) > UNMAPPED_MAX:
+                    out.append("")
+                    continue
                 text = symbol_to_greek(textpage, textpage.get_text_range())
                 text = text.replace("\r\n", "\n").replace("￾", "-").replace("\x02", "-")
                 out.append(text.strip() if _usable(text) else "")

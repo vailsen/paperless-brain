@@ -235,6 +235,57 @@ def join_field_rows(doc, page_no: int) -> int:
     return joined
 
 
+#: One plain number, as an axis tick prints it ("250", "0.5", "-10", "100%").
+_TICK_RE = re.compile(r"^[-+−]?\d+(?:[.,]\d+)?%?$")
+
+
+def _tick_label(text: str) -> bool:
+    """A chart's axis tick ("250", "0.5"), marker ("△") or a stray OCR glyph of
+    a plotted symbol ("中", "□"): one plain number, no letter or digit at all,
+    or at most two characters. A date or a value with its unit stays."""
+    t = "".join(text.split())
+    return (len(t) <= 2 or bool(_TICK_RE.match(t))
+            or not any(c.isalnum() for c in t))
+
+
+def prune_chart_labels(doc, page_no: int) -> list[str]:
+    """Drop the tick labels and marker glyphs inside the page's charts.
+
+    `page_markdown` keeps the text inside pictures — a chart's axis titles,
+    legend and parameter block are worth having — but a chart's ticks came out
+    as a column of bare numbers ("0 50 100 150 200 250 … 0 0.5 1 1.5 2") and
+    its markers as OCR'd glyphs ("七 中 日"), noise in every chunk and number
+    check. The chart's close look reads the values off the picture. Only
+    pictures Docling classes as charts: a drawing's bare numbers are its
+    dimensions. Returns the dropped texts (so the text layer does not bring
+    them back, `hybrid_read.restore_lost_lines`). Idempotent."""
+    from docling_core.types.doc import TextItem
+
+    drop = []
+    for pic in getattr(doc, "pictures", []) or []:
+        if not pic.prov or pic.prov[0].page_no != page_no:
+            continue
+        meta = getattr(pic, "meta", None)
+        if meta is None or not getattr(meta, "classification", None):
+            continue
+        cls = (meta.classification.get_main_prediction().class_name or "").lower()
+        if _KIND.get(cls) != "chart":
+            continue
+        for ref in pic.children:
+            it = ref.resolve(doc)
+            if isinstance(it, TextItem) and not it.children and _tick_label(it.text or ""):
+                drop.append(it)
+    if not drop:
+        return []
+    texts = [it.text for it in drop]
+    try:
+        doc.delete_items(node_items=drop)
+    except Exception:  # noqa: BLE001 — the labels stay, as before
+        log.warning("[docling] dropping chart labels on page %s failed", page_no, exc_info=True)
+        return []
+    return texts
+
+
 def page_markdown(doc, page_no: int) -> str:
     """One page as Markdown, header and footer included, text inside picture
     regions too (a chart's printed labels, a form drawn as a picture). A form's

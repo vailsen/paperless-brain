@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-20 17:02+0100\n"
+"POT-Creation-Date: 2026-12-21 13:01+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -100,7 +100,7 @@ msgstr ""
 #: app_ui/ai_models_settings.py:416 app_ui/benchmark_case_dialog.py:161
 #: app_ui/compose_dialogs.py:319 app_ui/document_dialog.py:1064
 #: app_ui/field_area_dialog.py:212 app_ui/field_rules_settings.py:248
-#: app_ui/field_rules_settings.py:531 app_ui/ingest_control.py:584
+#: app_ui/field_rules_settings.py:531 app_ui/ingest_control.py:586
 #: app_ui/memory_save.py:144 app_ui/pages/admin.py:449
 #: app_ui/pages/admin.py:473 app_ui/pages/admin.py:492
 #: app_ui/pages/admin.py:575 app_ui/pages/admin.py:633
@@ -842,7 +842,7 @@ msgid "Next hit (Enter)"
 msgstr ""
 
 #: app_ui/doc_library.py:278 app_ui/global_settings.py:186
-#: app_ui/ingest_control.py:551 app_ui/pages/browser.py:375
+#: app_ui/ingest_control.py:553 app_ui/pages/browser.py:375
 #: app_ui/pages/browser.py:472 app_ui/pages/browser.py:716
 #: app_ui/pages/browser.py:738 app_ui/pages/browser.py:825
 msgid "Correspondent"
@@ -883,7 +883,7 @@ msgstr ""
 msgid "Loading …"
 msgstr ""
 
-#: app_ui/doc_library.py:329 app_ui/ingest_control.py:615
+#: app_ui/doc_library.py:329 app_ui/ingest_control.py:617
 #: app_ui/pages/browser.py:383 app_ui/pages/browser.py:570
 #: app_ui/pages/experts.py:191 app_ui/pages/findings.py:1794
 #: app_ui/pages/findings.py:2267 app_ui/pages/findings.py:2451
@@ -1340,8 +1340,8 @@ msgstr ""
 msgid "Preview — title and text are yours to edit before saving"
 msgstr ""
 
-#: app_ui/dossier_save.py:165 app_ui/ingest_control.py:548
-#: app_ui/ingest_control.py:566 app_ui/pages/browser.py:472
+#: app_ui/dossier_save.py:165 app_ui/ingest_control.py:550
+#: app_ui/ingest_control.py:568 app_ui/pages/browser.py:472
 #: app_ui/pages/browser.py:715 app_ui/pages/chat.py:5122
 #: app_ui/pages/chat.py:5277
 msgid "Title"
@@ -3189,114 +3189,127 @@ msgid "Apply"
 msgstr ""
 
 #: app_ui/ingest_control.py:542
-msgid "All shown"
+msgid "Tick:"
 msgstr ""
 
-#: app_ui/ingest_control.py:543 app_ui/model_tasks_settings.py:147
+#: app_ui/ingest_control.py:543
+msgid "This page"
+msgstr ""
+
+#: app_ui/ingest_control.py:544 app_ui/pages/benchmark.py:1017
+msgid "All"
+msgstr ""
+
+#: app_ui/ingest_control.py:545 app_ui/model_tasks_settings.py:147
 #: app_ui/pages/benchmark.py:1019 app_ui/pages/settings.py:718
 msgid "None"
 msgstr ""
 
-#: app_ui/ingest_control.py:547 app_ui/ingest_control.py:565
+#: app_ui/ingest_control.py:549 app_ui/ingest_control.py:567
 msgid "ID"
 msgstr ""
 
-#: app_ui/ingest_control.py:553 app_ui/pages/chat.py:4119
+#: app_ui/ingest_control.py:555 app_ui/pages/chat.py:4119
 #: app_ui/pages/dashboard.py:1378 proactive/deadlines.py:51
 msgid "Date"
 msgstr ""
 
-#: app_ui/ingest_control.py:555 app_ui/ingest_control.py:568
+#: app_ui/ingest_control.py:557 app_ui/ingest_control.py:570
 msgid "Pages"
 msgstr ""
 
-#: app_ui/ingest_control.py:556 app_ui/ingest_control.py:571
+#: app_ui/ingest_control.py:558 app_ui/ingest_control.py:573
 msgid "Read with"
 msgstr ""
 
-#: app_ui/ingest_control.py:558 app_ui/ingest_control.py:564
+#: app_ui/ingest_control.py:560 app_ui/ingest_control.py:566
 msgid "Read on"
 msgstr ""
 
-#: app_ui/ingest_control.py:560 app_ui/pages/admin.py:924
+#: app_ui/ingest_control.py:562 app_ui/pages/admin.py:924
 #: app_ui/pages/experts.py:268
 msgid "Profile"
 msgstr ""
 
-#: app_ui/ingest_control.py:569
+#: app_ui/ingest_control.py:571
 msgid "Duration"
 msgstr ""
 
-#: app_ui/ingest_control.py:585 app_ui/pages/benchmark.py:1151
+#: app_ui/ingest_control.py:587 app_ui/pages/benchmark.py:1151
 #: werkbank/v2/ui/brief_dialog.py:159
 msgid "Start"
 msgstr ""
 
-#: app_ui/ingest_control.py:587
+#: app_ui/ingest_control.py:589
 msgid "Reading documents again needs the admin's permission."
 msgstr ""
 
-#: app_ui/ingest_control.py:609
+#: app_ui/ingest_control.py:611
 msgid "Nothing ticked."
 msgstr ""
 
-#: app_ui/ingest_control.py:614
+#: app_ui/ingest_control.py:616
 #, python-brace-format
 msgid "{new} new, {old} read again"
 msgstr ""
 
-#: app_ui/ingest_control.py:617
+#: app_ui/ingest_control.py:619
 #, python-brace-format
 msgid "{what} · about {t}"
 msgstr ""
 
-#: app_ui/ingest_control.py:618
+#: app_ui/ingest_control.py:620
 #, python-brace-format
 msgid "{what} · roughly {t} (learned from your next runs)"
 msgstr ""
 
-#: app_ui/ingest_control.py:630
+#: app_ui/ingest_control.py:632
 msgid ""
 "Every reading of a document you can see, newest first. A title opens the "
 "document."
 msgstr ""
 
-#: app_ui/ingest_control.py:644
+#: app_ui/ingest_control.py:639 app_ui/pages/findings.py:2060
+#, python-brace-format
+msgid "All {n}"
+msgstr ""
+
+#: app_ui/ingest_control.py:648
 msgid ""
 "Documents you can see that are not in the index yet. Unticked ones stay "
 "new for a later run."
 msgstr ""
 
-#: app_ui/ingest_control.py:646
+#: app_ui/ingest_control.py:650
 msgid ""
 "Documents read with an older version of the reading. Each is removed from"
 " the index and read again."
 msgstr ""
 
-#: app_ui/ingest_control.py:648
+#: app_ui/ingest_control.py:652
 msgid ""
 "Every document you can see that is read: how, with which version and "
 "when. Tick any to read it again — it is removed from the index and read "
 "with the profile chosen."
 msgstr ""
 
-#: app_ui/ingest_control.py:651
+#: app_ui/ingest_control.py:655
 msgid "Every document you can see that is read: how, with which version and when."
 msgstr ""
 
-#: app_ui/ingest_control.py:714
+#: app_ui/ingest_control.py:733
 msgid "A reading run is already in progress. Try again when it is done."
 msgstr ""
 
-#: app_ui/ingest_control.py:717
+#: app_ui/ingest_control.py:736
 msgid "Re-ingesting is not switched on for you."
 msgstr ""
 
-#: app_ui/ingest_control.py:720
+#: app_ui/ingest_control.py:739
 msgid "None of these documents can be opened by you."
 msgstr ""
 
-#: app_ui/ingest_control.py:723
+#: app_ui/ingest_control.py:742
 msgid "Reading started — it runs in the background; you may leave this page."
 msgstr ""
 
@@ -6335,10 +6348,6 @@ msgstr ""
 
 #: app_ui/pages/benchmark.py:990
 msgid "No model yet — add one in Settings > AI Models."
-msgstr ""
-
-#: app_ui/pages/benchmark.py:1017
-msgid "All"
 msgstr ""
 
 #: app_ui/pages/benchmark.py:1023
@@ -9852,11 +9861,6 @@ msgstr ""
 
 #: app_ui/pages/findings.py:2058
 msgid "Latest insight"
-msgstr ""
-
-#: app_ui/pages/findings.py:2060
-#, python-brace-format
-msgid "All {n}"
 msgstr ""
 
 #: app_ui/pages/findings.py:2064 proactive/dossiers.py:405
