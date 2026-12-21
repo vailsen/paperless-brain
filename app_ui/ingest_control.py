@@ -539,7 +539,9 @@ def open_ingest_dialog(_, username: str, token: str, st: dict, tab: str, reload)
             ui.button(_("Apply"), icon="done_all",
                       on_click=lambda: _apply_profile()).props("flat dense no-caps")
             ui.element("div").style("flex:1")
-            ui.button(_("All shown"), on_click=lambda: _select(True)).props("flat dense no-caps")
+            ui.label(_("Tick:")).classes("text-xs").style("color:var(--c-text-muted)")
+            ui.button(_("This page"), on_click=lambda: _select_page()).props("flat dense no-caps")
+            all_btn = ui.button(_("All"), on_click=lambda: _select(True)).props("flat dense no-caps")
             ui.button(_("None"), on_click=lambda: _select(False)).props("flat dense no-caps")
 
         columns = [
@@ -633,6 +635,8 @@ def open_ingest_dialog(_, username: str, token: str, st: dict, tab: str, reload)
             return
         rows = _rows(kind)
         table.rows = rows
+        # "All" is every row the filter lets through, on every page of the table.
+        all_btn.set_text(_("All {n}").format(n=len(rows)))
         tickable = kind == "new" or granted
         table.columns = [c for c in columns if (kind != "new" or c["name"] not in ("read", "read_on"))
                          and (tickable or c["name"] != "profile")]
@@ -665,8 +669,23 @@ def open_ingest_dialog(_, username: str, token: str, st: dict, tab: str, reload)
         kind = view["tab"]
         if kind == "history":
             return
-        # "All shown": what the filter lets through, on top of what is ticked.
+        # "All": what the filter lets through, every page, on top of what is ticked.
         sel[kind] = (sel[kind] | {r["id"] for r in _rows(kind)}) if on else set()
+        _show()
+
+    async def _select_page() -> None:
+        """Tick the rows on the table's current page, as sorted and filtered
+        (Quasar's own `computedRows`), on top of what is ticked."""
+        kind = view["tab"]
+        if kind == "history":
+            return
+        try:
+            keys = await ui.run_javascript(
+                f"return getElement({table.id}).$refs.qRef.computedRows.map(r => r.key)", timeout=5)
+        except Exception:  # noqa: BLE001 — the browser did not answer: nothing changes
+            log.warning("[ingest] reading the table's page failed", exc_info=True)
+            return
+        sel[kind] |= {int(k) for k in keys or []}
         _show()
 
     def _filter(e) -> None:

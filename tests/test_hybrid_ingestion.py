@@ -70,6 +70,58 @@ def test_a_digital_page_that_lost_text_goes_to_vision():
     assert p.route == "docling"
 
 
+def test_a_page_whose_text_has_no_unicode_mapping_goes_to_vision():
+    # A chart drawn in a Type 3 font without ToUnicode (#993): Docling's text
+    # is glyph codes and its scores say 1.0.
+    p = HybridPage(1, "digital", page_text="0121341 567 910111213 " * 40,
+                   scores={"parse": 1.0, "layout": 0.9})
+    hybrid_read.route_digital(p, PageCheck("digital", "", letters=500, unmapped=0.86), PROFILE)
+    assert p.route == "vision" and "Unicode" in p.why
+    p = HybridPage(1, "digital", page_text="x" * 900, scores={"parse": 1.0, "layout": 0.9})
+    hybrid_read.route_digital(p, PageCheck("digital", "", letters=1000, unmapped=0.02), PROFILE)
+    assert p.route == "docling"
+
+
+def _chart_doc(cls: str, labels: list[str]):
+    from docling_core.types.doc import (BoundingBox, DocItemLabel, DoclingDocument, ProvenanceItem,
+                                        Size)
+
+    doc = DoclingDocument(name="t")
+    doc.add_page(page_no=1, size=Size(width=600, height=800))
+    prov = ProvenanceItem(page_no=1, bbox=BoundingBox(l=10, t=700, r=500, b=100), charspan=(0, 0))
+    pic = doc.add_picture(prov=prov)
+    for t in labels:
+        doc.add_text(label=DocItemLabel.TEXT, text=t, prov=prov, parent=pic)
+    from docling_core.types.doc.document import (PictureClassificationMetaField,
+                                                 PictureClassificationPrediction, PictureMeta)
+
+    pic.meta = PictureMeta(classification=PictureClassificationMetaField(
+        predictions=[PictureClassificationPrediction(class_name=cls, confidence=0.9)]))
+    return doc
+
+
+def test_a_charts_ticks_and_marker_glyphs_are_dropped():
+    from services import docling_reader
+
+    labels = ["0", "50", "250", "0.5", "Volume Flow Rate in l/min", "27.02.2026 -ku-",
+              "24.02.2026", "七", "□", "Density (15 °C): 0.86 g/cm³"]
+    doc = _chart_doc("line_chart", labels)
+    dropped = docling_reader.prune_chart_labels(doc, 1)
+    assert dropped == ["0", "50", "250", "0.5", "七", "□"]
+    md = docling_reader.page_markdown(doc, 1)
+    assert "Volume Flow Rate" in md and "24.02.2026" in md and "七" not in md
+    assert "250" not in md
+    assert docling_reader.prune_chart_labels(doc, 1) == []
+    # A drawing's bare numbers are its dimensions: kept.
+    assert docling_reader.prune_chart_labels(_chart_doc("engineering_drawing", ["120", "45"]), 1) == []
+
+
+def test_dropped_chart_labels_do_not_come_back_from_the_layer():
+    md, n = hybrid_read.restore_lost_lines("Volume Flow Rate", "0 50 100 150\nVolume Flow Rate",
+                                           dropped=["0", "50", "100", "150"])
+    assert n == 0 and md == "Volume Flow Rate"
+
+
 def test_a_scan_routes_by_score_sharpness_and_ocr():
     good = {"score": 80, "issues": []}
     p = HybridPage(1, "scan", page_text="y" * 400, scores={"ocr": 0.95, "layout": 0.9}, scan_quality=good)
@@ -163,6 +215,15 @@ def test_a_hybrid_sidecar_without_vision_pages_ignores_the_page_prompt():
     assert is_outdated(_hybrid(pages=[{"extractor": "vision"}]), PROMPT_VERSION)
     assert is_outdated(_hybrid(hybrid_version="0"), PROMPT_VERSION)
     assert is_outdated(_hybrid(document_prompt_version="0"), PROMPT_VERSION)
+
+
+def test_hybrid_3_to_4_rereads_only_documents_with_a_chart_on_a_docling_page():
+    chart = [{"extractor": "docling", "images": [{"kind": "chart"}]}]
+    assert is_outdated(_hybrid(hybrid_version="3", pages=chart), PROMPT_VERSION)
+    assert not is_outdated(_hybrid(hybrid_version="3"), PROMPT_VERSION)
+    assert not is_outdated(_hybrid(hybrid_version="3", pages=[
+        {"extractor": "docling", "images": [{"kind": "photo"}]}]), PROMPT_VERSION)
+    assert is_outdated(_hybrid(hybrid_version="2"), PROMPT_VERSION)
 
 
 def test_scan_record_feeds_the_index(tmp_path):
