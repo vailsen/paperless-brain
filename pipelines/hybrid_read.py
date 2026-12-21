@@ -3,7 +3,8 @@
     page
      ├─ pre-check (pypdfium2, ms): digital | scan | empty
      ├─ digital → Docling on the text layer
-     │     ├─ parse/layout score low, or Docling kept too little of the layer → vision
+     │     ├─ text without a Unicode mapping (glyph codes), parse/layout score
+     │     │  low, or Docling kept too little of the layer → vision
      │     └─ layer lines Docling dropped → put back from the layer
      ├─ scan → Docling with full-page OCR, scan score measured
      │     ├─ scan score or OCR confidence low, little text → vision
@@ -33,7 +34,11 @@ log = logging.getLogger(__name__)
 #: 2: a form's labels and values on one line (`docling_reader.join_field_rows`).
 #: 3: OCR paragraphs that lost words read again (`services/line_check.py`),
 #:    tables read as blocks send the page to vision (`collapsed_tables`).
-HYBRID_VERSION = "3"
+#: 4: a chart's tick labels and marker glyphs dropped
+#:    (`docling_reader.prune_chart_labels`); a page whose text has no Unicode
+#:    mapping goes to vision (`text_layer.unmapped_share`). Scoped:
+#:    `sidecar_service._hybrid_outdated`.
+HYBRID_VERSION = "4"
 
 SCAN_COVERAGE = 0.85   # as page_images.SCAN_COVERAGE
 MIN_LETTERS = 40
@@ -54,6 +59,8 @@ class PageCheck:
     why: str
     letters: int = 0
     layer: str = ""
+    #: share of the characters without a Unicode mapping (`text_layer.unmapped_share`)
+    unmapped: float = 0.0
 
 
 @dataclass
@@ -103,6 +110,7 @@ def precheck(pdf_bytes: bytes) -> tuple[list[PageCheck], list[tuple[float, float
     import pypdfium2.raw as raw
 
     from services.doc_image_service import pdfium_lock
+    from services.text_layer import unmapped_share
 
     checks, sizes = [], []
     with pdfium_lock:
@@ -123,14 +131,16 @@ def precheck(pdf_bytes: bytes) -> tuple[list[PageCheck], list[tuple[float, float
                          for o in page.get_objects(filter=[raw.FPDF_PAGEOBJ_TEXT], max_depth=3)]
                 invisible = bool(modes) and all(m == raw.FPDF_TEXTRENDERMODE_INVISIBLE for m in modes)
                 # pdfium marks a soft hyphen as U+FFFE (or U+0002): the word is whole
-                text = re.sub(r"[\ufffe\u0002\xad]\s*", "", page.get_textpage().get_text_range())
+                textpage = page.get_textpage()
+                text = re.sub(r"[\ufffe\u0002\xad]\s*", "", textpage.get_text_range())
                 letters, junk = _letters_and_junk(text)
                 if biggest >= SCAN_COVERAGE:
                     checks.append(PageCheck("scan", f"image covers {biggest:.0%} of the page"))
                 elif invisible:
                     checks.append(PageCheck("scan", "only invisible text (an OCR layer)"))
                 elif letters >= MIN_LETTERS and junk <= letters * 0.05:
-                    checks.append(PageCheck("digital", f"{letters} letters", letters, text))
+                    checks.append(PageCheck("digital", f"{letters} letters", letters, text,
+                                            round(unmapped_share(textpage), 3)))
                 elif letters >= MIN_LETTERS:
                     checks.append(PageCheck("scan", f"broken text encoding ({junk} junk characters)"))
                 elif biggest > 0.2:
@@ -165,11 +175,13 @@ def _tokens(text: str) -> set[str]:
     return {re.sub(r"[.,/-]", "", t.lower()) for t in _TOK.findall(text)}
 
 
-def restore_lost_lines(md: str, layer: str, max_lines: int = 60) -> tuple[str, int]:
+def restore_lost_lines(md: str, layer: str, max_lines: int = 60,
+                       dropped: list[str] | None = None) -> tuple[str, int]:
     """Lines of the PDF's own text whose words Docling's page lacks (text inside
     a region it took for a picture), appended to the page. The layer's
-    spelling, its order."""
-    have = _tokens(md)
+    spelling, its order. `dropped`: text taken out on purpose (a chart's
+    ticks, `docling_reader.prune_chart_labels`), never brought back."""
+    have = _tokens(md) | _tokens("\n".join(dropped or []))
     lost = []
     for ln in layer.splitlines():
         ln = ln.strip()
@@ -188,7 +200,12 @@ def restore_lost_lines(md: str, layer: str, max_lines: int = 60) -> tuple[str, i
 def route_digital(p: HybridPage, check: PageCheck, profile) -> None:
     sc = p.scores
     chars = len(re.sub(r"\s+", "", p.page_text))
-    if check.letters and chars < check.letters * profile.min_cover:
+    from services.text_layer import UNMAPPED_MAX
+
+    if check.unmapped > UNMAPPED_MAX:
+        # Docling's text is the font's glyph codes too; its scores say 1.0.
+        p.route, p.why = "vision", f"{check.unmapped:.0%} of the text has no Unicode mapping"
+    elif check.letters and chars < check.letters * profile.min_cover:
         p.route, p.why = "vision", f"Docling kept {chars} of ~{check.letters} characters"
     elif sc.get("parse") is not None and sc["parse"] < profile.min_parse:
         p.route, p.why = "vision", f"parse score {sc['parse']} < {profile.min_parse}"
@@ -409,6 +426,7 @@ async def read(pdf_bytes: bytes, profile, vision, *, lang: str = "", log_fn=None
             p, c = pages[n - 1], checks[n - 1]
             p.scores = run.scores.get(n, {})
             try:
+                dropped = docling_reader.prune_chart_labels(run.doc, n)
                 p.page_text = docling_reader.page_markdown(run.doc, n)
             except Exception:  # noqa: BLE001
                 p.route, p.why = "vision", "Docling export failed"
@@ -419,7 +437,8 @@ async def read(pdf_bytes: bytes, profile, vision, *, lang: str = "", log_fn=None
                     continue
                 route_digital(p, c, profile)
             elif c.kind == "digital":
-                p.page_text, p.lines_restored = restore_lost_lines(p.page_text, c.layer)
+                p.page_text, p.lines_restored = restore_lost_lines(p.page_text, c.layer,
+                                                                   dropped=dropped)
                 route_digital(p, c, profile)
             else:
                 m = raw_quality.get(n)
