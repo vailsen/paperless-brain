@@ -7580,3 +7580,9 @@ msgstr "Nd"
 #, python-brace-format
 msgid "… +{n} more"
 msgstr "… +{n} więcej"
+
+msgid "Tick:"
+msgstr "Zaznacz:"
+
+msgid "This page"
+msgstr "Ta strona"

@@ -74,6 +74,44 @@ def _read_as_excerpt(sidecar: dict) -> bool:
     return plan(pages).long if pages else False
 
 
+def _chart_on_docling_page(sidecar: dict) -> bool:
+    """Hybrid 3 → 4 concerns a page Docling read (not vision) that holds a
+    chart: its ticks are dropped now. A page whose text has no Unicode mapping
+    goes to vision now too, but a sidecar cannot tell such a page from its
+    text (Docling's glyph codes look like account numbers); those documents
+    are read again by hand (the reading dialog's Read tab)."""
+    for p in sidecar.get("pages") or []:
+        if not isinstance(p, dict) or p.get("extractor") not in ("docling", "docling_ocr"):
+            continue
+        if any(isinstance(i, dict) and i.get("kind") == "chart" for i in p.get("images") or []):
+            return True
+    return False
+
+
+#: Hybrid versions in order, and the steps that concern only some documents
+#: (as `_SCOPED_CHANGES` for the page prompt).
+_HYBRID_VERSIONS: list[str] = ["1", "2", "3", "4"]
+_HYBRID_SCOPED: dict[tuple[str, str], object] = {
+    ("3", "4"): _chart_on_docling_page,
+}
+
+
+def _hybrid_outdated(sidecar: dict, current: str) -> bool:
+    version = str(sidecar.get("hybrid_version", ""))
+    if version == current:
+        return False
+    if version not in _HYBRID_VERSIONS or current not in _HYBRID_VERSIONS:
+        return True
+    i, j = _HYBRID_VERSIONS.index(version), _HYBRID_VERSIONS.index(current)
+    if i > j:
+        return True
+    for step in zip(_HYBRID_VERSIONS[i:j], _HYBRID_VERSIONS[i + 1 : j + 1]):
+        test = _HYBRID_SCOPED.get(step)
+        if test is None or test(sidecar):
+            return True
+    return False
+
+
 def is_outdated(sidecar: dict, current_version: str) -> bool:
     """Whether a re-ingest with the current prompt would change this sidecar.
 
@@ -87,7 +125,7 @@ def is_outdated(sidecar: dict, current_version: str) -> bool:
         from config.extraction_rules import DOCUMENT_PROMPT_VERSION
         from pipelines.hybrid_read import HYBRID_VERSION
 
-        if (str(sidecar.get("hybrid_version", "")) != HYBRID_VERSION
+        if (_hybrid_outdated(sidecar, HYBRID_VERSION)
                 or str(sidecar.get("document_prompt_version", "")) != DOCUMENT_PROMPT_VERSION):
             return True
         if _read_as_excerpt(sidecar) != bool(sidecar.get("excerpt")):
