@@ -233,9 +233,11 @@ def _sign_in_view(_) -> None:
                 ui.navigate.to("/login?step=after")
                 return
             code = r.get("error", "")
-            if code == "cancelled":
-                return
+            # "cancelled" is also what the browser says when it holds no passkey for
+            # this site; without a message the button would look dead.
             _show_error(err, {
+                "cancelled": _("No passkey was used. If this device has none yet, sign in another "
+                               "way and add one in Settings → Sign-in."),
                 "unknown": _("This passkey is not known here. Sign in another way and add it again."),
                 "pending": _("This passkey was set up with an older Paperless token. Sign in another "
                              "way and keep it in the review."),
