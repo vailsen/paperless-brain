@@ -287,6 +287,18 @@ def cpu_share(entry: dict) -> int:
     return round(100 * (size - vram) / size)
 
 
+def same_model(a: str, b: str) -> bool:
+    """Ollama lists "qwen3" as "qwen3:latest"."""
+    return a.removesuffix(":latest") == b.removesuffix(":latest")
+
+
+def holds(loaded: list[dict] | None, model: str) -> bool:
+    """Is `model` in memory, by a `loaded_models` answer? One whose engine
+    freed the VRAM (`asleep`) is not."""
+    return any(same_model(str(m.get("name") or m.get("model") or ""), model) and not m.get("asleep")
+               for m in loaded or [])
+
+
 async def loaded_models(base_url: str) -> list[dict] | None:
     """What sits in memory, from the server's own standard listing: the
     OpenAI-compatible `/v1/models`, where a server that says so marks each

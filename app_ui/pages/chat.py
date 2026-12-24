@@ -1754,6 +1754,18 @@ async def chat(finding: str = "", expert: str = "", dossier: str = "", embed: in
         _saved_name if any(m["name"] == _saved_name for m in _reg_models)
         else (_reg_models[0]["name"] if _reg_models else "")
     )
+    # Someone else is chatting with another model on the same host: start with
+    # theirs instead of making the host swap models. The saved choice stays.
+    from services import chat_model_use as _model_use
+
+    _shared_model_name = ""
+    _initial_rm = next((m for m in _reg_models if m["name"] == _initial_model_name), None)
+    # Short: a page that takes longer than NiceGUI's response timeout fails.
+    _in_use = await _model_use.conflict(_username, _initial_rm, timeout=1.5)
+    if _in_use:
+        _shared_rm = _model_use.entry_for(_reg_models, _initial_rm, _in_use)
+        if _shared_rm:
+            _initial_model_name = _shared_model_name = _shared_rm["name"]
 
     _reg_backends: dict = {}
     for _rm in _reg_models:
@@ -1785,6 +1797,9 @@ async def chat(finding: str = "", expert: str = "", dossier: str = "", embed: in
     _s: dict = {
         "messages": [],
         "running": False,
+        # (model, model someone else uses) the user chose to load anyway.
+        "model_use_ok": set(),
+        "asking_model": False,
         "stop_requested": False,
         "chat_model_name": _initial_model_name,
         "total_tokens": 0,
@@ -2128,6 +2143,46 @@ async def chat(finding: str = "", expert: str = "", dossier: str = "", embed: in
             from services.chat_service import _claude_ctx_window
             return _claude_ctx_window(rm.get("model", ""))
         return 0
+
+    def _reg_model(name: str) -> dict | None:
+        return next((m for m in _reg_models if m["name"] == name), None)
+
+    def _use_model(name: str) -> None:
+        """Switch this chat to `name` without asking and without saving it as
+        the user's choice."""
+        _s["chat_model_name"] = name  # first: the select's handler then has nothing to do
+        _s["context_window"] = 0
+        if _chat_model_sel is not None:
+            _chat_model_sel.set_value(name)
+        _update_context_progress()
+        _update_sync_block()
+
+    async def _ask_model_in_use(wanted: str, current: str = "") -> tuple[str | None, str]:
+        """Before `wanted` is loaded while someone else chats with another model
+        on its host (`services/chat_model_use.py`). Returns the answer —
+        "switch" also when there is nothing to ask — and the model offered
+        instead. `current`: the model the chat is on when the user picks."""
+        rm = _reg_model(wanted)
+        key = (wanted, _model_use.other_model(_username, rm))
+        if not key[1] or key in _s["model_use_ok"]:
+            return "switch", ""
+        active = await _model_use.conflict(_username, rm)
+        if not active:
+            return "switch", ""
+        from app_ui.model_in_use_dialog import ask
+
+        shared = _model_use.entry_for(_reg_models, rm, active)
+        cur = _reg_model(current)
+        # A cloud model, or one on another host, is no part of the swapping.
+        if cur and current != wanted and not _model_use.other_model(_username, cur):
+            stay = current
+        else:
+            stay = shared["name"] if shared else ""
+        with _dlg_host:
+            answer = await ask(_, wanted, shared["name"] if shared else active, stay)
+        if answer == "switch":
+            _s["model_use_ok"].add((wanted, active))
+        return answer, stay
 
     def _chat_uses_local_lane() -> bool:
         """True if the selected chat model runs on the local Ollama lane.
@@ -3169,11 +3224,22 @@ async def chat(finding: str = "", expert: str = "", dossier: str = "", embed: in
                                 .style("flex-shrink:0; width:13rem;")
                             )
 
-                            def _on_chat_model_change(e) -> None:
+                            if _shared_model_name:
+                                ui.notify(_("Someone else is chatting with {model}, so this chat starts "
+                                            "with it too.").format(model=_shared_model_name), type="info")
+
+                            async def _on_chat_model_change(e) -> None:
                                 name = e.value
+                                if name == _s["chat_model_name"]:
+                                    return
+                                answer, stay = await _ask_model_in_use(name, _s["chat_model_name"])
+                                if _chat_model_sel.value != name:
+                                    return  # picked again while the host was asked
+                                if answer != "switch":
+                                    _use_model(stay if answer == "stay" else _s["chat_model_name"])
+                                    return
                                 _s["chat_model_name"] = name
                                 set_pref("chat_model_name", name)
-                                rm = next((m for m in _reg_models if m["name"] == name), None)
                                 # Reset API-reported context_window so _get_model_ctx_win() takes over
                                 _s["context_window"] = 0
                                 _update_context_progress()
@@ -3576,6 +3642,32 @@ async def chat(finding: str = "", expert: str = "", dossier: str = "", embed: in
 }})();
 </script>""")
 
+                            def _warm_model() -> None:
+                                """The user starts a question: load a local model now
+                                (`services/chat_warm_up.py`), not when it is sent."""
+                                from nicegui import background_tasks
+
+                                from services import chat_warm_up
+
+                                if _s["running"] or sync_state.is_running[0]:
+                                    return
+                                name = _s.get("chat_model_name", "")
+                                rm = _reg_model(name)
+                                other = _model_use.other_model(_username, rm)
+                                if other and (name, other) not in _s["model_use_ok"]:
+                                    return  # sending asks first (`_ask_model_in_use`)
+                                _model_use.touch(_username, rm)
+                                backend = _reg_backends.get(name)
+                                if backend is not None and chat_warm_up.is_local(rm):
+                                    background_tasks.create(
+                                        chat_warm_up.warm(rm, backend.vision_client(), _username),
+                                        name="chat warm-up")
+
+                            # A key, not the value: a restored draft (layout.DRAFT_JS)
+                            # must not wake a sleeping host on its own.
+                            input_field.on("keydown", _warm_model, args=[], throttle=15.0,
+                                           trailing_events=False)
+
                             def _handle_send_or_stop() -> None:
                                 _live = _s.get("adopted")
                                 if _live and not _live["done"]:
@@ -3595,7 +3687,7 @@ async def chat(finding: str = "", expert: str = "", dossier: str = "", embed: in
                                 "width:44px; height:44px; border-radius:12px; cursor:pointer;"
                                 "background:var(--c-surface-2); flex-shrink:0;"
                                 "transition:background .2s, color .2s;"
-                            ):
+                            ).on("click", _warm_model, args=[]):
                                 ui.icon("mic").style("font-size:20px; color:var(--c-text-muted);")
 
                             send_btn = (
@@ -5544,6 +5636,7 @@ window.__openVaultNote = function(noteId) {{
                 _log.warning("could not store the chat turn", exc_info=True)
             # A refused send (empty, or a turn already running) touches nothing.
             if turn.get("started"):
+                _model_use.end(_username, turn.get("model"))
                 _s["running"] = False
                 _s["stop_requested"] = False
                 entry = _LIVE_TURNS.get(_username)
@@ -5571,8 +5664,22 @@ window.__openVaultNote = function(noteId) {{
         if sync_state.is_running[0] and _chat_uses_local_lane():
             ui.notify(_("Sync is currently running — please wait"), type="warning")
             return
+        if _s["asking_model"]:
+            return
+        _s["asking_model"] = True
+        try:
+            _answer, _stay = await _ask_model_in_use(_s["chat_model_name"])
+        finally:
+            _s["asking_model"] = False
+        if _answer is None:
+            return  # dismissed: the message stays in the input
+        if _answer == "stay":
+            _use_model(_stay)
         _s["running"] = True
         _turn["started"] = True
+        _turn["model"] = _reg_model(_s["chat_model_name"])
+        # (`_username` is re-bound further down in this function.)
+        _model_use.begin(ng_app.storage.user.get("paperless_user") or "", _turn["model"])
         _s["stop_requested"] = False
         # do_send runs as a background task with no UI slot (see `_handle_send_or_stop`):
         # a bare `ui.run_javascript` raised here and every send ended before it began.
