@@ -1,6 +1,7 @@
 .env
 .deploy.env
-.claude/
+.claude/*
+!.claude/rules/
 .nicegui/
 __pycache__
 /data/**
