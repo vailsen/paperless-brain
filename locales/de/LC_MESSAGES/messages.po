@@ -11068,6 +11068,10 @@ msgstr ""
 msgid "Sign in"
 msgstr "Anmelden"
 
+#: app_ui/pages/login.py:240
+msgid "No passkey was used. If this device has none yet, sign in another way and add one in Settings → Sign-in."
+msgstr "Es wurde kein Passkey verwendet. Falls dieses Gerät noch keinen hat, melde dich anders an und füge unter Einstellungen → Anmeldung einen hinzu."
+
 #: app_ui/pages/login.py:239
 msgid "This passkey is not known here. Sign in another way and add it again."
 msgstr ""
