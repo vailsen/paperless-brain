@@ -5,7 +5,8 @@ The chat page calls `warm(...)` at the first keystroke (or when a dictation
 starts), so a sleeping host boots and the model loads before the question is
 sent. A model already in memory gets no request: a server with one slot would
 drop the conversation's cached prompt for it, and the next answer would read
-everything again. Cloud models have nothing to load.
+everything again. Cloud models have nothing to load. The inbox loads the
+ingestion model the same way (`pipelines.inbox.warm_model`).
 """
 
 from __future__ import annotations
@@ -41,7 +42,7 @@ async def _needed(base_url: str, model: str) -> bool:
     return not inference_activity.holds(loaded, model)
 
 
-async def warm(model: dict | None, client, user: str = "") -> bool:
+async def warm(model: dict | None, client, user: str = "", purpose: str = "chat") -> bool:
     """Load `model` (a registry entry) through `client` (its vision client,
     whose `warm_up` asks for one token). True when a load was requested and
     answered. Never raises: the question itself reports a broken host."""
@@ -55,11 +56,12 @@ async def warm(model: dict | None, client, user: str = "") -> bool:
     try:
         if not await _needed(base_url, name):
             return False
-        inference_activity.purpose.set("chat")
+        inference_activity.purpose.set(purpose)
         inference_activity.user.set(user)
         # The worker starts no job with another model while this one loads.
         gpu_yield.touch()
-        gpu_yield.chat_touch()
+        if purpose == "chat":
+            gpu_yield.chat_touch()
         secs = await client.warm_up()
         if secs is not None:
             log.info("[chat-warm-up] %s ready after %.1f s", name, secs)

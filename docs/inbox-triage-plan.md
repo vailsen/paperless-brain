@@ -373,3 +373,19 @@ and any write.** Shapes: `tests/fixtures/inbox_paperless.json`.
   field rule's single value does not hold a card back.
 - A file Docling cannot open (not a PDF, password) is analysed from Paperless' own text.
 - "Leave" takes the card away for this visit.
+
+## After the first use (2026-12-28)
+
+- The ingestion model loads as soon as the page knows a document is waiting (`warm_model`), while
+  Docling reads. Measured on the first real document: 55 s for the model's part, most of it loading.
+- The filing request runs **without thinking**: about 1 s instead of 5–20 s, and on 11 filed
+  documents compared the same number of hits for correspondent, type and date.
+- A general existing type ("Information") stays the model's answer; beside it the model may name a
+  more exact new one (`specific`). It is offered, never preselected, and is no vote.
+- "Analyse again" keeps Docling's text (same file, same text) and what the user turned down.
+- Delete moves the document to Paperless' trash, after a question. Offered to superusers, and
+  with `delete_document` on one's own or unowned documents (source: `PaperlessObjectPermissions`).
+- Accept asks for owner and permissions when the user never opened them on the card; not with
+  remembered settings (shown open on the card) or where only the owner may change them. "Accept
+  all" says once how many were not looked at.
+- Superusers are no choice for a right. They stay a choice as owner.
