@@ -95,6 +95,11 @@ class VisionClient(ABC):
         check of `services.number_check`). Default: `_vision_text`."""
         return await self._vision_text(prompt, image_b64)
 
+    async def _text_quick(self, prompt: str) -> str:
+        """`_text` without the model's thinking where the server can switch it
+        off. Default: `_text`."""
+        return await self._text(prompt)
+
     async def _ping(self) -> None:
         """The smallest request that makes the server load the model."""
         await self._text(WARM_UP_PROMPT)
@@ -305,11 +310,12 @@ class VisionClient(ABC):
         _yield_touch()
         return (await self._vision_quick(prompt, base64.b64encode(jpeg).decode("utf-8"))).strip()
 
-    async def text_answer(self, prompt: str) -> str:
+    async def text_answer(self, prompt: str, quick: bool = False) -> str:
         """One text-only request to the ingestion model (no image), e.g. the
-        picture context pass (`services.picture_context`)."""
+        picture context pass (`services.picture_context`). `quick`: without
+        the model's thinking, where the server can switch it off."""
         _yield_touch()
-        return (await self._text(prompt)).strip()
+        return (await (self._text_quick if quick else self._text)(prompt)).strip()
 
     async def describe_for_title(self, summary: str) -> tuple[str, str]:
         """(document type, subject) for a document title, from its summary.
@@ -652,11 +658,28 @@ class OpenAICompatibleVisionClient(VisionClient):
         await self._post({"model": self.model, "messages": [{"role": "user", "content": WARM_UP_PROMPT}],
                           "stream": False, "max_tokens": 1}, timeout=model_host.read_timeout(120))
 
-    async def _vision_quick(self, prompt: str, image_b64: str) -> str:
+    async def _post_quick(self, body: dict, timeout) -> str:
         # `reasoning_effort: "none"` turns thinking off on Ollama's /v1 and on
         # Basalt (measured: 0 reasoning tokens); a server that rejects the
         # field gets the request without it.
-        body = {
+        try:
+            data = await self._post({**body, "reasoning_effort": "none"}, timeout=timeout)
+        except httpx.HTTPStatusError as exc:
+            if exc.response.status_code != 400:
+                raise
+            data = await self._post(body, timeout=timeout)
+        return data["choices"][0]["message"]["content"]
+
+    async def _text_quick(self, prompt: str) -> str:
+        return await self._post_quick({
+            "model": self.model,
+            "messages": [{"role": "user", "content": prompt}],
+            "stream": False,
+            **self._sampling,
+        }, model_host.read_timeout(120))
+
+    async def _vision_quick(self, prompt: str, image_b64: str) -> str:
+        return await self._post_quick({
             "model": self.model,
             "messages": [{
                 "role": "user",
@@ -667,15 +690,7 @@ class OpenAICompatibleVisionClient(VisionClient):
             }],
             "stream": False,
             **self._page_sampling(),
-        }
-        try:
-            data = await self._post({**body, "reasoning_effort": "none"},
-                                    timeout=model_host.read_timeout(300))
-        except httpx.HTTPStatusError as exc:
-            if exc.response.status_code != 400:
-                raise
-            data = await self._post(body, timeout=model_host.read_timeout(300))
-        return data["choices"][0]["message"]["content"]
+        }, model_host.read_timeout(300))
 
 
 class AnthropicVisionClient(VisionClient):

@@ -20,6 +20,10 @@ paths:
 - **Merging is code.** Preselected = two sources agree, or a lone opinion for an empty field whose
   checks pass. A date and a new correspondent must stand in the text. A similar name is offered, never
   merged. Paperless caches its suggestions for all users: ids the user cannot see are dropped.
+- **The model answers without thinking** (`text_answer(quick=True)`) and is loaded when the page
+  opens (`warm_model`). Its `specific` type is an extra offer (`Opinion.extra`): never picked, no vote.
+- **Delete** goes through `PaperlessClient.delete_document` (checks `modified`), always after a question.
+- **Accept asks for owner and permissions** when the card's fold was never opened and nothing is remembered.
 - **Custom fields come from field rules only.** Nothing found on the pages read is "later", not
   empty, when the rule looks further; `total_pages` in the short sidecar keeps "last page" right.
   A rule's scope is judged by the card's values.

@@ -94,9 +94,13 @@ def reject(user: str, doc_id: int, field: str, key: str) -> None:
         _write(_user_path(user), data)
 
 
+def forget_text(doc_id: int) -> None:
+    _text_path(doc_id).unlink(missing_ok=True)
+
+
 def forget(user: str, doc_id: int) -> None:
     """The document left the inbox: its text and this user's records go."""
-    _text_path(doc_id).unlink(missing_ok=True)
+    forget_text(doc_id)
     data = load(user)
     a = data["docs"].pop(str(doc_id), None)
     b = data["rejected"].pop(str(doc_id), None)

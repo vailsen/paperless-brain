@@ -149,9 +149,12 @@ async def archive_opinions(client, doc_id: int, text: str, skip_tags: set[int]) 
         log.warning("[inbox] #%s: neighbours failed: %s", doc_id, exc)
         return {}
     # Asked as the user, and only what was asked for counts.
-    return tri.neighbour_votes([(best[d.id], {
+    docs = sorted((d for d in docs if d.id in best), key=lambda d: best[d.id])
+    out = tri.neighbour_votes([(best[d.id], {
         "correspondent": d.correspondent_id, "document_type": d.document_type_id,
-        "storage_path": d.storage_path_id, "tags": d.tag_ids}) for d in docs if d.id in best], skip_tags)
+        "storage_path": d.storage_path_id, "tags": d.tag_ids}) for d in docs], skip_tags)
+    out["near"] = [{"id": d.id, "title": d.title or "", "pages": d.page_count or 1} for d in docs]
+    return out
 
 
 # ── field rules ───────────────────────────────────────────────────────────────
@@ -369,6 +372,7 @@ async def analyse(user: str, doc, token: str, client, vision, names: Names, on_s
         paperless_opinions(client, doc.id), archive_opinions(client, doc.id, plain, names.skip_tags),
         rule_values(user, doc, text, defs, token))
     rec = {"modified": stamp(doc), "stage": "code", "ai_error": "", "text_source": text["source"],
+           "near": archive.get("near") or [],   # what "Archive" compared with
            "read_pages": len(text["pages"]), "total_pages": text["total_pages"], "rules": rows,
            "scan_pages": [p["page_number"] for p in text["pages"] if p["scan"]],
            "fields": merge_fields(doc, [ours, archive], names, plain, store.rejected(user, doc.id))}
@@ -380,7 +384,7 @@ async def analyse(user: str, doc, token: str, client, vision, names: Names, on_s
         if not plain.strip():
             raise ValueError("the document has no text")
         answer = await vision.text_answer(build(
-            plain, {k: list(v.values()) for k, v in names.kinds.items()}, _archive_language_name()))
+            plain, {k: list(v.values()) for k, v in names.kinds.items()}, _archive_language_name()), quick=True)
         ai = tri.ai_opinions(tri.parse_answer(answer), names.kinds, plain, names.can_add)
         similar = ai.pop("similar")
         sources.append(ai)
@@ -418,6 +422,30 @@ def run_of(user: str) -> Run:
     return _RUNS.setdefault(user, Run())
 
 
+async def warm_model(user: str, token: str) -> None:
+    """Load the ingestion model as soon as the inbox has a document: the
+    analysis reads the pages meanwhile, and a reading after Accept needs it
+    too. Does nothing for a cloud model, a loaded one or a busy host."""
+    from services import chat_warm_up
+    from services.vision import OllamaVisionClient, OpenAICompatibleVisionClient, build_vision_client
+    from services.model_registry import get_by_name
+    from services.user_prefs import bind_user
+    from werkbank.settings_store import get_ingest_model_name
+
+    try:
+        bind_user(user)
+        vision = build_vision_client(user, token)
+        if isinstance(vision, OllamaVisionClient):
+            entry = {"backend": "ollama", "lane": "local", "base_url": vision.base_url, "model": vision.model}
+        elif isinstance(vision, OpenAICompatibleVisionClient):
+            entry = get_by_name(get_ingest_model_name(), user, token)
+        else:
+            return
+        await chat_warm_up.warm(entry, vision, user, purpose="ingest")
+    except Exception:  # noqa: BLE001 — the analysis itself reports a broken model
+        log.info("[inbox] loading the model failed", exc_info=True)
+
+
 def needs_analysis(user: str, doc) -> bool:
     rec = store.record(user, doc.id, stamp(doc))
     return rec is None or rec.get("stage") != "done"
@@ -435,7 +463,12 @@ def ensure(user: str, token: str, client, account: dict, docs: list) -> Run:
 
 
 def retry(user: str, token: str, client, account: dict, doc) -> Run:
-    """Analyse this document again, next."""
+    """Analyse this document again, next. Docling's text of an unchanged file
+    is the same and stays; Paperless' own text was a way out, so Docling
+    tries again."""
+    text = store.load_text(doc.id, stamp(doc))
+    if text and text.get("source") == "paperless":
+        store.forget_text(doc.id)
     data = store.load(user)["docs"].get(str(doc.id))
     if data:
         store.save_record(user, doc.id, {**data, "stage": "code", "ai_error": ""})
@@ -565,6 +598,16 @@ async def accept(user: str, token: str, client, doc, choice: Choice) -> str:
         return await _read(user, token, client, doc)
 
 
+async def delete(user: str, client, doc) -> None:
+    """Move the document to Paperless' trash. Raises `DocumentChanged` or
+    `PaperlessRefused` with nothing deleted."""
+    async with _ACCEPT_LOCKS.setdefault(user, asyncio.Lock()):
+        await client.delete_document(doc.id, modified=stamp(doc))
+        store.forget(user, doc.id)
+        run = run_of(user)
+        run.queue = [d for d in run.queue if d.id != doc.id]
+
+
 async def _read(user: str, token: str, client, doc) -> str:
     from pipelines import ingest_job
     from services import ingest_profiles
@@ -591,6 +634,13 @@ def may_set_access(account: dict, owner: int | None) -> bool:
     """Paperless lets the owner (or a superuser) change owner and
     permissions, and anyone who may change it those of a document without owner."""
     return bool(account.get("superuser")) or owner is None or owner == account.get("id")
+
+
+def may_delete(account: dict, owner: int | None) -> bool:
+    """Deleting needs the global right and, on a document that belongs to
+    someone else, more than the change right: Paperless refuses that."""
+    return bool(account.get("superuser")) or (
+        "delete_document" in (account.get("permissions") or ()) and owner in (None, account.get("id")))
 
 
 def still_visible(account: dict, access: dict) -> bool:
