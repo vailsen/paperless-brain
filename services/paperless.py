@@ -369,7 +369,28 @@ class PaperlessClient:
     async def named(self, endpoint: str, label: str = "name") -> dict[int, str] | None:
         """``{id: name}`` of an endpoint, asked now; None when this token may
         not list it (`users` and `groups` need a permission of their own)."""
-        out: dict[int, str] = {}
+        rows = await self._rows(endpoint)
+        return None if rows is None else {int(x["id"]): str(x.get(label) or "") for x in rows}
+
+    async def users(self) -> tuple[dict[int, str] | None, set[int]]:
+        """``{id: name}`` as `named`, and the superusers among them."""
+        rows = await self._rows("users")
+        return (None if rows is None else {int(x["id"]): str(x.get("username") or "") for x in rows},
+                {int(x["id"]) for x in rows or [] if x.get("is_superuser")})
+
+    async def delete_document(self, doc_id: int, *, modified: str) -> None:
+        """Move a document to Paperless' trash. One changed since `modified`
+        raises `DocumentChanged` and stays."""
+        async with httpx.AsyncClient(headers=self.headers, timeout=60) as client:
+            cur = await self._document_state(client, doc_id)
+            if not same_instant(cur.get("modified"), modified):
+                raise DocumentChanged(doc_id)
+            r = await client.delete(f"{self.base_url}/api/documents/{doc_id}/")
+        if r.status_code >= 400:
+            raise PaperlessRefused(r)
+
+    async def _rows(self, endpoint: str) -> list[dict] | None:
+        out: list[dict] = []
         page = 1
         async with httpx.AsyncClient(headers=self.headers, timeout=30) as client:
             while True:
@@ -378,7 +399,7 @@ class PaperlessClient:
                     return None
                 r.raise_for_status()
                 body = r.json()
-                out.update({int(x["id"]): str(x.get(label) or "") for x in body.get("results") or []})
+                out += body.get("results") or []
                 if not body.get("next"):
                     return out
                 page += 1

@@ -17,6 +17,10 @@ in the style of the existing ones and set "new": true.
 name must be written as the document prints it.
 - The date is the document's own date (issued, written), as YYYY-MM-DD — not a due date, a period or a print date.
 - Tags: only those that clearly fit, at most 5; none is a good answer.
+- "specific" is almost always "". Only when the document type you chose is a catch-all that would fit nearly \
+any letter (information, letter, other), leave that type in "name" and put a short new name in "specific" for what the document wants from its reader \
+or does for them: a kind that comes again, like a reminder to pay, without senders, products or dates. A type \
+that already says what the document is (an invoice, a statement, a certificate) needs none.
 - Leave a value empty ("") when the document does not tell. Never guess.
 - "reason": one short sentence in {language}, naming what in the document tells it.
 - New names for types and tags are in {language}.
@@ -27,7 +31,7 @@ Existing tags: {tags}
 {storage_list}
 Answer with JSON only, no prose and no code fence:
 {{"correspondent": {{"name": "", "new": false, "reason": ""}}, \
-"document_type": {{"name": "", "new": false, "reason": ""}}, \
+"document_type": {{"name": "", "new": false, "specific": "", "reason": ""}}, \
 "tags": [{{"name": "", "new": false, "reason": ""}}], \
 "date": {{"value": "", "reason": ""}}{storage_shape}}}
 

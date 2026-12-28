@@ -147,3 +147,16 @@ def test_all_agree():
     assert not tri.all_agree(_rec(document_type={"pick": "new:x", "agreed": True}))
     assert not tri.all_agree(_rec(tags={"picks": [], "agreed": False}))
     assert not tri.all_agree({**_rec(), "rules": [{"status": "ambiguous"}]})
+
+
+def test_a_more_exact_type_is_offered_beside_a_general_one():
+    kinds = {**KIND_NAMES, "document_types": {20: "Rechnung", 6: "Information"}}
+    general = {"name": "Information", "specific": "Rücksendeerinnerung"}
+    ops = tri.ai_opinions(_answer(document_type=general), kinds, TEXT, ALL)["document_type"]
+    m = tri.merge_single(ops, kinds["document_types"], None)
+    assert [o["name"] for o in m.options] == ["Information", "Rücksendeerinnerung"]
+    assert m.pick == "id:6"          # offered, neither chosen nor in the way
+    # Existing, without the right to add, or beside a new name: nothing extra.
+    for entry, can in ((dict(general, specific="rechnung"), ALL), (general, {"tags"}),
+                       (dict(general, name="Neu", new=True), ALL), (dict(general, specific=5), ALL)):
+        assert not [o for o in tri.ai_opinions(_answer(document_type=entry), kinds, TEXT, can)["document_type"] if o.extra]
