@@ -49,6 +49,8 @@ _JOB: dict = {
     # a sample per second of what works — `docs` and `samples` stay after the
     # run until the next one starts.
     "docs": [], "samples": deque(maxlen=SAMPLES_MAX), "tps": None, "phase_started": 0.0,
+    # Whether the reader still takes documents (`add`): until its last one is read.
+    "open": False,
     "llm": "", "embedder": "", "eta_rest": 0.0, "eta_cur": 0.0,
 }
 
@@ -58,6 +60,8 @@ EMBED_QUEUE_MAX = 3
 #: Docling conversions running ahead of the reading (`hybrid_read.DoclingAhead`).
 _AHEADS: list = []
 _TASK: list = [None]
+#: The running run's items — the reader iterates this very list, so `add` grows the run.
+_ITEMS: list[Item] = []
 
 
 def _log(msg: str) -> None:
@@ -106,9 +110,10 @@ async def indexed_ids() -> set[int]:
 
 
 async def candidates(client) -> dict:
-    """{"new": rows, "outdated": rows, "read": rows} of the documents `client`
+    """{"new": rows, "outdated": rows, "read": rows, "inbox": rows} of the documents `client`
     (the user's own, scoped) can see. A row: id, title, created, pages,
-    correspondent; outdated and read rows also version, profile, extractor,
+    correspondent. Also "inbox": the documents held back by the no-ingest tag
+    that the user may change (`pipelines/inbox.py`). Outdated and read rows also version, profile, extractor,
     vision_pages, read_on, scan_score. "read" is every document with a sidecar
     (outdated ones included): the overview, and what may be read again."""
     from config.extraction_rules import PROMPT_VERSION
@@ -124,6 +129,7 @@ async def candidates(client) -> dict:
                 "pages": d.page_count, "correspondent": d.correspondent or ""}
 
     new = [_row(d) for d in docs if d.id not in have and not (skip_tag and skip_tag in (d.tags or []))]
+    inbox = [_row(d) for d in docs if skip_tag and skip_tag in (d.tags or []) and d.user_can_change is not False]
     by_id = {d.id: d for d in docs}
     outdated, read = [], []
     for r in await asyncio.to_thread(reingest.overview, PROMPT_VERSION, set(by_id)):
@@ -137,7 +143,7 @@ async def candidates(client) -> dict:
             outdated.append(row)
     for rows in (new, outdated, read):
         rows.sort(key=lambda r: r["created"], reverse=True)
-    return {"new": new, "outdated": outdated, "read": read}
+    return {"new": new, "outdated": outdated, "read": read, "inbox": inbox}
 
 
 # ── the run ───────────────────────────────────────────────────────────────────
@@ -175,7 +181,39 @@ async def start(items: list[Item], username: str, token: str, client) -> str | N
                      "state": "waiting", "step": ""} for i in items]
     sync_state.is_running[0] = True
     sync_state.stop_requested[0] = False
+    global _ITEMS
+    _ITEMS, _JOB["open"] = items, True   # `add` may come before the task's first step
     _TASK[0] = asyncio.create_task(_run(items, username, token, client, vision))
+    return None
+
+
+async def add(items: list[Item], username: str, client) -> str | None:
+    """Append documents to `username`'s own running run; None, or why not
+    ("closed": no run of theirs still reading — "empty": none readable). New
+    documents only, checked like `start` checks them."""
+    def is_open() -> bool:
+        return bool(_JOB["running"] and _JOB["open"] and _JOB["user"] == username and not _stopped())
+
+    if any(i.redo for i in items):
+        raise ValueError("add takes new documents only")
+    if not is_open():
+        return "closed"
+    allowed = await client.readable_ids([i.doc_id for i in items]) if items else set()
+    if not is_open():   # its last document was read while we asked Paperless
+        return "closed"
+    known = {i.doc_id for i in _ITEMS}
+    items = [i for i in items if i.doc_id in allowed]
+    if not items:
+        return "empty"
+    for it in items:
+        if it.doc_id in known:
+            continue
+        known.add(it.doc_id)
+        _JOB["docs"].append({"id": it.doc_id, "title": it.title, "pages": it.pages, "redo": False,
+                             "state": "waiting", "step": ""})
+        _JOB["total"] += 1
+        _ITEMS.append(it)
+        _log(f"Added #{it.doc_id} to the run")
     return None
 
 
@@ -291,6 +329,9 @@ async def _run(items: list[Item], username: str, token: str, client, vision) -> 
                                   thumbnail_service)
     from services.user_prefs import bind_user, get_pref
 
+    global _ITEMS
+    _ITEMS = items
+    _JOB["open"] = True
     # Preferences are read by name from here on: the page may be long gone.
     bind_user(username)
     model = getattr(vision, "model", "") or "?"
@@ -409,7 +450,8 @@ async def _run(items: list[Item], username: str, token: str, client, vision) -> 
                     log.warning("ingest #%s failed: %s", it.doc_id, exc)
                 _JOB["eta"] = _eta(items, i)
                 await asyncio.sleep(0)
-            _JOB.update(current=None, current_title="")
+            # No await since the loop saw its last item: nothing slips in between.
+            _JOB.update(current=None, current_title="", open=False)
             await to_store.put(None)
 
         async def _storer() -> None:
@@ -473,7 +515,7 @@ async def _run(items: list[Item], username: str, token: str, client, vision) -> 
     finally:
         if not warm.done():
             warm.cancel()
-        _JOB.update(running=False, stop=False, current=None, current_title="", eta=0.0,
+        _JOB.update(running=False, open=False, stop=False, current=None, current_title="", eta=0.0,
                     finished=_JOB["finished"] + 1)
         sync_state.is_running[0] = False
         sync_state.stop_requested[0] = False

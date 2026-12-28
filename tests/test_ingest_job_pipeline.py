@@ -155,3 +155,23 @@ def test_no_reading_ahead_without_the_switch(run_env, monkeypatch):
     monkeypatch.setattr(ingest_mod, "ingest_document", _seen)
     asyncio.run(ingest_job._run(_items(2), "u", "", None, object()))
     assert got == [None, None]
+
+
+def test_a_document_added_while_reading_is_read_in_the_same_run(run_env, monkeypatch):
+    import pipelines.ingest as ingest_mod
+
+    inner = ingest_mod.ingest_document
+
+    class _Client:
+        async def readable_ids(self, ids):
+            return set(ids)
+
+    async def _adding(doc_id, *a, **k):
+        if doc_id == 1:   # the last document of the run, being read
+            assert await ingest_job.add([ingest_job.Item(9, "hybrid")], "u", _Client()) is None
+        return await inner(doc_id, *a, **k)
+
+    monkeypatch.setattr(ingest_mod, "ingest_document", _adding)
+    asyncio.run(ingest_job._run(_items(1), "u", "", None, object()))
+    assert "store-end 9" in run_env and ingest_job._JOB["ingested"] == 2
+    assert not ingest_job._JOB["open"]

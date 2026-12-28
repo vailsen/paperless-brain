@@ -33,6 +33,7 @@ class Module:
 MODULES: tuple[Module, ...] = (
     Module("dashboard", "dashboard", N_("Dashboard"), "/", optional=False),
     Module("chat", "chat", N_("Chat"), "/chat", optional=False),
+    Module("inbox", "inbox", N_("Document inbox"), "/inbox"),
     Module("findings", "lightbulb", N_("Findings"), "/findings"),
     Module("vault", "note_alt", N_("Note vault"), "/brain"),
     Module("research", "auto_awesome", N_("Deep research"), "/werkbank"),
@@ -48,7 +49,12 @@ LAST = "last"
 
 
 def available(m: Module) -> bool:
-    """Installed at all — findings only with PROACTIVE_ENABLED."""
+    """Installed at all — findings only with PROACTIVE_ENABLED, the inbox only
+    with a no-ingest tag (what waits there carries it)."""
+    if m.key == "inbox":
+        from werkbank.settings_store import get_no_ingest_tag
+
+        return bool((get_no_ingest_tag() or "").strip())
     if m.key == "findings":
         from config.proactive import is_enabled
 

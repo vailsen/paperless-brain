@@ -1,8 +1,7 @@
 # Inbox triage: suggestions before reading
 
-Status: **plan, agreed in discussion (2026-12-28), not built.** Implementation by local
-Claude Code, phase by phase. Every Paperless API fact marked *(verify)* is checked against
-the real instance in phase 0 before code relies on it.
+Status: **built (2026-12-28), phases 0–4.** Agreed in discussion the same day. What the code must
+keep: `.claude/rules/inbox.md`. The Paperless facts it rests on: "API facts" at the end.
 
 ## Why
 
@@ -339,3 +338,38 @@ one-line pointer wherever the module list lives.
 - Dashboard banner pattern: `_glossary_banner` in `app_ui/pages/dashboard.py`; module
   registry `app_ui/modules.py`.
 - Prefs: `services/user_prefs.get_pref` / `set_pref`.
+
+## API facts (phase 0)
+
+Paperless-ngx 3.6.3, API version 10. *Read* = asked of the real instance with the superuser's
+token on 2026-12-28 (reads only). *Source* = `serialisers.py`, `views.py`, `permissions.py`,
+`matching.py`, `models.py` of tag v3.6.3. **Not tried on the real instance: a normal user's token,
+and any write.** Shapes: `tests/fixtures/inbox_paperless.json`.
+
+- `GET /api/documents/{id}/suggestions/` → `{correspondents, tags, document_types, storage_paths:
+  [ids], dates: ["YYYY-MM-DD"]}` (read). It needs the change right, else 403, and is **cached per
+  document, not per user**, so an id may be one this user cannot see (source).
+- `tags__id__all=<id>` filters; an unknown filter returns everything (read). The client checks
+  the tag again.
+- `user_can_change` comes in the normal answer, `permissions` only with `full_perms=true`, never
+  both (read, source).
+- `/api/ui_settings/`: `user {id, username, is_superuser, groups}` and `permissions`, names without
+  the app label: `add_tag`, `add_correspondent`, `add_documenttype`, `change_document` (read).
+- `matching_algorithm`: 6 = Auto, the default is 1 = "Any word" (source; choices read).
+- Creating: an explicit `owner: null` is kept, a missing `owner` becomes the user;
+  `set_permissions` is accepted. Name and owner are unique together → 400 (source).
+- Owner or permissions of a document: the owner, a superuser, or anyone with the change right
+  when it has no owner; otherwise 403 "Insufficient permissions." (source).
+- `/api/users/`, `/api/groups/` need `view_user` / `view_group`, else 403 (source).
+
+## Decided while building
+
+- A lone opinion fills only an **empty** field; a value that is set stays unless two sources agree
+  on another one. The date is the exception: Paperless always sets one, so a lone, checked
+  opinion may replace it.
+- A rule's **scope is judged by what the card holds**, not by the document as it arrived: a new
+  document has no type yet, and a rule limited to a type would never show.
+- "Accept all that agree" wants agreement on correspondent, type and date, and no open tag. A
+  field rule's single value does not hold a card back.
+- A file Docling cannot open (not a PDF, password) is analysed from Paperless' own text.
+- "Leave" takes the card away for this visit.

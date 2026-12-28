@@ -27,6 +27,7 @@ class PaperlessDocument(BaseModel):
     # (`services/expert_scope.py`) matches on, since names can be renamed.
     correspondent_id: Optional[int] = None
     document_type_id: Optional[int] = None
+    storage_path_id: Optional[int] = None
     tag_ids: list[int] = []
     # Paperless custom fields, definitions merged in (`services/custom_fields.py`).
     custom_fields: list[FieldValue] = []

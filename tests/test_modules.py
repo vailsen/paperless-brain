@@ -55,11 +55,14 @@ def test_hidden_experts_module_keeps_the_default_expert(prefs, monkeypatch):
 def test_visible_modules_drop_hidden_ones(prefs, monkeypatch):
     import config.proactive
 
+    from werkbank import settings_store
+
     monkeypatch.setattr(config.proactive, "is_enabled", lambda: True)
+    monkeypatch.setattr(settings_store, "get_no_ingest_tag", lambda: "To-Do")
     modules.set_hidden({"vault", "experts"})
     keys = [m.key for m in modules.visible_modules()]
     # An explicit list (Settings > Modules) shows benchmark unless it is in it.
-    assert keys == ["dashboard", "chat", "findings", "research", "browser", "benchmark"]
+    assert keys == ["dashboard", "chat", "inbox", "findings", "research", "browser", "benchmark"]
     monkeypatch.setattr(config.proactive, "is_enabled", lambda: False)
     assert "findings" not in [m.key for m in modules.visible_modules()]
 
@@ -79,3 +82,10 @@ def test_benchmark_is_hidden_until_shown(prefs):
     assert modules.hidden() == {"browser"} and prefs["shown_modules"] == ["benchmark"]
     modules.set_hidden({"benchmark"})
     assert "benchmark" in modules.hidden() and prefs["shown_modules"] == []
+
+
+def test_no_inbox_without_a_no_ingest_tag(prefs, monkeypatch):
+    from werkbank import settings_store
+
+    monkeypatch.setattr(settings_store, "get_no_ingest_tag", lambda: "")
+    assert "inbox" not in [m.key for m in modules.visible_modules()]
