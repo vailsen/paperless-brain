@@ -145,6 +145,48 @@ class FieldConflict(Exception):
         self.doc_id, self.field_id, self.current = doc_id, field_id, current
 
 
+class DocumentChanged(Exception):
+    """The document was changed in Paperless since it was read."""
+
+
+class PaperlessRefused(Exception):
+    """Paperless answered a write with an error; the text is its own message."""
+
+    def __init__(self, resp: httpx.Response):
+        self.status = resp.status_code
+        super().__init__(self._message(resp))
+
+    @staticmethod
+    def _message(resp: httpx.Response) -> str:
+        try:
+            body = resp.json()
+        except ValueError:
+            return f"HTTP {resp.status_code}"
+
+        def texts(x) -> list[str]:
+            if isinstance(x, dict):
+                return [t for v in x.values() for t in texts(v)]
+            if isinstance(x, list):
+                return [t for v in x for t in texts(v)]
+            return [str(x)]
+
+        return "; ".join(texts(body))[:300] or f"HTTP {resp.status_code}"
+
+
+#: Paperless' `MatchingModel.MATCH_AUTO`.
+MATCH_AUTO = 6
+
+
+def same_instant(a, b) -> bool:
+    """Two timestamps of Paperless', whatever their spelling ("Z", "+01:00")."""
+    from datetime import datetime
+
+    try:
+        return datetime.fromisoformat(str(a)) == datetime.fromisoformat(str(b))
+    except (TypeError, ValueError):
+        return bool(a) and str(a) == str(b)
+
+
 class PaperlessClient:
     """Wraps the Paperless-ngx REST API."""
 
@@ -165,7 +207,7 @@ class PaperlessClient:
     LIST_FIELDS = (
         "id", "title", "correspondent", "document_type", "tags", "owner", "created",
         "added", "modified", "original_file_name", "mime_type", "page_count", "notes",
-        "custom_fields", "user_can_change",
+        "custom_fields", "user_can_change", "storage_path",
     )
 
     # Custom field definitions per token (field permissions are per user in
@@ -281,26 +323,134 @@ class PaperlessClient:
                 f"{self.base_url}/api/documents/{doc_id}/", params={"fields": "id,custom_fields"},
             )
             cur.raise_for_status()
-            merged: dict[int, object] = {
-                int(f["field"]): f.get("value") for f in cur.json().get("custom_fields") or []
-            }
-            for fid, want in (expect or {}).items():
-                have = merged.get(int(fid))
-                if (have in (None, "", [])) != (want in (None, "", [])) or (
-                    want not in (None, "", []) and str(have) != str(want)
-                ):
-                    raise FieldConflict(doc_id, int(fid), have)
-            for fid, value in changes.items():
-                if value is ...:
-                    merged.pop(int(fid), None)
-                else:
-                    merged[int(fid)] = value
+            merged = self._merge_fields(doc_id, cur.json().get("custom_fields"), changes, expect)
             resp = await client.patch(
                 f"{self.base_url}/api/documents/{doc_id}/",
-                json={"custom_fields": [{"field": f, "value": v} for f, v in merged.items()]},
+                json={"custom_fields": merged},
             )
         resp.raise_for_status()
         return resp.json().get("custom_fields") or []
+
+    @staticmethod
+    def _merge_fields(doc_id: int, current: list[dict] | None, changes: dict[int, object],
+                      expect: dict[int, object] | None) -> list[dict]:
+        """The whole `custom_fields` list to write: `current` with `changes`
+        (`...` = take the field off). `FieldConflict` when a value is no
+        longer what `expect` says."""
+        merged: dict[int, object] = {int(f["field"]): f.get("value") for f in current or []}
+        for fid, want in (expect or {}).items():
+            have = merged.get(int(fid))
+            if (have in (None, "", [])) != (want in (None, "", [])) or (
+                want not in (None, "", []) and str(have) != str(want)
+            ):
+                raise FieldConflict(doc_id, int(fid), have)
+        for fid, value in changes.items():
+            if value is ...:
+                merged.pop(int(fid), None)
+            else:
+                merged[int(fid)] = value
+        return [{"field": f, "value": v} for f, v in merged.items()]
+
+    # ── The inbox (docs/inbox-triage-plan.md) ────────────────────────────────
+
+    async def account(self) -> dict:
+        """The token's user as `/api/ui_settings/` tells it: ``{"id",
+        "username", "superuser", "groups": [ids], "permissions": {"add_tag",
+        …}}`` (Paperless strips the app label from the names)."""
+        async with httpx.AsyncClient(headers=self.headers, timeout=30) as client:
+            r = await client.get(f"{self.base_url}/api/ui_settings/")
+        r.raise_for_status()
+        body = r.json()
+        user = body.get("user") or {}
+        return {"id": user.get("id"), "username": user.get("username") or "",
+                "superuser": bool(user.get("is_superuser")), "groups": list(user.get("groups") or []),
+                "permissions": set(body.get("permissions") or [])}
+
+    async def named(self, endpoint: str, label: str = "name") -> dict[int, str] | None:
+        """``{id: name}`` of an endpoint, asked now; None when this token may
+        not list it (`users` and `groups` need a permission of their own)."""
+        out: dict[int, str] = {}
+        page = 1
+        async with httpx.AsyncClient(headers=self.headers, timeout=30) as client:
+            while True:
+                r = await client.get(f"{self.base_url}/api/{endpoint}/", params={"page_size": 1000, "page": page})
+                if r.status_code in (401, 403, 404):
+                    return None
+                r.raise_for_status()
+                body = r.json()
+                out.update({int(x["id"]): str(x.get(label) or "") for x in body.get("results") or []})
+                if not body.get("next"):
+                    return out
+                page += 1
+
+    async def suggestions(self, doc_id: int) -> dict[str, list]:
+        """Paperless' own suggestions for a document: `correspondents`, `tags`,
+        `document_types`, `storage_paths` (ids) and `dates` (ISO). Paperless
+        caches them per document, not per user: an id may be one this token
+        cannot see. 403 without the right to change the document."""
+        async with httpx.AsyncClient(headers=self.headers, timeout=60) as client:
+            r = await client.get(f"{self.base_url}/api/documents/{doc_id}/suggestions/")
+        r.raise_for_status()
+        body = r.json()
+        return {k: list(body.get(k) or []) for k in
+                ("correspondents", "tags", "document_types", "storage_paths", "dates")}
+
+    async def document_state(self, doc_id: int) -> dict:
+        """The raw document with owner and full permissions, asked now (no text)."""
+        async with httpx.AsyncClient(headers=self.headers, timeout=30) as client:
+            return await self._document_state(client, doc_id)
+
+    async def _document_state(self, client: httpx.AsyncClient, doc_id: int) -> dict:
+        r = await client.get(f"{self.base_url}/api/documents/{doc_id}/", params={
+            "full_perms": "true",
+            "fields": "id,title,modified,created,correspondent,document_type,storage_path,tags,"
+                      "custom_fields,owner,permissions"})
+        r.raise_for_status()
+        return r.json()
+
+    async def create_object(self, endpoint: str, name: str, *, owner: int | None,
+                            permissions: dict | None = None) -> int:
+        """Create a correspondent, document type or tag; its id. `owner` None =
+        nobody (sent explicitly: leaving it out makes the token's user the
+        owner). Matching "Auto", so Paperless' classifier learns the new
+        object from the user's filing — the API's default is "Any word"."""
+        payload: dict = {"name": name, "matching_algorithm": MATCH_AUTO, "owner": owner}
+        if permissions is not None:
+            payload["set_permissions"] = permissions
+        async with httpx.AsyncClient(headers=self.headers, timeout=30) as client:
+            r = await client.post(f"{self.base_url}/api/{endpoint}/", json=payload)
+        if r.status_code >= 400:
+            raise PaperlessRefused(r)
+        self.invalidate_maps()
+        return int(r.json()["id"])
+
+    async def file_document(self, doc_id: int, *, modified: str, payload: dict,
+                            tags_add: set[int], tags_remove: set[int],
+                            field_changes: dict[int, object] | None = None,
+                            field_expect: dict[int, object] | None = None) -> dict:
+        """File a document in one PATCH. It is read right before: one changed
+        since `modified` raises `DocumentChanged`, a field that is not what
+        `field_expect` says `FieldConflict`, and nothing is written. Tags and
+        custom fields are lists Paperless replaces whole, so both are computed
+        from what was just read. Returns the stored document."""
+        async with httpx.AsyncClient(headers=self.headers, timeout=60) as client:
+            cur = await self._document_state(client, doc_id)
+            if not same_instant(cur.get("modified"), modified):
+                raise DocumentChanged(doc_id)
+            body = dict(payload)
+            body["tags"] = sorted((set(cur.get("tags") or []) - set(tags_remove)) | set(tags_add))
+            if field_changes:
+                body["custom_fields"] = self._merge_fields(
+                    doc_id, cur.get("custom_fields"), field_changes, field_expect)
+            r = await client.patch(f"{self.base_url}/api/documents/{doc_id}/", json=body)
+        if r.status_code >= 400:
+            raise PaperlessRefused(r)
+        return r.json()
+
+    def invalidate_maps(self) -> None:
+        """Forget the name maps (an object was created)."""
+        PaperlessClient._SHARED_MAPS.pop(self._maps_key, None)
+        self._maps_cache = None
 
     async def get_tag_colors(self) -> dict[str, str]:
         """Return ``{tag_name: hex_colour}`` for every tag, cached for 15 minutes.
@@ -440,12 +590,16 @@ class PaperlessClient:
             for doc in results
         ]
 
-    async def list_catalogue(self, page_size: int = 250) -> list[PaperlessDocument]:
-        """Every document the token can see, metadata only (`LIST_FIELDS`).
+    async def list_catalogue(self, page_size: int = 250, tag_id: int | None = None) -> list[PaperlessDocument]:
+        """Every document the token can see, metadata only (`LIST_FIELDS`);
+        with `tag_id` only those carrying that tag (checked again here:
+        Paperless answers an unknown filter as if unfiltered).
 
         For lists and trees. The first page tells the count; the rest are
         fetched in parallel instead of one after the other."""
         params = [("page_size", page_size), ("fields", ",".join(self.LIST_FIELDS))]
+        if tag_id is not None:
+            params.append(("tags__id__all", int(tag_id)))
         maps_task = asyncio.create_task(self._fetch_maps())
         defs_task = asyncio.create_task(self.get_custom_fields())
         async with httpx.AsyncClient(headers=self.headers, timeout=60) as client:
@@ -473,6 +627,8 @@ class PaperlessClient:
             if raw["id"] in seen:
                 continue
             seen.add(raw["id"])
+            if tag_id is not None and int(tag_id) not in (raw.get("tags") or []):
+                continue
             raw.setdefault("notes", [])
             raw.setdefault("mime_type", "")
             raw.setdefault("original_file_name", "")
@@ -839,6 +995,7 @@ class PaperlessClient:
             {
                 "correspondent_id": raw.get("correspondent"),
                 "document_type_id": raw.get("document_type"),
+                "storage_path_id": raw.get("storage_path"),
                 "tag_ids": list(raw.get("tags") or []),
                 "tags": [tag_map.get(t, str(t)) for t in raw["tags"]],
                 "correspondent": corr_map.get(raw["correspondent"]),

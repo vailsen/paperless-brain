@@ -162,10 +162,12 @@ def _local_sync(pdf: bytes, first: int, last: int, scan: bool, lang: str) -> Run
 _LOCAL_SEM = asyncio.Semaphore(1)
 
 
-async def convert(pdf: bytes, first: int, last: int, *, scan: bool, lang: str = "") -> Run:
+async def convert(pdf: bytes, first: int, last: int, *, scan: bool, lang: str = "",
+                  local: bool = False) -> Run:
     """Pages `first`..`last` (1-based, inclusive). Raises on failure — the
-    caller sends the pages to the vision pass instead."""
-    if endpoint():
+    caller sends the pages to the vision pass instead. `local`: in the app
+    even with a docling-serve configured (the inbox: two pages wake no host)."""
+    if endpoint() and not local:
         return await _remote(pdf, first, last, scan, lang)
     async with _LOCAL_SEM:  # one conversion at a time: it takes every core
         return await asyncio.to_thread(_local_sync, pdf, first, last, scan, lang)

@@ -1,0 +1,32 @@
+---
+paths:
+  - "pipelines/inbox.py"
+  - "services/inbox_*.py"
+  - "app_ui/inbox_draft.py"
+  - "app_ui/pages/inbox.py"
+  - "config/inbox_prompt.py"
+---
+
+# Inbox: suggestions before reading
+
+`docs/inbox-triage-plan.md` (decisions, API facts). `services/inbox_triage.py` is the judgement
+(pure), `pipelines/inbox.py` analysis and accept, `app_ui/inbox_draft.py` what a card holds.
+
+- **Never a full reading ahead**: Docling on pages 1–2, always in the app (`convert(local=True)`),
+  one text request, the number check on lines holding a found value. The ingestion reuses nothing.
+- **Everything as the user who opened the page**, with their token: list, sources, writes. No
+  superuser, no background grant. Only documents they may change are listed.
+- **The model is the ingestion model and is not told what the other sources suggest.**
+- **Merging is code.** Preselected = two sources agree, or a lone opinion for an empty field whose
+  checks pass. A date and a new correspondent must stand in the text. A similar name is offered, never
+  merged. Paperless caches its suggestions for all users: ids the user cannot see are dropped.
+- **Custom fields come from field rules only.** Nothing found on the pages read is "later", not
+  empty, when the rule looks further; `total_pages` in the short sidecar keeps "last page" right.
+  A rule's scope is judged by the card's values.
+- **Ownership as in `field_fill`** (`record_filed`): accepted unchanged = the rule's, edited = the
+  user's, taken out = `cleared`.
+- **Accept**: check `modified` → create new objects (matching Auto, `owner` sent explicitly) → one
+  PATCH (`PaperlessClient.file_document`, tags and fields computed from a fresh read) → rule records
+  → `ingest_job.add` / `start`. Fields are written before the reading: the title template needs them.
+- No title, no new storage path, no cross-references, no automatic mode.
+- `data/inbox_triage/text/` is document content: read only after the access check.

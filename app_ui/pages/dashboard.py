@@ -415,11 +415,37 @@ async def dashboard():
 
             _glossary_banner()
 
+            # Documents held back by the no-ingest tag (/inbox); the count
+            # comes with the reading card's lists.
+            _inbox = {"n": 0}
+
+            @ui.refreshable
+            def _inbox_banner() -> None:
+                from app_ui.modules import is_hidden
+
+                if not _inbox["n"] or is_hidden("inbox"):
+                    return
+                with ui.element("div").classes("dash-card w-full").style("padding:12px 16px;"):
+                    with ui.row().classes("w-full items-center gap-3").style("flex-wrap:wrap;"):
+                        ui.icon("inbox").style("color:var(--c-text-2)")
+                        ui.label(_("{n} documents waiting in the inbox").format(n=_inbox["n"])).classes(  # TODO i18n-plural
+                            "text-sm").style("flex:1 1 200px; min-width:0; color:var(--c-text)")
+                        ui.button(_("Open inbox"), on_click=lambda: ui.navigate.to("/inbox")).props(
+                            "unelevated dense no-caps color=primary")
+
+            def _on_counts(cands: dict) -> None:
+                n = len(cands.get("inbox") or [])
+                if n != _inbox["n"]:
+                    _inbox["n"] = n
+                    _inbox_banner.refresh()
+
+            _inbox_banner()
+
             # What waits to be read and what runs (app_ui/ingest_control.py):
             # labelled controls instead of the old unlabelled sync icon.
             from app_ui.ingest_control import ingestion_card
 
-            ingestion_card(_, _username, _token or "", open_doc=lambda i: _open_doc_id(i))
+            ingestion_card(_, _username, _token or "", open_doc=lambda i: _open_doc_id(i), on_counts=_on_counts)
 
             # The module overview moved to the "?" in the header (app_ui/help_dialog.py).
 

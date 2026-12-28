@@ -113,6 +113,7 @@ gettext; the English source string is the `msgid` (no `locales/en/`). German cat
 | `citations.md` | reference numbers, passages, fact checks, web/email sources | |
 | `ingestion.md` | hybrid reading, pictures, titles, glossary, hints, formulas | `docs/hybrid-ingestion-plan.md`, `docs/image-retrieval-plan.md` |
 | `signin.md` | passwordless sign-in, sessions, passkeys, credential store | `docs/passwordless-login-plan.md` |
+| `inbox.md` | inbox: suggestions before reading, accept | `docs/inbox-triage-plan.md` |
 | `model-host.md` | sleeping GPU host, GPU yield, compute status | `docs/operations.md` |
 | `benchmark.md` | model benchmark | |
 | `embedding-admin.md` | embedding models and indexes | `docs/embedding-models.md` |
