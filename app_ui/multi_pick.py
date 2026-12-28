@@ -96,7 +96,8 @@ class MultiPick:
     """Chips + an "Edit" button; `value` is the list of chosen keys."""
 
     def __init__(self, options: dict, value: list, *, title: str, empty: str,
-                 on_change: Callable[[list], None] | None = None, negative: bool = False, label: str = ""):
+                 on_change: Callable[[list], None] | None = None, negative: bool = False, label: str = "",
+                 colors: Callable[[object], tuple[str, str] | None] | None = None):
         _install()
         self._ = get_translator()
         self.options = options
@@ -105,6 +106,7 @@ class MultiPick:
         self.empty = empty
         self.on_change = on_change
         self.negative = negative
+        self.colors = colors or (lambda _key: None)   # key → (background, text), e.g. a tag's
         with ui.row().classes("w-full items-center gap-2 no-wrap"):
             if label:
                 ui.label(label).classes("pbx-hint flex-shrink-0").style("width:5.5rem;")
@@ -120,10 +122,16 @@ class MultiPick:
             if not self.value:
                 ui.label(self.empty).classes("pbx-hint").style("cursor:pointer").on("click", lambda _e: self.open())
             for v in self.value:
-                with ui.element("span").classes("pb-pick-chip" + (" is-not" if self.negative else "")):
+                with ui.element("span").classes("pb-pick-chip" + (" is-not" if self.negative else "")) as chip:
+                    if c := self.colors(v):
+                        chip.style(f"background:{c[0]};color:{c[1]};border-color:transparent")
                     ui.label(str(self.options.get(v, v))).classes("t")
                     ui.button(icon="close", on_click=lambda v=v: self._remove(v)).props(
                         "flat dense round size=xs").classes("card-action-btn")
+
+    def _row_style(self, key) -> str:
+        c = self.colors(key)
+        return f' style="background:{c[0]};color:{c[1]};padding:1px 9px;border-radius:999px"' if c else ""
 
     def _remove(self, v) -> None:
         self.set_value([x for x in self.value if x != v])
@@ -157,7 +165,7 @@ class MultiPick:
             rows = "".join(
                 f'<label class="pb-pick-row" data-t="{html.escape(str(self.options[keys[i]]).casefold())}">'
                 f'<input type="checkbox" data-i="{i}"{" checked" if i in chosen else ""}>'
-                f'<span>{html.escape(str(self.options[keys[i]]))}</span></label>'
+                f'<span{self._row_style(keys[i])}>{html.escape(str(self.options[keys[i]]))}</span></label>'
                 for i in order)
             ui.html(
                 f'<input id="{uid}-q" class="pb-pick-q" type="search" placeholder="{html.escape(_("Search"))}" '

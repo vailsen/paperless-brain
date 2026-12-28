@@ -56,6 +56,8 @@ class FakePaperless:
         if path == "custom_fields":
             return httpx.Response(200, json={"results": []})
         if path == f"documents/{self.doc['id']}":
+            if req.method == "DELETE":
+                return httpx.Response(204)
             if req.method == "PATCH":
                 self.doc.update({k: v for k, v in body.items() if k != "set_permissions"})
             return httpx.Response(200, json=self.doc)
@@ -346,7 +348,8 @@ def analysed(env, monkeypatch):
         prompts = []
 
         class Vision:
-            async def text_answer(self, prompt):
+            async def text_answer(self, prompt, quick=False):
+                assert quick          # filing needs no thinking, and thinking takes ten times as long
                 prompts.append(prompt)
                 if isinstance(answer, Exception):
                     raise answer
@@ -475,3 +478,62 @@ def test_add_only_to_the_users_own_open_run(monkeypatch):
     finally:
         ingest_job._JOB.clear()
         ingest_job._JOB.update(old)
+
+
+# ── delete, analyse again, load the model ─────────────────────────────────────
+
+
+def test_delete_only_what_the_user_saw(env):
+    store.save_record("alice", 1005, {"modified": inbox.stamp(_doc()), "stage": "done"})
+    env.doc["modified"] = "2026-12-21T08:00:00+01:00"
+    with pytest.raises(DocumentChanged):
+        asyncio.run(inbox.delete("alice", env.client, _doc()))
+    assert not env.writes("DELETE") and store.load("alice")["docs"]
+    env.doc["modified"] = FX["document"]["modified"]
+    asyncio.run(inbox.delete("alice", env.client, _doc()))
+    assert [p for _m, p, _b in env.writes("DELETE")] == ["documents/1005"]
+    assert store.load("alice")["docs"] == {}
+
+
+def test_who_may_delete():
+    me = {"id": 3, "superuser": False, "permissions": {"delete_document"}}
+    assert inbox.may_delete(me, 3) and inbox.may_delete(me, None) and not inbox.may_delete(me, 4)
+    assert not inbox.may_delete({**me, "permissions": {"change_document"}}, 3)
+    assert inbox.may_delete({"id": 1, "superuser": True, "permissions": set()}, 4)
+
+
+def test_superusers_are_told_apart(env, monkeypatch):
+    async def rows(endpoint):
+        return [{"id": 1, "username": "root", "is_superuser": True}, {"id": 3, "username": "alice"}]
+
+    monkeypatch.setattr(env.client, "_rows", rows)
+    assert asyncio.run(env.client.users()) == ({1: "root", 3: "alice"}, {1})
+
+
+@pytest.mark.parametrize("source, kept", [("docling", True), ("paperless", False)])
+def test_analyse_again(env, monkeypatch, source, kept):
+    doc, seen = _doc(), []
+    monkeypatch.setattr(inbox, "ensure", lambda *a: seen.append([d.id for d in a[-1]]))
+    store.save_text(1005, {"modified": inbox.stamp(doc), "source": source})
+    store.save_record("alice", 1005, {"modified": inbox.stamp(doc), "stage": "done"})
+    store.reject("alice", 1005, "tags", "id:4")
+    inbox.run_of("alice").queue = [_doc(id=7), doc]
+    inbox.retry("alice", "t", env.client, {}, doc)
+    assert seen == [[1005, 7]] and inbox.needs_analysis("alice", doc)
+    assert (store.load_text(1005, inbox.stamp(doc)) is not None) is kept
+    assert store.rejected("alice", 1005) == {"tags": {"id:4"}}   # turned down stays turned down
+
+
+def test_the_ingestion_model_is_loaded(monkeypatch):
+    from services import chat_warm_up, vision
+    calls = []
+
+    async def warm(entry, client, user, purpose):
+        calls.append((entry["model"], user, purpose))
+
+    monkeypatch.setattr(chat_warm_up, "warm", warm)
+    monkeypatch.setattr(vision, "build_vision_client", lambda u, t: vision.OllamaVisionClient("http://h", "m"))
+    asyncio.run(inbox.warm_model("alice", "t"))
+    monkeypatch.setattr(vision, "build_vision_client", lambda u, t: vision.AnthropicVisionClient("c", "k"))
+    asyncio.run(inbox.warm_model("alice", "t"))
+    assert calls == [("m", "alice", "ingest")]

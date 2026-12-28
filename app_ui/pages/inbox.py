@@ -14,12 +14,13 @@ import html
 import logging
 
 from nicegui import app as ng_app
-from nicegui import ui
+from nicegui import background_tasks, ui
 
 from app_ui.inbox_draft import (NO_ACCESS, Draft, access_pref, clean_permissions, is_new, key_of, option_key,
                                 remembered_access)
 from app_ui.layout import page_layout, require_auth
 from app_ui.multi_pick import MultiPick
+from app_ui.tag_style import refresh_tag_colors, tag_colors
 from i18n import N_, get_translator
 from pipelines import inbox as pipe
 from services import inbox_store as store
@@ -59,6 +60,10 @@ _CSS = """
   color: var(--c-text-2); background: var(--c-surface-2); cursor: pointer; min-width: 0; }
 .pbi-chip .t { overflow-wrap: anywhere; min-width: 0; }
 .pbi-chip.is-on { border-color: var(--c-accent-border); background: var(--c-accent-soft); color: var(--c-text); }
+.pbi-chip.is-tag { background: transparent; border-color: var(--tag-c); color: var(--tag-c); }
+.pbi-chip.is-tag.is-on { background: var(--tag-b); }
+.pbi-chip.is-tag .pbi-badge { color: inherit; border-color: currentColor; opacity: .8; }
+.pbi-near { cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 .pbi-badge { font-size: .66rem; color: var(--c-text-muted); border: 1px solid var(--c-border-strong);
   border-radius: 4px; padding: 0 4px; white-space: nowrap; flex-shrink: 0; }
 .pbi-warn { font-size: .75rem; color: var(--c-warn); overflow-wrap: anywhere; }
@@ -77,7 +82,8 @@ _CSS = """
 class AccessEditor:
     """Owner, view and change rights — for the document, or for new objects.
     `value` is {"owner", "permissions"}; users and groups are offered only
-    when Paperless lets the user list them, ids it did not name are kept."""
+    when Paperless lets the user list them, ids it did not name are kept.
+    A superuser may do everything anyway and is no choice for a right."""
 
     def __init__(self, page: "InboxPage", value: dict, *, pref: str, on_change=None):
         self.value = value
@@ -102,7 +108,9 @@ class AccessEditor:
                   ("change", "users"): _("Users who may change"), ("change", "groups"): _("Groups that may change")}
         with ui.element("div").classes("pbi-access"):
             for (kind, who), title in titles.items():
-                if names := (page.users if who == "users" else page.groups):
+                names = page.groups if who == "groups" else {
+                    i: n for i, n in (page.users or {}).items() if i not in page.superusers}
+                if names:
                     with ui.element("div").classes("min-w-0"):
                         self._pick(kind, who, names, title, _("Nobody else"))
         self.remember = ui.checkbox(_("Remember these settings"), value=bool(get_pref(pref, None))).props("dense")
@@ -130,6 +138,8 @@ class Card:
         self.signature = self._signature(rec)
         self.busy = False
         self.why_open = False   # kept over a redraw
+        self.access_seen = False   # the user opened owner and permissions, or they are remembered
+        self.access_drawn = False
         self.doc_access: AccessEditor | None = None
         self.new_editor: AccessEditor | None = None
         self.element = ui.element("div").classes("pbi-card").props(f'data-inbox-doc="{doc.id}"')
@@ -187,7 +197,7 @@ class Card:
             self.fields()
             with ui.expansion(_("Owner and permissions"), icon="lock_open").props("dense") as exp:
                 box = ui.column().classes("w-full gap-2 pt-2")
-            exp.on_value_change(lambda e: self._load_access(box) if e.value else None)
+            exp.on_value_change(lambda e: self._open_access(box) if e.value else None)
             if get_pref(PREF_DOC, None):
                 # Remembered settings are part of what Accept writes: shown, not hidden in a fold.
                 ui.timer(0.1, lambda: exp.set_value(True), once=True)
@@ -198,6 +208,14 @@ class Card:
                     "unelevated dense no-caps color=primary")
                 ui.button(_("Leave"), on_click=self._leave).props("flat dense no-caps").classes(
                     "card-action-btn").tooltip(_("Nothing is written. The document stays in the inbox."))
+                ui.space()
+                ui.button(icon="refresh", on_click=self._retry).props(
+                    f'flat dense round aria-label="{html.escape(_("Analyse again"), quote=True)}"').classes(
+                    "card-action-btn").tooltip(_("Analyse again"))
+                if pipe.may_delete(self.page.account, d.owner):
+                    ui.button(icon="delete", on_click=self._delete).props(
+                        f'flat dense round color=negative aria-label="{html.escape(_("Delete document"), quote=True)}"'
+                    ).tooltip(_("Delete document"))
 
     def _status(self) -> None:
         _, rec = self._, self.draft.rec
@@ -300,11 +318,31 @@ class Card:
             self._head("tags", None)
             with ui.row().classes("w-full no-wrap items-center gap-1"):
                 with ui.element("div").classes("flex-1 min-w-0"):
-                    MultiPick(self._names("tags"), dr.tags, title=_("Tags"), empty=_("No tags"), on_change=put)
+                    MultiPick(self._names("tags"), dr.tags, title=_("Tags"), empty=_("No tags"), on_change=put,
+                              colors=self._tag_colors)
                 if "tags" in self.page.can_add:
                     self._new_button("tags", lambda k: put([*dr.tags, k]))
             self._chips("tags", lambda o: option_key(o) in dr.tags, lambda o: toggle(option_key(o)))
             self._similar("tags", lambda k: k in dr.tags, toggle)
+
+    def _tag_colors(self, key: str) -> tuple[str, str] | None:
+        """An existing tag's colours as everywhere in the app; a new one has none yet."""
+        name = self.page.names["tags"].get(int(key[3:])) if key.startswith("id:") else None
+        return tag_colors(name) if name else None
+
+    def _chip(self, fld: str, key: str, on: bool):
+        c = self._tag_colors(key) if fld == "tags" else None
+        chip = ui.element("div").classes("pbi-chip" + (" is-on" if on else "") + (" is-tag" if c else ""))
+        return chip.style(f"--tag-b:{c[0]};--tag-c:{c[1]}") if c else chip
+
+    def _source_tip(self, o: dict, source: str) -> str:
+        _ = self._
+        if source == tri.ARCHIVE and "/" in o["reasons"].get(source, ""):
+            n, of = o["reasons"][source].split("/")
+            return _("{n} of the {total} most similar documents have it.").format(n=n, total=of)
+        if source == tri.PAPERLESS:
+            return _("Paperless' own suggestion: its matching rules and what it learned from your filing.")
+        return o["reasons"].get(source, "")
 
     def _chips(self, fld: str, chosen, pick) -> None:
         """The suggestions, each with who says so; × turns one down for good."""
@@ -313,13 +351,15 @@ class Card:
             return
         with ui.element("div").classes("pbi-chips"):
             for o in options:
-                with ui.element("div").classes("pbi-chip" + (" is-on" if chosen(o) else "")).props(
-                        'role=button tabindex=0').on("click", lambda _e, o=o: pick(o)):
+                with self._chip(fld, option_key(o), chosen(o)).props('role=button tabindex=0').on(
+                        "click", lambda _e, o=o: pick(o)):
                     ui.label(o["name"]).classes("t")
                     if o["id"] is None and fld != "date":
                         ui.label(_("new")).classes("pbi-badge")
                     for s in o["sources"]:
-                        ui.label(_(SOURCE_NAMES[s])).classes("pbi-badge")
+                        badge = ui.label(_(SOURCE_NAMES[s])).classes("pbi-badge")
+                        if tip := self._source_tip(o, s):
+                            badge.tooltip(tip)
                     ui.button(icon="close").props("flat dense round size=xs").classes("card-action-btn").on(
                         "click.stop", lambda _e, o=o: self._reject(fld, o)).tooltip(_("Do not suggest this again"))
         if any(o["unchecked"] for o in options):
@@ -332,20 +372,28 @@ class Card:
         for fld in FIELD_NAMES:
             for o in self.draft.options(fld):
                 lines = [o["reasons"][tri.AI]] if o["reasons"].get(tri.AI) else []
-                if "/" in o["reasons"].get(tri.ARCHIVE, ""):
-                    n, of = o["reasons"][tri.ARCHIVE].split("/")
-                    lines.append(_("{n} of the {total} most similar documents have it.").format(n=n, total=of))
+                if tri.ARCHIVE in o["reasons"]:
+                    lines.append(self._source_tip(o, tri.ARCHIVE))
                 if o["passage"]:
                     lines.append(_("In the text: “{passage}”").format(passage=o["passage"]))
                 if lines:
                     rows.append((f"{_(FIELD_NAMES[fld])} – {o['name']}: ", lines))
-        if not rows:
+        near = (self.draft.rec or {}).get("near") or []
+        if not rows and not near:
             return
         with ui.expansion(_("Why these suggestions"), icon="help_outline", value=self.why_open,
                           on_value_change=lambda e: setattr(self, "why_open", e.value)).props("dense"):
             with ui.column().classes("w-full gap-2 pt-1"):
                 for name, lines in rows:
                     ui.label(name + " ".join(lines)).classes("pbi-why w-full")
+                if near:
+                    with ui.column().classes("pbi-why w-full gap-1"):
+                        ui.label(_("“Archive” compared the text of the first pages with everything already read. "
+                                   "These documents are the most similar; what at least half of them have is "
+                                   "suggested:"))
+                        for d in near:
+                            ui.label(f"#{d['id']} {d['title']}").classes("pbi-near").on("click", js_handler=(
+                                f"() => window.__pbViewer.openDoc({int(d['id'])}, {int(d['pages'])}, 0)"))
 
     def _similar(self, fld: str, chosen, pick) -> None:
         """Existing objects a proposed new name may mean."""
@@ -357,8 +405,7 @@ class Card:
         with ui.element("div").classes("pbi-chips items-center"):
             ui.label(_("Similar, already there:")).classes("pbi-hint")
             for i in ids:
-                with ui.element("div").classes("pbi-chip" + (" is-on" if chosen(key_of(i)) else "")).style(
-                        "padding-right:9px").on("click", lambda _e, i=i: pick(key_of(i))):
+                with self._chip(fld, key_of(i), chosen(key_of(i))).style("padding-right:9px").on("click", lambda _e, i=i: pick(key_of(i))):
                     ui.label(names[i]).classes("t")
 
     def _reject(self, fld: str, o: dict) -> None:
@@ -468,16 +515,21 @@ class Card:
 
     # ── owner and permissions ─────────────────────────────────────────────────
 
-    async def _load_access(self, box) -> None:
-        if self.doc_access is not None or self.draft.access_now is not None:
+    async def _open_access(self, box) -> None:
+        self.access_seen = True
+        if self.access_drawn:
             return
+        self.access_drawn = True
         _, page, dr = self._, self.page, self.draft
         try:
             await self.load_access()
         except Exception as exc:  # noqa: BLE001
+            self.access_seen = self.access_drawn = False
+            box.clear()
             with box:
                 ui.label(_("Paperless did not answer.")).classes("pbi-warn").tooltip(str(exc))
             return
+        box.clear()
         with box:
             if pipe.may_set_access(page.account, dr.access_now["owner"]):
                 self.doc_access = AccessEditor(page, dr.access, pref=PREF_DOC, on_change=self._warn_access)
@@ -512,6 +564,41 @@ class Card:
         pipe.retry(p.user, p.token, p.client, p.account, self.doc)
         self.poll(store.load(p.user)["docs"])
 
+    async def _delete(self) -> None:
+        with self.page.root:   # the card, and the button's slot with it, is gone at the end
+            await self._ask_delete()
+
+    async def _ask_delete(self) -> None:
+        from services.paperless import DocumentChanged, PaperlessRefused
+
+        if self.busy:
+            return
+        _, page, d = self._, self.page, self.doc
+        self.busy = True
+        try:
+            if not await page.ask(_("Delete “{title}” (#{id})?").format(title=d.title or "", id=d.id),
+                                  _("It goes to the trash in Paperless and can be restored there until the trash is "
+                                    "emptied."), _("Delete"), color="negative"):
+                return
+            await pipe.delete(page.user, page.client, d)
+        except DocumentChanged:
+            ui.notify(_("#{id} was changed in Paperless meanwhile. It was not deleted; the card is loaded again.")
+                      .format(id=d.id), type="warning")
+            await page.reload()
+            return
+        except PaperlessRefused as exc:
+            ui.notify(_("Paperless refused: {err}").format(err=exc), type="negative", multi_line=True)
+            return
+        except Exception as exc:  # noqa: BLE001
+            log.warning("[inbox] deleting #%s failed", d.id, exc_info=True)
+            ui.notify(_("Could not delete the document: {err}").format(err=exc), type="negative")
+            return
+        finally:
+            self.busy = False
+        page.docs = [x for x in page.docs if x.id != d.id]
+        page.remove(self)
+        ui.notify(_("#{id} is in Paperless' trash.").format(id=d.id), type="positive")
+
     def _leave(self) -> None:
         self.page.remove(self)
 
@@ -526,15 +613,24 @@ class Card:
 
     async def _confirm_lost(self) -> bool:
         _ = self._
-        with self.page.root, ui.dialog() as dlg, ui.card().classes("gap-3").style(
-                "background:var(--c-surface); width:min(440px,94vw);"):
-            ui.label(_("You would no longer see this document, and it would not be read.")).classes("pbi-title")
-            with ui.row().classes("w-full justify-end gap-2"):
-                ui.button(_("Cancel"), on_click=lambda: dlg.submit(False)).props("flat dense no-caps")
-                ui.button(_("Accept anyway"), on_click=lambda: dlg.submit(True)).props(
-                    "unelevated dense no-caps color=primary")
-        ok = bool(await dlg)
-        dlg.delete()
+        return await self.page.ask(_("You would no longer see this document, and it would not be read."), "",
+                                   _("Accept anyway"))
+
+    async def _confirm_access(self) -> bool:
+        """Owner and permissions in a dialog, for a user who never opened them
+        on the card. Nothing to ask where only the owner may change them."""
+        await self.load_access()
+        page, dr, _ = self.page, self.draft, self._
+        if not pipe.may_set_access(page.account, dr.access_now["owner"]):
+            return True
+
+        def editor() -> None:
+            self.doc_access = AccessEditor(page, dr.access, pref=PREF_DOC, on_change=self._warn_access)
+
+        ok = await page.ask(_("Who may see this document?"), _("You have not looked at owner and permissions yet."),
+                            _("Accept & read"), body=editor)
+        if not ok:
+            self.doc_access = None   # its "Remember" counts only with Accept
         return ok
 
     async def accept(self, quiet: bool = False) -> str | None:
@@ -555,6 +651,8 @@ class Card:
             if get_pref(PREF_DOC, None):
                 await self.load_access()   # remembered, and not opened yet
             if quiet and not dr.agreed():
+                return None
+            if not quiet and not self.access_seen and not get_pref(PREF_DOC, None) and not await self._confirm_access():
                 return None
             if dr.access_changed() and not pipe.still_visible(page.account, dr.access) and not await self._confirm_lost():
                 return None
@@ -608,6 +706,8 @@ class InboxPage:
         self.limit = FIRST_CARDS
         self.names: dict[str, dict[int, str]] = {f: {} for f in tri.KINDS}
         self.users = self.groups = None
+        self.superusers: set[int] = set()
+        self.warmed = False
         self.account: dict = {}
         self.can_add: set[str] = set()
         self.skip_tags: set[int] = set()
@@ -632,6 +732,31 @@ class InboxPage:
         ui.timer(0.1, self.reload, once=True)
         ui.timer(1.5, self.poll)
 
+    async def ask(self, title: str, text: str, yes: str, *, color: str = "primary", body=None) -> bool:
+        """A question with Cancel; `body` draws more into it. False when closed."""
+        _ = self._
+        with self.root, ui.dialog() as dlg, ui.card().classes("gap-3").style(
+                f"background:var(--c-surface); width:min({560 if body else 440}px,94vw); max-width:94vw;"):
+            ui.label(title).classes("pbi-title")
+            if text:
+                ui.label(text).classes("pbi-hint")
+            if body:
+                body()
+            with ui.row().classes("w-full justify-end gap-2"):
+                ui.button(_("Cancel"), on_click=lambda: dlg.submit(False)).props("flat dense no-caps")
+                ui.button(yes, on_click=lambda: dlg.submit(True)).props(f"unelevated dense no-caps color={color}")
+        ok = bool(await dlg)
+        dlg.delete()
+        return ok
+
+    async def _list(self) -> list:
+        """The documents, and the model on its way as soon as there is one."""
+        docs = await pipe.list_inbox(self.client)
+        if docs and not self.warmed:
+            self.warmed = True
+            background_tasks.create(pipe.warm_model(self.user, self.token), name="inbox model")
+        return docs
+
     async def load_names(self) -> None:
         self.client.invalidate_maps()
         self.names["correspondent"] = await self.client.get_correspondent_map()
@@ -641,15 +766,17 @@ class InboxPage:
     async def reload(self) -> None:
         _ = self._
         try:
-            self.account, self.users, self.groups, paths, self.defs, tid = await asyncio.gather(
-                self.client.account(), self.client.named("users", "username"), self.client.named("groups"),
-                self.client.named("storage_paths"), self.client.get_custom_fields(), pipe.tag_id(self.client))
+            docs, self.account, (self.users, self.superusers), self.groups, paths, self.defs, tid, _c = (
+                await asyncio.gather(
+                    self._list(), self.client.account(), self.client.users(), self.client.named("groups"),
+                    self.client.named("storage_paths"), self.client.get_custom_fields(), pipe.tag_id(self.client),
+                    refresh_tag_colors()))
             self.skip_tags = {tid} if tid is not None else set()
             self.names["storage_path"] = paths or {}
             self.can_add = pipe.may_add(self.account)
             await self.load_names()
             may_change = self.account["superuser"] or "change_document" in self.account["permissions"]
-            self.docs = await pipe.list_inbox(self.client) if may_change else []
+            self.docs = docs if may_change else []
         except Exception as exc:  # noqa: BLE001
             log.warning("[inbox] loading for %s failed: %s: %s", self.user, type(exc).__name__, exc)
             self.line.set_text(_("Paperless did not answer."))
@@ -705,10 +832,17 @@ class InboxPage:
         """Only cards where two sources stand behind every field, nothing new
         is created and no permission changes; the rest stays for a look."""
         _ = self._
+        cards = [c for c in self.cards.values() if c.draft.agreed()]
+        unseen = sum(1 for c in cards if not c.access_seen)
+        if unseen and not get_pref(PREF_DOC, None) and not await self.ask(
+                _("File {n} documents?").format(n=len(cards)),   # TODO i18n-plural
+                _("You have not looked at owner and permissions of {n} of them. They stay as they are in Paperless.")
+                .format(n=unseen), _("Accept & read")):
+            return
         self.all_btn.props("loading")
         done = 0
         try:
-            for card in [c for c in self.cards.values() if c.draft.agreed()]:
+            for card in cards:
                 if await card.accept(quiet=True) is not None:
                     done += 1
         finally:

@@ -150,6 +150,7 @@ class Opinion:
     id: int | None = None     # an existing object
     name: str = ""            # a new one's name, or a date
     reason: str = ""
+    extra: bool = False       # offered beside this source's answer, no vote
 
     @property
     def key(self) -> str:
@@ -187,12 +188,26 @@ def ai_opinions(answer: dict, names: dict[str, dict[int, str]], text: str,
             op = Opinion(AI, id=oid, name="" if oid is not None else name, reason=reason)
             if all(o.key != op.key for o in got):
                 got.append(op)
+            if fld == "document_type" and fld in can_add:
+                got += _specific(x, oid, have, out["similar"], reason)
         out[fld] = got
     d = answer.get("date")
     value = d.get("value") if isinstance(d, dict) else d
     reason = _entry(d)[2]
     out["date"] = [Opinion(AI, name=iso, reason=reason)] if (iso := iso_date(value)) else []
     return out
+
+
+def _specific(entry, oid: int | None, have: dict[int, str], near: dict, reason: str) -> list[Opinion]:
+    """The more exact new type the model may name beside a general existing
+    one. It is offered, never preselected; one that exists is not new."""
+    name = entry.get("specific") if isinstance(entry, dict) else None
+    name = " ".join(name.split()) if isinstance(name, str) else ""
+    if oid is None or not norm(name) or len(name) > NAME_MAX or exact(name, have) is not None:
+        return []
+    ids = near.setdefault("document_type", [])
+    ids += [i for i in similar(name, have) if i not in ids]
+    return [Opinion(AI, name=name, reason=reason, extra=True)]
 
 
 def iso_date(value) -> str:
@@ -263,7 +278,8 @@ def _options(opinions: list[Opinion], names: dict[int, str], rejected: set[str])
         if op.key in rejected:
             continue
         o = out.setdefault(op.key, {"key": op.key, "id": op.id, "name": names.get(op.id, op.name),
-                                    "sources": [], "reasons": {}, "passage": "", "unchecked": False})
+                                    "sources": [], "reasons": {}, "passage": "", "unchecked": False,
+                                    "extra": op.extra})
         if op.source not in o["sources"]:
             o["sources"].append(op.source)
         if op.reason:
@@ -274,6 +290,7 @@ def _options(opinions: list[Opinion], names: dict[int, str], rejected: set[str])
 def _single_pick(options: list[dict], has_current: bool) -> tuple[str, bool]:
     """(key, agreed). Two sources behind one value win; a lone opinion only
     where no other value is named and nothing is set yet."""
+    options = [o for o in options if not o.get("extra")]
     ok = [o for o in options if not o["unchecked"]]
     top = [o for o in ok if len(o["sources"]) >= 2]
     if top:
