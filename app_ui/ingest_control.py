@@ -179,10 +179,10 @@ def _read_txt(_, r: dict) -> str:
     return " · ".join(parts)
 
 
-def ingestion_card(_, username: str, token: str, open_doc=None) -> None:
+def ingestion_card(_, username: str, token: str, open_doc=None, on_counts=None) -> None:
     """The card: counts, the buttons, the running run, its log. `open_doc(id)`
     (async) opens a document's dialog — the titles in the overview and the run
-    view are links to it."""
+    view are links to it. `on_counts(cands)` hears every new list."""
     from pipelines import ingest_job, reingest
     from services.clients import get_session_paperless
 
@@ -315,6 +315,11 @@ def ingestion_card(_, username: str, token: str, open_doc=None) -> None:
                 read=n_read, new=n_new, old=n_old))
         else:
             status.set_text(_("{read} read · {new} new documents waiting").format(read=n_read, new=n_new))
+        n_inbox = len(c.get("inbox") or [])
+        if n_inbox:
+            status.set_text(status.text + " · " + _("{n} in the inbox").format(n=n_inbox))
+        if on_counts is not None:
+            on_counts(c)
 
     # The user's client, taken while the page is built: the reloads after a
     # run come from a timer task.

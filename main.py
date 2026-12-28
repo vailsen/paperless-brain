@@ -15,6 +15,7 @@ import app_ui.pages.browser  # noqa: F401
 import app_ui.pages.chat  # noqa: F401
 import app_ui.pages.dashboard  # noqa: F401
 import app_ui.pages.experts  # noqa: F401
+import app_ui.pages.inbox  # noqa: F401  — registers /inbox
 import app_ui.pages.login  # noqa: F401
 import app_ui.pages.settings  # noqa: F401
 import app_ui.auth_routes  # noqa: F401  — passkey ceremonies (/api/auth/passkey/…)

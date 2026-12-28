@@ -1,0 +1,17 @@
+{
+  "_about": "Shapes of Paperless-ngx 3.6.3 (API version 10), read on 2026-12-28; every name and text made up.",
+  "ui_settings": {
+    "user": {"id": 3, "username": "alice", "is_staff": false, "is_superuser": false, "groups": [1]},
+    "settings": {},
+    "permissions": ["view_document", "change_document", "add_tag", "add_correspondent", "view_tag"]
+  },
+  "suggestions": {"correspondents": [58], "tags": [4, 100, 7], "document_types": [20], "storage_paths": [], "dates": ["2026-12-01"]},
+  "document": {
+    "id": 1005, "title": "scan_0001", "modified": "2026-12-20T10:00:00.123456+01:00", "created": "2026-12-20",
+    "correspondent": null, "document_type": null, "storage_path": null, "tags": [2, 4],
+    "custom_fields": [{"field": 1, "value": "kept"}], "owner": 3,
+    "permissions": {"view": {"users": [], "groups": []}, "change": {"users": [], "groups": []}}
+  },
+  "refused_owner_change": {"status": 403, "body": {"detail": "Insufficient permissions."}},
+  "refused_duplicate_name": {"status": 400, "body": {"error": ["Object violates owner / name unique constraint"]}}
+}

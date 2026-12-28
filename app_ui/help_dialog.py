@@ -28,6 +28,10 @@ def _all_entries(_) -> list[tuple[str, str, str]]:
             "tap a number to see the passage on the page. Pick the model and the expert at the top; the "
             "tool switches and quick actions are below the input.")),
     ]
+    out.append(("inbox", _("Document inbox"), _(
+            "New documents waiting to be filed. Each gets a short analysis; Paperless, your archive and the AI "
+            "suggest correspondent, type, tags and date, and your field rules fill custom fields. You check, "
+            "accept, and the document is read.")))
     out.append(("lightbulb", _("Findings"), _(
             "What the system noticed in your documents while you were away — deadlines, price changes, "
             "contracts worth a look — as an inbox, plus dossiers: one binder per matter with its state, "

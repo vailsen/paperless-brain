@@ -216,6 +216,10 @@ def _current(doc, field_id: int) -> object:
 
 
 def _page_count(doc, sidecar: dict | None) -> int:
+    # The inbox's short sidecar holds the first pages only and says how many
+    # there are — "the last page" is not its last one.
+    if (sidecar or {}).get("total_pages"):
+        return int(sidecar["total_pages"])
     return len((sidecar or {}).get("pages") or []) or int(getattr(doc, "page_count", 0) or 0)
 
 
@@ -604,6 +608,25 @@ async def _tombstone(user: str, doc_id: int, field_id: int) -> None:
         if not rec:
             data["fills"].pop(str(doc_id), None)
         data["cleared"].setdefault(str(doc_id), {})[str(field_id)] = _now()
+
+    await _update(user, fn)
+
+
+async def record_filed(user: str, doc_id: int, fills: list[dict], cleared: list[int]) -> None:
+    """What the inbox wrote for the user's rules (docs/inbox-triage-plan.md):
+    `fills` — values accepted as the rule found them ({field, value, rule,
+    rev}), the rules' own from here on; `cleared` — fields whose found value
+    the user took out, never filled again."""
+    if not fills and not cleared:
+        return
+
+    def fn(data: dict) -> None:
+        key = str(doc_id)
+        for f in fills:
+            data["fills"].setdefault(key, {})[str(f["field"])] = {
+                "value": f["value"], "rule": f["rule"], "rev": f["rev"], "at": _now()}
+        for fid in cleared:
+            data["cleared"].setdefault(key, {})[str(fid)] = _now()
 
     await _update(user, fn)
 

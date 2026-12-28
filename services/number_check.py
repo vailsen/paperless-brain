@@ -195,9 +195,11 @@ def needs_full_vision(res: Result, min_items: int, max_rate: float) -> bool:
     return res.items >= min_items and res.rate >= max_rate
 
 
-async def check_page(vision, doc, pdf_bytes: bytes, page_no: int) -> Result:
+async def check_page(vision, doc, pdf_bytes: bytes, page_no: int, *,
+                     items: list[Item] | None = None) -> Result:
     """Re-read the page's numbers (in place on `doc`). Never raises: a failed
-    call leaves OCR's reading."""
+    call leaves OCR's reading. `items`: only these, instead of every number on
+    the page (`doc` is not looked at then)."""
     import asyncio
 
     import pypdfium2 as pdfium
@@ -221,7 +223,8 @@ async def check_page(vision, doc, pdf_bytes: bytes, page_no: int) -> Result:
     except Exception:  # noqa: BLE001
         log.warning("[number-check] page %s: render failed", page_no, exc_info=True)
         return res
-    items = number_items(doc, page_no, page_h)
+    if items is None:
+        items = number_items(doc, page_no, page_h)
     res.items = len(items)
     if not items:
         return res
