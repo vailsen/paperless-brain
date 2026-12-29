@@ -117,9 +117,9 @@ def test_a_brief_that_stays_vague_is_still_returned_for_the_user_to_fix(ctx, rep
 
 
 def test_a_competitor_task_without_a_definition_criterion_is_a_defect():
-    """The AirEx failure: without this the run compares names, not functions."""
+    """The FiltroX failure: without this the run compares names, not functions."""
     brief = Brief(
-        original_request="Finde Wettbewerbsprodukte zum AirEx von Argo-Hytos",
+        original_request="Finde Wettbewerbsprodukte zum FiltroX von Muster AG",
         goal="Wettbewerbsprodukte auflisten",
         acceptance_criteria=["nennt für jedes Produkt den Hersteller"],
     )
@@ -129,7 +129,7 @@ def test_a_competitor_task_without_a_definition_criterion_is_a_defect():
 
 def test_a_competitor_task_with_a_function_criterion_is_fine():
     brief = Brief(
-        original_request="Finde Wettbewerbsprodukte zum AirEx von Argo-Hytos",
+        original_request="Finde Wettbewerbsprodukte zum FiltroX von Muster AG",
         goal="Wettbewerbsprodukte auflisten",
         acceptance_criteria=[
             "nennt nur Produkte mit derselben Funktion (Be- und Entlüftung von Hydrauliktanks)",

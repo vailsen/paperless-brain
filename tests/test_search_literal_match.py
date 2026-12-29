@@ -31,20 +31,20 @@ def _matches(query: str, text: str) -> bool:
         ("DE89370400440532013000", "IBAN DE89 3704 0044 0532 0130 00"),
         ("de89 3704 0044 0532 0130 00", "IBAN: DE89370400440532013000"),
         # letter prefix + long number (was a word OR: 'VR' matched everything)
-        ("VR 1000631423", "Rechnungsnummer VR 1000631423 vom"),
-        ("VR 1000631423", "Rechnungsnummer VR1000631423"),
-        ("vr1000631423", "Rechnungsnummer VR 1000631423"),
+        ("VR 1000123456", "Rechnungsnummer VR 1000123456 vom"),
+        ("VR 1000123456", "Rechnungsnummer VR1000123456"),
+        ("vr1000123456", "Rechnungsnummer VR 1000123456"),
         # a noun before the number is not part of what must match
-        ("Rechnung Nr. 00206538856/25/03", "Rechnungsnummer: 00206538856/25/03"),
+        ("Rechnung Nr. 00123456789/25/03", "Rechnungsnummer: 00123456789/25/03"),
         ("Kundennummer 6965898", "Kd.-Nr. 6965898 VKM"),
         # licence plate, every separator
-        ("KA-ZY 244", "Kennzeichen KA ZY244"),
-        ("ka zy 244", "Kennzeichen KA-ZY-244"),
+        ("KA-AB 123", "Kennzeichen KA AB123"),
+        ("ka ab 123", "Kennzeichen KA-AB-123"),
         # tax number and file references with slashes and spaces
-        ("65822/61741", "Steuernummer 65822 / 61741"),
-        ("MAU044 GRG 915 / 2021", "Unser Zeichen MAU044 GRG 915 / 2021 Bretten"),
-        ("924045335", "Kfz-Versicherung Nr. 924 045 335"),
-        ("102017109924.7", "Aktenzeichen 10 2017 109 924.7"),
+        ("12345/67890", "Steuernummer 12345 / 67890"),
+        ("ABC044 DEF 915 / 2021", "Unser Zeichen ABC044 DEF 915 / 2021 Musterstadt"),
+        ("123456780", "Kfz-Versicherung Nr. 123 456 780"),
+        ("102018123456.7", "Aktenzeichen 10 2018 123 456.7"),
     ],
 )
 def test_identifier_found_in_any_spelling(query, text):
@@ -54,8 +54,8 @@ def test_identifier_found_in_any_spelling(query, text):
 @pytest.mark.parametrize(
     "query,text",
     [
-        ("VR 1000631423", "Meta Quest VR-Brille, Bestellung 1000631424"),
-        ("KA-ZY 244", "Rechnung über 244 EUR"),  # the bare number is too weak alone
+        ("VR 1000123456", "Meta Quest VR-Brille, Bestellung 1000123457"),
+        ("KA-AB 123", "Rechnung über 123 EUR"),  # the bare number is too weak alone
         ("DE89 3704 0044 0532 0130 00", "IBAN DE89 3704 0044 0532 0130 01"),
     ],
 )
@@ -72,16 +72,16 @@ def test_prose_words_are_case_insensitive_and_or_combined():
 
 def test_prose_around_an_identifier_is_not_searched():
     # 'Rechnung' alone would match half the archive and bury the identifier hit.
-    assert not _matches("Rechnung VR 1000631423", "Rechnung Strom 2025")
+    assert not _matches("Rechnung VR 1000123456", "Rechnung Strom 2025")
 
 
 def test_runs_and_variants():
-    assert _code_runs("Rechnung VR 1000631423") == [["VR", "1000631423"]]
-    assert _code_runs("MAU044 GRG 915 / 2021") == [["MAU044", "GRG", "915", "/", "2021"]]
+    assert _code_runs("Rechnung VR 1000123456") == [["VR", "1000123456"]]
+    assert _code_runs("ABC044 DEF 915 / 2021") == [["ABC044", "DEF", "915", "/", "2021"]]
     assert _code_runs("Sondertilgung vorzeitig") == []
-    v = literal_variants("Rechnung Nr. 00206538856/25/03")
-    assert "Nr00206538856/25/03" in v and "00206538856/25/03" in v
-    assert literal_variants("KA ZY 244") == ["KAZY244", "ZY244"]  # never bare '244'
+    v = literal_variants("Rechnung Nr. 00123456789/25/03")
+    assert "Nr00123456789/25/03" in v and "00123456789/25/03" in v
+    assert literal_variants("KA AB 123") == ["KAAB123", "AB123"]  # never bare '123'
 
 
 def test_too_short_text_gives_no_filter():

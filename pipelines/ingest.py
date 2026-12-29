@@ -419,7 +419,7 @@ async def ingest_document(
             _seen_pair.add(_key)
         _unique_refs.append(_ref)
     # The form's own "label: value" identifiers the model left out
-    # ("Gehäuse: D 044.0101"), found in code (`cross_ref_index.complete`).
+    # ("Gehäuse: D 014.0101"), found in code (`cross_ref_index.complete`).
     from services.cross_ref_index import complete as _complete_refs
 
     all_cross_references = _complete_refs(_unique_refs, all_pages)

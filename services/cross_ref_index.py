@@ -11,11 +11,11 @@ no discriminating power.
 
 Related-document matching depends on the value (`links_by_value`):
 
-- **An identifier links on its value alone.** "31937800" is the same part
+- **An identifier links on its value alone.** "40012300" is the same part
   whether one document labels it "Typ" and the next "SAP-Nr. Kopfteil" — the
   labels are whatever the form printed, and they differ from form to form.
   An identifier is a value with a digit, long enough not to recur by chance:
-  letters and digits mixed from `ID_MIN_MIXED` characters ("D 042.0221",
+  letters and digits mixed from `ID_MIN_MIXED` characters ("D 012.0221",
   "VS 2026/226", "KE 52/6"), digits only from `ID_MIN_DIGITS` ("200257").
   Five digits alone stay label-bound: a German postcode is five digits, and so
   is many a small company's customer number.
@@ -137,7 +137,7 @@ def _normalise(value: str) -> str:
     a four-digit year before a slash counts as its last two digits
     ('VS 2026/199' = 'VS 26/199')."""
     v = value.lower().strip()
-    # "Nr.55099014" is "55099014": the model copies the form's "Nr." with it.
+    # "Nr.55012345" is "55012345": the model copies the form's "Nr." with it.
     v = _NR_PREFIX_RE.sub("", v)
     m = _YEAR_ID_RE.match(v)
     if m:
@@ -217,7 +217,7 @@ def _series(value: str) -> list[str]:
 
 
 def expand(refs: list[dict]) -> list[dict]:
-    """A value naming two identifiers — "D 042.2205 (31932300)", a drawing
+    """A value naming two identifiers — "D 012.2205 (40012400)", a drawing
     number with its SAP number — becomes two references of the same type, so
     each links on its own; a list of report numbers with one prefix ("VS 25/147,
     /158, /161") becomes one reference each. Anything else stays as it is."""
@@ -238,7 +238,7 @@ def expand(refs: list[dict]) -> list[dict]:
 
 # ── Identifiers the form prints as "label: value" ─────────────────────────────
 
-#: "Gehäuse: D 044.0101" on a test report's data page — the model lists some
+#: "Gehäuse: D 014.0101" on a test report's data page — the model lists some
 #: such lines as cross-references and leaves others out. Code takes every line
 #: whose value is an identifier (`links_by_value`), with these exceptions:
 #: contact, bank, tax and register data identify the *sender* — on every letter
@@ -348,7 +348,7 @@ def is_sender_data(label: str, value: str) -> bool:
 def complete(refs: list[dict], pages: list[dict] | None, *, sender: bool = False) -> list[dict]:
     """`refs` (the model's, `expand`ed) plus every `label_refs` identifier of
     `pages` whose value is not among them yet — compared normalised, so the
-    model's "Teile-Nummer: D 042.0221" and the form's "Kopfteil: D 042.0221"
+    model's "Teile-Nummer: D 012.0221" and the form's "Kopfteil: D 012.0221"
     are one reference. Sender data (`is_sender_data`) is left out, the model's
     too — unless `sender` (a field rule may well look for an IBAN)."""
     out, seen = [], set()

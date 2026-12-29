@@ -42,7 +42,7 @@ def test_a_space_as_thousands_separator_joins_the_number(text, want):
 @pytest.mark.parametrize("answer,page", [
     ("DE89 3704 0044 0532 0130 00", "IBAN: de89370400440532013000"),
     ("DE89370400440532013000", "IBAN DE89 3704 0044 0532 0130 00 BIC"),
-    ("VR1000631423", "Vertrag VR 1000631423 vom"),
+    ("VR1000123456", "Vertrag VR 1000123456 vom"),
     ("R-2026-0312", "Re.-Nr. R 2026/0312"),
     ("AB-102C", "Kundennummer ab 102c"),
     ("AB-1O2C", "Kundennummer ab 102c"),          # OCR: letter O for zero
@@ -53,7 +53,7 @@ def test_ids_ignore_spaces_separators_and_case(answer, page):
 
 def test_an_id_is_never_a_piece_of_a_longer_one():
     assert not _found("AB-102", "Kundennummer AB-1029")
-    assert not _found("1000631423", "VR 10006314231")
+    assert not _found("1000123456", "VR 10001234561")
 
 
 # ── Numbers: dot/comma, thousands, currency ──────────────────────────────────
@@ -177,9 +177,9 @@ def test_text_layer_with_something_glued_on():
 
 
 def test_text_layer_with_one_character_misread():
-    assert fc.word_spans("WF0PXXGCHPKL59007", ["FIN:", "WF0PXXGCHPKL58007"]) == [1]
-    assert fc.word_spans("WF0PXXGCHPKL59007", ["FIN:", "WFOPXXGCHPKL58007"]) == [1]   # O for 0 is free
-    assert fc.word_spans("WF0PXXGCHPKL59007", ["FIN:", "WF0PXXGCHPKL58017"]) == []    # two differences
+    assert fc.word_spans("WF0AAAAAAAAA12345", ["FIN:", "WF0AAAAAAAAA12845"]) == [1]
+    assert fc.word_spans("WF0AAAAAAAAA12345", ["FIN:", "WFOAAAAAAAAA12845"]) == [1]   # O for 0 is free
+    assert fc.word_spans("WF0AAAAAAAAA12345", ["FIN:", "WF0AAAAAAAAA12855"]) == []    # two differences
 
 
 def test_text_layer_with_the_parts_in_two_cells():

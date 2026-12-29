@@ -106,7 +106,7 @@ def test_the_pagination_total_is_the_finding_not_the_page_size():
         "(folder: searched: [Google Mail]/Alle Nachrichten(143))\n"
         "Each email carries its reference [^mail-…]: cite it like a document's. Never #N — that is a "
         "Paperless document.\n\n"
-        "Email 1 [^mail-abcdef] 05.03.2025 10:10 | From: \"V.Pichlmaier\"\n   Subject: Fragen\n"
+        "Email 1 [^mail-abcdef] 05.03.2025 10:10 | From: \"A.Muster\"\n   Subject: Fragen\n"
     )
     assert _hits_from("search_emails", text) == 143
 

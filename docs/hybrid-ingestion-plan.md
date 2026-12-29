@@ -1,7 +1,7 @@
 # Hybrid ingestion: Docling first, vision where needed
 
 Status: **plan, under discussion** (started 2026-12-18; number check and hand check done). Test bench outside the
-repo: `/mnt/2TB_SSD/PROJECTS/docling_test` (`router.py`, `scan_quality.py`, reports in
+repo: a local test bench (`router.py`, `scan_quality.py`, reports in
 `out/` and `out_bad/`).
 
 ## Why
@@ -88,8 +88,8 @@ the paper — phone shadows), straightness (skew), OCR confidence. Each part 0�
 - **Live as a routing rule**: scan pages below the threshold go to vision.
 - Calibration so far: good scans 69–100, the really bad pages 17–39.
 
-**OCR digit errors on scans that score well** (Finanzamt 82: `35813/60237` read as
-`35813760237`; Vamed: blood pressure `160/85` as `160185`; Lennart 71: handwritten meter
+**OCR digit errors on scans that score well** (Finanzamt 82: `12345/67890` read as
+`12345767890`; a clinic form: blood pressure `160/85` as `160185`; a handwritten form: meter
 numbers). Measured 2026-12-18 on the 22 OCR pages of the bad set, numbers against the
 vision sidecars:
 
@@ -121,12 +121,11 @@ Measured on the 30 OCR pages of both sets (Qwen3.8 27B on Basalt):
 | Full page vision, thinking off | 5.0 |
 | Docling OCR (CPU) + number check | 3.8 (Docling 2.2 + vision 1.6) |
 
-- Fixes the printed errors: Finanzamt `35813/60237` (both pages), `A1lee` → `Allee`,
-  `73.261 941_050` → `73 261 941 050`, Vamed `260180` → `210/80`.
+- Fixes the printed errors: Finanzamt `12345/67890` (both pages), `A1lee` → `Allee`,
+  `12.345 678_901` → `12 345 678 901`, clinic form `260180` → `210/80`.
 - **Does not settle handwriting**: a handwritten slash drawn as a stroke ("160 | 85") is
   read either way, row by row; the full page reads it from context. Such pages show
-  themselves: the check changes a large share of their rows (Vamed 0.38, Simone 0.53 /
-  0.40, Lennart 0.27; printed pages <= 0.17). **Rule: >= 8 number items and >= 25 % of
+  themselves: the check changes a large share of their rows (0.27–0.53 on three handwritten forms; printed pages <= 0.17). **Rule: >= 8 number items and >= 25 % of
   them changed → the page goes to full vision.**
 - **Unreadable is unreadable**: Amazon's order number is a blur (sharpness part of the
   scan score low); OCR, check and full vision each read something else. Low sharpness →
@@ -146,7 +145,7 @@ Two snippets held more than the number compared and were left out (36 scored):
 | **Hybrid** (check; full vision where the 25 % rule fires) | **31** | **12** | **19** |
 
 - On print the number check beats the full page read: the page pass misread four
-  numbers the check had right (`13:00`, `06/25`, a 14-digit id, `25/207/00992`).
+  numbers the check had right (`13:00`, `06/25`, a 14-digit id, `12/345/00678`).
 - On handwriting the full page reads better (context) — and every handwritten item sat
   on a page the 25 % rule sends to full vision.
 - Three numbers no method read right (`-4/-10`, handwritten `138 kWh`, axis labels).
@@ -158,7 +157,7 @@ Two snippets held more than the number compared and were left out (36 scored):
   JSON with per-page confidence; options `force_ocr`, `page_range`, `ocr_engine`,
   `do_picture_classification` — checked in docling-serve 1.43). Same pattern as
   `WHISPER_URL`.
-- **docling-serve on the GPU host** (`cachyos-5090`), as a systemd unit like Ollama and
+- **docling-serve on the GPU host**, as a systemd unit like Ollama and
   Basalt, behind **the wake-on-request proxy LXC** (`wol-llm-proxy`) on a port of its
   own: wake on request, idle shutdown, `X-Idle-Profile` / `X-No-Wake` as for Ollama.
 - **Without `DOCLING_URL`**: Docling runs in the app on the server's CPU.

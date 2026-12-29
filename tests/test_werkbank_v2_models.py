@@ -193,10 +193,10 @@ def test_a_list_field_sent_as_a_json_string_is_still_a_list():
     the user sees a schema error for an answer that was otherwise complete."""
     brief = Brief.model_validate({
         "original_request": "x", "goal": "y",
-        "assumptions": '["Valentin ist der Steuerpflichtige", "Bescheid 2024"]',
+        "assumptions": '["Alice ist der Steuerpflichtige", "Bescheid 2024"]',
     })
 
-    assert brief.assumptions == ["Valentin ist der Steuerpflichtige", "Bescheid 2024"]
+    assert brief.assumptions == ["Alice ist der Steuerpflichtige", "Bescheid 2024"]
 
 
 def test_a_bullet_list_in_one_string_becomes_the_list_it_looks_like():

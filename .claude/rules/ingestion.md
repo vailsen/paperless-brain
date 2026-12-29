@@ -246,7 +246,7 @@ page reading), `services/docling_reader.py`, `services/number_check.py`,
   lost. Thresholds are the profile's.
 - **A form's labels and values stay on one line** (`docling_reader.join_field_rows`, run by
   `page_markdown`, `HYBRID_VERSION` 2): Docling reads a block of fields as two columns — every
-  label, then every value — so "Kennz.: KA-ZY 244" lost its pairing. Inside a `key_value_area` /
+  label, then every value — so "Kennz.: KA-AB 123" lost its pairing. Inside a `key_value_area` /
   `form_area` group the items are sorted into rows by their vertical centre and joined left to
   right.
 - **OCR's numbers are checked by the vision model** (`number_check`, thinking off, one call per

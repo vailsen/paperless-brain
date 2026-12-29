@@ -45,7 +45,7 @@ def test_normalise_is_case_whitespace_and_separator_insensitive():
     assert _normalise("  RE-2023-0815  ") == _normalise("re-2023-0815")
     assert _normalise("AZ   4 K") == _normalise("az4k")
     assert _normalise("DE89 3704 0044 0532 0130 00") == _normalise("de89370400440532013000")
-    assert _normalise("65822/61741") == _normalise("65822 / 61741")
+    assert _normalise("12345/67890") == _normalise("12345 / 67890")
 
 
 @pytest.mark.parametrize(
@@ -181,18 +181,18 @@ def test_remove_unknown_document_is_a_noop(tmp_sidecar_dir):
 
 def test_find_by_value_ignores_spacing_and_case(tmp_sidecar_dir):
     _sidecar(tmp_sidecar_dir, 1, [{"type": "Vertragsnummer", "value": "VT 3704 0044 0532 01"}])
-    _sidecar(tmp_sidecar_dir, 2, [{"type": "Rechnungsnummer", "value": "vr1000631423"}])
+    _sidecar(tmp_sidecar_dir, 2, [{"type": "Rechnungsnummer", "value": "vr1000123456"}])
     idx = CrossRefIndex()
     idx.build(str(tmp_sidecar_dir))
     assert idx.find_by_value("vt37040044053201") == {1}
     assert idx.find_by_value("Vt 3704-0044 0532 01") == {1}
-    assert idx.find_by_value("VR 1000631423") == {2}
+    assert idx.find_by_value("VR 1000123456") == {2}
 
 
 # ── Identifiers link on their value, whatever the label ──────────────────────
 
 
-@pytest.mark.parametrize("value", ["31937800", "200025792", "123456", "D 042.0221", "VS 2026/226", "KE 052/26", "KE 52/6"])
+@pytest.mark.parametrize("value", ["40012300", "200012345", "123456", "D 012.0221", "VS 2026/226", "KE 052/26", "KE 52/6"])
 def test_identifiers_link_by_value(value):
     assert links_by_value(value)
 
@@ -208,10 +208,10 @@ def test_other_values_need_the_type(value):
 
 def test_an_identifier_links_under_different_labels(tmp_sidecar_dir):
     """A part number labelled "Typ" on one form and "SAP-Nr." on the next is one part."""
-    _sidecar(tmp_sidecar_dir, 1, [{"type": "Typ", "value": "31937800"}])
-    _sidecar(tmp_sidecar_dir, 2, [{"type": "SAP-Nr. Kopfteil", "value": "31937800"}])
-    _sidecar(tmp_sidecar_dir, 3, [{"type": "Teilenummer", "value": "D 042.0221"}])
-    _sidecar(tmp_sidecar_dir, 4, [{"type": "Kopfteil", "value": "D042.0221"}])
+    _sidecar(tmp_sidecar_dir, 1, [{"type": "Typ", "value": "40012300"}])
+    _sidecar(tmp_sidecar_dir, 2, [{"type": "SAP-Nr. Kopfteil", "value": "40012300"}])
+    _sidecar(tmp_sidecar_dir, 3, [{"type": "Teilenummer", "value": "D 012.0221"}])
+    _sidecar(tmp_sidecar_dir, 4, [{"type": "Kopfteil", "value": "D012.0221"}])
     idx = CrossRefIndex()
     idx.build(str(tmp_sidecar_dir))
     assert idx.get_related(1)[0]["matching_ids"] == [2]
@@ -227,14 +227,14 @@ def test_a_name_still_needs_the_same_label(tmp_sidecar_dir):
 
 
 def test_a_value_naming_two_identifiers_links_by_each(tmp_sidecar_dir):
-    _sidecar(tmp_sidecar_dir, 1, [{"type": "Teile-Bezeichnung", "value": "D 042.2205 (31932300)"}])
-    _sidecar(tmp_sidecar_dir, 2, [{"type": "SAP-Nr.", "value": "31932300"}])
-    _sidecar(tmp_sidecar_dir, 3, [{"type": "Rohteil", "value": "D042.2205"}])
+    _sidecar(tmp_sidecar_dir, 1, [{"type": "Teile-Bezeichnung", "value": "D 012.2205 (40012400)"}])
+    _sidecar(tmp_sidecar_dir, 2, [{"type": "SAP-Nr.", "value": "40012400"}])
+    _sidecar(tmp_sidecar_dir, 3, [{"type": "Rohteil", "value": "D012.2205"}])
     _sidecar(tmp_sidecar_dir, 4, [{"type": "Hinweis", "value": "Seite 3 (Anhang)"}])
     idx = CrossRefIndex()
     idx.build(str(tmp_sidecar_dir))
     rel = {r["value"]: r["matching_ids"] for r in idx.get_related(1)}
-    assert rel == {"D 042.2205": [3], "31932300": [2]}
+    assert rel == {"D 012.2205": [3], "40012400": [2]}
     assert [r["value"] for r in idx.get_related(4)] == ["Seite 3 (Anhang)"]
 
 
@@ -243,7 +243,7 @@ def test_a_value_naming_two_identifiers_links_by_each(tmp_sidecar_dir):
 from services.cross_ref_index import complete, label_refs  # noqa: E402
 
 _REPORT_PAGE = (
-    "1 Projektdaten\nKopfteil: D 042.0221\nGehäuse: D 044.0101\nProjekt-Nr.: 200025792\n"
+    "1 Projektdaten\nKopfteil: D 012.0221\nGehäuse: D 014.0101\nProjekt-Nr.: 200012345\n"
     "Datum: 02.12.2026\nRohteilhersteller: Roots Cast\nBearbeiter: s.kugler\n"
     "Lastwechsel stat./zeitf./dauerf.: 10 000 / 200 000 / 3 000 000\nFreigabedruck: 63,0 bar\n"
     "Neigung k: 16,17\nStreubreite T_N: 1 : 1,96\nKosten: 17 h\n"
@@ -255,9 +255,9 @@ _REPORT_PAGE = (
 
 def test_label_refs_takes_identifiers_only():
     assert label_refs(_REPORT_PAGE) == [
-        {"type": "Kopfteil", "value": "D 042.0221"},
-        {"type": "Gehäuse", "value": "D 044.0101"},
-        {"type": "Projekt-Nr.", "value": "200025792"},
+        {"type": "Kopfteil", "value": "D 012.0221"},
+        {"type": "Gehäuse", "value": "D 014.0101"},
+        {"type": "Projekt-Nr.", "value": "200012345"},
     ]
 
 
@@ -277,32 +277,32 @@ def test_complete_leaves_web_addresses_dates_and_counts_out():
         "Receipt #: 69371242\nAmount Description: 1 patch\n"
         "Donated At: 11/07/2026 20:48:54 EEST\nPaid: 2026-07-11\n"
         "https://www.youtube.com/@SomeChannel\nOr Twitter: https://twitter.com/some\n"
-        "Contact: info@example.org\nKennz.: KA ZY 243\n"
+        "Contact: info@example.org\nKennz.: KA AB 123\n"
     )
     refs = complete([], [{"page_text": receipt}])
-    assert [r["value"] for r in refs] == ["69371242", "KA ZY 243"]
+    assert [r["value"] for r in refs] == ["69371242", "KA AB 123"]
 
 
 def test_complete_adds_what_the_model_left_out_once():
     model = [
-        {"type": "Teile-Nummer", "value": "D 042.0221"},
-        {"type": "Rohteil", "value": "D 042.2205 (31932300)"},
+        {"type": "Teile-Nummer", "value": "D 012.0221"},
+        {"type": "Rohteil", "value": "D 012.2205 (40012400)"},
     ]
-    refs = complete(model, [{"page_text": _REPORT_PAGE}, {"page_text": "Gehäuse: D044.0101"}])
-    assert [r["value"] for r in refs] == ["D 042.0221", "D 042.2205", "31932300", "D 044.0101", "200025792"]
+    refs = complete(model, [{"page_text": _REPORT_PAGE}, {"page_text": "Gehäuse: D014.0101"}])
+    assert [r["value"] for r in refs] == ["D 012.0221", "D 012.2205", "40012400", "D 014.0101", "200012345"]
 
 
 def test_build_completes_an_older_sidecar(tmp_path):
     for doc_id, refs, text in (
-        (1, [], "Gehäuse: D 044.0101"),
-        (2, [{"type": "Zeichnung", "value": "D 044.0101"}], ""),
+        (1, [], "Gehäuse: D 014.0101"),
+        (2, [{"type": "Zeichnung", "value": "D 014.0101"}], ""),
     ):
         (tmp_path / f"{doc_id}.json").write_text(
             json.dumps({"paperless_id": doc_id, "cross_refs": refs, "pages": [{"page_text": text}]})
         )
     idx = CrossRefIndex()
     idx.build(str(tmp_path))
-    assert idx.get_related(1) == [{"type": "Gehäuse", "value": "D 044.0101", "matching_ids": [2]}]
+    assert idx.get_related(1) == [{"type": "Gehäuse", "value": "D 014.0101", "matching_ids": [2]}]
 
 
 def test_a_decimal_is_no_identifier():
@@ -324,7 +324,7 @@ def test_measurements_and_parts_of_the_document_never_link(value):
     assert _is_trivial(value)
 
 
-@pytest.mark.parametrize("value", ["47016277", "D 042.0221", "VS 2026/199", "NFD0517F", "EW41395"])
+@pytest.mark.parametrize("value", ["40012345", "D 012.0221", "VS 2026/199", "ABC1234F", "AB12345"])
 def test_identifiers_are_no_noise(value):
     assert not _is_trivial(value)
 
@@ -344,21 +344,21 @@ def test_a_series_of_report_numbers_becomes_one_reference_each():
 def test_the_forms_label_lines_bring_no_noise():
     from services.cross_ref_index import label_refs
 
-    text = "spez. Schmutzkapazität: 6,3 mg/cm²\nAutor: 23.11.2026 -ku-\nTermin: KW48/26\nGehäuse: D 044.0101"
-    assert [r["value"] for r in label_refs(text)] == ["D 044.0101"]
+    text = "spez. Schmutzkapazität: 6,3 mg/cm²\nAutor: 23.11.2026 -ku-\nTermin: KW48/26\nGehäuse: D 014.0101"
+    assert [r["value"] for r in label_refs(text)] == ["D 014.0101"]
 
 
 def test_page_counters_and_per_page_form_numbers_are_not_references():
     from services.cross_ref_index import complete, is_noise
 
     assert is_noise("00001 von 00004") and is_noise("Blatt 2 von 4") and is_noise("page 3 of 8")
-    assert not is_noise("35813/60237")
-    pages = [{"page_text": f"Steuernummer 35813/60237\nForm.Nr. 03121{k} G 001310101 / 007269"} for k in (4, 5, 6, 7)]
+    assert not is_noise("12345/67890")
+    pages = [{"page_text": f"Steuernummer 12345/67890\nForm.Nr. 03121{k} G 001310101 / 007269"} for k in (4, 5, 6, 7)]
     refs = complete([{"type": "Form.Nr.", "value": "031214 G 001310101 / 007269"},
-                     {"type": "Steuernummer", "value": "35813/60237"},
-                     {"type": "IdNr.", "value": "73 261 941 050"},
-                     {"type": "IdNr", "value": "73 261 941 050"}], pages)
-    assert [r["value"] for r in refs] == ["35813/60237", "73 261 941 050"]
+                     {"type": "Steuernummer", "value": "12345/67890"},
+                     {"type": "IdNr.", "value": "12 345 678 901"},
+                     {"type": "IdNr", "value": "12 345 678 901"}], pages)
+    assert [r["value"] for r in refs] == ["12345/67890", "12 345 678 901"]
 
 
 def test_two_invoices_on_one_page_stay():
@@ -397,7 +397,7 @@ def test_sender_data(label, value):
     ("Kundennummer", "123456789"),
     ("Steuernr.", "12/345/67890"),          # the case's own number at the tax office
     ("Kontonummer", "700123456"),           # a building-society contract
-    ("Rechnungsnummer", "VR 1000631423"),
+    ("Rechnungsnummer", "VR 1000123456"),
     ("Amtl. Kennzeichen", "A - BC 123"),
     ("Ident-Nr", "WVWZZZ1JZXW000001"),
     ("Mandatsreferenz", "MANDAT-0001-4711"),
@@ -434,7 +434,7 @@ def test_norms_acts_and_companies_link_only_by_label(value):
 
 
 def test_nr_prefix_is_not_part_of_the_key():
-    assert cross_ref_index._normalise("Nr.55099014") == cross_ref_index._normalise("55099014")
+    assert cross_ref_index._normalise("Nr.55012345") == cross_ref_index._normalise("55012345")
     assert cross_ref_index._normalise("Nr. 4711-0815") == "47110815"
     assert cross_ref_index._normalise("Nordring 12") != "12"
 

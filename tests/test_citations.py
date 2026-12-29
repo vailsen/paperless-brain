@@ -20,7 +20,7 @@ from services.citations import (
 PAGE = """Gebäudeenergiegesetz — Hinweise für Bauherren
 Bei Neubauten muss der Wärmebedarf zu mindestens 65 % aus erneuerbaren Energien gedeckt werden. Das gilt ab 2024.
 Ausnahmen regelt § 102 GEG.
-Kontakt: Stadtwerke Bretten, Telefon 07252 913-0"""
+Kontakt: Stadtwerke Musterstadt, Telefon 01234 567-0"""
 
 
 # ── Markers ──────────────────────────────────────────────────────────────────
@@ -93,7 +93,7 @@ def test_plain_citations_for_pdf():
 
 def test_passage_is_the_sentence_sharing_the_claims_facts():
     passage, score = best_passage(
-        PAGE, "Euer Haus in Bretten muss mindestens 65 % erneuerbare Energie nutzen."
+        PAGE, "Euer Haus in Musterstadt muss mindestens 65 % erneuerbare Energie nutzen."
     )
     assert passage == (
         "Bei Neubauten muss der Wärmebedarf zu mindestens 65 % aus erneuerbaren "
@@ -134,7 +134,7 @@ def test_nothing_in_common_and_no_hint_means_no_highlight():
 
 
 def test_unrelated_lines_are_never_bridged():
-    passage, _ = best_passage(PAGE, "Mindestens 65 % erneuerbar, in Bretten.")
+    passage, _ = best_passage(PAGE, "Mindestens 65 % erneuerbar, in Musterstadt.")
     assert "Das gilt ab 2024" not in passage
     assert "Kontakt" not in passage
 
@@ -154,22 +154,22 @@ def test_a_page_number_is_not_what_a_claim_is_about():
 
 
 def test_a_number_without_a_page_is_one_page_whichever_sentence_is_tapped():
-    pages = [(1, "Deckblatt"), (2, PAGE), (3, "Anhang: Stadtwerke Bretten")]
-    claims = ["Mindestens 65 % aus erneuerbaren Energien.", "Die Stadtwerke Bretten."]
+    pages = [(1, "Deckblatt"), (2, PAGE), (3, "Anhang: Stadtwerke Musterstadt")]
+    claims = ["Mindestens 65 % aus erneuerbaren Energien.", "Die Stadtwerke Musterstadt."]
     picked = {document_page(pages, {}, [c, *[o for o in claims if o != c]]) for c in claims}
     assert picked == {2}
 
 
 def test_a_fact_gets_the_page_it_is_on_when_one_page_clearly_wins():
-    pages = [(1, "Erstdiagnose 15.11.2022"), (2, "Nach 1. OP 12.04.2024"), (3, "Seite 3 von 3")]
-    assert page_for(pages, "Dr. Möldner stellte am 15.11.2022 die Erstdiagnose.") == 1
+    pages = [(1, "Erstdiagnose 01.02.2020"), (2, "Nach 1. OP 12.04.2024"), (3, "Seite 3 von 3")]
+    assert page_for(pages, "Dr. Beispiel stellte am 01.02.2020 die Erstdiagnose.") == 1
     assert page_for(pages, "RZ-59211") is None  # nowhere
-    assert page_for(pages + [(4, "Erstdiagnose 15.11.2022")], "Erstdiagnose 15.11.2022") is None
+    assert page_for(pages + [(4, "Erstdiagnose 01.02.2020")], "Erstdiagnose 01.02.2020") is None
 
 
 def test_a_title_abbreviation_does_not_end_the_sentence():
-    assert split_sentences("Für die Dr. Möldner die Diagnose stellte. Danach OP.") == [
-        "Für die Dr. Möldner die Diagnose stellte.",
+    assert split_sentences("Für die Dr. Beispiel die Diagnose stellte. Danach OP.") == [
+        "Für die Dr. Beispiel die Diagnose stellte.",
         "Danach OP.",
     ]
 
@@ -207,7 +207,7 @@ def pdf_bytes():
         "<p>Einleitung ohne Bezug zur Frage, mit etwas Fülltext davor.</p>"
         "<p>Bei Neubauten muss der Wärmebedarf zu mindestens 65 % aus erneuerbaren "
         "Energien gedeckt werden.</p>"
-        "<p>Kontakt: Stadtwerke Bretten</p>"
+        "<p>Kontakt: Stadtwerke Musterstadt</p>"
         "<p style='page-break-before:always'>Seite zwei</p>"
         "</body></html>"
     )
@@ -247,7 +247,7 @@ def test_a_form_value_far_from_its_label_is_still_found():
     # A filled-in form: the value sits at the end of the text stream.
     words = [_w(t, 0.1 + i * 0.01) for i, t in enumerate(
         "Datum: ____ Unterschrift Eigentümer: ____ Bitte immer angeben Datum".split()
-        + ["66,6", "22.03.2026", "Valentin"]
+        + ["66,6", "22.03.2026", "Alice"]
     )]
     boxes = align_words(words, "Datum: 22.03.2026")
     assert boxes == [pytest.approx(words[-2].box)]  # the date — "Datum" occurs twice, so not an anchor
@@ -361,7 +361,7 @@ def test_a_year_alone_is_no_support():
 
 
 def test_an_id_matches_grouped_or_not():
-    page = "Pichlmaier, Valentin\nIdNr.: 12 345 678 901\nEinkommensteuererklärung 2018"
+    page = "Mustermann, Alice\nIdNr.: 12 345 678 901\nEinkommensteuererklärung 2018"
     for claim in ("Your tax id is 12345678901", "Your tax id is 12 345 678 901"):
         assert "IdNr" in best_passage(page, claim)[0]
 

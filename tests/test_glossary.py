@@ -78,7 +78,7 @@ def test_annotate_explains_terms_found_in_a_tool_result(vaults):
 REPORT = (
     "Druckimpulsprüfung mit Sinus-Pulsform. Durchläufer: Maximum-Likelihood (MLH). "
     "Die Druckwechselprüfung (DWP) ergab 2x10^6 LW. Freigabe durch QWIKI. KW49. "
-    "BERICHT Bericht ARGO HYTOS. Seite II."
+    "BERICHT Bericht ACME NORDA. Seite II."
 )
 
 
@@ -90,13 +90,13 @@ def test_definitions_follow_schwartz_hearst():
 
 
 def test_suggestions_define_first_then_recurring_unknowns():
-    s = g.suggest({1: REPORT, 2: REPORT.replace("QWIKI", "")}, known={"dwp"}, rejected={"argo"})
+    s = g.suggest({1: REPORT, 2: REPORT.replace("QWIKI", "")}, known={"dwp"}, rejected={"acme"})
     terms = [(x.term, x.meaning) for x in s]
     assert ("MLH", "Maximum-Likelihood") == terms[0]
-    assert ("LW", "") in terms and ("HYTOS", "") in terms
+    assert ("LW", "") in terms and ("NORDA", "") in terms
     names = {t for t, _ in terms}
     assert "DWP" not in names  # already in the glossary
-    assert "ARGO" not in names  # rejected
+    assert "ACME" not in names  # rejected
     assert "QWIKI" not in names  # in one document only
     assert "BERICHT" not in names  # a heading in capitals: the word exists in ordinary case
     assert not {"KW", "II"} & names

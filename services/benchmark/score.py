@@ -122,8 +122,8 @@ def _alt_state(alt: str, text: str, norm: str) -> str:
     """One alternative of an expected fact: "ok" (code finds it), "words" (its
     numbers, dates and ids are there, only its words are not — a judge may
     confirm those) or "no" (a hard part is missing, or nothing to look for)."""
-    # An id of letters and digits ("KA-ZY 243") matches however it is
-    # spaced ("KA ZY243"): the fact check reads "ZY 243" as the number 243,
+    # An id of letters and digits ("KA-AB 123") matches however it is
+    # spaced ("KA AB123"): the fact check reads "ZY 243" as the number 243,
     # which never matches inside "ZY243".
     compact = re.sub(r"[^0-9a-z]", "", alt.lower())
     if (len(compact) >= 5 and re.search(r"[a-z]", compact) and re.search(r"[0-9]", compact)

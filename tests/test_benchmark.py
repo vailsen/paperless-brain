@@ -774,10 +774,10 @@ def test_a_run_may_look_at_a_page():
 
 
 def test_a_plate_matches_however_it_is_spaced():
-    for answer in ("KA ZY243", "KA-ZY 243", "| **KA ZY 243** |", "ka zy243"):
-        assert sc.has("KA-ZY 243", answer), answer
-    assert not sc.has("KA-ZY 243", "KA ZY2431")
-    assert not sc.has("KA-ZY 243", "KA ZY244")
+    for answer in ("KA AB123", "KA-AB 123", "| **KA AB 123** |", "ka ab123"):
+        assert sc.has("KA-AB 123", answer), answer
+    assert not sc.has("KA-AB 123", "KA AB1231")
+    assert not sc.has("KA-AB 123", "KA AB124")
 
 
 def test_only_the_shipped_set_is_forced_into_english():

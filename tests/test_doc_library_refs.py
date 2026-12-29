@@ -6,10 +6,10 @@ from types import SimpleNamespace as NS
 from app_ui.doc_library import build_nodes
 
 REFS = {
-    1: [{"type": "Typ", "value": "31937800"}, {"type": "Versuchsbericht Nr.", "value": "VS 2026/226"},
+    1: [{"type": "Typ", "value": "40012300"}, {"type": "Versuchsbericht Nr.", "value": "VS 2026/226"},
         {"type": "Jahr", "value": "2026"}],
-    2: [{"type": "SAP-Nr. Kopfteil", "value": "31 937 800"}],
-    3: [{"type": "Typ", "value": "31937800"}],
+    2: [{"type": "SAP-Nr. Kopfteil", "value": "40 012 300"}],
+    3: [{"type": "Typ", "value": "40012300"}],
     99: [{"type": "Geheim", "value": "NOT-LISTED-4711"}],  # not among the listed documents
 }
 
@@ -23,8 +23,8 @@ def test_values_group_their_documents_shared_ones_first():
     docs = [_doc(1, 1), _doc(2, 5), _doc(3, 3)]
     nodes = build_nodes(docs, "reference", "(none)", refs_of=lambda i: REFS.get(i, []))
     labels = [n["label"] for n in nodes]
-    # "31937800" in three documents, spelled two ways, labelled two ways; the year is trivial.
-    assert labels == ["31937800 · Typ, SAP-Nr. Kopfteil", "VS 2026/226 · Versuchsbericht Nr."]
+    # "40012300" in three documents, spelled two ways, labelled two ways; the year is trivial.
+    assert labels == ["40012300 · Typ, SAP-Nr. Kopfteil", "VS 2026/226 · Versuchsbericht Nr."]
     shared = nodes[0]
     assert shared["count"] == 3
     assert [c["doc"] for c in shared["children"]] == [2, 3, 1]  # newest first
@@ -54,7 +54,7 @@ def test_a_group_opens_the_browser_filtered_to_it():
 
     docs = [_doc(1, 1), _doc(2, 5), _doc(3, 3)]
     nodes = build_nodes(docs, "reference", "(none)", refs_of=lambda i: REFS.get(i, []))
-    assert group_url(nodes[0]) == "/browser?r=31937800"
+    assert group_url(nodes[0]) == "/browser?r=40012300"
     tagged = [NS(id=5, title="x", created=datetime.datetime(2026, 1, 1), tags=["Bank & Co"],
                  correspondent="", document_type="")]
     assert group_url(build_nodes(tagged, "tag", "(none)")[0]) == "/browser?t=Bank+%26+Co"
@@ -73,11 +73,11 @@ def test_the_browser_filters_by_the_same_reference_key():
     for key, g in groups.items():
         for i in g["docs"]:
             refs.setdefault(i, set()).add(key)
-    f, _extra = fx.from_query(_Params([("r", "31937800")]))
+    f, _extra = fx.from_query(_Params([("r", "40012300")]))
     assert [d.id for d in fx.apply(docs, f, refs=refs)] == [1, 2, 3]
     f, _extra = fx.from_query(_Params([("r", "vs26226")]))  # "VS 2026/226" = "VS 26/226"
     assert [d.id for d in fx.apply(docs, f, refs=refs)] == [1]
-    assert fx.counts(docs, fx.Filters(), refs=refs)[fx.REF_FACET]["31937800"] == 3
+    assert fx.counts(docs, fx.Filters(), refs=refs)[fx.REF_FACET]["40012300"] == 3
     assert fx.facet_of_key("r") == fx.REF_FACET
 
 

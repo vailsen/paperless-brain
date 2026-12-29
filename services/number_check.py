@@ -1,7 +1,7 @@
 """Number check: an OCR page's numbers read again by the vision model.
 
 OCR misreads digits in a way its confidence does not show: a slash read as 1 or
-7 ("35813/60237" → "35813760237"), handwriting. On a scan page Docling read
+7 ("12345/67890" → "12345767890"), handwriting. On a scan page Docling read
 with OCR, every text item and table cell holding a number (>= 3 digits, or
 digit/digit) is cut from a 300 dpi render, labelled [n] and stacked into one
 strip image; one vision call (thinking off — a narrow reading task) writes each

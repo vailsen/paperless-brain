@@ -32,12 +32,12 @@ DOC = (
         ("Kündigung zum 31.12.2026", "date"),
         ("alice.example@mail.de Riester", "email address"),
         ("Steuer-ID 12345678901", "long number"),
-        ("Pichlmaier Riester Erfahrungen", "the user's name"),
+        ("Mustermann Riester Erfahrungen", "the user's name"),
     ],
 )
 def test_guard_blocks_personal_identifiers(query, what, caplog):
     with caplog.at_level(logging.WARNING, logger="proactive.guard"):
-        msg = guard.check(query, ["valentin", "pichlmaier"])
+        msg = guard.check(query, ["alice", "mustermann"])
     assert msg and what in msg and "rephrase generically" in msg
     assert all(query not in r.message for r in caplog.records)  # the query itself is never logged
 
@@ -48,7 +48,7 @@ def test_guard_blocks_personal_identifiers(query, what, caplog):
      "Riester policy 2026 Kritik", "Bausparvertrag Zinsen 2026"],
 )
 def test_guard_allows_generic_queries(query):
-    assert guard.check(query, ["valentin", "pichlmaier"]) is None
+    assert guard.check(query, ["alice", "mustermann"]) is None
 
 
 def test_guarded_search_never_sends_a_rejected_query(monkeypatch):

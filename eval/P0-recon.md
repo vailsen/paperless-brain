@@ -110,7 +110,7 @@ says so: `"query": None  # never use Paperless full-text (OCR inferior to
 chunks)`), but a Chroma `where_document` `$contains` filter on the chunk text,
 OR across words, case-sensitive, **unranked** — the order then comes from the
 embedding distance of the same text. Weakness seen on the eval set: an
-identifier like `VR 1000631423` is not caught by `_identifier_atoms` (10-digit
+identifier like `VR 1000123456` is not caught by `_identifier_atoms` (10-digit
 group), falls to the word OR, and `$contains "VR"` matches every chunk with
 "VR" anywhere; the right document landed at rank 12.
 
@@ -127,7 +127,7 @@ Probed on the instance (`/api/documents/?query=`), Paperless-ngx 3.5.1:
   `Kundigung` = `Kündigung`, but no transliteration (`Kuendigung` → 0).
 - **No compound splitting**: `Haftpflicht` 15 hits, `Haftpflichtversicherung`
   40, disjoint top hits.
-- Identifiers with `/` are tokenised into parts (`00206538856/25/03` → 307
+- Identifiers with `/` are tokenised into parts (`00123456789/25/03` → 307
   hits, correct one still first).
 - Document-level only; also returns documents that are not in Chroma
   (no-ingest tag, not yet synced) — an adapter must drop them.

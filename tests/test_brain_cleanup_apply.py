@@ -64,7 +64,7 @@ def _brain_dir(tmp_path):
     return tmp_path / USER / settings.brain_subfolder
 
 
-def _make_fact(writer, text="Der Peugeot Bus gehört Valentin.", tags=("auto",)):
+def _make_fact(writer, text="Der Peugeot Bus gehört Alice.", tags=("auto",)):
     return _run(writer.create_memory(text, list(tags), USER))
 
 
@@ -73,7 +73,7 @@ def _action(kind: str, fact_id: str, **kw) -> CleanupAction:
     the apply path ignores; fill them so the test states only what it means."""
     return CleanupAction(
         action=kind, fact_id=fact_id, fact_idx="0", reason="test",
-        original_text="Der Peugeot Bus gehört Valentin.", original_tags=["auto"], **kw
+        original_text="Der Peugeot Bus gehört Alice.", original_tags=["auto"], **kw
     )
 
 
@@ -81,12 +81,12 @@ def test_dream_update_rewrites_the_file(writer, tmp_path, monkeypatch):
     monkeypatch.setattr("services.clients.vault_brain_writer", writer, raising=False)
     fact_id = _make_fact(writer)
     _run(apply(
-        [_action("update", fact_id, new_text="Peugeot Bus: Valentin.")],
+        [_action("update", fact_id, new_text="Peugeot Bus: Alice.")],
         brain=None,
     ))
     path = next(_brain_dir(tmp_path).glob("*.md"))
     meta, body = fm_read(path)
-    assert body.strip() == "Peugeot Bus: Valentin."
+    assert body.strip() == "Peugeot Bus: Alice."
     assert meta["pbrain_id"] == fact_id
 
 

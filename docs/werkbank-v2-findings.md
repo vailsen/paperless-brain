@@ -115,9 +115,9 @@ Auswahlregel: **Quelle und epistemischer Modus, nie Thema** (§6).
 
 ---
 
-## 3. Warum der AirEx-Lauf falsche Produkte fand
+## 3. Warum der FiltroX-Lauf falsche Produkte fand
 
-Der gemeldete Fehlschlag (Wettbewerbsprodukte zu Argo-Hytos AirEx → Treffer mit
+Der gemeldete Fehlschlag (Wettbewerbsprodukte zu Muster AG FiltroX → Treffer mit
 anderem Zweck) ist kein Modellversagen, sondern hat drei benennbare Ursachen im
 Ablauf. Alle drei adressiert v2:
 

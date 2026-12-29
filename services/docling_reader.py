@@ -187,7 +187,7 @@ _FIELD_GROUPS = {"key_value_area", "form_area"}
 
 
 def join_field_rows(doc, page_no: int) -> int:
-    """A form's labels and values back on one line each ("Kennz.: KA-ZY 244").
+    """A form's labels and values back on one line each ("Kennz.: KA-AB 123").
 
     Docling's layout model reads a block of fields as two columns — every
     label, then every value — so the pairs were lost in the text (Tesseract
@@ -315,7 +315,7 @@ def collapsed_tables(doc, page_no: int) -> int:
     """Tables on the page that Docling did not read as rows: a scanned form
     without ruling lines comes back with whole blocks in one cell — "Einkünfte
     aus nichtselbständiger Arbeit Bruttoarbeitslohn ab Werbungskosten … |
-    90.645 2.280 1.510 480 138 86.237" (#731) — and no value keeps its label.
+    61.234 1.230 1.450 480 138 57.123" (#731) — and no value keeps its label.
     A cell holding three numbers, or two cells holding two each, give it away;
     a real cell holds one value."""
     n = 0

@@ -18,10 +18,10 @@ from services.credential_store import load_credentials, save_credentials
 
 LEGACY = [
     {"id": "a1", "name": "Qwen3.8:27B - MTP - Q4 (FAST)", "backend": "openai_compatible",
-     "model": "qwen3.8:27b-mtp-q4_K_M", "base_url": "http://192.168.234.99:11434/v1",
+     "model": "qwen3.8:27b-mtp-q4_K_M", "base_url": "http://192.168.1.50:11434/v1",
      "api_key": "", "lane": "local", "enabled": True, "temperature": 0.7},
     {"id": "a2", "name": "Gemma local", "backend": "openai_compatible", "model": "gemma3",
-     "base_url": "http://192.168.234.99:11434/v1/", "api_key": "", "lane": "local"},
+     "base_url": "http://192.168.1.50:11434/v1/", "api_key": "", "lane": "local"},
     {"id": "b1", "name": "Kimi", "backend": "openai_compatible", "model": "moonshotai/kimi-k2",
      "base_url": "https://openrouter.ai/api/v1/chat/completions", "api_key": "sk-or",
      "lane": "api", "supports_tools": False},
@@ -57,7 +57,7 @@ def test_pasted_endpoint_is_cut_back_to_the_base(url, backend, expected):
     "backend,url,name",
     [
         ("openai_compatible", "https://openrouter.ai/api/v1", "OpenRouter"),
-        ("openai_compatible", "http://192.168.234.99:11434/v1", "Ollama (192.168.234.99)"),
+        ("openai_compatible", "http://192.168.1.50:11434/v1", "Ollama (192.168.1.50)"),
         ("anthropic", "", "Anthropic"),
         ("openai_compatible", "https://llm.example.org/v1", "llm.example.org"),
     ],
@@ -71,7 +71,7 @@ def test_suggested_service_names(backend, url, name):
 
 def test_models_with_the_same_address_become_one_service():
     providers = reg.migrate_flat(LEGACY)
-    assert [p["name"] for p in providers] == ["Ollama (192.168.234.99)", "OpenRouter", "Anthropic"]
+    assert [p["name"] for p in providers] == ["Ollama (192.168.1.50)", "OpenRouter", "Anthropic"]
     ollama = providers[0]
     assert [m["name"] for m in ollama["models"]] == ["Qwen3.8:27B - MTP - Q4 (FAST)", "Gemma local"]
     assert ollama["lane"] == "local" and ollama["auto_named"] is True
@@ -147,7 +147,7 @@ def test_picker_groups_models_under_their_service():
     opts = grouped_options(flat)
     labels = list(opts.values())
     assert labels == [
-        "​Ollama (192.168.234.99)", "Qwen3.8:27B - MTP - Q4 (FAST)", "Gemma local",
+        "​Ollama (192.168.1.50)", "Qwen3.8:27B - MTP - Q4 (FAST)", "Gemma local",
         "​OpenRouter", "Kimi",
         "​Anthropic", "Claude",
     ]

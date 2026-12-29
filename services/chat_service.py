@@ -382,7 +382,7 @@ TOOL_DEFINITIONS: list[dict] = [
             "properties": {
                 "text": {
                     "type": "string",
-                    "description": "Exact text/substring in the document content, or a reference (e.g. 'RE-2024-001', 'DE89 3704 0044 0532 0130 00', 'KA-ZY 244'). Case, spaces and separators do not matter. Words without an identifier are OR-combined.",
+                    "description": "Exact text/substring in the document content, or a reference (e.g. 'RE-2024-001', 'DE89 3704 0044 0532 0130 00', 'KA-AB 123'). Case, spaces and separators do not matter. Words without an identifier are OR-combined.",
                 },
                 "tags": {
                     "type": "array",
@@ -1163,7 +1163,7 @@ _BOOL_OPS = {"OR", "AND", "NOT", "UND", "ODER"}
 
 
 # Characters an identifier is written with, in some spelling or other:
-# "DE89 3704 0044", "DE89370400440532", "KA-ZY 244", "65822/61741".
+# "DE89 3704 0044", "DE89370400440532", "KA-AB 123", "12345/67890".
 _ID_SEP = r"[\s\-./:]*"
 _ID_EDGE = ",;:()[]\"'„“”‚‘’«»"
 _LETTER_GROUP = re.compile(r"[A-Za-zÄÖÜäöüß]{1,3}\.?")
@@ -1175,7 +1175,7 @@ def _code_runs(query: str) -> list[list[str]]:
     """The identifiers in a query: maximal runs of code-like tokens (anything with
     a digit, letter groups of 1-3, lone separators) that contain a digit.
 
-    'Rechnung VR 1000631423' → [['VR', '1000631423']]; 'MAU044 GRG 915 / 2021'
+    'Rechnung VR 1000123456' → [['VR', '1000123456']]; 'ABC044 DEF 915 / 2021'
     is one run. Prose words end a run and are not part of any.
     """
     runs: list[list[str]] = []
@@ -1264,7 +1264,7 @@ def _build_where_document(query: str) -> dict | None:
     """Chroma document filter for a literal text, robust to case, spaces and
     separators.
 
-    An identifier in the text ('DE89 3704…', 'VR 1000631423', 'KA-ZY 244') is
+    An identifier in the text ('DE89 3704…', 'VR 1000123456', 'KA-AB 123') is
     matched in every spelling of it; prose words around it are left out, they
     would match half the archive. Text without an identifier: each word of 3+
     characters, any of them, ignoring case.

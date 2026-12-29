@@ -125,7 +125,7 @@ quietly; actions read better in sentence case.
 
 ### C.1 Green tags still read hot
 
-- [x] The green `Valentin` chip sits visibly brighter than the blue and pink chips at the same
+- [x] The green `Alice` chip sits visibly brighter than the blue and pink chips at the same
       nominal lightness. This is the symptom of skipping the perceptual correction table in
       `normalize_tag_color`.
 - [x] Either apply the `_LIGHTNESS_CORRECTION` lookup from the previous doc, or switch the

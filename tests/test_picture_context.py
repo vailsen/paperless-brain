@@ -154,7 +154,7 @@ def test_a_useless_close_look_keeps_the_first_description():
 def test_the_close_look_learns_what_the_document_is_about_but_no_value():
     pages = _chart_pages()
     v = _DetailVision("Liniendiagramm: x-Achse Lastwechselzahl logarithmisch, y-Achse Druck [bar], zwei rote Kennlinien.")
-    summary = "Wöhler-Prüfung des Kopfteils D 042.0221; Dauerfestigkeit 104,6 bar über dem Freigabedruck von 63 bar."
+    summary = "Wöhler-Prüfung des Kopfteils D 012.0221; Dauerfestigkeit 104,6 bar über dem Freigabedruck von 63 bar."
     asyncio.run(pc.refine_details(v, _pdf_bytes(), pages, "German", summary=summary))
     assert "Wöhler-Prüfung" in v.about and "Freigabedruck" in v.about
     assert not any(c.isdigit() for c in v.about)

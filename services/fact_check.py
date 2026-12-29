@@ -9,7 +9,7 @@ No model is asked. The comparison forgives what differs between how a document
 writes a fact and how an answer repeats it, and nothing else:
 
 - **spaces and separators** inside an id: "DE89 3704 0044" = "de8937040044",
-  "VR 1000631423" = "VR1000631423", "R-2026-0312" = "R 2026/0312";
+  "VR 1000123456" = "VR1000123456", "R-2026-0312" = "R 2026/0312";
 - **case**: "ab-12c" = "AB-12C"; an id's letter O / digit 0 and l, I / 1 (OCR);
 - **number formats**: "1.240,00" = "1,240.00" = "1240" = "1 240,00 €" — a number
   is compared by value, and an ambiguous one ("1.240") by both readings;
@@ -78,7 +78,7 @@ class Fact:
 def _runs(text: str) -> list[tuple[int, int]]:
     """Spans of digit-bearing runs: groups of letters/digits joined by one
     separator ("1.240,00", "R-2026-0312"), or by one space where an id is
-    written in blocks ("DE89 3704 0044", "VR 1000631423")."""
+    written in blocks ("DE89 3704 0044", "VR 1000123456")."""
     groups = [(m.start(), m.end()) for m in _GROUP_RE.finditer(text)]
     out: list[tuple[int, int]] = []
     i = 0
@@ -284,7 +284,7 @@ def find(fact: Fact, page_text: str) -> list[tuple[int, int]]:
         if spans:
             return spans
         # A long number inside an id on the page ("4711" in "4711-0815",
-        # "1000631423" in "VR 1000631423") — whole, never a piece of a number.
+        # "1000123456" in "VR 1000123456") — whole, never a piece of a number.
         digits = _compact(fact.text)
         if len(digits) >= 4 and digits.isdigit():
             return [m.span() for m in _code_pattern(digits).finditer(page_text)]

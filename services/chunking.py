@@ -110,7 +110,7 @@ def build_context_prefix(
 ) -> str:
     """Build the context header prepended to every chunk of a document.
 
-    Example: "Dokument: Bescheid 2024 | Steuerbescheid, Finanzamt Karlsruhe,
+    Example: "Dokument: Bescheid 2024 | Steuerbescheid, Finanzamt Musterstadt,
     15.03.2025 — Inhalt: Einkommensteuerbescheid für 2024 mit Erstattung. — "
 
     Every vector of a long document carries what the document is: a chunk from

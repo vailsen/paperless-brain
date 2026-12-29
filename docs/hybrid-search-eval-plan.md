@@ -81,7 +81,7 @@ Locate the following and record each with file path, function and a short descri
   "id": "q017",
   "query": "Auto Haftpflicht Beitrag 2025",
   "category": "synonym",
-  "user": "valentin",
+  "user": "alice",
   "relevant_docs": [1234],
   "partially_relevant_docs": [1301],
   "notes": "Doc 1234 uses only 'KFZ-Haftpflicht'; doc 1301 is private liability (distractor)."
@@ -107,7 +107,7 @@ Locate the following and record each with file path, function and a short descri
 
 1. **Prefer real queries** if any logs or chat histories exist. Anonymize before writing.
 2. Otherwise, sample documents per category and draft queries with the local LLM ("Write a query a user would type to find this document **without** reusing its key terms"). Do this for the `semantic` and `synonym` categories especially.
-3. **Human confirmation is required** (invariant): Valentin reviews every query and its ground truth before P2 uses it. Provide a review table (`eval/local/review.md`) with query, category, relevant doc titles and a one-line rationale.
+3. **Human confirmation is required** (invariant): Alice reviews every query and its ground truth before P2 uses it. Provide a review table (`eval/local/review.md`) with query, category, relevant doc titles and a one-line rationale.
 4. Freeze the reviewed set (`queries.v1.jsonl`). Any later change creates `v2`. Never edit a frozen set.
 
 **Acceptance:** frozen set of ≥ 50 reviewed queries covering every category.
@@ -187,7 +187,7 @@ Write `eval/local/P3-decision.md` containing the result tables, the paired compa
 2. Hallucinated or drifting keywords cause **≤ 1** net degradation.
 3. Keyword generation adds **≤ 30 output tokens** per call on average.
 
-**PARTIAL-GO**: hybrid is worthwhile only for a sub-case (e.g. only identifiers). Then propose the minimal variant, e.g. lexical ranking triggered only when the query contains digit/code patterns, and justify it with numbers. Do not implement it without a new decision from Valentin.
+**PARTIAL-GO**: hybrid is worthwhile only for a sub-case (e.g. only identifiers). Then propose the minimal variant, e.g. lexical ranking triggered only when the query contains digit/code patterns, and justify it with numbers. Do not implement it without a new decision from Alice.
 
 **NO-GO**: document the results, keep the harness and the frozen eval set (they are reusable for the later chunk-context-header work), and stop. Do not start P4.
 

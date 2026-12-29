@@ -333,6 +333,6 @@ def test_the_plan_critic_is_told_which_tools_each_agent_actually_has(ctx, replie
 
 
 def test_the_planner_prompt_carries_the_comparison_rule():
-    """Rule 7 — the AirEx failure: without a definition step the run compares names."""
+    """Rule 7 — the FiltroX failure: without a definition step the run compares names."""
     text = planner.PLANNER_PROMPT.read_text(encoding="utf-8")
     assert "comparison needs a definition subtask" in text.lower()

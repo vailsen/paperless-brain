@@ -192,7 +192,7 @@ A passkey only proves *who* the user is; reading anything needs the stored token
 
 ```json
 {
-  "username": "vpichlmaier",
+  "username": "alice",
   "token": "<sealed>",
   "token_checked": "2026-12-17T10:00:00Z",
   "email": {"address": "…", "confirmed": "2026-12-17T…"},

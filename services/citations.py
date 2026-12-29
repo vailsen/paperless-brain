@@ -360,7 +360,7 @@ def page_for(pages: list[tuple[int, str]], text: str) -> int | None:
     return scored[0][1]
 
 
-# Title abbreviations end in a period but not a sentence: "für die Dr. Möldner".
+# Title abbreviations end in a period but not a sentence: "für die Dr. Beispiel".
 _ABBREVIATIONS = frozenset(
     "dr prof nr hr fr st ca bzw inkl ggf vgl mr mrs ms no".split()
 )

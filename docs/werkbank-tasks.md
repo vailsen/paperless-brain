@@ -18,7 +18,7 @@ durch ist.
 
 Ergebnis: `werkbank-v2-findings.md` — Wiederverwendungs-Matrix, vollständiges
 Tool-Inventar mit Quotierbarkeit, Tool-Zuordnung auf die fünf Archetypen und
-die Analyse des AirEx-Fehlschlags.
+die Analyse des FiltroX-Fehlschlags.
 
 Reine Diagnose, kein Code.
 
@@ -144,7 +144,7 @@ Ergänzungen gegenüber dem Text unten:
 - **Definitions-Kriterium bei Vergleichsaufgaben** (`missing_definition_criterion`).
   Enthält die Anfrage Wettbewerbs-/Vergleichsvokabular, muss ein Kriterium
   festlegen, was als vergleichbar gilt — sonst vergleicht der Lauf Namen statt
-  Funktionen. Das ist der AirEx-Fehlschlag, im Code adressiert.
+  Funktionen. Das ist der FiltroX-Fehlschlag, im Code adressiert.
 - **`original_request` wird nach dem Call aus der Eingabe zurückgeschrieben**,
   nicht aus der Antwort übernommen.
 - **`current_date` injiziert `llm.py` in jeden Prompt**, nicht jede Rolle für

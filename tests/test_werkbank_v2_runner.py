@@ -165,7 +165,7 @@ def test_a_blocked_tool_is_not_even_offered_to_the_model(reg):
 
 
 def test_a_search_result_list_is_not_quotable_for_the_web(reg):
-    """The snippet shows a product's name, never its purpose — the AirEx failure."""
+    """The snippet shows a product's name, never its purpose — the FiltroX failure."""
     belt = tools.ToolBelt(registry=reg, allowed_tools=["web_search", "web_fetch_page"],
                           user_id="alice", persist=False)
     belt._record("web_search", {"query": "x"}, "snippet text")
