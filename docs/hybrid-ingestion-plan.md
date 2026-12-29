@@ -89,7 +89,7 @@ the paper — phone shadows), straightness (skew), OCR confidence. Each part 0�
 - Calibration so far: good scans 69–100, the really bad pages 17–39.
 
 **OCR digit errors on scans that score well** (Finanzamt 82: `12345/67890` read as
-`12345767890`; clinic form: blood pressure `160/85` as `160185`; form C 71: handwritten meter
+`12345767890`; a clinic form: blood pressure `160/85` as `160185`; a handwritten form: meter
 numbers). Measured 2026-12-18 on the 22 OCR pages of the bad set, numbers against the
 vision sidecars:
 
@@ -125,8 +125,7 @@ Measured on the 30 OCR pages of both sets (Qwen3.8 27B on Basalt):
   `12.345 678_901` → `12 345 678 901`, clinic form `260180` → `210/80`.
 - **Does not settle handwriting**: a handwritten slash drawn as a stroke ("160 | 85") is
   read either way, row by row; the full page reads it from context. Such pages show
-  themselves: the check changes a large share of their rows (clinic form 0.38, form B 0.53 /
-  0.40, form C 0.27; printed pages <= 0.17). **Rule: >= 8 number items and >= 25 % of
+  themselves: the check changes a large share of their rows (0.27–0.53 on three handwritten forms; printed pages <= 0.17). **Rule: >= 8 number items and >= 25 % of
   them changed → the page goes to full vision.**
 - **Unreadable is unreadable**: Amazon's order number is a blur (sharpness part of the
   scan score low); OCR, check and full vision each read something else. Low sharpness →

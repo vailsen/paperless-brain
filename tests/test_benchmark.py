@@ -777,7 +777,7 @@ def test_a_plate_matches_however_it_is_spaced():
     for answer in ("KA AB123", "KA-AB 123", "| **KA AB 123** |", "ka ab123"):
         assert sc.has("KA-AB 123", answer), answer
     assert not sc.has("KA-AB 123", "KA AB1231")
-    assert not sc.has("KA-AB 123", "KA AB123")
+    assert not sc.has("KA-AB 123", "KA AB124")
 
 
 def test_only_the_shipped_set_is_forced_into_english():
