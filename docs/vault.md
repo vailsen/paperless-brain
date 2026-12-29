@@ -13,6 +13,9 @@ vaults/
 └── alice/
     ├── PaperlessBrain Memory/  ← agent-curated facts (one fact = one file)
     ├── PaperlessBrain Memos/   ← voice memos (one memo = one file)
+    ├── PaperlessBrain Findings/ ← findings, deadlines and dossiers (if switched on)
+    ├── PaperlessBrain Research/ ← reports of deep research
+    ├── PaperlessBrain Experts/, PaperlessBrain Skills/ ← your experts and their skills
     └── ... your notes ...      ← searchable knowledge base
 ```
 
@@ -33,17 +36,22 @@ always be rebuilt from the files.
 **Obsidian is the better editor — this one means you do not need it installed.**
 The *Note vault* module edits the same folder from the browser: a tree on the
 left, the note on the right, the frontmatter as typed properties above it. It
-does not try to match Obsidian's plugins, graph, backlinks or live preview; it
-covers writing a note, fixing a typo, changing a tag and filing something, from
-whatever device is to hand. No app to install, no device to sync, no server
+does not try to match Obsidian's plugins or graph; it covers writing and linking
+notes, changing a tag and filing something, from whatever device is to hand. No app to install, no device to sync, no server
 shell access to hand out.
 
 <p align="center">
-  <img src="screenshots/note-vault.png" alt="Note vault — folder tree, markdown editor and frontmatter properties panel" width="820">
+  <img src="screenshots/vault-030.png" alt="Note vault: folder tree on the left, a note with a table, tasks and a link in the live-preview editor" width="820">
 </p>
 
-- **Read first, edit on demand** — a note opens rendered; the pencil switches to
-  the markdown source in a CodeMirror editor with syntax highlighting.
+- **Live preview**: a note is formatted while you type, tables, tasks and
+  pictures included. The Markdown marks show only on the lines you are editing.
+- **Links between notes**: type `[[` and pick a note. "Linked mentions" lists the
+  notes that point to this one. When you rename or move a note, links to it follow.
+- **Search in the text** of all notes, not only their names.
+- **The app's own folders are protected**: memories, findings and research open
+  read-only until you press "Unlock to edit". Memos can be edited freely. The eye
+  button in the tree shows or hides these folders.
 - **Properties, not raw YAML** — tags as chips, `dont_ingest` as a switch, dates
   and text as fields, plus add/remove and an "Edit YAML" escape hatch for the
   exotic cases. Untouched keys are written back **byte for byte**: your comments,

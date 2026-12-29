@@ -5,9 +5,8 @@
 <h1 align="center">PaperlessBrain</h1>
 
 <p align="center"><b>The brain for your <a href="https://docs.paperless-ngx.com/">Paperless-ngx</a> archive.</b><br>
-Chat with your documents, let a vision LLM read every page, never miss a deadline.<br>
-Keep your Markdown notes beside them — editable in the app, Obsidian optional.<br>
-Installable PWA — built for mobile and desktop.</p>
+It reads your documents, charts and drawings included, and answers with the page to prove it.<br>
+Runs on your own GPU or any cloud model. Installable on phone and desktop.</p>
 
 <p align="center">
   <a href="https://github.com/vailsen/paperless-brain/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/vailsen/paperless-brain?color=3563d9"></a>
@@ -19,97 +18,100 @@ Installable PWA — built for mobile and desktop.</p>
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/chat-light.png" alt="Chat answer with tables read from a type-approval certificate, the matching documents beside it" width="820">
+  <img src="docs/screenshots/chat-030.png" alt="A chat answer about an electricity price change: checked amounts carry a green tick, and the source letter is open beside it with the passage highlighted" width="900">
 </p>
 
----
-
 > **Status.** A personal homelab project, shared as-is. Rough edges, no
-> full-time maintainer — issues and PRs get answered when I have time, and good
-> work gets merged. It's MIT: fork it if you like, but I'd rather build it with you.
+> full-time maintainer. Issues and PRs get answered when I have time, and good
+> work gets merged.
+
+**New in 0.30:** [hybrid document reading](#it-reads-the-whole-document) ·
+[document inbox](#new-documents-sorted-before-they-are-read) ·
+[checked answers](#answers-you-can-check) ·
+[findings and dossiers](#findings-the-archive-speaks-up-optional) ·
+[a new note editor](#notes-memories-and-memos-in-one-vault) ·
+[sign-in without your password](#quick-start-docker).
+Updating from 0.20? Read the [upgrade notes](CHANGELOG.md#upgrading-from-020) first.
 
 ## What it does
 
-Paperless-ngx stores and organizes your documents. PaperlessBrain reads them —
-every page, through a vision LLM — and turns the archive into something you can
-talk to.
+### Answers you can check
 
-- **Chat with your archive** — an agentic tool loop that searches, reads,
-  cross-references and cites your documents.
-- **Every claim shows its source** — answers carry reference numbers; one tap
-  opens the page with the passage highlighted, from the PDF's own text layer.
-  When nothing matches, nothing is marked — no confident wrong highlight.
-  Web pages are numbered sources too, linked to the page the tool actually read.
-- **Vision-LLM ingestion** — every page rendered and read by a vision model:
-  summary, tables, actions and deadlines, per document type. Fully local on
-  Ollama, or any cloud vision model.
-- **Pictures in chat** — "show me the lasagna recipe" answers with the photo,
-  cropped from the page; any page can be shown inline. Ingestion finds every
-  photo, chart, map or X-ray on a page, describes it and records where it is —
-  exactly from the PDF where it can, from the vision model on scans.
-- **Deadlines & actions** — extracted obligations ("cancel by …", "pay until …")
-  on the dashboard.
-- **Brain memory** — the assistant remembers facts about you as plain Markdown,
-  embedded for recall in every conversation.
-- **Note vault** — your Markdown notes in a plain folder, searchable in chat.
-  Editable in the app (tree, editor, properties panel) so a phone is enough;
-  Obsidian on the same folder stays the richer way to work.
-  → [docs/vault.md](docs/vault.md)
-- **Voice memos** — speak, and the transcript is tidied into structured Markdown
-  and filed into your vault after you approve it. → [docs/voice-memos.md](docs/voice-memos.md)
-- **Experts** — chat personas for one slice of the archive (say, "Car" or
-  "Health"): narrowed or excluded by correspondent, type and tag, with their own
-  instructions, reusable skills and a briefing that maps their documents. The
-  scope is enforced in code, not asked of the model.
-- **Deep research** — autonomous multi-step research across **your own
-  documents** alongside the web. Deterministic code checks every quote against
-  what the tools actually returned, so what survives is citable. Each report
-  becomes a note in your vault, readable as PDF.
-- **Document generation** — DIN-5008 letters, email drafts, chat-to-PDF saved
-  back into Paperless. Plus notes filed on a document under your own account.
-- **OCR write-back (opt-in)** — vision-read text pushed back into Paperless,
-  which fixes its full-text search too. → [docs/operations.md](docs/operations.md)
-- **AI document names (opt-in)** — `scan_0042.pdf` becomes
-  `2026_10_17_Invoice_Computer_parts_Amazon.pdf`, from a template you write
-  (`{year}_{month}_{day}_{doc_type}_{description}_{correspondent}`). The model
-  only names what the document is about, in at most three words; date and
-  sender come from Paperless.
-  New documents are named as they arrive, and existing ones after a dry run
-  that shows every rename first. → [docs/operations.md](docs/operations.md#ai-document-names-opt-in)
-- **Proactive reminders & insights (opt-in)** — a background worker reads new
-  documents while you are away: deadline reminders at 30/7/1 days (never for
-  dates that have passed), and notes on contracts, insurance or savings worth a
-  look, with a deep dive on request. Notifications on your phone and desktop
-  (Web Push, end-to-end encrypted) or by email, each just a link to the
-  finding; quiet hours you set; it learns
-  which topics you care about. Every recommendation needs a quote from your
-  document and a web page actually read; web queries never carry your names,
-  numbers or amounts. Findings and long-running topics (dossiers with a
-  timeline, open questions and your saved insights) live in one workspace, with
-  the chat docked beside them. → [docs/proactive.md](docs/proactive.md)
-- **Email, calendar & web** — per-user IMAP and CalDAV (encrypted), web search
-  through your own SearXNG with full-page reading.
-- **Sleeping GPU host** — works behind a wake-on-request proxy: a chat with a
-  local model whose machine is asleep waits while it wakes, the background
-  worker only wakes it at night. The dashboard shows asleep / waking / up and
-  what the GPU is doing.
-- **PWA** — installable on phone and desktop, English/German, dark/light.
+Ask in plain language. The assistant searches, reads and cross-references your
+documents, and every claim gets a number: tap it and the page opens with the
+passage marked. Amounts, dates and reference numbers are compared with the source
+**by code, not by a model**. A green tick means the value is really there. Emails,
+calendar entries and web pages are cited the same way.
 
-## Screenshots
+### It reads the whole document
+
+<img src="docs/screenshots/reading-run-030.png" alt="A reading run: for each document, the time spent in Docling, the language model and embedding" width="100%">
+
+Until now a vision model read every page. The new **hybrid** reading is faster and
+more careful: [Docling](https://github.com/docling-project/docling) takes text and
+tables straight from the PDF or by OCR, and the vision model only gets the pages
+and pictures that need eyes. A number check compares OCR digits with a second reading.
+
+Charts, diagrams and photos get a close look of their own, together with what the
+document is about. So you can ask for a value that is printed nowhere:
+
+<img src="docs/screenshots/chart-answer-030.png" alt="Asked for a heat pump's efficiency at minus 10 degrees, the chat reads 2.3 off the curve and shows the chart" width="720">
+
+New installs read this way from the start. An existing archive keeps its old
+setting until an admin says yes to the notice on the dashboard.
+
+### New documents, sorted before they are read
+
+<img src="docs/screenshots/inbox-030.png" alt="Document inbox: suggested correspondent, type, date and tag for a new scan, each labelled with where it comes from" width="100%">
+
+The inbox suggests correspondent, type, date, tags and custom fields for each new
+scan, and says where each idea comes from: Paperless, similar documents in your
+archive, or the AI. Accept, correct, or accept everything the sources agree on.
+Your own **field rules** can fill custom fields too: draw the area on a page once.
+
+### Findings: the archive speaks up (optional)
+
+<img src="docs/screenshots/findings-030.png" alt="Findings workspace: a dossier about the electricity price with its state and open questions, and the chat docked beside it" width="100%">
+
+A background worker reads new documents while you are away and tells you what
+matters: a deadline, a price increase, a contract worth comparing. Related letters
+grow into a **dossier** with its current state, timeline and open questions, and
+the chat sits right beside it. Reminders arrive by push or email. Off by default.
+→ [docs/proactive.md](docs/proactive.md)
+
+### Notes, memories and memos in one vault
+
+<img src="docs/screenshots/vault-030.png" alt="Note vault: folders for notes, memories and memos, and a note with a table, tasks and a link in the live-preview editor" width="100%">
+
+Your Markdown notes sit next to the archive, in a new editor that formats as you
+type, with tables, tasks and links between notes. The same folder holds what the
+assistant **remembers** about you, your **deadlines** and findings, and your
+**voice memos**: speak, check the tidied text, save. Everything is plain files,
+searchable in chat, and Obsidian can open the same folder.
+→ [docs/vault.md](docs/vault.md) · [docs/voice-memos.md](docs/voice-memos.md)
+
+### And also
+
+- **Browser**: the archive with live filters, and Ctrl+K to jump anywhere.
+- **Experts**: assistants limited to one part of the archive, such as "Car" or "Health".
+- **Deep research**: multi-step research across your documents and the web, every quote checked.
+- **Writing**: letters, emails, PDF and Word, filed back into Paperless.
+- **Model benchmark**: find out which model works best on your hardware.
+- **Clean-up (opt-in)**: better document titles, and the improved text written back to Paperless.
+- **Languages**: English, German, Polish.
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/dashboard-light.png" alt="Dashboard showing extracted deadlines and actions"><br><sub><b>Dashboard</b> — deadlines & actions extracted from every document</sub></td>
-    <td width="50%"><img src="docs/screenshots/document-detail-light.png" alt="Document detail dialog with vision-read pages, tables and actions"><br><sub><b>Document detail</b> — vision-read pages, tables, actions, cross-references</sub></td>
+    <td width="50%"><img src="docs/screenshots/dashboard-030.png" alt="Dashboard with documents, system status and a deadline calendar"><br><sub><b>Dashboard</b>: inbox, reading queue, deadlines</sub></td>
+    <td width="50%"><img src="docs/screenshots/browser-030.png" alt="Document browser with filters for tags, correspondents and types"><br><sub><b>Browser</b>: filters with live counts</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/screenshots/live_text_origin.png" alt="A chat answer about a contract; a reference number opens the source page with the passage highlighted"><br><sub><b>Sources</b> — every claim carries a number; tap it and the page opens with the passage marked</sub></td>
-    <td width="50%"><img src="docs/screenshots/note-vault-light.png" alt="Note vault — folder tree, markdown editor and frontmatter properties panel"><br><sub><b>Note vault</b> — tree, markdown editor and properties, without leaving the app</sub></td>
-  </tr>
-  <tr>
-    <td colspan="2"><img src="docs/screenshots/mobile.png" alt="Three phone screenshots: chat, document details and dashboard" width="100%"><br><sub><b>On the phone</b> — installable PWA: chat, document details, dashboard</sub></td>
+    <td colspan="2"><img src="docs/screenshots/mobile-030.png" alt="Three phone screens: chat, dashboard and document inbox" width="100%"><br><sub><b>On the phone</b>: chat, dashboard, inbox</sub></td>
   </tr>
 </table>
+
+<sub>All screenshots show an invented archive. The answers, readings and findings are
+real output of a local Qwen3.8 27B on one GPU.</sub>
 
 ## Quick start (Docker)
 
@@ -117,11 +119,11 @@ talk to.
 mkdir paperless-brain && cd paperless-brain
 BASE=https://raw.githubusercontent.com/Vailsen/paperless-brain/main
 curl -O  $BASE/docker-compose.yml
-curl -o .env $BASE/.env.example   # fill in: PAPERLESS_URL, PAPERLESS_SUPERUSER_TOKEN, STORAGE_SECRET
+curl -o .env $BASE/.env.example   # fill in: PAPERLESS_URL, PAPERLESS_SUPERUSER_TOKEN, STORAGE_SECRET, ADMIN_USERS (you)
 docker compose up -d              # pulls the prebuilt image from GHCR
 ```
 
-Two files, ~6 KB — nothing to clone. Prefer a fixed tag (`v0.20.0`) over `main`.
+Two files, ~6 KB — nothing to clone. Prefer a fixed tag (`v0.30.0`) over `main`.
 
 **Before the first start**, point the **vault mount** in `docker-compose.yml` at
 the directory holding your notes — one subfolder per Paperless user
@@ -137,6 +139,10 @@ never crosses the network. An admin can allow the old password sign-in in
 /admin, e.g. for a home install on plain http
 ([docs/passwordless-login-plan.md](docs/passwordless-login-plan.md)).
 
+**First steps:** add a model in *Settings → AI Models*, choose the one that reads
+your documents in *Admin → Document reading* (it needs image input), then press
+**Read** on the dashboard.
+
 First boot downloads the embedding model (~2.2 GB) into a Docker volume, so the
 container needs internet access once. The default image includes headless
 Chromium for JS-heavy pages; `:lean` is ~1 GB smaller and falls back to
@@ -149,47 +155,53 @@ Installing without Docker → [docs/operations.md](docs/operations.md).
 | You need | Notes |
 |---|---|
 | Paperless-ngx | any recent version + a superuser API token |
-| A vision-capable model | for ingestion — local via Ollama (Qwen-VL class, can live on another machine) or any cloud vision model |
+| A vision-capable model | for reading documents: local (can live on another machine) or any cloud vision model |
 | An LLM endpoint for chat | Anthropic- or OpenAI-compatible; added per user in Settings |
-| SearXNG · IMAP · CalDAV · speech-to-text · wake-on-request proxy for a sleeping GPU host | all optional, each enabling one feature |
+| SearXNG · IMAP · CalDAV · speech-to-text · docling-serve · wake-on-request proxy | all optional, each enabling one feature |
 
-## AI models & providers
+## Models and your GPU
 
-Models are added **per user** in *Settings > AI Models* — base URL, API key,
-model id. Two backend types (`anthropic`, `openai_compatible`), both with a
-custom base URL, so local runtimes (Ollama, vLLM, llama.cpp, LM Studio), direct
-cloud providers and AI gateways (OpenRouter, Requesty, LiteLLM, Portkey) all
-work with no code. No provider is hardcoded and **no API key belongs in `.env`**.
-The same registry serves chat, deep research and vision ingestion.
+Any Anthropic- or OpenAI-compatible endpoint works, local or cloud, added per user
+in *Settings → AI Models*. No API key belongs in `.env`.
 
-Details, thinking mode and every `.env` key → [docs/configuration.md](docs/configuration.md).
+| Local engine | |
+|---|---|
+| [Ollama](https://ollama.com/) | tested, the simplest start |
+| [Basalt](https://github.com/jesdga95/basalt) | tested |
+| [Strata](https://github.com/Niko1221/Strata) | should work through its OpenAI-compatible endpoint, not tested yet |
+| vLLM, llama.cpp, LM Studio | through their OpenAI-compatible endpoint |
+
+**GPU in a PC that sleeps?** Put
+[wol-llm-proxy](https://github.com/vailsen/wol-llm-proxy) in front of it
+(recommended for homelabs). It wakes the machine when a request comes in, holds the
+request until the model is ready, and shuts the machine down again when idle.
+PaperlessBrain shows asleep / waking / up, and its background work only wakes the
+machine at night.
+
+Every setting → [docs/configuration.md](docs/configuration.md).
 
 ## Architecture
 
 ```mermaid
 flowchart LR
     P[Paperless-ngx] <-->|REST API| B(PaperlessBrain)
-    B <--> C[(ChromaDB<br/>+ JSON sidecars)]
-    B <-->|chat + vision ingest<br/>local| O[Ollama]
-    B <-->|chat + vision ingest<br/>optional| A["Anthropic-compatible<br/>(Claude, MiniMax …)"]
-    B <-->|chat + vision ingest<br/>optional| X["OpenAI-compatible<br/>(OpenAI, OpenRouter, vLLM …)"]
+    B -->|text, tables, OCR| K[Docling]
+    B <-->|chat, vision, summaries| L["Your models<br/>(local or cloud)"]
+    B <--> C[("ChromaDB<br/>+ JSON per document")]
     B <--> V[/"Vault (Markdown + git)"/]
-    B -->|web search| S[SearXNG]
-    B <-->|mail| M[IMAP]
-    B <-->|calendar| D[CalDAV / iCal]
+    B <--> S["Optional: SearXNG,<br/>IMAP, CalDAV"]
+    W[Background worker] <--> B
 ```
 
-Sync compares Paperless against the index; new documents are rendered page by
-page and read by the vision model, landing as JSON sidecars plus ChromaDB
-embeddings (`multilingual-e5`). Each run ends with removal of deleted documents,
-an LLM review of extracted deadlines and — if enabled — the text write-back.
-Both LLM backends share one tool set and one streaming event protocol.
+A document is read once, stored as JSON and embedded for search
+(`multilingual-e5`, or another model chosen by the admin). Who may see what is
+always decided by Paperless, with each user's own token.
 
 ## Documentation
 
 | | |
 |---|---|
-| [Configuration](docs/configuration.md) | every `.env` key, model registry, extraction rules, adding a language |
+| [Configuration](docs/configuration.md) | every `.env` key, models, extraction rules, adding a language |
 | [Vault & notes](docs/vault.md) | how memory and your notes are stored, the built-in editor, Obsidian alongside it |
 | [Voice memos](docs/voice-memos.md) | transcription services, what to expect |
 | [Proactive reminders & insights](docs/proactive.md) | the background worker, push/email, what it does and never does |
@@ -229,6 +241,7 @@ Also standing on: [FastAPI](https://fastapi.tiangolo.com/),
 [ChromaDB](https://www.trychroma.com/),
 [sentence-transformers](https://sbert.net/) with
 [intfloat/multilingual-e5-large-instruct](https://huggingface.co/intfloat/multilingual-e5-large-instruct),
+[Docling](https://github.com/docling-project/docling),
 [Ollama](https://ollama.com/), [pypdfium2](https://github.com/pypdfium2-team/pypdfium2),
 [WeasyPrint](https://weasyprint.org/) and [SearXNG](https://searxng.org/).
 

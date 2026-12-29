@@ -51,8 +51,9 @@ needs correcting. Use it if your service can load it. The code default is
 hosted endpoint — and most self-hosted servers ignore the field entirely and
 serve whatever they already loaded, so it does no harm there.
 
-Then switch it on in **Settings > Voice memos** (on by default once the URL is
-set). When it's configured, the chat mic switches to the same service too —
+Then switch it on in **Settings > Voice** (on by default once the URL is
+set). There you also choose the dictation language, and can turn off the AI
+clean-up: the memo is then saved as spoken. When it's configured, the chat mic switches to the same service too —
 noticeably better than the browser's built-in speech recognition, at the cost of
 no live preview while you talk.
 

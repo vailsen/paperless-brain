@@ -94,12 +94,15 @@ rendering), `services/doc_image_service.py` (access gate + cache), `app_ui/doc_i
   (`mode: hybrid`, see *Hybrid ingestion*) and **"Vision only"** (every page through the vision
   model, no close look); the admin's own are copies with their thresholds. The old "Default" maps
   to Vision only, an active "Thorough" became the admin's copy `thorough` (`_migrate`). The sidecar
-  records the profile it was read with (`ingest_profile`). A profile is not part of
+  records the profile it was read with (`ingest_profile`). **New installs start with Hybrid**;
+  an archive that was read before keeps its profile and its admin is asked once, on the dashboard
+  (`settle_default` at app start, `switch_notice`; decided 2026-12-29: Docling may land on this
+  server's CPU, so never switched silently). A profile is not part of
   `PROMPT_VERSION`: switching it re-ingests nothing.
-- **Ingestion is the dashboard's "Document reading" card** (`app_ui/ingest_control.py`, run
+- **Ingestion lives in the dashboard's documents card** (`app_ui/ingest_control.py`, run
   `pipelines/ingest_job.py`; "reading" is the UI's word for ingestion, 2026-12-18), not an
-  unlabelled sync icon: "Read new documents (n)" (only while there are), "Update outdated (m)"
-  (granted, only while there are) and **"Overview", always there** — the dialog opens any time,
+  unlabelled sync icon: the lines "Document inbox" and "Reading queue" with their counts and a button
+  each, then "Reading run" and **"Overview", always there** — the dialog opens any time,
   with a one-line state (read / new / outdated / hybrid / vision only / rescan recommended).
   Tabs New (all ticked) / Outdated (none ticked) / **Read** (every document already read: how —
   version, Hybrid with pages by vision or Vision only, profile, outdated, rescan — and when, the

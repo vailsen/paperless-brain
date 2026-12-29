@@ -23,7 +23,7 @@ PHOTO = {"bbox": [0.1, 0.1, 0.3, 0.3], "kind": "photo"}  # 9 % of the page
 SMALL_PHOTO = {"bbox": [0.1, 0.1, 0.15, 0.15], "kind": "photo"}  # 2.25 %
 
 
-def test_vision_only_is_active_by_default_and_takes_no_close_look():
+def test_vision_only_reads_without_a_stored_choice_and_takes_no_close_look():
     p = ip.active()
     assert p.id == "vision" and p.mode == "vision"
     assert p.picture_context and p.page_long_side == ip.DEFAULT_LONG_SIDE
@@ -108,3 +108,51 @@ def test_extractor_renders_at_the_profiles_long_side():
 
     assert PDFExtractor()._scale(_Page()) * 842 == pytest.approx(2600, rel=0.01)
     assert PDFExtractor(long_side=1800)._scale(_Page()) * 842 == pytest.approx(1800, rel=0.01)
+
+
+def test_a_new_install_starts_with_hybrid_and_is_not_asked():
+    ip.settle_default(has_documents=False)
+    assert ip.active_id() == "hybrid" and not ip.switch_notice()
+    # Going back to Vision only later is the admin's choice, never asked about.
+    ip.set_active("vision")
+    ip.settle_default(has_documents=True)
+    assert ip.active_id() == "vision" and not ip.switch_notice()
+
+
+@pytest.mark.parametrize("stored", [None, "vision", "default", "thorough"])
+def test_an_existing_archive_keeps_its_profile_and_asks_once(stored):
+    if stored:
+        ws.set_value(ip.ACTIVE_KEY, stored)
+    ip.settle_default(has_documents=True)
+    assert ip.active().mode == "vision" and ip.switch_notice()
+    ip.answer_switch(False)
+    ip.settle_default(has_documents=True)
+    assert ip.active().mode == "vision" and not ip.switch_notice()
+
+
+def test_the_switch_and_an_install_already_on_hybrid():
+    ip.settle_default(has_documents=True)
+    ip.answer_switch(True)
+    assert ip.active_id() == "hybrid" and not ip.switch_notice()
+
+    ws.set_value(ip.SETTLED_KEY, "")
+    ip.settle_default(has_documents=True)
+    assert ip.active_id() == "hybrid" and not ip.switch_notice()
+
+
+def test_switching_in_the_admin_area_ends_the_notice():
+    ip.settle_default(has_documents=True)
+    ip.set_active("hybrid")
+    assert not ip.switch_notice()
+
+
+def test_any_read_ignores_the_index(tmp_path):
+    from services.sidecar_service import SidecarService
+
+    s = SidecarService(str(tmp_path / "x"))
+    assert not s.any_read()
+    (tmp_path / "x").mkdir(exist_ok=True)
+    (tmp_path / "x" / "index.json").write_text("{}")
+    assert not s.any_read()
+    (tmp_path / "x" / "7.json").write_text("{}")
+    assert s.any_read()
