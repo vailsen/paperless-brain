@@ -13,8 +13,8 @@ document type, tags and date{storage_head}.
 Rules:
 - Prefer an existing name and copy it exactly as listed. Only when none fits, propose a new name \
 and set "new": true.
-- A new document type or tag is ONE word, two at most: the general kind, never a phrase that says what \
-this one document is about ("Reminder", not "Reminder to return the device").
+- A new document type or tag is ONE {language} word, two at most: the general kind only, never a phrase \
+that adds what this one document is about.
 - The correspondent is who sent or issued the document, not who received it. A new correspondent's \
 name must be written as the document prints it.
 - The date is the document's own date (issued, written), as YYYY-MM-DD — not a due date, a period or a print date.
