@@ -89,3 +89,13 @@ def test_no_inbox_without_a_no_ingest_tag(prefs, monkeypatch):
 
     monkeypatch.setattr(settings_store, "get_no_ingest_tag", lambda: "")
     assert "inbox" not in [m.key for m in modules.visible_modules()]
+
+
+def test_the_header_holds_the_daily_modules(prefs, monkeypatch):
+    from app_ui.layout import nav_items
+
+    monkeypatch.setattr(modules, "available", lambda _m: True)
+    modules.set_hidden(set())
+    assert [p for _i, _l, p in nav_items()] == ["/", "/chat", "/findings", "/brain", "/werkbank", "/browser"]
+    assert [p for _i, _l, p in nav_items("user")] == ["/experts", "/benchmark"]
+    assert [p for _i, _l, p in nav_items("dashboard")] == ["/inbox"]

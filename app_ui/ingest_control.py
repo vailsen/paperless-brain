@@ -1,11 +1,12 @@
-"""The dashboard's "Document reading" card and the reading dialog
+"""The reading part of the dashboard's documents card and the reading dialog
 (docs/hybrid-ingestion-plan.md, "Ingestion control"). "Reading" is the UI's
 word for ingestion: what PaperlessBrain does with a document is read it.
 
-The card says what waits — new documents, outdated ones — and what runs. Its
-"Overview" opens the dialog at any time: every document the user can see, new,
-outdated or read (how, with which version and profile, when), and — with the
-re-ingest grant — any read one ticked to be read again. The user ticks what is
+It says what waits — in the inbox, in the reading queue, outdated, to be taken
+out of the index — and what runs. Its "Overview" opens the dialog at any time:
+every document the user can see, new, outdated or read (how, with which version
+and profile, when), and — with the re-ingest grant — any read one ticked to be
+read again. The user ticks what is
 read and with which profile, and sees how long it will take. The run itself is
 `pipelines.ingest_job`; this only draws it. Everything listed is the user's own
 view of Paperless.
@@ -14,6 +15,7 @@ view of Paperless.
 from __future__ import annotations
 
 import asyncio
+import html
 import logging
 import time
 
@@ -71,7 +73,7 @@ _THUMB_SLOT = r"""
 """
 
 
-#: The title opens the document dialog (`data-pb-open`, see `ingestion_card`).
+#: The title opens the document dialog (`data-pb-open`, see `ingestion_section`).
 _TITLE_SLOT = r"""
 <q-td :props="props" style="white-space:normal;min-width:10rem">
   <a class="pb-doc-link" href="#" :data-pb-open="props.row.id">{{ props.row.title || ('#' + props.row.id) }}</a>
@@ -179,10 +181,13 @@ def _read_txt(_, r: dict) -> str:
     return " · ".join(parts)
 
 
-def ingestion_card(_, username: str, token: str, open_doc=None, on_counts=None) -> None:
-    """The card: counts, the buttons, the running run, its log. `open_doc(id)`
+def ingestion_section(_, username: str, token: str, open_doc=None, on_counts=None) -> None:
+    """Drawn into the current slot (the dashboard's documents card): one line per
+    thing that waits with its number and button, the running run, its log. The
+    inbox, the queue, "Overview" and "Reading run" are always there, even when
+    empty. `open_doc(id)`
     (async) opens a document's dialog — the titles in the overview and the run
-    view are links to it. `on_counts(cands)` hears every new list."""
+    view are links to it. `on_counts()` is called with every new list."""
     from pipelines import ingest_job, reingest
     from services.clients import get_session_paperless
 
@@ -229,29 +234,49 @@ def ingestion_card(_, username: str, token: str, open_doc=None, on_counts=None) 
         with ui.element("div").classes("w-full pb-rv-follow").style(
                 "flex:1 1 0;min-height:120px;overflow:auto"):
             rv_docs = ui.html("", sanitize=False).classes("w-full")
-        with ui.expansion(_("Log"), icon="article").props("dense").classes("w-full").style("flex:none"):
+        with ui.expansion(_("Log"), icon="article").props("dense").classes("w-full").style("flex:none") as rv_log:
             log_scroll = ui.scroll_area().style("height:240px;width:100%;max-width:100%;overflow-x:hidden;")
             with log_scroll:
                 log_col = ui.column().classes("gap-0 p-1 w-full").style("max-width:100%;")
 
-    with ui.element("div").classes("dash-card w-full").style("padding:14px 18px;"):
-        with ui.row().classes("w-full items-center gap-3").style("flex-wrap:wrap;"):
-            ui.icon("auto_stories").style("color:var(--c-text-2)")
-            with ui.column().classes("gap-0").style("flex:1 1 240px; min-width:0;"):
-                ui.label(_("Document reading")).classes("text-sm font-semibold").style("color:var(--c-text)")
-                status = ui.label(_("Checking Paperless…")).classes("text-xs").style("color:var(--c-text-muted)")
-            new_btn = ui.button(_("Read new documents"), icon="add_circle_outline").props(
-                "unelevated dense no-caps color=primary")
-            old_btn = ui.button(_("Update outdated"), icon="update").props("outline dense no-caps")
-            old_btn.set_visibility(False)
-            over_btn = ui.button(_("Overview"), icon="fact_check").props("outline dense no-caps")
-            stop_btn = ui.button(_("Stop"), icon="stop").props("flat dense no-caps")
+    from app_ui.modules import BY_KEY, available, is_hidden
+
+    small = "font-size:.75rem;padding:2px 10px"
+
+    def _line(icon: str, label: str, button: str, tip: str = ""):
+        """One line: icon, label, number, button. Its cells sit in the grid
+        itself (display:contents), so numbers and buttons line up."""
+        with ui.element("div").style("display:contents") as line:
+            ui.icon(icon).style("color:var(--c-text-2)")
+            ui.label(label).classes("text-sm min-w-0").style("color:var(--c-text);overflow-wrap:anywhere")
+            number = ui.label("–").classes("text-sm font-semibold").style(
+                "color:var(--c-text);text-align:right;font-variant-numeric:tabular-nums")
+            btn = ui.button(button).props("outline dense no-caps").classes("w-full").style(small)
+            if tip:
+                btn.tooltip(tip)
+        return line, number, btn
+
+    with ui.column().classes("w-full gap-2").style("margin-top:14px"):
+        status = ui.label("").classes("text-xs").style("color:var(--c-warn)")   # only when Paperless is away
+        status.set_visibility(False)
+        with ui.element("div").classes("w-full").style(
+                "display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:8px 10px"):
+            inbox_line, inbox_n, inbox_btn = _line("inbox", _("Document inbox"), _("Open"))
+            inbox_line.set_visibility(available(BY_KEY["inbox"]) and not is_hidden("inbox"))
+            _queue_line, new_n, new_btn = _line("auto_stories", _("Reading queue"), _("Read"))
+            old_line, old_n, old_btn = _line("update", _("Read with an older version"), _("Update"))
+            old_line.set_visibility(False)
+            left_line, left_n, left_btn = _line(
+                "playlist_remove", _("To remove from the index"), _("Remove"),
+                _("Deleted in Paperless, or back in the inbox. The documents in Paperless stay as they are."))
+            left_line.set_visibility(False)
+        with ui.row().classes("w-full items-center gap-2 mt-1"):
+            over_btn = ui.button(_("Overview"), icon="fact_check").props("outline dense no-caps").style(small)
+            ui.button(_("Reading run"), icon="timeline",
+                      on_click=lambda: (log_dlg.open(), _paint_run(force=True))).props(
+                "outline dense no-caps").style(small)
+            stop_btn = ui.button(_("Stop"), icon="stop").props("flat dense no-caps").style(small)
             stop_btn.set_visibility(False)
-            # A labelled button, shown once this session's user has a run to show.
-            run_btn = ui.button(_("Reading run"), icon="timeline",
-                                on_click=lambda: (log_dlg.open(), _paint_run(force=True))).props(
-                "outline dense no-caps")
-            run_btn.set_visibility(bool(ingest_job.state(username).get("docs")))
         progress = ui.linear_progress(value=0, show_value=False).props("rounded color=primary").classes("mt-2")
         progress.set_visibility(False)
         run_line = ui.label("").classes("text-xs mt-1").style("color:var(--c-text-2)")
@@ -263,18 +288,24 @@ def ingestion_card(_, username: str, token: str, open_doc=None, on_counts=None) 
         mini.tooltip(_("Last 2 minutes, top to bottom: Docling · LLM · embedding"))
         mini.set_visibility(False)
 
+    no_run = _("You have not started a reading run since the app last started. Earlier readings are in the "
+               "overview, under “Reading history”.")
+
     def _paint_run(force: bool = False, j: dict | None = None) -> None:
         """The run view and the card's small activity strip."""
         from services import ingest_stats
 
         j = j or ingest_job.state(username)
-        if not j["mine"]:
+        if not j.get("docs"):
+            if force:   # a run is forgotten when the app restarts
+                rv_docs.set_content(f'<div class="pb-rv-empty">{html.escape(no_run)}</div>')
+                for el in (rv_lanes, rv_activity_label, rv_activity, rv_legend, rv_log):
+                    el.set_visibility(False)
             return
         now = time.time()
         if j["running"] and j.get("samples"):
             mini.set_content(rv.activity_svg(_, j["samples"], span=120, width=520, compact=True, now=now))
         mini.set_visibility(bool(j["running"] and j.get("samples")))
-        run_btn.set_visibility(bool(j.get("docs")))
         if not (force or log_dlg.value):
             return
         docs = j.get("docs") or []
@@ -297,29 +328,36 @@ def ingestion_card(_, username: str, token: str, open_doc=None, on_counts=None) 
             rv_activity.set_content(rv.activity_svg(_, j.get("samples") or [], span=300, now=now,
                                                     names=rv.lane_names(_, j)))
         rv_legend.set_content(rv.legend_html(_, j))
+        rv_legend.set_visibility(True)
+        rv_log.set_visibility(True)
         rv_docs.set_content(rv.docs_html(_, docs, now=now))
+
+    def _paint_queue(j: dict) -> None:
+        """The queue's number; what the running run has read has left it."""
+        if st["cands"] is None:
+            return
+        done = {d["id"] for d in j.get("docs") or [] if d["state"] == "done"} if j["running"] else set()
+        n = sum(1 for r in st["cands"]["new"] if r["id"] not in done)
+        new_n.set_text(str(n))
+        # The one primary button of the card, and only when there is something to read.
+        if n:
+            new_btn.props("unelevated", remove="outline")
+        else:
+            new_btn.props("outline", remove="unelevated")
 
     def _paint_counts() -> None:
         c = st["cands"]
         if c is None:
             return
-        n_new, n_old, n_read = len(c["new"]), len(c["outdated"]), len(c["read"])
-        new_btn.set_text(_("Read new documents ({n})").format(n=n_new))
-        new_btn.set_visibility(n_new > 0)
-        old_btn.set_text(_("Update outdated ({n})").format(n=n_old))
-        old_btn.set_visibility(granted and n_old > 0)
-        if n_new == 0 and n_old == 0:
-            status.set_text(_("All {n} documents you can see are read.").format(n=n_read))  # TODO i18n-plural
-        elif granted:
-            status.set_text(_("{read} read · {new} new · {old} read with an older version").format(
-                read=n_read, new=n_new, old=n_old))
-        else:
-            status.set_text(_("{read} read · {new} new documents waiting").format(read=n_read, new=n_new))
-        n_inbox = len(c.get("inbox") or [])
-        if n_inbox:
-            status.set_text(status.text + " · " + _("{n} in the inbox").format(n=n_inbox))
+        status.set_visibility(False)
+        inbox_n.set_text(str(len(c["inbox"])))
+        _paint_queue(ingest_job.state(username))
+        old_n.set_text(str(len(c["outdated"])))
+        old_line.set_visibility(granted and bool(c["outdated"]))
+        left_n.set_text(str(c["leftover"]))
+        left_line.set_visibility(c["leftover"] > 0)
         if on_counts is not None:
-            on_counts(c)
+            on_counts()
 
     # The user's client, taken while the page is built: the reloads after a
     # run come from a timer task.
@@ -333,6 +371,7 @@ def ingestion_card(_, username: str, token: str, open_doc=None, on_counts=None) 
                         username, type(exc).__name__, exc)
             if not status.is_deleted:
                 status.set_text(_("Paperless did not answer."))
+                status.set_visibility(True)
             return
         if not status.is_deleted:
             _paint_counts()
@@ -378,8 +417,9 @@ def ingestion_card(_, username: str, token: str, open_doc=None, on_counts=None) 
         running = j["running"] and j["mine"]
         stop_btn.set_visibility(running)
         stop_btn.set_enabled(running and not j.get("stop"))
-        new_btn.set_enabled(not j["busy"] and bool(st["cands"] and st["cands"]["new"]))
-        old_btn.set_enabled(not j["busy"])
+        left_btn.set_enabled(not j["busy"])
+        if running:
+            _paint_queue(j)
         progress.set_visibility(running)
         run_line.set_visibility(j["busy"])
         if running:
@@ -409,7 +449,25 @@ def ingestion_card(_, username: str, token: str, open_doc=None, on_counts=None) 
             stop_btn.disable()
             ui.notify(_("Stopping after the current document…"), type="info")
 
+    async def _remove_leftovers() -> None:
+        left_btn.props("loading")
+        try:
+            n = await ingest_job.remove_leftovers()
+        except Exception as exc:  # noqa: BLE001 — Paperless or the index away
+            log.warning("[reading] removing leftover documents failed", exc_info=True)
+            ui.notify(_("Could not remove them: {err}").format(err=exc), type="negative")
+            return
+        finally:
+            left_btn.props(remove="loading")
+        if n is None:
+            ui.notify(_("A reading run is already in progress. Try again when it is done."), type="warning")
+            return
+        ui.notify(_("{n} documents removed from the index.").format(n=n), type="positive")  # TODO i18n-plural
+        await _load()
+
     stop_btn.on_click(_stop)
+    left_btn.on_click(_remove_leftovers)
+    inbox_btn.on_click(lambda: ui.navigate.to("/inbox"))
     new_btn.on_click(lambda: _open(new_btn, lambda: "new"))
     old_btn.on_click(lambda: _open(old_btn, lambda: "outdated"))
     over_btn.on_click(lambda: _open(over_btn, lambda: "new" if (st["cands"] or {}).get("new") else "read"))

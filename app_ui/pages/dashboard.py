@@ -415,38 +415,6 @@ async def dashboard():
 
             _glossary_banner()
 
-            # Documents held back by the no-ingest tag (/inbox); the count
-            # comes with the reading card's lists.
-            _inbox = {"n": 0}
-
-            @ui.refreshable
-            def _inbox_banner() -> None:
-                from app_ui.modules import is_hidden
-
-                if not _inbox["n"] or is_hidden("inbox"):
-                    return
-                with ui.element("div").classes("dash-card w-full").style("padding:12px 16px;"):
-                    with ui.row().classes("w-full items-center gap-3").style("flex-wrap:wrap;"):
-                        ui.icon("inbox").style("color:var(--c-text-2)")
-                        ui.label(_("{n} documents waiting in the inbox").format(n=_inbox["n"])).classes(  # TODO i18n-plural
-                            "text-sm").style("flex:1 1 200px; min-width:0; color:var(--c-text)")
-                        ui.button(_("Open inbox"), on_click=lambda: ui.navigate.to("/inbox")).props(
-                            "unelevated dense no-caps color=primary")
-
-            def _on_counts(cands: dict) -> None:
-                n = len(cands.get("inbox") or [])
-                if n != _inbox["n"]:
-                    _inbox["n"] = n
-                    _inbox_banner.refresh()
-
-            _inbox_banner()
-
-            # What waits to be read and what runs (app_ui/ingest_control.py):
-            # labelled controls instead of the old unlabelled sync icon.
-            from app_ui.ingest_control import ingestion_card
-
-            ingestion_card(_, _username, _token or "", open_doc=lambda i: _open_doc_id(i), on_counts=_on_counts)
-
             # The module overview moved to the "?" in the header (app_ui/help_dialog.py).
 
             # ── top row: 3 stat cards (equal height via align-items:stretch) ────
@@ -459,7 +427,7 @@ async def dashboard():
                     .classes("dash-card flex-1")
                     .style("min-width:260px;")
                 ):
-                    with ui.row().classes("items-center gap-4 w-full flex-1"):
+                    with ui.row().classes("items-center gap-4 w-full"):
                         with ui.column().style("gap:4px; flex:1;"):
                             with ui.row().classes("items-baseline gap-1"):
                                 sync_value = ui.label("—").style(
@@ -469,9 +437,19 @@ async def dashboard():
                             sync_sub = ui.label(_("Loading...")).classes(
                                 "text-gray-500 text-xs"
                             )
-                            ui.label(
+                            sync_last = ui.label(
                                 _("Last sync: {ts}").format(ts=_last_sync_label())
                             ).classes("text-gray-600 text-xs")
+                    # The inbox, the reading queue and the run, with their
+                    # buttons (app_ui/ingest_control.py).
+                    from app_ui.ingest_control import ingestion_section
+
+                    # Its first lists come while the page probes the counts itself.
+                    _recount: dict = {"fn": None}
+                    ingestion_section(
+                        _, _username, _token or "", open_doc=lambda i: _open_doc_id(i),
+                        on_counts=lambda: _recount["fn"] and asyncio.ensure_future(_recount["fn"]()))
+                    ui.element("div").style("flex:1")
                     ui.separator().style("border-color:var(--c-surface); margin-top:12px; margin-bottom:8px;")
                     with ui.column().classes("gap-1 w-full"):
                         with ui.row().classes("items-center justify-between w-full"):
@@ -1070,6 +1048,17 @@ window.__toggleHideAction = function(key) {{
             _probe("whisper", _svc.whisper()),
         )
         _STATUS_CACHE[_username] = dict(res)
+
+        async def _count_again() -> None:
+            """After a run or a removal: the card's big number follows."""
+            if sync_value.is_deleted:
+                return
+            sync_last.set_text(_("Last sync: {ts}").format(ts=_last_sync_label()))
+            await asyncio.gather(_probe("paperless_count", _fetch_paperless_count()),
+                                 _probe("chroma_count", _safe_chroma_count()))
+            _STATUS_CACHE[_username] = dict(res)
+
+        _recount["fn"] = _count_again
 
         # Compute lines under "Local inference": our own request log (both
         # processes, any engine) and what the server says is in memory
