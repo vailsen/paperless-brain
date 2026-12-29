@@ -81,11 +81,12 @@ def env(monkeypatch, tmp_path):
     fake.client = PaperlessClient("http://paperless.test", "tok-alice")
     fake.read = []
 
-    async def _read(user, token, client, doc):
+    async def _queue(client, doc):
         fake.read.append((doc.id, copy.deepcopy(fake.doc)))
-        return inbox.READING
+        return inbox.QUEUED
 
-    monkeypatch.setattr(inbox, "_read", _read)
+    fake.real_queue = inbox._queue
+    monkeypatch.setattr(inbox, "_queue", _queue)
     inbox._RUNS.clear()
     return fake
 
@@ -107,24 +108,56 @@ ME = {"owner": 3, "permissions": {"view": {"users": [], "groups": []}, "change":
 
 
 def _accept(env, choice, doc=None):
-    return asyncio.run(inbox.accept("alice", "tok", env.client, doc or _doc(), choice))
+    return asyncio.run(inbox.accept("alice", env.client, doc or _doc(), choice))
 
 
 # ── accept ────────────────────────────────────────────────────────────────────
 
 
-def test_accept_is_one_patch_then_the_reading(env):
+def test_accept_is_one_patch_then_the_queue(env):
     store.save_record("alice", 1005, {"modified": inbox.stamp(_doc()), "stage": "done"})
-    assert _accept(env, _choice(fields={7: "R-1"}, fields_seen={7: None})) == inbox.READING
+    assert _accept(env, _choice(fields={7: "R-1"}, fields_seen={7: None})) == inbox.QUEUED
     (_m, path, body), = env.writes()
     assert path == "documents/1005"
     assert body["correspondent"] == 58 and body["document_type"] == 20 and body["created"] == "2026-12-01"
     assert body["tags"] == [4]                                    # the no-ingest tag is off
     assert {"field": 1, "value": "kept"} in body["custom_fields"] and {"field": 7, "value": "R-1"} in body["custom_fields"]
     assert "owner" not in body and "set_permissions" not in body  # not touched, not sent
-    # The reading starts on the filed document: the title template needs its fields.
+    # Queued once it is filed: the title template needs its fields.
     assert env.read[0][1]["correspondent"] == 58
     assert store.load("alice")["docs"] == {}
+
+
+@pytest.mark.parametrize("indexed, readable, out", [
+    (set(), {1005}, inbox.QUEUED), ({1005}, {1005}, inbox.QUEUED), ({1005}, set(), inbox.UNREADABLE)])
+def test_accept_starts_no_reading_and_drops_an_old_index_entry(env, monkeypatch, indexed, readable, out):
+    import sys
+
+    from pipelines import delete
+
+    gone = []
+
+    async def start(*_a, **_k):
+        raise AssertionError("the user starts the reading")
+
+    async def ids():
+        return indexed
+
+    async def drop(doc_id, *_a):
+        gone.append(doc_id)
+
+    async def may_read(_ids):
+        return readable
+
+    monkeypatch.setitem(sys.modules, "services.clients",
+                        SimpleNamespace(chroma=None, sidecar_service=None, thumbnail_service=None))
+    monkeypatch.setattr(ingest_job, "start", start)
+    monkeypatch.setattr(ingest_job, "indexed_ids", ids)
+    monkeypatch.setattr(delete, "delete_document", drop)
+    monkeypatch.setattr(env.client, "readable_ids", may_read)
+    monkeypatch.setattr(inbox, "_queue", env.real_queue)
+    assert _accept(env, _choice()) == out
+    assert gone == sorted(indexed)
 
 
 def test_accept_refuses_a_document_changed_meanwhile(env):
@@ -446,38 +479,6 @@ def test_triage_never_asks_docling_serve(monkeypatch):
     monkeypatch.setattr(dr, "_remote", remote)
     assert asyncio.run(dr.convert(b"", 1, 2, scan=False, local=True)) == "local"
     assert asyncio.run(dr.convert(b"", 1, 2, scan=False)) == "remote"
-
-
-# ── joining a running reading ─────────────────────────────────────────────────
-
-
-class _Reader:
-    async def readable_ids(self, ids):
-        return set(ids) - {66}
-
-
-def test_add_only_to_the_users_own_open_run(monkeypatch):
-    from services import sync_state
-
-    monkeypatch.setitem(sync_state.stop_requested, 0, False) if isinstance(sync_state.stop_requested, dict) else None
-    items = [ingest_job.Item(1, "hybrid")]
-    monkeypatch.setattr(ingest_job, "_ITEMS", items)
-    old = dict(ingest_job._JOB)
-    ingest_job._JOB.update(running=True, open=True, stop=False, user="alice", total=1, docs=[{"id": 1}])
-
-    def add(user, i):
-        return asyncio.run(ingest_job.add([ingest_job.Item(i, "hybrid")], user, _Reader()))
-
-    try:
-        assert add("bob", 5) == "closed"
-        assert add("alice", 66) == "empty"
-        assert add("alice", 5) is None and add("alice", 5) is None   # once
-        assert [i.doc_id for i in items] == [1, 5] and ingest_job._JOB["total"] == 2
-        ingest_job._JOB["open"] = False
-        assert add("alice", 6) == "closed"
-    finally:
-        ingest_job._JOB.clear()
-        ingest_job._JOB.update(old)
 
 
 # ── delete, analyse again, load the model ─────────────────────────────────────

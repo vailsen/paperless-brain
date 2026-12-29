@@ -31,6 +31,9 @@ paths:
   user's, taken out = `cleared`.
 - **Accept**: check `modified` → create new objects (matching Auto, `owner` sent explicitly) → one
   PATCH (`PaperlessClient.file_document`, tags and fields computed from a fresh read) → rule records
-  → `ingest_job.add` / `start`. Fields are written before the reading: the title template needs them.
+  → the reading queue. **Accept never starts a reading**: without the tag the document is "new"
+  (`ingest_job.candidates`), an index entry from an earlier reading is dropped (`_queue`), and the user
+  starts the run on the dashboard. Fields are written before the reading: the title template needs them.
+- The entry is a line in the dashboard's documents card (`ingest_control.ingestion_section`), not the header.
 - No title, no new storage path, no cross-references, no automatic mode.
 - `data/inbox_triage/text/` is document content: read only after the access check.

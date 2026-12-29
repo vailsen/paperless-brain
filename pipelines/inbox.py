@@ -6,8 +6,9 @@ each, and filing one (docs/inbox-triage-plan.md).
 - The analysis is short on purpose (about half of what arrives is deleted):
   Docling on the first two pages, always on this server's CPU, one text-only
   request to the ingestion model, the number check on found values.
-- `accept` writes the fields in one PATCH, takes the tag off and starts the
-  reading, which reads afresh: nothing of the analysis is reused.
+- `accept` writes the fields in one PATCH and takes the tag off: the document
+  is then in the reading queue. The user starts the reading (dashboard), which
+  reads afresh: nothing of the analysis is reused.
 """
 
 from __future__ import annotations
@@ -424,8 +425,7 @@ def run_of(user: str) -> Run:
 
 async def warm_model(user: str, token: str) -> None:
     """Load the ingestion model as soon as the inbox has a document: the
-    analysis reads the pages meanwhile, and a reading after Accept needs it
-    too. Does nothing for a cloud model, a loaded one or a busy host."""
+    analysis reads the pages meanwhile. Does nothing for a cloud model, a loaded one or a busy host."""
     from services import chat_warm_up
     from services.vision import OllamaVisionClient, OpenAICompatibleVisionClient, build_vision_client
     from services.model_registry import get_by_name
@@ -534,8 +534,8 @@ class Choice:
     new_access: dict | None = None                       # for the objects created
 
 
-#: What became of the reading.
-READING, ADDED, WAITING, UNREADABLE, TAG_KEPT = "reading", "added", "waiting", "unreadable", "tag_kept"
+#: What became of the document.
+QUEUED, UNREADABLE, TAG_KEPT = "queued", "unreadable", "tag_kept"
 
 _ENDPOINT = {"correspondent": "correspondents", "document_type": "document_types", "tags": "tags"}
 _ACCEPT_LOCKS: dict[str, asyncio.Lock] = {}
@@ -556,8 +556,8 @@ async def _resolve(client, kind: str, value, access: dict | None) -> int | None:
                                       permissions=access.get("permissions"))
 
 
-async def accept(user: str, token: str, client, doc, choice: Choice) -> str:
-    """File the document and start its reading. Raises `DocumentChanged`,
+async def accept(user: str, client, doc, choice: Choice) -> str:
+    """File the document; it then waits in the reading queue. Raises `DocumentChanged`,
     `FieldConflict` or `PaperlessRefused` with nothing written to it (an
     object created before that stays; the card then finds it existing)."""
     from pipelines import field_fill
@@ -595,7 +595,7 @@ async def accept(user: str, token: str, client, doc, choice: Choice) -> str:
         run.queue = [d for d in run.queue if d.id != doc.id]
         if tid in (stored.get("tags") or []):
             return TAG_KEPT   # a tag below it is still set: Paperless keeps the parent
-        return await _read(user, token, client, doc)
+        return await _queue(client, doc)
 
 
 async def delete(user: str, client, doc) -> None:
@@ -608,23 +608,21 @@ async def delete(user: str, client, doc) -> None:
         run.queue = [d for d in run.queue if d.id != doc.id]
 
 
-async def _read(user: str, token: str, client, doc) -> str:
+async def _queue(client, doc) -> str:
+    """Leave the document to the reading queue: without the tag and outside
+    the index it is new (`ingest_job.candidates`). The user starts the reading."""
     from pipelines import ingest_job
-    from services import ingest_profiles
+    from pipelines.delete import delete_document
+    from services.clients import chroma, sidecar_service, thumbnail_service
 
-    item = ingest_job.Item(doc.id, ingest_profiles.active_id(), pages=doc.page_count, title=doc.title or "")
     try:
-        why = await ingest_job.add([item], user, client)
-        if why is None:
-            return ADDED
-        if why == "closed":
-            why = await ingest_job.start([item], user, token, client)
-            if why is None:
-                return READING
-    except Exception:  # noqa: BLE001 — filed it is; the dashboard lists it as new
-        log.warning("[inbox] #%s: starting the reading failed", doc.id, exc_info=True)
-        return WAITING
-    return UNREADABLE if why == "empty" else WAITING
+        # Read once and put back into the inbox: its entry describes it as it
+        # was before this filing, and would keep it out of the queue.
+        if doc.id in await ingest_job.indexed_ids():
+            await delete_document(doc.id, chroma, sidecar_service, thumbnail_service)
+    except Exception:  # noqa: BLE001 — filed it is
+        log.warning("[inbox] #%s: removing the old index entry failed", doc.id, exc_info=True)
+    return QUEUED if doc.id in await client.readable_ids([doc.id]) else UNREADABLE
 
 
 # ── owner and permissions ─────────────────────────────────────────────────────

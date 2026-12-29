@@ -157,21 +157,58 @@ def test_no_reading_ahead_without_the_switch(run_env, monkeypatch):
     assert got == [None, None]
 
 
-def test_a_document_added_while_reading_is_read_in_the_same_run(run_env, monkeypatch):
-    import pipelines.ingest as ingest_mod
+def _paperless(monkeypatch, docs, indexed):
+    """Paperless with `docs` {id: tags}, an index holding `indexed`."""
+    import pipelines.delete as delete_mod
+    import pipelines.paperless_db_sync as sync_mod
+    from werkbank import settings_store as ws
 
-    inner = ingest_mod.ingest_document
+    class _Paperless:
+        async def visible_ids_fresh(self):
+            return set(docs)
 
-    class _Client:
-        async def readable_ids(self, ids):
-            return set(ids)
+        async def get_tag_map(self):
+            return {2: "To-Do"}
 
-    async def _adding(doc_id, *a, **k):
-        if doc_id == 1:   # the last document of the run, being read
-            assert await ingest_job.add([ingest_job.Item(9, "hybrid")], "u", _Client()) is None
-        return await inner(doc_id, *a, **k)
+        async def list_catalogue(self, tag_id=None):
+            return [types.SimpleNamespace(id=i, title="", created="", page_count=1, correspondent="", tags=t,
+                                          user_can_change=True)
+                    for i, t in docs.items() if tag_id is None or "To-Do" in t]
 
-    monkeypatch.setattr(ingest_mod, "ingest_document", _adding)
-    asyncio.run(ingest_job._run(_items(1), "u", "", None, object()))
-    assert "store-end 9" in run_env and ingest_job._JOB["ingested"] == 2
-    assert not ingest_job._JOB["open"]
+    async def _ids():
+        return set(indexed)
+
+    async def _state(*_a):
+        return types.SimpleNamespace(deleted_ids=sorted(
+            i for i in indexed if i not in docs or "To-Do" in docs[i]))
+
+    async def _delete(doc_id, *_a):
+        indexed.discard(doc_id)
+
+    clients = sys.modules["services.clients"]
+    clients.paperless = _Paperless()
+    monkeypatch.setattr(ws, "get_no_ingest_tag", lambda: "To-Do")
+    monkeypatch.setattr(ingest_job, "indexed_ids", _ids)
+    monkeypatch.setattr(sync_mod, "check_sync_state", _state)
+    monkeypatch.setattr(delete_mod, "delete_document", _delete)
+    return clients.paperless
+
+
+def test_a_document_put_back_into_the_inbox_can_be_removed_without_a_run(run_env, monkeypatch):
+    """Nothing new to read, one read document tagged for the inbox again and
+    one deleted in Paperless: both are counted, and removed by the button."""
+    from pipelines import reingest
+
+    monkeypatch.setattr(reingest, "overview", lambda *_a: [])
+    indexed = {1, 2, 3}
+    client = _paperless(monkeypatch, {1: [], 2: ["To-Do"]}, indexed)
+    cands = asyncio.run(ingest_job.candidates(client))
+    assert cands["new"] == [] and [r["id"] for r in cands["inbox"]] == [2] and cands["leftover"] == 2
+
+    assert asyncio.run(ingest_job.remove_leftovers()) is None   # a run is going (run_env)
+    ingest_job._JOB["running"] = False
+    assert asyncio.run(ingest_job.remove_leftovers()) == 2 and indexed == {1}
+    assert asyncio.run(ingest_job.candidates(client))["leftover"] == 0
+    from services import sync_state
+
+    assert sync_state.is_running == [False]
