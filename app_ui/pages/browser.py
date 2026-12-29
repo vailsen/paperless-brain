@@ -815,7 +815,7 @@ def _render_card(result: DocumentResult, on_eye, on_cluster=None, on_pin=None,
                     "font-semibold text-xs text-gray-100 leading-tight"
                 ).style(
                     "display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;"
-                    "overflow:hidden;word-break:break-all;"
+                    "overflow:hidden;overflow-wrap:anywhere;"
                 )
                 ui.separator().classes("my-1")
 

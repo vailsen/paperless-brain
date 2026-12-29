@@ -19,8 +19,8 @@ def grants_section(_) -> None:
         ui.icon("replay", size="sm").classes("text-gray-400")
         with ui.column().classes("gap-0 min-w-0"):
             ui.label(_("Re-ingest for users")).classes("text-base font-semibold text-gray-100")
-            ui.label(_("Who may read their own outdated documents again, with a profile of their choice "
-                       "(dashboard > Ingestion > Update outdated). Off for everyone unless switched on here. "
+            ui.label(_("Who may read their own documents again, with a profile of their choice "
+                       "(dashboard > Overview). Off for everyone unless switched on here. "
                        "New documents need no grant.")).classes("text-xs text-gray-500")
 
     durations = {"1d": _("for 1 day"), "3d": _("for 3 days"), "7d": _("for 7 days"), "": _("until revoked")}

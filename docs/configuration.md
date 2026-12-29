@@ -26,16 +26,16 @@ Each model also carries its own temperature, output-token cap and **thinking
 mode**. Thinking defaults to *Auto*, which means the request says nothing about
 it and the model decides: Claude then never thinks, and a reasoning model like
 MiniMax only sometimes does. Set it to ON (with a token budget) to get reasoning
-on every turn — on the `anthropic` backend that also pins temperature to 1,
-which the API requires.
+on every turn. Sampling settings such as temperature apply to
+OpenAI-compatible models only; the `anthropic` backend leaves them to the model.
 
 ## Configuration (`.env` reference)
 
 Copy `.env.example` to `.env` (the short list of keys most installs need);
 `.env.example.full` is the annotated reference with every key and its default.
 Keys without a default are **required**. Keys
-marked *UI* can also be changed in the app's Settings page (the app value wins;
-the env value is only the initial fallback).
+marked *UI* can also be changed in the app, by an admin under *Admin* (the app
+value wins; the env value is only the initial fallback).
 
 | Key | Required | Default | Description |
 |---|---|---|---|
@@ -43,7 +43,8 @@ the env value is only the initial fallback).
 | `PAPERLESS_URL` | ✅ | — | Base URL of your Paperless-ngx instance |
 | `PAPERLESS_PUBLIC_URL` | | `PAPERLESS_URL` | Address of Paperless as the browser reaches it (header button, "open in Paperless" links). Set it when `PAPERLESS_URL` is an internal address |
 | `PAPERLESS_SUPERUSER_TOKEN` | ✅ | — | API token of a Paperless superuser (used for sync; chat requests use each user's own session token) |
-| `IGNORE_INBOX_TAG_AT_SYNC` | | `Inbox` | *UI* — documents carrying this tag are skipped during sync |
+| `ADMIN_USERS` | | empty | Paperless usernames, comma-separated, that get the admin area (document reading, embedding models, sign-in). Only settable here. **Empty = no admin area** |
+| `IGNORE_INBOX_TAG_AT_SYNC` | | `Inbox` | *UI* — documents carrying this tag are not read. They wait in the [document inbox](#document-reading) until you accept them there or remove the tag in Paperless |
 | `EMBEDDING_MODEL` | ✅ | — | Sentence-transformers model id; ships tuned for `intfloat/multilingual-e5-large-instruct` |
 | `CHROMA_PATH` | ✅ | — | ChromaDB directory, relative to `APP_PATH` (keep under `data/`) |
 | `CHROMA_COLLECTION` | ✅ | — | Collection name for document embeddings |
@@ -54,7 +55,9 @@ the env value is only the initial fallback).
 | `BRAIN_HINT_WINDOW_FACTOR` | | `1.5` | Default only — per model in the admin area |
 | `OLLAMA_SERVER` | | empty | *UI* — Ollama base URL for vision ingestion; the operator's local model host. A host that sleeps: point this at a wake-on-request proxy (see [Operations](operations.md#sleeping-gpu-host)) |
 | `OLLAMA_INGEST_MODEL` | | empty | *UI* — vision model used to read documents |
-| `EXTRACTION_PROFILE` | | `en` | *UI* — extraction-rule profile: `en` or `de` (see [Extraction rules](#extraction-rules)) |
+| `DOCLING_URL` | | empty | A [docling-serve](https://github.com/docling-project/docling-serve) endpoint for hybrid reading. Empty = Docling runs inside the app, on this server's CPU |
+| `DOCLING_API_KEY` | | empty | Its key, if it needs one |
+| `EXTRACTION_PROFILE` | | `en` | *UI* — extraction-rule profile: `en`, `de` or `pl` (see [Extraction rules](#extraction-rules)) |
 | `ARCHIVE_LANGUAGE` | | `en` | *UI* — language of AI-generated summaries (archive-level — sidecars are shared by all users) |
 | `TZ` | | system | IANA timezone for timestamps on generated documents |
 | `AI_GENERATED_TAG_NAME` | | `AI-generated` | *UI* — tag applied to documents the app creates in Paperless |
@@ -74,6 +77,37 @@ the env value is only the initial fallback).
 | `STORAGE_SECRET` | ✅ | — | Secret encrypting server-side sessions — generate with `python -c "import secrets; print(secrets.token_hex(32))"` |
 | `HOST` / `PORT` | | `0.0.0.0` / `8080` | Bind address and port |
 
+## Document reading
+
+How a document is read is set for everyone under **Admin > Document reading**, as a
+profile:
+
+| Profile | How it reads |
+|---|---|
+| **Hybrid** (new installs) | [Docling](https://github.com/docling-project/docling) takes text and tables from the PDF, or reads scans with OCR. Pages it cannot read well, charts, drawings and photos go to the vision model. Numbers read by OCR are checked by a second reading |
+| **Vision only** | every page goes through the vision model, as in versions before 0.30 |
+
+Copy a profile to change its thresholds. An archive read before 0.30 keeps its
+profile until an admin answers the notice on the dashboard.
+
+**Where Docling runs.** Without `DOCLING_URL` it runs inside the app on the CPU and
+downloads its models on first use. On a small server, a docling-serve on a stronger
+machine is worth it. Behind [wol-llm-proxy](https://github.com/vailsen/wol-llm-proxy)
+that machine may sleep.
+
+**The way of a document.** With the inbox tag it waits in the **document inbox**
+(dashboard), where you get suggestions for correspondent, type, tags, date and custom
+fields. Once accepted, or without the tag, it is in the **reading queue**. You start
+the reading on the dashboard, and **Reading run** shows what happens.
+
+**Reading documents again.** Nothing is read again on its own. An admin allows it
+per user (*Admin > Document reading > Re-ingest for users*); that user then opens
+**Overview** on the dashboard, tab "Read", and ticks documents. Scans, drawings and
+technical reports gain the most.
+
+**Glossary** (dashboard): names and technical terms from your archive, which help the
+model to spell them correctly.
+
 ## Extraction rules
 
 Ingestion prompts are keyed to your Paperless **document type** names. Because
@@ -84,6 +118,7 @@ profiles in `config/extraction_rules/`:
 |---|---|
 | `en` (default) | ~13 common international types — Invoice, Receipt, Contract, Bank Statement, Payslip, Insurance Policy, Tax Assessment, Notice, Certificate, Letter, Report, Rental Agreement |
 | `de` | ~46 types for the German legal/administrative domain |
+| `pl` | types for the Polish legal/administrative domain |
 
 Any document type without its own entry falls through to `_default`, which still
 produces usable extraction — it just lacks type-specific guidance. **Nothing
@@ -115,7 +150,7 @@ the `de` rules — so a mixed-language archive needs no special handling.
 
 `ARCHIVE_LANGUAGE` separately controls the language of generated summaries;
 extracted page text always keeps the document's original language, whatever it
-is. Both are set in **Settings > Processing**, with the `.env` values as
+is. Both are set in **Admin > Document reading**, with the `.env` values as
 fallback.
 
 ## Custom fields and field rules
@@ -139,7 +174,8 @@ analysis found, per user, in code — see `docs/field-rules-plan.md`.
 
 ## Languages (i18n)
 
-UI ships in **English and German**; each user picks their language in Settings
+UI ships in **English, German and Polish** (Polish is maintained by the community,
+new texts may appear in English first); each user picks their language in Settings
 (chat answers follow it automatically). Adding a language:
 
 1. Add the code to `SUPPORTED_LANGUAGES` in `i18n.py` (e.g. `"fr": "Français"`).

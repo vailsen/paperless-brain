@@ -9,12 +9,15 @@ old picture to anyone who saw it before.
 
 | File | Page | Must show |
 |------|------|-----------|
-| `live_text_origin.png` | Chat + Source tab | An answer with reference numbers, one of them opened in the Source tab with the passage highlighted on the page. |
-| `chat-light.png` | Chat + Results tab | The hero image: a cited answer (tables read from a page work well) with the matching documents in the panel beside it. |
-| `dashboard-light.png` | Dashboard | The deadlines / actions overview with a few upcoming items. |
-| `document-detail-light.png` | Document detail dialog | Summary tab plus the PDF beside it. |
-| `note-vault-light.png` | Note vault (`/brain`) | The folder tree with a note open and the Properties panel expanded. |
-| `mobile.png` | Phone (PWA) | Three phone shots side by side — chat, document details, dashboard. Built from three single captures, see below. |
+| `chat-030.png` | Chat + Source tab | The hero image: a cited answer with checked numbers (green ticks) and the source page open beside it, passage marked. |
+| `reading-run-030.png` | Dashboard > Reading run | Several documents with their Docling / model / embedding phases. |
+| `chart-answer-030.png` | Chat | A value read off a chart, with the chart in the answer. |
+| `inbox-030.png` | Document inbox | Suggestions with their origin (Paperless, archive, AI). |
+| `findings-030.png` | Findings | A dossier with state and open questions, chat docked beside it. |
+| `vault-030.png` | Note vault | The folder tree with memories and memos, a note with table, tasks and link. |
+| `dashboard-030.png` | Dashboard | Documents card with inbox and reading queue, system status, deadlines. |
+| `browser-030.png` | Browser | The filter panel with live counts and document cards. |
+| `mobile-030.png` | Phone (PWA) | Three phone shots side by side — chat, dashboard, inbox. Built from three single captures, see below. |
 
 ## How to shoot
 
@@ -23,7 +26,9 @@ old picture to anyone who saw it before.
   `magick f.png -resize '2000x>' -strip f.png`
 - **Theme:** light (the default), for all of them.
 - **Language:** English UI (Settings → Language).
-- **Content:** these ship in a public repo. Blur names, addresses, account and
+- **Content:** these ship in a public repo. The 0.30 set shows an invented archive
+  in a separate Paperless-ngx (documents generated for it, nothing blurred) — the
+  best way to do it. If you use a real archive, blur names, addresses, account and
   policy numbers — of other people especially — and check that the chat text
   does not name what the document view blurs.
 

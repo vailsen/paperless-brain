@@ -5,7 +5,7 @@ posture, and installing without Docker. The [README](../README.md) has the overv
 
 ## Text write-back (opt-in)
 
-Paperless-ngx stores whatever its OCR engine produced. The vision model usually
+Paperless-ngx stores whatever its OCR engine produced. The app usually
 reads the same pages better — scans, tables, poor originals — but that text only
 lives in the sidecars here, so Paperless' own full-text search keeps hitting the
 weaker OCR.
@@ -54,8 +54,8 @@ whatever the model wrote: filler words in English and German ("and", "of",
 "und", "für" …) are dropped, at most three words remain, joined with `_`, and
 trailing words go when the description would exceed 40 characters. Date and
 correspondent are Paperless' own metadata, so they always match what Paperless
-shows. The model is the ingestion model chosen under **Settings > Documents >
-Processing new documents**; it names a document from the summary it already
+shows. The model is the ingestion model an admin chose under **Admin > Document
+reading**; it names a document from the summary it already
 wrote, with one short text request and no page images.
 
 **Paperless renames the file, not PaperlessBrain.** Paperless-ngx offers no way
@@ -96,6 +96,14 @@ buttons.
 If your GPU host sleeps, put a **wake-on-request proxy** in front of it and
 point `OLLAMA_SERVER` (and the base URL of the local models in
 *Settings > AI Models*) at the proxy instead of the host.
+
+**Recommended: [wol-llm-proxy](https://github.com/vailsen/wol-llm-proxy).** It was
+made for this app and does everything below: it wakes the host with Wake-on-LAN,
+holds the request until the model answers, and shuts the host down after an idle
+time, but only if it woke it. It can also start and stop other services on that
+host, such as Basalt or docling-serve (then set `DOCLING_URL` to the proxy's
+Docling port). Its README has a step-by-step setup. Any other proxy that keeps the
+contract works too.
 
 ### Proxy contract
 
