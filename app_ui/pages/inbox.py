@@ -2,8 +2,9 @@
 (docs/inbox-triage-plan.md).
 
 A card shows what Paperless, the archive and the ingestion model suggest per
-field, with what two of them agree on already chosen. "Accept & read" writes
-the fields, takes the tag off and starts the reading. The analysis is
+field, with what two of them agree on already chosen. "Accept" writes the
+fields and takes the tag off: the document joins the reading queue, which the
+user starts on the dashboard. The analysis is
 `pipelines/inbox.py`, what a card holds is `app_ui/inbox_draft.py`; this draws.
 """
 
@@ -204,7 +205,7 @@ class Card:
             self.access_warn = ui.label("").classes("pbi-warn")
             self.access_warn.set_visibility(False)
             with ui.row().classes("w-full items-center gap-2"):
-                self.accept_btn = ui.button(_("Accept & read"), icon="check", on_click=lambda: self.accept()).props(
+                self.accept_btn = ui.button(_("Accept"), icon="check", on_click=lambda: self.accept()).props(
                     "unelevated dense no-caps color=primary")
                 ui.button(_("Leave"), on_click=self._leave).props("flat dense no-caps").classes(
                     "card-action-btn").tooltip(_("Nothing is written. The document stays in the inbox."))
@@ -628,7 +629,7 @@ class Card:
             self.doc_access = AccessEditor(page, dr.access, pref=PREF_DOC, on_change=self._warn_access)
 
         ok = await page.ask(_("Who may see this document?"), _("You have not looked at owner and permissions yet."),
-                            _("Accept & read"), body=editor)
+                            _("Accept"), body=editor)
         if not ok:
             self.doc_access = None   # its "Remember" counts only with Accept
         return ok
@@ -656,7 +657,7 @@ class Card:
                 return None
             if dr.access_changed() and not pipe.still_visible(page.account, dr.access) and not await self._confirm_lost():
                 return None
-            out = await pipe.accept(page.user, page.token, page.client, self.doc, dr.choice(page.defs))
+            out = await pipe.accept(page.user, page.client, self.doc, dr.choice(page.defs))
         except Unfit as exc:
             ui.notify(_("This value does not fit its field — {err}").format(err=exc), type="warning")
             return None
@@ -683,12 +684,10 @@ class Card:
         page.remove(self)
         if not quiet:
             ui.notify({
-                pipe.READING: _("Filed. Reading started."),
-                pipe.ADDED: _("Filed. Added to the running reading."),
-                pipe.WAITING: _("Filed. Another run is in progress — the document waits under “Read new documents”."),
+                pipe.QUEUED: _("Filed. It waits in the reading queue; start the reading on the dashboard."),
                 pipe.UNREADABLE: _("Filed. You can no longer see it, so it is not read."),
                 pipe.TAG_KEPT: _("Filed, but Paperless kept the inbox tag, so it is not read."),
-            }[out], type="positive" if out in (pipe.READING, pipe.ADDED) else "warning")
+            }[out], type="positive" if out == pipe.QUEUED else "warning")
         return out
 
 
@@ -837,7 +836,7 @@ class InboxPage:
         if unseen and not get_pref(PREF_DOC, None) and not await self.ask(
                 _("File {n} documents?").format(n=len(cards)),   # TODO i18n-plural
                 _("You have not looked at owner and permissions of {n} of them. They stay as they are in Paperless.")
-                .format(n=unseen), _("Accept & read")):
+                .format(n=unseen), _("Accept")):
             return
         self.all_btn.props("loading")
         done = 0

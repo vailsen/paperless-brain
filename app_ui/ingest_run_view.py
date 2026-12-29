@@ -24,7 +24,7 @@ def _e(s) -> str:
 
 def doc_link(doc_id, title) -> str:
     """"#12 Title" as a link: a click opens the document dialog
-    (`ingest_control.ingestion_card` listens for `data-pb-open`)."""
+    (`ingest_control.ingestion_section` listens for `data-pb-open`)."""
     return (f'<a class="pb-doc-link" href="#" data-pb-open="{int(doc_id)}">'
             f'#{int(doc_id)} {_e(title)}</a>')
 

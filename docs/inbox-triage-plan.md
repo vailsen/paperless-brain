@@ -389,3 +389,16 @@ and any write.** Shapes: `tests/fixtures/inbox_paperless.json`.
   remembered settings (shown open on the card) or where only the owner may change them. "Accept
   all" says once how many were not looked at.
 - Superusers are no choice for a right. They stay a choice as owner.
+
+## After the second round (2026-12-29)
+
+Replaces what is said above about the header, the banner and step 5 of "Accept":
+
+- **Accept starts no reading.** The document joins the reading queue; the user starts the run on
+  the dashboard. `ingest_job.add` is gone. A document read before and put back into the inbox
+  loses its old index entry on accept, or it would never count as new.
+- **The entry is the dashboard's documents card**, beside the reading queue: a line each with the
+  number and a button, always there. `/inbox` is not in the header (`Module.place`).
+- **"To remove from the index"**: a read document that gets the no-ingest tag again leaves the
+  index on the next run, but with nothing new to read no run could be started. The card counts
+  such documents and removes them on their own (`ingest_job.remove_leftovers`).
