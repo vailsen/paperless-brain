@@ -20,13 +20,18 @@ paths:
 - **Merging is code.** Preselected = two sources agree, or a lone opinion for an empty field whose
   checks pass. A date and a new correspondent must stand in the text. A similar name is offered, never
   merged. Paperless caches its suggestions for all users: ids the user cannot see are dropped.
-- **The model answers without thinking** (`text_answer(quick=True)`) and is loaded when the page
-  opens (`warm_model`). Its `specific` type is an extra offer (`Opinion.extra`): never picked, no vote.
+- **Opening the page starts nothing.** The user looks, deletes what is not worth it, and presses
+  "Start analysis" (`InboxPage.start`), or "Analyse again" on one card. `refresh` / `skip` only keep a
+  running queue current.
+- **The model answers without thinking** (`text_answer(quick=True)`) and is loaded on that press
+  (`warm_model`). Its `specific` type is an extra offer (`Opinion.extra`): never picked, no vote.
 - **Delete** goes through `PaperlessClient.delete_document` (checks `modified`), always after a question.
 - **Accept asks for owner and permissions** when the card's fold was never opened and nothing is remembered.
 - **Custom fields come from field rules only.** Nothing found on the pages read is "later", not
   empty, when the rule looks further; `total_pages` in the short sidecar keeps "last page" right.
   A rule's scope is judged by the card's values.
+- **A new type or tag is one word, two at most**: asked in the prompt, enforced by `inbox_triage.is_label`.
+- The card shows field rules with a value or a decision; the rest is folded (`Draft.split_rows`).
 - **Ownership as in `field_fill`** (`record_filed`): accepted unchanged = the rule's, edited = the
   user's, taken out = `cleared`.
 - **Accept**: check `modified` → create new objects (matching Auto, `owner` sent explicitly) → one

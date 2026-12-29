@@ -11,14 +11,16 @@ INBOX_PROMPT = """You file a new document in an archive. Read its first pages an
 document type, tags and date{storage_head}.
 
 Rules:
-- Prefer an existing name and copy it exactly as listed. Only when none fits, propose a short new name \
-in the style of the existing ones and set "new": true.
+- Prefer an existing name and copy it exactly as listed. Only when none fits, propose a new name \
+and set "new": true.
+- A new document type or tag is ONE {language} word, two at most: the general kind only, never a phrase \
+that adds what this one document is about.
 - The correspondent is who sent or issued the document, not who received it. A new correspondent's \
 name must be written as the document prints it.
 - The date is the document's own date (issued, written), as YYYY-MM-DD — not a due date, a period or a print date.
 - Tags: only those that clearly fit, at most 5; none is a good answer.
 - "specific" is almost always "". Only when the document type you chose is a catch-all that would fit nearly \
-any letter (information, letter, other), leave that type in "name" and put a short new name in "specific" for what the document wants from its reader \
+any letter (information, letter, other), leave that type in "name" and put one new word in "specific" for what the document wants from its reader \
 or does for them: a kind that comes again, like a reminder to pay, without senders, products or dates. A type \
 that already says what the document is (an invoice, a statement, a certificate) needs none.
 - Leave a value empty ("") when the document does not tell. Never guess.

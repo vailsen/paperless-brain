@@ -264,9 +264,12 @@ def _sign_in_view(_) -> None:
                       on_click=lambda: (st.update(purpose="approve"), _set("user"))).props(
                 "outline dark no-caps").classes("w-full pb-login-alt")
 
-        # The API token (and the password, when allowed) only on asking: it is the
-        # way back in, and it should not be the obvious choice on a network that
-        # inspects HTTPS.
+        # A new user has none of the above yet: their first sign-in is the token.
+        with ui.column().classes("w-full items-center"):
+            _link(_("First time here? Sign in with your Paperless API token"), lambda: _set("token"))
+
+        # The password (when allowed), and the token as the way back in, only on
+        # asking: not the obvious choice on a network that inspects HTTPS.
         more = ui.column().classes("w-full items-center gap-1 mt-1")
         with more:
             def _reveal() -> None:

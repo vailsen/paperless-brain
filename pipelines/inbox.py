@@ -424,8 +424,8 @@ def run_of(user: str) -> Run:
 
 
 async def warm_model(user: str, token: str) -> None:
-    """Load the ingestion model as soon as the inbox has a document: the
-    analysis reads the pages meanwhile. Does nothing for a cloud model, a loaded one or a busy host."""
+    """Load the ingestion model when the analysis is started: it reads the
+    first pages meanwhile. Does nothing for a cloud model, a loaded one or a busy host."""
     from services import chat_warm_up
     from services.vision import OllamaVisionClient, OpenAICompatibleVisionClient, build_vision_client
     from services.model_registry import get_by_name
@@ -460,6 +460,19 @@ def ensure(user: str, token: str, client, account: dict, docs: list) -> Run:
         run.error.clear()
         run.task = asyncio.create_task(_work(user, token, client, account, run))
     return run
+
+
+def refresh(user: str, docs: list) -> None:
+    """Give a waiting run the documents as they are now; what is gone leaves it.
+    Starts nothing: the user does (`ensure`)."""
+    run, now = run_of(user), {d.id: d for d in docs}
+    run.queue = [now[d.id] for d in run.queue if d.id in now]
+
+
+def skip(user: str, doc_id: int) -> None:
+    """The user is done with this document: no analysis for it."""
+    run = run_of(user)
+    run.queue = [d for d in run.queue if d.id != doc_id]
 
 
 def retry(user: str, token: str, client, account: dict, doc) -> Run:
@@ -604,8 +617,7 @@ async def delete(user: str, client, doc) -> None:
     async with _ACCEPT_LOCKS.setdefault(user, asyncio.Lock()):
         await client.delete_document(doc.id, modified=stamp(doc))
         store.forget(user, doc.id)
-        run = run_of(user)
-        run.queue = [d for d in run.queue if d.id != doc.id]
+        skip(user, doc.id)
 
 
 async def _queue(client, doc) -> str:

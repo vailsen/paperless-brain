@@ -266,10 +266,10 @@ def ingestion_section(_, username: str, token: str, open_doc=None, on_counts=Non
             _queue_line, new_n, new_btn = _line("auto_stories", _("Reading queue"), _("Read"))
             old_line, old_n, old_btn = _line("update", _("Read with an older version"), _("Update"))
             old_line.set_visibility(False)
-            left_line, left_n, left_btn = _line(
-                "playlist_remove", _("To remove from the index"), _("Remove"),
-                _("Deleted in Paperless, or back in the inbox. The documents in Paperless stay as they are."))
-            left_line.set_visibility(False)
+        left_note = ui.label("").classes("text-xs").style("color:var(--c-text-muted)")
+        left_note.tooltip(
+            _("Deleted in Paperless, or back in the inbox. The documents in Paperless stay as they are."))
+        left_note.set_visibility(False)
         with ui.row().classes("w-full items-center gap-2 mt-1"):
             over_btn = ui.button(_("Overview"), icon="fact_check").props("outline dense no-caps").style(small)
             ui.button(_("Reading run"), icon="timeline",
@@ -339,8 +339,8 @@ def ingestion_section(_, username: str, token: str, open_doc=None, on_counts=Non
         done = {d["id"] for d in j.get("docs") or [] if d["state"] == "done"} if j["running"] else set()
         n = sum(1 for r in st["cands"]["new"] if r["id"] not in done)
         new_n.set_text(str(n))
-        # The one primary button of the card, and only when there is something to read.
-        if n:
+        # The one primary button of the card, and only when there is something to do.
+        if n or st["cands"]["leftover"]:
             new_btn.props("unelevated", remove="outline")
         else:
             new_btn.props("outline", remove="unelevated")
@@ -354,8 +354,9 @@ def ingestion_section(_, username: str, token: str, open_doc=None, on_counts=Non
         _paint_queue(ingest_job.state(username))
         old_n.set_text(str(len(c["outdated"])))
         old_line.set_visibility(granted and bool(c["outdated"]))
-        left_n.set_text(str(c["leftover"]))
-        left_line.set_visibility(c["leftover"] > 0)
+        left_note.set_text(_("{n} removed documents leave the index with the next reading.")  # TODO i18n-plural
+                           .format(n=c["leftover"]))
+        left_note.set_visibility(c["leftover"] > 0)
         if on_counts is not None:
             on_counts()
 
@@ -417,7 +418,6 @@ def ingestion_section(_, username: str, token: str, open_doc=None, on_counts=Non
         running = j["running"] and j["mine"]
         stop_btn.set_visibility(running)
         stop_btn.set_enabled(running and not j.get("stop"))
-        left_btn.set_enabled(not j["busy"])
         if running:
             _paint_queue(j)
         progress.set_visibility(running)
@@ -449,24 +449,7 @@ def ingestion_section(_, username: str, token: str, open_doc=None, on_counts=Non
             stop_btn.disable()
             ui.notify(_("Stopping after the current document…"), type="info")
 
-    async def _remove_leftovers() -> None:
-        left_btn.props("loading")
-        try:
-            n = await ingest_job.remove_leftovers()
-        except Exception as exc:  # noqa: BLE001 — Paperless or the index away
-            log.warning("[reading] removing leftover documents failed", exc_info=True)
-            ui.notify(_("Could not remove them: {err}").format(err=exc), type="negative")
-            return
-        finally:
-            left_btn.props(remove="loading")
-        if n is None:
-            ui.notify(_("A reading run is already in progress. Try again when it is done."), type="warning")
-            return
-        ui.notify(_("{n} documents removed from the index.").format(n=n), type="positive")  # TODO i18n-plural
-        await _load()
-
     stop_btn.on_click(_stop)
-    left_btn.on_click(_remove_leftovers)
     inbox_btn.on_click(lambda: ui.navigate.to("/inbox"))
     new_btn.on_click(lambda: _open(new_btn, lambda: "new"))
     old_btn.on_click(lambda: _open(old_btn, lambda: "outdated"))
@@ -666,21 +649,28 @@ def open_ingest_dialog(_, username: str, token: str, st: dict, tab: str, reload)
                                                pages=r.get("pages"), title=r.get("title", "")))
         return out
 
+    leftover = cands.get("leftover") or 0
+    gone_txt = _("{n} to remove from the index").format(n=leftover)
+
     def _paint_estimate() -> None:
         items = _items()
+        # Every run first takes out what left Paperless; with nothing ticked
+        # that is all it does.
+        go.set_text(_("Start") if items or not leftover else _("Clean up"))
         n_new = sum(1 for i in items if not i.redo)
         n_old = len(items) - n_new
         if not items:
-            est.set_text(_("Nothing ticked."))
-            go.disable()
+            est.set_text(_("Nothing ticked.") if not leftover else gone_txt)
+            go.set_enabled(leftover > 0)
             return
         secs, learned = ingest_stats.estimate([(i.pages, i.profile_id, modes.get(i.profile_id, "vision"))
                                                for i in items])
         what = _("{new} new, {old} read again").format(new=n_new, old=n_old) if n_old else \
             _("{n} documents").format(n=n_new)  # TODO i18n-plural
         dur = ingest_stats.format_duration(secs, _)
-        est.set_text(_("{what} · about {t}").format(what=what, t=dur) if learned else
-                     _("{what} · roughly {t} (learned from your next runs)").format(what=what, t=dur))
+        txt = (_("{what} · about {t}").format(what=what, t=dur) if learned else
+               _("{what} · roughly {t} (learned from your next runs)").format(what=what, t=dur))
+        est.set_text(f"{txt} · {gone_txt}" if leftover else txt)
         go.enable()
 
     def _show() -> None:
@@ -780,9 +770,28 @@ def open_ingest_dialog(_, username: str, token: str, st: dict, tab: str, reload)
         view["tab"] = e.value
         _show()
 
+    async def _clean_up() -> None:
+        go.props("loading")
+        try:
+            n = await ingest_job.remove_leftovers()
+        except Exception as exc:  # noqa: BLE001 — Paperless or the index away
+            log.warning("[reading] removing leftover documents failed", exc_info=True)
+            ui.notify(_("Could not remove them: {err}").format(err=exc), type="negative")
+            return
+        finally:
+            go.props(remove="loading")
+        if n is None:
+            ui.notify(_("A reading run is already in progress. Try again when it is done."), type="warning")
+            return
+        ui.notify(_("{n} documents removed from the index.").format(n=n), type="positive")  # TODO i18n-plural
+        dlg.close()
+        await reload()
+
     async def _go() -> None:
         items = _items()
         if not items:
+            if leftover:
+                await _clean_up()
             return
         go.props("loading")
         # New or recoloured tags show up with new documents: drop the colour cache.

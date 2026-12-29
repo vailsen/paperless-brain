@@ -538,3 +538,22 @@ def test_the_ingestion_model_is_loaded(monkeypatch):
     monkeypatch.setattr(vision, "build_vision_client", lambda u, t: vision.AnthropicVisionClient("c", "k"))
     asyncio.run(inbox.warm_model("alice", "t"))
     assert calls == [("m", "alice", "ingest")]
+
+
+def test_a_waiting_run_follows_the_list_and_starts_nothing(env):
+    run = inbox.run_of("carol")
+    run.queue = [_doc(id=1), _doc(id=2), _doc(id=3)]
+    now = _doc(id=2)
+    inbox.refresh("carol", [now, _doc(id=3), _doc(id=4)])
+    assert [d.id for d in run.queue] == [2, 3] and run.queue[0] is now and run.task is None
+    inbox.skip("carol", 2)
+    assert [d.id for d in run.queue] == [3]
+
+
+def test_custom_fields_without_a_value_are_folded(env):
+    d = Draft(_doc(), {2})
+    rows = [{"field": i, "status": s} for i, s in enumerate(
+        (inbox.FOUND, inbox.NONE, inbox.LATER, inbox.AMBIGUOUS, inbox.UNFIT, inbox.SET, inbox.NONE))]
+    d.rules = {6: "typed"}
+    shown, rest = d.split_rows(rows)
+    assert [r["field"] for r in shown] == [0, 3, 4, 5, 6] and [r["field"] for r in rest] == [1, 2]

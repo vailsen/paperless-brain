@@ -25,6 +25,8 @@ SINGLE = ("correspondent", "document_type", "storage_path")
 ADD_PERMISSION = {"correspondent": "add_correspondent", "document_type": "add_documenttype",
                   "tags": "add_tag"}
 NAME_MAX = 128   # Paperless' limit for a name
+#: A new type or tag is a label, not a description of the document.
+LABEL_WORDS, LABEL_MAX = 2, 40
 
 #: A neighbours' vote counts from this share of the weight, by two documents or more.
 VOTE_SHARE = 0.5
@@ -45,6 +47,11 @@ def norm(name: str) -> str:
 def _tokens(name: str) -> set[str]:
     t = unicodedata.normalize("NFKC", name or "").casefold()
     return {w for w in re.findall(r"[^\W_]+", t) if len(w) > 1}
+
+
+def is_label(name: str) -> bool:
+    """Short enough for a new document type or tag (a model likes to describe)."""
+    return len(name.split()) <= LABEL_WORDS and len(name) <= LABEL_MAX
 
 
 def exact(name: str, names: dict[int, str]) -> int | None:
@@ -183,7 +190,7 @@ def ai_opinions(answer: dict, names: dict[str, dict[int, str]], text: str,
                     continue
                 near = out["similar"].setdefault(fld, [])
                 near += [i for i in similar(name, have) if i not in near]
-                if fld not in can_add or not norm(name):
+                if fld not in can_add or not norm(name) or (fld != "correspondent" and not is_label(name)):
                     continue
             op = Opinion(AI, id=oid, name="" if oid is not None else name, reason=reason)
             if all(o.key != op.key for o in got):
@@ -203,7 +210,7 @@ def _specific(entry, oid: int | None, have: dict[int, str], near: dict, reason: 
     one. It is offered, never preselected; one that exists is not new."""
     name = entry.get("specific") if isinstance(entry, dict) else None
     name = " ".join(name.split()) if isinstance(name, str) else ""
-    if oid is None or not norm(name) or len(name) > NAME_MAX or exact(name, have) is not None:
+    if oid is None or not norm(name) or not is_label(name) or exact(name, have) is not None:
         return []
     ids = near.setdefault("document_type", [])
     ids += [i for i in similar(name, have) if i not in ids]

@@ -160,3 +160,22 @@ def test_a_more_exact_type_is_offered_beside_a_general_one():
     for entry, can in ((dict(general, specific="rechnung"), ALL), (general, {"tags"}),
                        (dict(general, name="Neu", new=True), ALL), (dict(general, specific=5), ALL)):
         assert not [o for o in tri.ai_opinions(_answer(document_type=entry), kinds, TEXT, can)["document_type"] if o.extra]
+
+
+@pytest.mark.parametrize("name, ok", [("Erinnerung", True), ("Return reminder", True),
+                                      ("Erinnerungsbrief zur Geräte-Rücksendung", False), ("x" * 41, False)])
+def test_a_new_type_or_tag_is_a_label_not_a_sentence(name, ok):
+    kinds = {**KIND_NAMES, "document_types": {6: "Information"}}
+    new = {"name": name, "new": True}
+    out = tri.ai_opinions(_answer(document_type=new, tags=[new]), kinds, TEXT, ALL)
+    assert bool(out["document_type"]) is ok and bool(out["tags"]) is ok
+    out = tri.ai_opinions(_answer(document_type={"name": "Information", "specific": name}), kinds, TEXT, ALL)
+    assert any(o.extra for o in out["document_type"]) is ok
+
+
+def test_a_long_existing_name_and_a_long_correspondent_stay():
+    kinds = {**KIND_NAMES, "document_types": {7: "Bescheid über die Grundsteuer"}}
+    out = tri.ai_opinions(_answer(document_type="Bescheid über die Grundsteuer",
+                                  correspondent={"name": "Amt für Abfall Musterstadt", "new": True}),
+                          kinds, "Amt für Abfall Musterstadt", ALL)
+    assert out["document_type"][0].id == 7 and out["correspondent"][0].name == "Amt für Abfall Musterstadt"
