@@ -37,7 +37,8 @@ pages `app_ui/pages/login.py`, `app_ui/signin_settings.py` (Settings > Sign-in),
   approve other devices.
 - **The login card asks nothing up front**: passkey, then "Email me a code" / "Approve on
   another device" (one column, equal buttons) — the username only after one is chosen. The
-  API token (and the password, when allowed) sit behind "Can't use any of these?".
+  password (when allowed) and the token sit behind "Can't use any of these?". The token also has a
+  visible "First time here?" link: a new user has no other way in.
 - **A passkey is offered after another sign-in only on a remembered device and while the
   user's pref `passkey_offer` is on** ("Don't ask again" turns it off; Settings > Sign-in
   turns it back on). The stored token is

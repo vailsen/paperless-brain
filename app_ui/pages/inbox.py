@@ -2,7 +2,9 @@
 (docs/inbox-triage-plan.md).
 
 A card shows what Paperless, the archive and the ingestion model suggest per
-field, with what two of them agree on already chosen. "Accept" writes the
+field, with what two of them agree on already chosen. Opening the page starts
+nothing: the user looks, throws out what is not worth it, and presses "Start
+analysis". "Accept" writes the
 fields and takes the tag off: the document joins the reading queue, which the
 user starts on the dashboard. The analysis is
 `pipelines/inbox.py`, what a card holds is `app_ui/inbox_draft.py`; this draws.
@@ -138,7 +140,8 @@ class Card:
                                  or {"owner": page.account["id"], "permissions": clean_permissions(NO_ACCESS)})
         self.signature = self._signature(rec)
         self.busy = False
-        self.why_open = False   # kept over a redraw
+        self.why_open = self.rules_open = False   # kept over a redraw
+        self.focus_tags = False
         self.access_seen = False   # the user opened owner and permissions, or they are remembered
         self.access_drawn = False
         self.doc_access: AccessEditor | None = None
@@ -161,7 +164,8 @@ class Card:
     def _signature(self, rec: dict | None) -> tuple:
         run = pipe.run_of(self.page.user)
         return ((rec or {}).get("stage"), (rec or {}).get("ai_error"),
-                run.step if run.current == self.doc.id else "", run.error.get(self.doc.id, ""))
+                run.step if run.current == self.doc.id else "", run.error.get(self.doc.id, ""),
+                any(d.id == self.doc.id for d in run.queue))
 
     def poll(self, recs: dict) -> None:
         rec = recs.get(str(self.doc.id))
@@ -233,7 +237,8 @@ class Card:
                          _("The analysis failed.")).classes("pbi-warn").tooltip(err)
                 ui.button(_("Try again"), icon="refresh", on_click=self._retry).props("flat dense no-caps size=sm")
         elif rec is None or rec.get("stage") != "done":
-            ui.label(_("Waiting for its analysis.")).classes("pbi-hint")
+            queued = any(d.id == self.doc.id for d in run.queue)
+            ui.label(_("Waiting for its analysis.") if queued else _("Not analysed yet.")).classes("pbi-hint")
         elif rec.get("text_source") == "paperless":
             ui.label(_("Analysed from Paperless' own text.")).classes("pbi-hint")
 
@@ -323,8 +328,35 @@ class Card:
                               colors=self._tag_colors)
                 if "tags" in self.page.can_add:
                     self._new_button("tags", lambda k: put([*dr.tags, k]))
+            self._tag_input(lambda k: put([*dr.tags, k]))
             self._chips("tags", lambda o: option_key(o) in dr.tags, lambda o: toggle(option_key(o)))
             self._similar("tags", lambda k: k in dr.tags, toggle)
+
+    def _tag_input(self, add) -> None:
+        """Type a tag: the existing ones are offered, Enter takes the first."""
+        _, tags = self._, self.draft.tags
+        left = {key_of(i): n for i, n in sorted(self.page.names["tags"].items(), key=lambda x: x[1].casefold())
+                if key_of(i) not in tags}
+        if not left:
+            return
+
+        def picked(e) -> None:
+            if e.value:
+                self.focus_tags = True
+                add(e.value)
+
+        sel = ui.select(left, with_input=True, on_change=picked).props(
+            f'outlined dense hide-dropdown-icon placeholder="{html.escape(_("Add a tag…"), quote=True)}"').classes(
+            "w-full").style("max-width:280px")
+        # Quasar marks no option by itself, and Enter would do nothing.
+        sel.on("input-value", js_handler=(
+            f"(v) => setTimeout(() => {{ const q = getElement({sel.id})?.$refs.qRef; if (!q || !v) return;"
+            " q.setOptionIndex(-1); q.moveOptionSelection(1, true); }, 60)"))
+        with sel.add_slot("no-option"):
+            ui.label(_("Nothing matches.")).classes("pbi-hint").style("padding:8px 12px")
+        if self.focus_tags:   # the redraw after a pick: ready for the next one
+            self.focus_tags = False
+            sel.run_method("focus")
 
     def _tag_colors(self, key: str) -> tuple[str, str] | None:
         """An existing tag's colours as everywhere in the app; a new one has none yet."""
@@ -448,11 +480,22 @@ class Card:
         rows = dr.active_rows()
         if not rows:
             return
-        with ui.element("div").classes("pbi-field").style("gap:10px"):
-            ui.label(_("Custom fields")).classes("pbi-label")
-            for r in rows:
-                with ui.element("div").classes("pbi-field"):
-                    self._rule(r)
+        shown, rest = dr.split_rows(rows)
+        if shown:
+            with ui.element("div").classes("pbi-field").style("gap:10px"):
+                ui.label(_("Custom fields")).classes("pbi-label")
+                self._rule_rows(shown)
+        if rest:
+            with ui.expansion(_("Custom fields without a value ({n})").format(n=len(rest)), icon="edit_note",
+                              value=self.rules_open,
+                              on_value_change=lambda e: setattr(self, "rules_open", e.value)).props("dense"):
+                with ui.element("div").classes("pbi-field pt-2").style("gap:10px"):
+                    self._rule_rows(rest)
+
+    def _rule_rows(self, rows: list[dict]) -> None:
+        for r in rows:
+            with ui.element("div").classes("pbi-field"):
+                self._rule(r)
 
     def _rule(self, r: dict) -> None:
         _, dr, fid = self._, self.draft, r["field"]
@@ -706,7 +749,6 @@ class InboxPage:
         self.names: dict[str, dict[int, str]] = {f: {} for f in tri.KINDS}
         self.users = self.groups = None
         self.superusers: set[int] = set()
-        self.warmed = False
         self.account: dict = {}
         self.can_add: set[str] = set()
         self.skip_tags: set[int] = set()
@@ -722,6 +764,9 @@ class InboxPage:
                 with ui.column().classes("gap-0 flex-1").style("min-width:200px"):
                     ui.label(_("Document inbox")).classes("text-xl font-bold").style("color:var(--c-text)")
                     self.line = ui.label(_("Checking Paperless…")).classes("pbi-hint")
+                self.start_btn = ui.button(_("Start analysis"), icon="play_arrow", on_click=self.start).props(
+                    "unelevated dense no-caps color=primary")
+                self.start_btn.set_visibility(False)
                 self.all_btn = ui.button(_("Accept all that agree"), icon="done_all", on_click=self.accept_all).props(
                     "outline dense no-caps")
                 self.all_btn.set_visibility(False)
@@ -748,13 +793,20 @@ class InboxPage:
         dlg.delete()
         return ok
 
-    async def _list(self) -> list:
-        """The documents, and the model on its way as soon as there is one."""
-        docs = await pipe.list_inbox(self.client)
-        if docs and not self.warmed:
-            self.warmed = True
-            background_tasks.create(pipe.warm_model(self.user, self.token), name="inbox model")
-        return docs
+    def _open_docs(self) -> list:
+        """What would be analysed now: not done, not on its way, not left alone."""
+        run = pipe.run_of(self.user)
+        busy = {d.id for d in run.queue} | {run.current}
+        return [d for d in self.docs if d.id not in self.left and d.id not in busy
+                and pipe.needs_analysis(self.user, d)]
+
+    def start(self) -> None:
+        todo = self._open_docs()
+        if not todo:
+            return
+        background_tasks.create(pipe.warm_model(self.user, self.token), name="inbox model")
+        pipe.ensure(self.user, self.token, self.client, self.account, [*pipe.run_of(self.user).queue, *todo])
+        self.poll()
 
     async def load_names(self) -> None:
         self.client.invalidate_maps()
@@ -767,7 +819,7 @@ class InboxPage:
         try:
             docs, self.account, (self.users, self.superusers), self.groups, paths, self.defs, tid, _c = (
                 await asyncio.gather(
-                    self._list(), self.client.account(), self.client.users(), self.client.named("groups"),
+                    pipe.list_inbox(self.client), self.client.account(), self.client.users(), self.client.named("groups"),
                     self.client.named("storage_paths"), self.client.get_custom_fields(), pipe.tag_id(self.client),
                     refresh_tag_colors()))
             self.skip_tags = {tid} if tid is not None else set()
@@ -781,7 +833,7 @@ class InboxPage:
             self.line.set_text(_("Paperless did not answer."))
             return
         store.keep_only(self.user, {d.id for d in self.docs})
-        pipe.ensure(self.user, self.token, self.client, self.account, self.docs)
+        pipe.refresh(self.user, self.docs)
         self.ready = True
         self.show()
 
@@ -807,6 +859,7 @@ class InboxPage:
 
     def remove(self, card: Card) -> None:
         self.left.add(card.doc.id)
+        pipe.skip(self.user, card.doc.id)
         self.show()
 
     def poll(self) -> None:
@@ -823,6 +876,9 @@ class InboxPage:
         if todo:
             parts.append(_("{n} still to analyse").format(n=todo))
         self.line.set_text(" · ".join(parts))
+        new = len(self._open_docs())
+        self.start_btn.set_text(_("Start analysis ({n})").format(n=new))
+        self.start_btn.set_visibility(new > 0)
         n = sum(1 for c in self.cards.values() if c.draft.agreed())
         self.all_btn.set_text(_("Accept all that agree ({n})").format(n=n))
         self.all_btn.set_visibility(n > 0)

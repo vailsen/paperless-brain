@@ -7,6 +7,24 @@ Versioning is [semantic](https://semver.org/) from `v0.2.0` onward.
 
 ## [Unreleased]
 
+## [0.30.1] — 2026-12-29
+
+### Added
+
+- **"First time here?" on the sign-in page**: a visible link to sign in with the
+  Paperless API token. A new user has no passkey or email code yet.
+- **Type a tag in the inbox**: a field on each card offers your existing tags;
+  Enter takes the first match.
+
+### Changed
+
+- **The inbox no longer starts on its own.** Look through the new documents and
+  delete what you don't need, then press "Start analysis".
+- **Shorter suggestions**: a new document type or tag is one word, two at most.
+- **Custom fields without a value are folded away** on inbox cards.
+- **One button on the dashboard**: "Read" also removes documents from the index
+  that are gone from Paperless or back in the inbox. The separate "Remove" is gone.
+
 ## [0.30.0] — 2026-12-29
 
 A big release: documents are read in a new way, new documents pass through an

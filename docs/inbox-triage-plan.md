@@ -402,3 +402,12 @@ Replaces what is said above about the header, the banner and step 5 of "Accept":
 - **"To remove from the index"**: a read document that gets the no-ingest tag again leaves the
   index on the next run, but with nothing new to read no run could be started. The card counts
   such documents and removes them on their own (`ingest_job.remove_leftovers`).
+
+## 0.30.1
+
+- **Opening the inbox starts no analysis.** The user looks first, deletes what is not worth it, and
+  presses "Start analysis". The model loads on that press.
+- **A new document type or tag is one word, two at most**, in the prompt and checked in code.
+- **Tags can be typed**: a field on the card offers the existing ones.
+- **Custom fields without a value are folded away.**
+- **No separate "Remove" on the dashboard**: "Read" does it, also when nothing new waits.

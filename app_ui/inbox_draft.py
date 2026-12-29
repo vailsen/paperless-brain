@@ -144,6 +144,11 @@ class Draft:
         return [r for r in self.rows()
                 if pipe.rule_applies(r, self.doc, oid("correspondent"), oid("document_type"), tags)]
 
+    def split_rows(self, rows: list[dict]) -> tuple[list[dict], list[dict]]:
+        """(what has a value or needs a decision, the rest the card folds away)."""
+        shown = [r for r in rows if r["status"] not in (pipe.NONE, pipe.LATER) or self.rules.get(r["field"])]
+        return shown, [r for r in rows if r not in shown]
+
     # ── the result ────────────────────────────────────────────────────────────
 
     def new_names(self) -> list[str]:
