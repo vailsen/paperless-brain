@@ -1175,7 +1175,7 @@ def _code_runs(query: str) -> list[list[str]]:
     """The identifiers in a query: maximal runs of code-like tokens (anything with
     a digit, letter groups of 1-3, lone separators) that contain a digit.
 
-    'Rechnung VR 1000123456' → [['VR', '1000123456']]; 'ABC044 GRG 915 / 2021'
+    'Rechnung VR 1000123456' → [['VR', '1000123456']]; 'ABC044 DEF 915 / 2021'
     is one run. Prose words end a run and are not part of any.
     """
     runs: list[list[str]] = []

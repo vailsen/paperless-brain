@@ -42,7 +42,7 @@ def _matches(query: str, text: str) -> bool:
         ("ka ab 123", "Kennzeichen KA-AB-123"),
         # tax number and file references with slashes and spaces
         ("12345/67890", "Steuernummer 12345 / 67890"),
-        ("ABC044 GRG 915 / 2021", "Unser Zeichen ABC044 GRG 915 / 2021 Musterstadt"),
+        ("ABC044 DEF 915 / 2021", "Unser Zeichen ABC044 DEF 915 / 2021 Musterstadt"),
         ("123456780", "Kfz-Versicherung Nr. 123 456 780"),
         ("102018123456.7", "Aktenzeichen 10 2018 123 456.7"),
     ],
@@ -55,7 +55,7 @@ def test_identifier_found_in_any_spelling(query, text):
     "query,text",
     [
         ("VR 1000123456", "Meta Quest VR-Brille, Bestellung 1000123457"),
-        ("KA-AB 123", "Rechnung über 244 EUR"),  # the bare number is too weak alone
+        ("KA-AB 123", "Rechnung über 123 EUR"),  # the bare number is too weak alone
         ("DE89 3704 0044 0532 0130 00", "IBAN DE89 3704 0044 0532 0130 01"),
     ],
 )
@@ -77,11 +77,11 @@ def test_prose_around_an_identifier_is_not_searched():
 
 def test_runs_and_variants():
     assert _code_runs("Rechnung VR 1000123456") == [["VR", "1000123456"]]
-    assert _code_runs("ABC044 GRG 915 / 2021") == [["ABC044", "GRG", "915", "/", "2021"]]
+    assert _code_runs("ABC044 DEF 915 / 2021") == [["ABC044", "DEF", "915", "/", "2021"]]
     assert _code_runs("Sondertilgung vorzeitig") == []
     v = literal_variants("Rechnung Nr. 00123456789/25/03")
-    assert "Nr00206538856/25/03" in v and "00123456789/25/03" in v
-    assert literal_variants("KA AB 123") == ["KAAB123", "AB123"]  # never bare '244'
+    assert "Nr00123456789/25/03" in v and "00123456789/25/03" in v
+    assert literal_variants("KA AB 123") == ["KAAB123", "AB123"]  # never bare '123'
 
 
 def test_too_short_text_gives_no_filter():

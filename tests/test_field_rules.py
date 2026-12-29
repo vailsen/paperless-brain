@@ -386,7 +386,7 @@ def _rplan(doc, data=None, done=None, described=None, template="{year}_{value}_{
 
 def test_a_rule_renames_with_its_value():
     p = _rplan(_rdoc())
-    assert (p.title_action, p.new_title) == (ff.TITLE_RENAME, "2026_VS_2026_9_ARGO")
+    assert (p.title_action, p.new_title) == (ff.TITLE_RENAME, "2026_VS_2026_9_ACME")
 
 
 def test_a_title_typed_by_hand_is_never_renamed():
