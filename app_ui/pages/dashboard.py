@@ -415,6 +415,46 @@ async def dashboard():
 
             _glossary_banner()
 
+            # Once, for admins of an archive read before 0.30: switch to Hybrid?
+            # (services/ingest_profiles.settle_default)
+            @ui.refreshable
+            def _hybrid_banner() -> None:
+                from services import admin as _admin
+                from services import docling_reader as _dr
+                from services import ingest_profiles as _ip
+
+                if not _admin.current_is_admin() or not _ip.switch_notice():
+                    return
+
+                def _answer(to_hybrid: bool) -> None:
+                    # A tab left open must not undo a choice made since in /admin.
+                    if _admin.current_is_admin() and _ip.switch_notice():
+                        _ip.answer_switch(to_hybrid)
+                        if to_hybrid:
+                            ui.notify(_("New documents are now read with Hybrid."), type="positive")
+                    _hybrid_banner.refresh()
+
+                with ui.element("div").classes("dash-card w-full").style("padding:12px 16px;"):
+                    with ui.row().classes("w-full items-center gap-3").style("flex-wrap:wrap;"):
+                        ui.icon("auto_stories").style("color:var(--c-text-2)")
+                        with ui.column().classes("gap-1").style("flex:1 1 320px; min-width:0;"):
+                            ui.label(_("New: read documents with Hybrid")).classes(
+                                "text-sm font-semibold").style("color:var(--c-text)")
+                            ui.label(_("Docling reads text, tables and scans; only difficult pages and pictures "
+                                       "go to the vision model. Documents already read stay as they are; to read "
+                                       "them again, allow it in Admin > Document reading, then open \"Overview\".")).classes(
+                                "text-xs").style("color:var(--c-text-2)")
+                            ui.label(_("Docling runs: {where}").format(
+                                where=_dr.endpoint() or _("in the app, on this server's CPU (no DOCLING_URL)"))
+                            ).classes("text-xs").style("color:var(--c-text-2)")
+                        with ui.row().classes("items-center gap-2"):
+                            ui.button(_("Keep as is"), on_click=lambda: _answer(False)).props(
+                                "flat dense no-caps").classes("card-action-btn")
+                            ui.button(_("Switch to Hybrid"), on_click=lambda: _answer(True)).props(
+                                "unelevated dense no-caps color=primary")
+
+            _hybrid_banner()
+
             # The module overview moved to the "?" in the header (app_ui/help_dialog.py).
 
             # ── top row: 3 stat cards (equal height via align-items:stretch) ────

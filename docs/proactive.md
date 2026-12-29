@@ -105,23 +105,19 @@ Settings > Proactive:
 
 Findings are listed under **Findings** in the navigation.
 
-## The findings list
+## The findings page
 
-Filter by status and topic, sort by relevance (urgency × how much the topic
-interests you; a deadline within a week counts as critical), urgency,
-deadline or date, and group by topic, by status, or by topic and then status.
-Groups are headlines to scroll past, nothing to open or close — for a shorter
-list pick one topic. A coloured left edge marks what presses: high or critical
-urgency, or a deadline within a week. Done and dismissed findings are greyed.
+The **Overview** shows your dossiers and what is urgent. Next to it are lists:
 
-Each status has an icon:
-
-| Status | Means |
+| List | Shows |
 |---|---|
-| New | just found; within minutes it is sent or held back |
-| Notified | sent to you, waiting for your reaction |
-| Held back | not sent: low priority or a muted topic (the quiet-weeks digest may still bring it) |
-| Later | you pressed "Later": it comes back in 7 days |
-| Interesting | you want a closer look: the research is queued or running |
-| Researched | the research is done; its report is linked at the top |
-| Done / Dismissed | closed; "Restore" takes it back |
+| Inbox | open findings: new, sent to you, held back, or returning after "Later" |
+| Urgent | high or critical urgency, or a deadline within a week |
+| Relevant | what you marked to keep in view |
+| Not in a dossier | findings that belong to no dossier yet |
+| Done / Dismissed | closed; you can take them back |
+
+Sort by relevance (urgency × how much the topic interests you), urgency, deadline or
+date. The **chat** sits beside the page and knows which finding or dossier you are
+looking at, so you can simply ask. A dossier's open questions can be ticked off,
+added to, or handed to the chat.

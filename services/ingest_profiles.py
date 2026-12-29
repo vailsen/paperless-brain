@@ -12,7 +12,12 @@ A profile names a reading mode and a handful of switches and thresholds:
 
 Both are shipped and cannot be changed or deleted; the admin copies one and
 fine-tunes the copy. One profile is active for every ingest; a user's ingest
-dialog may pick another for single documents. The old shipped "Default" and
+dialog may pick another for single documents.
+
+A new install starts with Hybrid; an archive read before 0.30 stays on what it
+has, and the admin is asked once on the dashboard (`settle_default`,
+`switch_notice`): Hybrid may put Docling on this server's CPU, which is theirs
+to decide. The old shipped "Default" and
 "Thorough" are migrated on first read (`_migrate`): an install on "Default"
 gets "Vision only" (nothing changes until the admin switches), "Thorough"
 becomes an admin copy of "Vision only" with both close looks on.
@@ -29,6 +34,8 @@ from dataclasses import asdict, dataclass, fields
 
 PROFILES_KEY = "ingest_profiles"
 ACTIVE_KEY = "ingest_profile_active"
+#: "" = not decided yet, "ask" = the admin sees the switch notice, "done".
+SETTLED_KEY = "ingest_profile_settled"
 
 #: The page render before profiles existed (`PDFExtractor.TARGET_LONG_SIDE_PX`).
 DEFAULT_LONG_SIDE = 2600
@@ -98,7 +105,8 @@ BUILTIN = (HYBRID, VISION)
 _BUILTIN_IDS = {p.id for p in BUILTIN}
 #: The shipped profiles before hybrid ingestion (`_migrate`).
 _OLD_DEFAULT, _OLD_THOROUGH = "default", "thorough"
-#: The default for an install that never chose: Vision only, as before.
+#: What reads when the choice is missing or broken. A healthy install always has
+#: a stored choice (`settle_default`), so this never decides for a new one.
 _FALLBACK = VISION
 
 
@@ -205,6 +213,37 @@ def set_active(profile_id: str) -> None:
     if get_profile(profile_id) is None:
         raise ValueError(profile_id)
     set_value(ACTIVE_KEY, profile_id)
+
+
+def settle_default(has_documents: bool) -> None:
+    """Once, at the first start with this version: a new install (no choice, no
+    document read) gets Hybrid; one that already read documents keeps its
+    profile and, unless that is a hybrid one, asks the admin."""
+    from werkbank.settings_store import get, set_value
+
+    if get(SETTLED_KEY):
+        return
+    chosen = bool(get(ACTIVE_KEY))
+    if not chosen and not has_documents:
+        set_value(ACTIVE_KEY, HYBRID.id)
+    elif not chosen:
+        set_value(ACTIVE_KEY, _FALLBACK.id)
+    set_value(SETTLED_KEY, "done" if active().mode == "hybrid" or not has_documents else "ask")
+
+
+def switch_notice() -> bool:
+    """Should an admin still be asked whether to switch to Hybrid?"""
+    from werkbank.settings_store import get
+
+    return get(SETTLED_KEY) == "ask" and active().mode != "hybrid"
+
+
+def answer_switch(to_hybrid: bool) -> None:
+    from werkbank.settings_store import set_value
+
+    if to_hybrid:
+        set_active(HYBRID.id)
+    set_value(SETTLED_KEY, "done")
 
 
 def _store(profiles: list[Profile]) -> None:

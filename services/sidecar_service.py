@@ -243,6 +243,13 @@ class SidecarService:
         except (OSError, json.JSONDecodeError):
             return False
 
+    def any_read(self) -> bool:
+        """Has this install read a document before? (one sidecar is enough)"""
+        try:
+            return any(f.endswith(".json") and f != "index.json" for f in os.listdir(self.extr_path))
+        except OSError:
+            return False
+
     def outdated_ids(self, current_version: str) -> list[int]:
         """Return doc_ids whose sidecar prompt_version differs from current_version.
 
