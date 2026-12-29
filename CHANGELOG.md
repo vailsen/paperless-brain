@@ -7,269 +7,108 @@ Versioning is [semantic](https://semver.org/) from `v0.2.0` onward.
 
 ## [Unreleased]
 
-### Changed
+## [0.30.0] — 2026-12-29
 
-- **Breaking: sign-in without the Paperless password.** The login page asks
-  for your Paperless API token once (Paperless → My Profile → API Auth Token);
-  after that you sign in with a passkey (HTTPS and a host name), an email code
-  (when `SMTP_*` is set) or by approving on a device that is already signed
-  in, picking the number it shows. Settings → Sign-in lists passkeys, the
-  email address and every signed-in device. Regenerating the token in
-  Paperless signs every device out and asks you to review what was set up
-  with the old one. Password sign-in is off by default; an admin can switch
-  it back on in /admin. Nothing changes in `.env`, and browsers signed in
-  before the update stay signed in. New dependency: `webauthn`.
-  ([docs/passwordless-login-plan.md](docs/passwordless-login-plan.md))
+A big release: documents are read in a new way, new documents pass through an
+inbox, answers are checked by code, and the note vault has a new editor. Please
+read the next section before you update.
 
-### Removed
+### Upgrading from 0.20
 
-- **The voice memo's conversation mode** (Memo / Conversation switch, speaker
-  turns from a diarizing transcription service). Memos are one voice. Its
-  settings `CONVERSATION_MAX_UPLOAD_MB` / `CONVERSATION_MAX_SECONDS` are
-  ignored; an uploaded audio file now has the memo cap (`MEMO_MAX_UPLOAD_MB`).
-  With hwdsl2/whisper-server, set `WHISPER_DIARIZATION=false` and
-  `WHISPER_BEAM=1` — dictation transcribes about twice as fast.
-
-- **Breaking: the built-in Wake-on-LAN, idle shutdown and the dashboard's
-  power buttons are gone.** paperless-brain no longer wakes or shuts down a
-  GPU host. A host that sleeps gets a wake-on-request proxy in front of it,
-  which holds requests while it boots and shuts down only what it woke
-  (docs/operations.md, "Sleeping GPU host", with the proxy contract and the
-  migration steps). Before updating, empty `OLLAMA_HOST_LAN_MAC_ADDRESS_WOL`
-  and `OLLAMA_SSH_USER` and point `OLLAMA_SERVER` and the local models' base
-  URLs at the proxy — otherwise two watchdogs shut down the same host. These
-  settings do nothing any more and log a warning once if still set:
-  `OLLAMA_HOST_LAN_MAC_ADDRESS_WOL`, `OLLAMA_SSH_USER`,
-  `OLLAMA_IDLE_SHUTDOWN_MINUTES`, `OLLAMA_CHAT_IDLE_SHUTDOWN_MINUTES`,
-  `OLLAMA_WAKE_TIMEOUT_S`, `SHUTDOWN_PASSWORD`, `PROACTIVE_WOL_AUTO`,
-  `PROACTIVE_IDLE_SHUTDOWN_MINUTES`. The compose file needs neither
-  `network_mode: host` nor an SSH key for this any more.
-
-### Changed
-
-- **Benchmark chart: any measure on the x-axis, a filter, fewer layers.** Plot the
-  score against median, total, first word, load, tool calls, tokens, output tok/s
-  or prefill tok/s. A tap in the legend hides a model's marks (the axes follow
-  what is shown); hovering a mark or a legend entry picks out every mark of that
-  model. Spread, single runs and temperature lines are switches; lines start off.
-- **Scores show one decimal** (87.5) in the ranking, chart, heat map and run details.
-- **Live steps in the chat count only tool calls.** "Thinking" takes the next
-  number and turns into the tool call it leads to, or into "Writing the answer".
-
-- **Field rules: regular expression next to the examples.** A switch under
-  "What should it take?" picks "From examples" (default) or "Regular
-  expression"; the expression field sits right under the examples, which are
-  checked against it. It left the "More" panel.
-- **Field rules: a rule's rename writes `{value}` with "_"** for spaces,
-  slashes and the like ("VS 2026/7" → `VS_2026_7`) — a "/" in a title made
-  Paperless file the document in a sub-folder.
-- **Field rules: an area rule's preview is faster.** Access to the documents
-  is asked of Paperless a hundred at a time instead of once each, and the
-  PDF text layers read are kept in memory, so each change in the editor no
-  longer parses every page again.
-
-- **Field rules: draw where the value is printed.** The "% from the top" band
-  is replaced by a drawing: pick a reference document from the rule's scope,
-  turn to the page and draw around the value, freehand. Then say whether the
-  area holds on that page only, the last page or every page. The dialog shows
-  what the area holds on the document in view, so flipping through other
-  documents checks the area fits. Rules with a band keep working (a
-  full-width rectangle).
-- **Field rules: take everything in an area.** Besides values of a pattern, a
-  rule can take what is printed in its area — as written (one value, line
-  breaks kept in a long text field) or as separate terms (one per line, also
-  split at ";" and "|"). No pattern needed; the PDF's text layer is read, so
-  no analysis is needed either.
-- **Field rules: "Which documents?" is a step of its own**, and narrows also
-  by documents that have a value in a custom field.
-- **Library and browser: custom fields.** The chat's Library and the
-  browser's grouped view group by "Custom fields" (field → value →
-  documents). The browser's filter panel puts every custom field under one
-  "Custom fields" heading instead of one heading each.
-- **Voice memos without AI cleanup.** Settings > Memos: "Tidy memos up with
-  AI" off files the transcript as spoken, named after its first words — no
-  model is asked.
-- The temporary note about models grouped by service (Settings > AI Models)
-  is gone.
-- **One "Save …" instead of three save items.** Under an answer and in the
-  chat menu, "Save …" asks where it goes — "Remember this", "Add to a
-  dossier" or "File in Paperless" — each with what it is for. Under an answer
-  it saves the selected text or the answer; in the chat menu the whole
-  conversation. An answer can now also be filed in Paperless on its own.
-- **The conversation list uses the drawer's height** instead of folding every
-  section after six rows; conversations with an expert other than Universal
-  show its icon, and the list's menus have icons.
-- "Save to dossier": the two ways are called **AI summary** and **Save
-  verbatim** (was "Fit into dossier").
-- **Duplicates on the dashboard are confirmed, not guessed.** The vectors
-  still pick the candidates; each pair is then checked against Paperless —
-  the same original file (its checksum) or the same text with the same
-  numbers. Monthly invoices on one template no longer show up as duplicates,
-  and each pair says which kind it is.
-- **Hiding a module hides its page, nothing else.** With the Experts page
-  hidden, experts can still be picked in the chat; "Deep research from this
-  chat" stays when Deep research is hidden.
-- **The conversation drawer docks beside the chat on a wide screen** instead
-  of covering it, stays open while you switch conversations, and reopens as
-  you left it.
-- **Behind a wake-on-request proxy** the dashboard shows the host as asleep /
-  waking / up, and the chat says "The model host is starting…" while it
-  wakes (without a proxy: after about 5 s without a first token).
-- **The proactive worker never wakes the host by day.** Inside a sweep window a
-  sleeping host counts as ready (its request wakes it through the proxy);
-  outside one its requests carry `X-No-Wake: 1`. All its requests carry
-  `X-Idle-Profile: background`, so the proxy can shut a host it woke for them
-  down sooner.
-- Read timeouts for local inference are 330 s, enough for a proxy to wake the
-  host and load the model.
-
-### Fixed
-
-- **The benchmark page no longer jumps to the top** when a control redraws it
-  (sorting, chart axis and layers, legend, heat map, grouping, model ticks, the
-  poll during a run); the model list keeps its own scroll position too.
-
-- An email's sender in the chat's source box no longer pushes the row out of the
-  box: it is cut with an ellipsis (full text on hover).
-
-- **Field rules: a regular expression with `^` / `$`** found its value only
-  where a cell, reference or title held nothing else — "VS 2026/7" in running
-  text was never taken. The anchors are dropped; the rule's own word
-  boundaries keep the match whole.
-
-- The document dialog looked up cross-referenced documents (titles, and the
-  document a reference opens) with the superuser token, so it could name
-  documents the user cannot open. It now asks as the user.
-- A fact's green check stood between the number and its unit ("4.693✓ mm");
-  it goes behind the unit now. On a phone, a tap on it shows "Fact verified
-  against source" for a moment. More checked facts are marked on the page
-  when the PDF's own text writes them differently (glued to the next word,
-  one character misread, split across two table cells).
-- "Continue in a new chat" carried the answer over as plain text: tables
-  showed as `| Parameter | Result |` lines. The carried-over note renders
-  Markdown and its reference numbers like the answer did.
-- **Reference numbers showed as raw text** (`^[435-p1]`) when the model
-  wrote the caret outside the bracket, Pandoc-style. That form counts as a
-  reference now, in stored answers too.
-- **Every chat answer failed** with "The current slot cannot be determined"
-  when the local model ran partly on the CPU: the new warning was shown from
-  the background task that runs the turn. It is shown in the chat's context
-  now, and a hint can no longer end an answer.
-
-- **The findings chat came back empty after the phone slept.** On a weak
-  connection the chat frame reloads itself; it had rewritten its own address
-  to the full chat, and a finding's chat always started a new conversation.
-  It now reloads into the same conversation, and the findings page reloads a
-  frame that did not come back on its own (never one with a half-typed
-  message).
-- **A reference number in the findings chat on a phone** opens the document
-  drawer on its Source tab with the passage marked, as in the full chat. The
-  maximized chat opened a full-screen page view on top of the drawer, at the
-  wrong place.
-- **The context ring counts what the model reads**: the system prompt and the
-  tool definitions, not only the messages (a long chat showed 2 % of 141k).
-  The prompt size a local model reports no longer undercounts either: Ollama
-  leaves out what it reused from its cache.
-
-### Changed
-
-- **Conversation menu above the chat** (⋮ next to the pickers): download and
-  delete the conversation. On a phone, tools and compression moved there too,
-  so the input row is the input, the mic and send.
-- **Chroma no longer embeds.** The app computes every vector itself and opens
-  the collections without an embedding function, so Chroma never loads a
-  second copy of the model. `EMBEDDING_MODEL` only seeds the model list on the
-  first start; after that, the admin area decides.
-- **Search thresholds moved to the admin area** and are distances
-  everywhere, per embedding model: memory and note hints (max. distance and
-  window), archive hint, similar fact. Settings no longer shows them — they
-  apply to every user and belong to the model. Your old setting carries over
-  (similarity 0.82 = distance 0.18). Max. search results is under Admin >
-  Search.
-- **The admin page says what to do next** with a model: build (remotely when
-  an endpoint is set), check against this server, switch over, compare, set
-  thresholds, make active — one step and its button at a time. Where a model
-  embeds (this server or the remote endpoint) is a switch on its card, both
-  ways at any time; with an index the check that both give the same vectors
-  runs on its own first. The card counts documents and their chunks
-  separately.
-- **The header collapses its modules into the ☰ menu** whenever they would
-  wrap into a second row (a half-width window), not only on a phone.
+1. **Back up** `./data` and your vault folder.
+2. **Have your Paperless API token ready** (Paperless → My Profile → API Auth
+   Token). You no longer sign in with the Paperless password. Browsers that are
+   signed in stay signed in; everyone else enters the token once and then uses a
+   passkey, an email code or another signed-in device. An admin can switch the
+   password sign-in back on in the admin area.
+3. **Set `ADMIN_USERS` in `.env`** to your Paperless username. The vision model,
+   how documents are read, embedding models and other settings for everyone moved
+   from Settings to the new admin area. Your current values are kept, but without
+   an admin nobody can change them.
+4. **Did PaperlessBrain wake or shut down your GPU host?** That is gone. Empty
+   `OLLAMA_HOST_LAN_MAC_ADDRESS_WOL` and `OLLAMA_SSH_USER` **before** you update,
+   put a wake-on-request proxy in front of the host
+   ([wol-llm-proxy](https://github.com/vailsen/wol-llm-proxy) is recommended) and
+   point `OLLAMA_SERVER` and your local models at it. Steps:
+   [docs/operations.md](docs/operations.md#migrating-from-the-built-in-wake-on-lan).
+5. **Update:** `docker compose pull && docker compose up -d`. The search index is
+   rebuilt in the background from what was already read; no model reads your
+   documents again.
+6. **Switch to Hybrid reading** when the dashboard offers it. Without `DOCLING_URL`
+   Docling runs on the app server's CPU and downloads its models on first use.
+7. **Read old documents again, if you like.** Nothing does this on its own, and
+   everything keeps working without it. Allow it in *Admin > Document reading >
+   Re-ingest for users*, then tick documents on the dashboard under *Overview*, tab
+   "Read". Scans, drawings and technical reports gain the most.
 
 ### Added
 
-- **Benchmark speeds: output tok/s and prefill tok/s** per run (ranking columns,
-  run details, chart axis). Output counts the tokens written after each request's
-  first token; prefill the prompt tokens the server evaluated up to it. Measured
-  for new runs only; older ones show "–".
+- **Hybrid reading.** Docling takes text and tables from the PDF or reads scans
+  with OCR; only difficult pages and pictures go to the vision model. Numbers read
+  by OCR are checked by a second reading. The default for new installs. It can run
+  on another machine (`DOCLING_URL`, docling-serve).
+- **Charts, drawings and photos get a close look**, at high resolution and with
+  what the document is about, and each picture is tied to its document. The chat
+  can show pictures and look at one again to answer a question.
+- **Reading run**: what is read right now, on a timeline per document. **Overview**
+  shows how every document was read.
+- **Document inbox**: suggestions for correspondent, type, tags, date and custom
+  fields before a document is read, from Paperless, similar documents and the AI,
+  each with its origin. Accept, correct, delete, or accept all that agree.
+- **Custom fields** in the browser, document dialog and chat, and **field rules**
+  that fill them: by examples, by regular expression, or by an area drawn on a page.
+- **Checked facts in chat answers**: an amount, date or id that stands in a cited
+  document gets a green check. A tap opens the page with it marked. No model involved.
+- **Emails, calendar entries and web pages as cited sources**, numbered like documents.
+- **"Behind the answer"**: the steps, tool calls and prompt of every answer.
+- **Glossary**: names and technical terms, suggested from your documents, that help
+  the models spell them right.
+- **Note vault: a new editor** that formats while you type, with tables, tasks,
+  links between notes that follow a rename, and search in the text.
+- **Document browser as live filters** with counts, and a quick switcher (Ctrl+K).
+- **Admin area** (`/admin`): document reading, embedding models and their indexes
+  (add, build, compare, switch), search, sign-in, background worker, debug mode.
+- **Model benchmark**: the same questions to every model, scored in code, with a
+  shipped test set or your own questions.
+- **Conversations**: titles written by the model, folders, search, removing or
+  condensing single messages, file upload, answers as Word documents.
+- **Source tag** (Settings > Documents): limit chat, browser and deep research to
+  documents with one tag, for example to show the app to others.
+- **Findings**: overviews per topic, "urgent" and "relevant" lists, notes, reminders
+  at a time you choose.
+- **Polish** interface and extraction rules, thanks to
+  [@mrmipo](https://github.com/mrmipo).
 
-- **Source tag (Settings > Documents).** Pick one Paperless tag and only
-  documents carrying it are sources for the chat, the Werkbank and the
-  document browser (quick switcher included) and the dashboard's deadlines —
-  for showing PaperlessBrain to
-  others while personal documents stay in the archive. Enforced in the
-  Paperless client like an expert's scope, on top of the user's own
-  permissions; memories taken from other documents are not shown, an expert's
-  briefing stays out, and the archive map counts the pool only. Findings,
-  dossiers, the findings dock and deep dives keep the whole archive. A chip in the chat header and the browser says it is on.
-- **Debug mode (admin area).** Adds "Download debug data" to the document
-  dialog, for admins only: a zip with the sidecar, the indexed chunks as
-  embedded, the thumbnail, the reading hint, title-rename and deadline-review
-  records, cross-references and a manifest (versions, outdated or not). Never
-  the PDF.
-- **Model benchmark** (page Benchmark, shown under Settings > General >
-  Modules): the same questions to every model, one chat turn each, scored in
-  code — the facts the answer must state (numbers, dates and ids however they
-  are written), the documents and pages it must cite, facts it must not state,
-  and questions it must decline because the documents do not answer them.
-  Results per model id: a catalog of tested models, quality against speed,
-  a heat map of where they differ, and every answer with what was checked.
-  Each user runs on their own archive, frozen at their first run so later
-  uploads change nothing; a frozen document that disappears invalidates the
-  results. A run uses the archive tools only (no memory, notes, web, email or
-  calendar) and does not give way to a chat, since answers are timed. The
-  admin installs a shipped English test set (12 invented documents, one a
-  scan, 32 tests) and writes tests for everyone; a user writes their own, or
-  starts one from a chat answer ("Use as benchmark test").
-- **Hidden test documents**: documents with the admin's test tag (default
-  `_model_test_document_`) are left out of the browser, dashboard, search,
-  chat tools, briefings and the proactive worker — only a benchmark run sees
-  them.
-- **Checked facts in chat answers**: an amount, date or id (IBAN, invoice
-  number …) that appears in a document the answer cites gets a small green
-  check — however it is written there (spaces, dots or commas, case, date
-  format). A tap opens the page with the fact marked. No model involved.
-- **Word documents** next to every PDF: deep research reports, research notes,
-  findings, and the chat's answer and conversation downloads.
-- **Conversations get a fitting title**: after the first and the third answer
-  the chat model names the conversation; a title you set with "Rename" stays.
-- **Keyword suggestions when saving a memory**: the field is now called
-  "Keywords" (they are the memory's own, not Paperless tags) and offers the
-  keywords your memories already use, those found in the text first.
-- **Folders for pinned conversations**: new, rename, delete, fold; "Move to a
-  folder …" in a conversation's menu pins it into one.
-- **Switch the expert in "Edit conversation"**: the open conversation moves to
-  another expert in place.
-- **Slow local model, explained**: the dashboard shows when a model in memory
-  runs partly on the CPU, and the chat says so once in a turn. The log has a
-  `[chat-timing]` line per request: prompt size, time to the first token,
-  tokens per second.
-- **Admin area** (`/admin`, for the Paperless users named in the new
-  `ADMIN_USERS` in `.env`). It manages the embedding models and their indexes:
-  - add a model (e.g. `Qwen/Qwen3-Embedding-0.6B`), running on the server or
-    behind an OpenAI-compatible `/v1/embeddings` endpoint (Ollama, TEI, vLLM);
-  - build its index from the chunks already stored — no vision model, no
-    re-ingest, and the documents, notes and memory keep working meanwhile;
-  - compare two indexes by semantic search: which documents each finds per
-    question, the query-embedding and vector-search times, distances. One
-    model in RAM at a time, the active one loaded again afterwards;
-  - make one active for every user (it is brought up to date first), keep the
-    other dormant or delete it. The active index cannot be deleted;
-  - move an index between remote and local embedding only after a check that
-    both give the same vectors;
-  - distance thresholds per model (archive hint, similar fact, memory hint);
-  - deleting an index also deletes that model's downloaded files on the
-    server (a remote endpoint is not touched).
+### Changed
+
+- **Breaking: sign-in without the Paperless password** (see above).
+- **Settings for every user are in the admin area**; Settings shows them read-only.
+- **The dashboard starts reading.** Accepting in the inbox only queues a document;
+  outdated documents are no longer read again on their own.
+- **Findings, navigation and phone layout** are reworked. Pages you do not use can
+  be hidden, and the installed app has shortcuts.
+- **Exact search** ignores case and spacing and ranks literal matches better.
+- **Duplicates on the dashboard are confirmed** by checksum or text, not guessed.
+- **The background worker wakes a sleeping GPU host only at night**, or for
+  something you just asked for.
+- Slow or partly loaded local models are explained in the chat and on the dashboard.
+
+### Removed
+
+- **Breaking: built-in Wake-on-LAN, idle shutdown and power buttons** (see above).
+  The old settings do nothing; the log names those still set.
+- **The voice memo's conversation mode.** Memos are one voice;
+  `CONVERSATION_MAX_UPLOAD_MB` and `CONVERSATION_MAX_SECONDS` are ignored.
+
+### Fixed
+
+- The document dialog looked up cross-referenced documents with the superuser token
+  and could show titles of documents a user may not open. It now asks as the user.
+- The findings chat came back empty after a phone had slept.
+- Leaving the chat page no longer stops an answer.
+- Reference numbers no longer show as raw text for models that write them differently.
+- Paperless-ngx 3.x: background tasks are read correctly.
+- Titles on document cards wrap between words.
 
 ## [0.20.0] — 2026-11-08
 

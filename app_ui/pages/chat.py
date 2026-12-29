@@ -1511,7 +1511,7 @@ async def chat(finding: str = "", expert: str = "", dossier: str = "", embed: in
                     "font-semibold text-xs text-blue-200 leading-tight"
                 ).style(
                     "display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;"
-                    "overflow:hidden;word-break:break-all;"
+                    "overflow:hidden;overflow-wrap:anywhere;"
                 )
                 ui.separator().classes("my-1")
                 if note.heading_path:

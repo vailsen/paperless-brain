@@ -131,6 +131,11 @@ async def _pb_client_log(request: Request) -> Response:
 async def _start_watchdog() -> None:
     _check_vault_root()
     _werkbank_init_db()
+    # New installs read with Hybrid; an existing archive asks its admin once.
+    from services import ingest_profiles as _ingest_profiles
+    from services.clients import sidecar_service as _sidecars
+
+    _ingest_profiles.settle_default(_sidecars.any_read())
     # A run interrupted by a restart is resumable, never auto-resumed:
     # each subtask costs model calls, so restarting one is the user's call.
     _werkbank_reset_runs()

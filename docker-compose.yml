@@ -5,8 +5,8 @@
 # Notes:
 # - First boot downloads the embedding model (~2.2 GB) into the hf-cache
 #   volume — the container needs internet access once.
-# - A GPU host that sleeps: put a wake-on-request proxy in front of it and
-#   point OLLAMA_SERVER at the proxy (docs/operations.md, "Sleeping GPU host").
+# - A GPU host that sleeps: put a wake-on-request proxy in front of it
+#   (github.com/vailsen/wol-llm-proxy) and point OLLAMA_SERVER at the proxy (docs/operations.md, "Sleeping GPU host").
 #   The app itself needs no host networking or SSH key for that.
 # - If you sync the vault from other devices via WebDAV/Remotely Save, the
 #   WebDAV server must serve the SAME ./vaults directory mounted here.
