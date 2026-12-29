@@ -201,6 +201,9 @@ of the numbers once footers are exported; scans 0.88–0.98.
 
 ## Ingestion control (dashboard)
 
+(2026-12-29: no card of its own any more — the queue, the inbox, the overview and the run are lines
+and buttons in the documents card, `ingest_control.ingestion_section`; the buttons stay when empty.)
+
 Today the sync is a small unlabelled refresh icon in the dashboard's status card, and
 re-ingest lives in Settings > Documents. Both move into one place:
 

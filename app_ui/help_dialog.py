@@ -19,9 +19,9 @@ def _entries(_) -> list[tuple[str, str, str]]:
 def _all_entries(_) -> list[tuple[str, str, str]]:
     out = [
         ("dashboard", _("Dashboard"), _(
-            "The state of the system at a glance: how many documents are indexed and when the last sync "
-            "ran, the AI host (on, off, what it is generating), upcoming deadlines and pinned documents. "
-            "Sync Paperless or the vault by hand, and let 'Dreaming' tidy up the assistant's memory.")),
+            "The state of the system at a glance: how many documents are indexed, what waits in the inbox and "
+            "in the reading queue, the AI host (on, off, what it is generating), upcoming deadlines and pinned "
+            "documents. Start the reading of new documents here, and let the assistant's memory be tidied up.")),
         ("chat", _("Chat"), _(
             "The assistant with access to your document archive, your notes and memory, the web, email "
             "and calendar. Ask questions, have documents summarised, draft letters. Every claim is cited: "
@@ -31,7 +31,7 @@ def _all_entries(_) -> list[tuple[str, str, str]]:
     out.append(("inbox", _("Document inbox"), _(
             "New documents waiting to be filed. Each gets a short analysis; Paperless, your archive and the AI "
             "suggest correspondent, type, tags and date, and your field rules fill custom fields. You check, "
-            "accept, and the document is read.")))
+            "accept, and the document joins the reading queue. Opens from the dashboard.")))
     out.append(("lightbulb", _("Findings"), _(
             "What the system noticed in your documents while you were away — deadlines, price changes, "
             "contracts worth a look — as an inbox, plus dossiers: one binder per matter with its state, "
@@ -50,7 +50,7 @@ def _all_entries(_) -> list[tuple[str, str, str]]:
     out.append(("psychology", _("Experts"), _(
             "Chat personas with their own instructions, skills and document access — an insurance expert "
             "that sees only policies, a physician that sees only medical letters. 'Study documents' gives "
-            "one a briefing of its archive. The Universal expert sees everything.")))
+            "one a briefing of its archive. The Universal expert sees everything. In the menu under your name.")))
     out.append(("grid_view", _("Browser"), _(
         "The document archive (Paperless-ngx) in full: search by text or meaning, filter by type, "
         "correspondent, tag or date, open, pin, or find similar documents.")))

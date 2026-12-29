@@ -1,7 +1,10 @@
 """The modules of the app — one list for everything that names them.
 
-The header, the phone's module menu, the help dialog, the start page and the
-"Modules" switches in Settings all read `visible_modules()`. A module the user
+The header, the phone's module menu, the user menu, the help dialog, the start
+page and the "Modules" switches in Settings all read `visible_modules()`. The
+header holds what is used daily (`place`): experts and the benchmark are set up
+now and then and live in the user menu, the inbox opens from the dashboard's
+documents card beside the reading queue. A module the user
 hides is out of the way, not off: it leaves every menu, but its address still
 opens (push links, citations, bookmarks) with a banner offering to show it
 again, and nothing it does in the background stops.
@@ -28,18 +31,21 @@ class Module:
     #: Hidden until the user shows it (Settings > General > Modules) — a tool
     #: few need every day, not a place to live in.
     default_hidden: bool = False
+    #: Where its entry is: "header", "user" (the menu under the user's name)
+    #: or "dashboard" (the documents card).
+    place: str = "header"
 
 
 MODULES: tuple[Module, ...] = (
     Module("dashboard", "dashboard", N_("Dashboard"), "/", optional=False),
     Module("chat", "chat", N_("Chat"), "/chat", optional=False),
-    Module("inbox", "inbox", N_("Document inbox"), "/inbox"),
+    Module("inbox", "inbox", N_("Document inbox"), "/inbox", place="dashboard"),
     Module("findings", "lightbulb", N_("Findings"), "/findings"),
     Module("vault", "note_alt", N_("Note vault"), "/brain"),
     Module("research", "auto_awesome", N_("Deep research"), "/werkbank"),
-    Module("experts", "psychology", N_("Experts"), "/experts"),
+    Module("experts", "psychology", N_("Experts"), "/experts", place="user"),
     Module("browser", "grid_view", N_("Browser"), "/browser"),
-    Module("benchmark", "speed", N_("Benchmark"), "/benchmark", default_hidden=True),
+    Module("benchmark", "speed", N_("Benchmark"), "/benchmark", default_hidden=True, place="user"),
 )
 BY_KEY = {m.key: m for m in MODULES}
 OPTIONAL = tuple(m.key for m in MODULES if m.optional)

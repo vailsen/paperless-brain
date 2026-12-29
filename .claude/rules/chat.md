@@ -28,7 +28,9 @@ paths:
   holds for any number of modules and any language. Compact, that menu button names the
   module the user is in (icon + label).
 - **One module registry** (`app_ui/modules.py`): header, menu, help, start page and the
-  Settings > General > Modules switches read `visible_modules()`. A hidden module's URL
+  Settings > General > Modules switches read `visible_modules()`. **The header holds what is used
+  daily** (`Module.place`): experts and benchmark are in the user menu, the inbox in the dashboard's
+  documents card. A hidden module's URL
   still opens (push links, citations) with a "Show it again" notice; nothing it does in
   the background stops. **Hiding is about the module's page only** (2026-11-28): what it
   offers inside other pages stays — experts in the chat's picker, "Deep research from this

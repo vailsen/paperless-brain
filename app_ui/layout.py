@@ -84,12 +84,12 @@ window.addEventListener('load',fit);
 window.__pbNavFit=fit;
 })();</script>"""
 
-def nav_items() -> list[tuple[str, str, str]]:
-    """(icon, label msgid, path) of every module this user sees, in menu
-    order — from the one registry, `app_ui/modules.py`."""
+def nav_items(place: str = "header") -> list[tuple[str, str, str]]:
+    """(icon, label msgid, path) of the modules this user sees whose entry is
+    in `place`, in menu order — from the one registry, `app_ui/modules.py`."""
     from app_ui.modules import visible_modules
 
-    return [(m.icon, m.label, m.path) for m in visible_modules()]
+    return [(m.icon, m.label, m.path) for m in visible_modules() if m.place == place]
 
 
 def user_icon(username: str) -> str:
@@ -560,6 +560,21 @@ def page_layout() -> None:
                         with ui.element("q-item-section"):
                             ui.label(username).classes(f"text-sm font-semibold {color}")
                     ui.separator().props("dark").classes("my-1")
+                    # Modules set up now and then, not used daily.
+                    _user_items = nav_items("user")
+                    for _ni, _nl, _np in _user_items:
+                        with ui.element("q-item").props("clickable v-ripple dense").classes(
+                            "text-gray-200 rounded-lg nav-menu-item"
+                            + (" nav-active" if _is_active(_np, _here) else "")
+                        ).style("padding:8px 12px;").on("click", lambda p=_np: ui.navigate.to(p)):
+                            with ui.element("q-item-section").props("avatar").style(
+                                "min-width:28px;padding-right:8px;"
+                            ):
+                                ui.icon(_ni, size="xs")
+                            with ui.element("q-item-section"):
+                                ui.label(_(_nl)).style("font-size:0.875rem;font-weight:500;letter-spacing:normal;")
+                    if _user_items:
+                        ui.separator().props("dark").classes("my-1")
                     with ui.element("q-item").props("clickable v-ripple dense").classes(
                         "text-gray-200 rounded-lg"
                     ).style("padding:8px 12px;").on("click", lambda: ui.navigate.to("/settings")):

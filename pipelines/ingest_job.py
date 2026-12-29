@@ -49,8 +49,6 @@ _JOB: dict = {
     # a sample per second of what works — `docs` and `samples` stay after the
     # run until the next one starts.
     "docs": [], "samples": deque(maxlen=SAMPLES_MAX), "tps": None, "phase_started": 0.0,
-    # Whether the reader still takes documents (`add`): until its last one is read.
-    "open": False,
     "llm": "", "embedder": "", "eta_rest": 0.0, "eta_cur": 0.0,
 }
 
@@ -60,8 +58,6 @@ EMBED_QUEUE_MAX = 3
 #: Docling conversions running ahead of the reading (`hybrid_read.DoclingAhead`).
 _AHEADS: list = []
 _TASK: list = [None]
-#: The running run's items — the reader iterates this very list, so `add` grows the run.
-_ITEMS: list[Item] = []
 
 
 def _log(msg: str) -> None:
@@ -115,7 +111,8 @@ async def candidates(client) -> dict:
     correspondent. Also "inbox": the documents held back by the no-ingest tag
     that the user may change (`pipelines/inbox.py`). Outdated and read rows also version, profile, extractor,
     vision_pages, read_on, scan_score. "read" is every document with a sidecar
-    (outdated ones included): the overview, and what may be read again."""
+    (outdated ones included): the overview, and what may be read again.
+    "leftover" is a number: what `remove_leftovers` would take out."""
     from config.extraction_rules import PROMPT_VERSION
     from pipelines import reingest
     from werkbank.settings_store import get_no_ingest_tag
@@ -143,7 +140,56 @@ async def candidates(client) -> dict:
             outdated.append(row)
     for rows in (new, outdated, read):
         rows.sort(key=lambda r: r["created"], reverse=True)
-    return {"new": new, "outdated": outdated, "read": read, "inbox": inbox}
+    try:
+        leftover = len(have - await _belongs())
+    except Exception as exc:  # noqa: BLE001 — the lists stand without the number
+        log.warning("counting leftover documents failed: %s", exc)
+        leftover = 0
+    return {"new": new, "outdated": outdated, "read": read, "inbox": inbox, "leftover": leftover}
+
+
+async def _belongs() -> set[int]:
+    """Every document that may be in the index: all of Paperless (superuser,
+    ids only) but those with the no-ingest tag — `check_sync_state`'s rule."""
+    from pipelines.inbox import tag_id
+    from services.clients import paperless
+
+    ids = await paperless.visible_ids_fresh()
+    tid = await tag_id(paperless)
+    return ids if tid is None else ids - {d.id for d in await paperless.list_catalogue(tag_id=tid)}
+
+
+async def _drop_leftovers() -> list[int]:
+    """Take out of the index what Paperless no longer has or what got the
+    no-ingest tag again (global: it reveals nothing). The ids removed."""
+    from pipelines.delete import delete_document
+    from pipelines.paperless_db_sync import check_sync_state
+    from services.clients import chroma, paperless, sidecar_service, thumbnail_service
+
+    gone = (await check_sync_state(paperless, chroma)).deleted_ids
+    for doc_id in gone:
+        await delete_document(doc_id, chroma, sidecar_service, thumbnail_service)
+    return gone
+
+
+async def remove_leftovers() -> int | None:
+    """What every run does first, on its own: with nothing new to read no run
+    can be started. How many were removed, or None while a run is going."""
+    from config.settings import settings
+    from services import sync_state
+    from services.clients import cross_ref_index, sidecar_service
+
+    if _JOB["running"] or sync_state.is_running[0]:
+        return None
+    sync_state.is_running[0] = True
+    try:
+        gone = await _drop_leftovers()
+        if gone:
+            sidecar_service.create_index_file()
+            cross_ref_index.rebuild(str(settings.app_path / settings.extraction_sidecar_path))
+        return len(gone)
+    finally:
+        sync_state.is_running[0] = False
 
 
 # ── the run ───────────────────────────────────────────────────────────────────
@@ -181,39 +227,7 @@ async def start(items: list[Item], username: str, token: str, client) -> str | N
                      "state": "waiting", "step": ""} for i in items]
     sync_state.is_running[0] = True
     sync_state.stop_requested[0] = False
-    global _ITEMS
-    _ITEMS, _JOB["open"] = items, True   # `add` may come before the task's first step
     _TASK[0] = asyncio.create_task(_run(items, username, token, client, vision))
-    return None
-
-
-async def add(items: list[Item], username: str, client) -> str | None:
-    """Append documents to `username`'s own running run; None, or why not
-    ("closed": no run of theirs still reading — "empty": none readable). New
-    documents only, checked like `start` checks them."""
-    def is_open() -> bool:
-        return bool(_JOB["running"] and _JOB["open"] and _JOB["user"] == username and not _stopped())
-
-    if any(i.redo for i in items):
-        raise ValueError("add takes new documents only")
-    if not is_open():
-        return "closed"
-    allowed = await client.readable_ids([i.doc_id for i in items]) if items else set()
-    if not is_open():   # its last document was read while we asked Paperless
-        return "closed"
-    known = {i.doc_id for i in _ITEMS}
-    items = [i for i in items if i.doc_id in allowed]
-    if not items:
-        return "empty"
-    for it in items:
-        if it.doc_id in known:
-            continue
-        known.add(it.doc_id)
-        _JOB["docs"].append({"id": it.doc_id, "title": it.title, "pages": it.pages, "redo": False,
-                             "state": "waiting", "step": ""})
-        _JOB["total"] += 1
-        _ITEMS.append(it)
-        _log(f"Added #{it.doc_id} to the run")
     return None
 
 
@@ -323,15 +337,11 @@ async def _run(items: list[Item], username: str, token: str, client, vision) -> 
     from config.settings import settings
     from pipelines.delete import delete_document
     from pipelines.ingest import ingest_document
-    from pipelines.paperless_db_sync import check_sync_state
     from services import ingest_profiles, ingest_progress, sync_state
     from services.clients import (chroma, cross_ref_index, paperless, sidecar_service,
                                   thumbnail_service)
     from services.user_prefs import bind_user, get_pref
 
-    global _ITEMS
-    _ITEMS = items
-    _JOB["open"] = True
     # Preferences are read by name from here on: the page may be long gone.
     bind_user(username)
     model = getattr(vision, "model", "") or "?"
@@ -347,13 +357,10 @@ async def _run(items: list[Item], username: str, token: str, client, vision) -> 
 
     warm = asyncio.create_task(_warm())
     try:
-        # What Paperless no longer has leaves the index (global: it reveals nothing).
         try:
-            state = await check_sync_state(paperless, chroma)
-            for doc_id in state.deleted_ids:
-                await delete_document(doc_id, chroma, sidecar_service, thumbnail_service)
+            for doc_id in await _drop_leftovers():
                 _JOB["removed"] += 1
-                _log(f"Removed #{doc_id} (deleted in Paperless)")
+                _log(f"Removed #{doc_id} (deleted in Paperless, or back in the inbox)")
         except Exception as exc:  # noqa: BLE001
             _log(f"  ✗ Checking for deleted documents: {exc}")
 
@@ -450,8 +457,7 @@ async def _run(items: list[Item], username: str, token: str, client, vision) -> 
                     log.warning("ingest #%s failed: %s", it.doc_id, exc)
                 _JOB["eta"] = _eta(items, i)
                 await asyncio.sleep(0)
-            # No await since the loop saw its last item: nothing slips in between.
-            _JOB.update(current=None, current_title="", open=False)
+            _JOB.update(current=None, current_title="")
             await to_store.put(None)
 
         async def _storer() -> None:
@@ -515,7 +521,7 @@ async def _run(items: list[Item], username: str, token: str, client, vision) -> 
     finally:
         if not warm.done():
             warm.cancel()
-        _JOB.update(running=False, open=False, stop=False, current=None, current_title="", eta=0.0,
+        _JOB.update(running=False, stop=False, current=None, current_title="", eta=0.0,
                     finished=_JOB["finished"] + 1)
         sync_state.is_running[0] = False
         sync_state.stop_requested[0] = False
