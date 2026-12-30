@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-29 17:47+0100\n"
+"POT-Creation-Date: 2026-12-30 11:19+0100\n"
 "PO-Revision-Date: 2026-07-18 19:48+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -112,11 +112,11 @@ msgstr "Dienst gespeichert."
 #: app_ui/pages/brain.py:404 app_ui/pages/brain.py:882
 #: app_ui/pages/brain.py:1135 app_ui/pages/brain.py:1187
 #: app_ui/pages/brain.py:1313 app_ui/pages/brain.py:1494
-#: app_ui/pages/chat.py:2528 app_ui/pages/chat.py:2619
-#: app_ui/pages/chat.py:2646 app_ui/pages/chat.py:2665
-#: app_ui/pages/chat.py:2694 app_ui/pages/chat.py:2875
-#: app_ui/pages/chat.py:4925 app_ui/pages/chat.py:5323
-#: app_ui/pages/chat.py:5429 app_ui/pages/dashboard.py:982
+#: app_ui/pages/chat.py:2537 app_ui/pages/chat.py:2628
+#: app_ui/pages/chat.py:2655 app_ui/pages/chat.py:2674
+#: app_ui/pages/chat.py:2703 app_ui/pages/chat.py:2884
+#: app_ui/pages/chat.py:4934 app_ui/pages/chat.py:5332
+#: app_ui/pages/chat.py:5438 app_ui/pages/dashboard.py:994
 #: app_ui/pages/experts.py:878 app_ui/pages/experts.py:898
 #: app_ui/pages/experts.py:919 app_ui/pages/findings.py:1641
 #: app_ui/pages/findings.py:1701 app_ui/pages/findings.py:1988
@@ -138,8 +138,8 @@ msgstr "Abbrechen"
 #: app_ui/memo_dialog.py:302 app_ui/memory_save.py:145
 #: app_ui/pages/admin.py:576 app_ui/pages/admin.py:634
 #: app_ui/pages/admin.py:658 app_ui/pages/admin.py:1073
-#: app_ui/pages/admin.py:1128 app_ui/pages/chat.py:2535
-#: app_ui/pages/chat.py:2620 app_ui/pages/experts.py:376
+#: app_ui/pages/admin.py:1128 app_ui/pages/chat.py:2544
+#: app_ui/pages/chat.py:2629 app_ui/pages/experts.py:376
 #: app_ui/pages/experts.py:517 app_ui/pages/experts.py:579
 #: app_ui/pages/experts.py:822 app_ui/pages/findings.py:1642
 #: app_ui/pages/settings.py:820 app_ui/pages/settings.py:925
@@ -154,7 +154,8 @@ msgid "Edit model"
 msgstr "Modell bearbeiten"
 
 #: app_ui/ai_models_settings.py:187 app_ui/ai_models_settings.py:486
-#: app_ui/ai_models_settings.py:499
+#: app_ui/ai_models_settings.py:499 app_ui/first_steps.py:125
+#: app_ui/pages/chat.py:1951
 msgid "Add model"
 msgstr "Modell hinzufügen"
 
@@ -359,9 +360,9 @@ msgstr "Dienst gelöscht."
 #: app_ui/ai_models_settings.py:423 app_ui/ai_models_settings.py:491
 #: app_ui/ai_models_settings.py:532 app_ui/benchmark_case_dialog.py:156
 #: app_ui/pages/admin.py:507 app_ui/pages/admin.py:1077
-#: app_ui/pages/benchmark.py:1570 app_ui/pages/brain.py:405
+#: app_ui/pages/benchmark.py:1572 app_ui/pages/brain.py:405
 #: app_ui/pages/brain.py:1368 app_ui/pages/brain.py:1782
-#: app_ui/pages/chat.py:2321 app_ui/pages/experts.py:820
+#: app_ui/pages/chat.py:2330 app_ui/pages/experts.py:820
 #: app_ui/pages/experts.py:899 app_ui/pages/findings.py:2528
 #: app_ui/pages/inbox.py:625 werkbank/v2/ui/page.py:283
 msgid "Delete"
@@ -565,10 +566,10 @@ msgid "↓ Newest"
 msgstr "↓ Neuestes"
 
 #: app_ui/cluster_dialog.py:172 app_ui/pages/findings.py:1328
-#: app_ui/pages/login.py:315 app_ui/pages/login.py:343
-#: app_ui/pages/login.py:375 app_ui/pages/login.py:398
-#: app_ui/pages/login.py:406 app_ui/pages/login.py:432
-#: app_ui/pages/login.py:439 app_ui/pages/login.py:465
+#: app_ui/pages/login.py:316 app_ui/pages/login.py:344
+#: app_ui/pages/login.py:376 app_ui/pages/login.py:399
+#: app_ui/pages/login.py:407 app_ui/pages/login.py:433
+#: app_ui/pages/login.py:440 app_ui/pages/login.py:466
 #: app_ui/skill_wizard_dialog.py:43
 msgid "Back"
 msgstr "Zurück"
@@ -633,7 +634,7 @@ msgstr ""
 "ausfüllen."
 
 #: app_ui/compose_dialogs.py:241 app_ui/pages/chat.py:1416
-#: app_ui/pages/chat.py:3283
+#: app_ui/pages/chat.py:3292
 msgid "Write a letter"
 msgstr "Brief schreiben"
 
@@ -676,8 +677,8 @@ msgstr "Ort"
 msgid "Phone"
 msgstr "Telefon"
 
-#: app_ui/compose_dialogs.py:270 app_ui/pages/chat.py:325
-#: app_ui/pages/chat.py:1394 app_ui/pages/chat.py:4174
+#: app_ui/compose_dialogs.py:270 app_ui/first_steps.py:102
+#: app_ui/pages/chat.py:325 app_ui/pages/chat.py:1394 app_ui/pages/chat.py:4183
 #: app_ui/pages/experts.py:128 app_ui/proactive_settings.py:225
 #: app_ui/proactive_settings.py:278
 msgid "Email"
@@ -687,7 +688,7 @@ msgstr "E-Mail"
 msgid "Recipient"
 msgstr "Empfänger"
 
-#: app_ui/compose_dialogs.py:279 app_ui/pages/chat.py:5225
+#: app_ui/compose_dialogs.py:279 app_ui/pages/chat.py:5234
 msgid "Content"
 msgstr "Inhalt"
 
@@ -716,8 +717,8 @@ msgid "Closing"
 msgstr "Grußformel"
 
 #: app_ui/compose_dialogs.py:309 app_ui/pages/chat.py:1331
-#: app_ui/pages/chat.py:1491 app_ui/pages/chat.py:5316
-#: app_ui/pages/chat.py:5425 app_ui/pages/dashboard.py:977
+#: app_ui/pages/chat.py:1491 app_ui/pages/chat.py:5325
+#: app_ui/pages/chat.py:5434 app_ui/pages/dashboard.py:989
 #: app_ui/pages/settings.py:370 app_ui/similar_dialog.py:124
 #, python-brace-format
 msgid "Error: {err}"
@@ -728,7 +729,7 @@ msgid "Download letter"
 msgstr "Brief herunterladen"
 
 #: app_ui/compose_dialogs.py:355 app_ui/pages/chat.py:1417
-#: app_ui/pages/chat.py:3284
+#: app_ui/pages/chat.py:3293
 msgid "Write an email"
 msgstr "E-Mail schreiben"
 
@@ -740,8 +741,8 @@ msgstr ""
 "Worum soll es in der E-Mail gehen, und an wen? Ich kenne das Gespräch, "
 "aus dem du kommst, und frage nach, wenn etwas fehlt."
 
-#: app_ui/compose_dialogs.py:369 app_ui/pages/chat.py:2896
-#: app_ui/pages/chat.py:5506
+#: app_ui/compose_dialogs.py:369 app_ui/pages/chat.py:2905
+#: app_ui/pages/chat.py:5515
 msgid "No model selected"
 msgstr "Kein Modell ausgewählt"
 
@@ -757,7 +758,7 @@ msgstr "Entwurf anzeigen"
 msgid "Check the draft — every field can be edited."
 msgstr "Prüfe den Entwurf – jedes Feld lässt sich bearbeiten."
 
-#: app_ui/compose_dialogs.py:383 app_ui/pages/chat.py:4210
+#: app_ui/compose_dialogs.py:383 app_ui/pages/chat.py:4219
 msgid "To"
 msgstr "An"
 
@@ -937,7 +938,7 @@ msgstr "Lädt …"
 msgid "{n} documents"
 msgstr "{n} Dokumente"
 
-#: app_ui/document_dialog.py:178 app_ui/pages/benchmark.py:1886
+#: app_ui/document_dialog.py:178 app_ui/pages/benchmark.py:1888
 #: app_ui/pages/findings.py:855
 #, python-brace-format
 msgid "#{id} not found"
@@ -973,7 +974,7 @@ msgstr "Lesart"
 
 #: app_ui/document_dialog.py:368 app_ui/ingest_control.py:156
 #: app_ui/ingest_control.py:168 app_ui/pages/admin.py:905
-#: app_ui/pages/admin.py:952 app_ui/pages/chat.py:3409
+#: app_ui/pages/admin.py:952 app_ui/pages/chat.py:3418
 msgid "Hybrid"
 msgstr "Hybrid"
 
@@ -1101,11 +1102,11 @@ msgstr "Bilder"
 msgid "Metadata"
 msgstr "Metadaten"
 
-#: app_ui/document_dialog.py:590 app_ui/pages/chat.py:1969
+#: app_ui/document_dialog.py:590 app_ui/pages/chat.py:1978
 msgid "1 page"
 msgstr "1 Seite"
 
-#: app_ui/document_dialog.py:591 app_ui/pages/chat.py:1969
+#: app_ui/document_dialog.py:591 app_ui/pages/chat.py:1978
 #: app_ui/pages/inbox.py:197
 #, python-brace-format
 msgid "{n} pages"
@@ -1119,7 +1120,7 @@ msgstr "ja"
 msgid "no"
 msgstr "nein"
 
-#: app_ui/document_dialog.py:649 app_ui/pages/chat.py:5012
+#: app_ui/document_dialog.py:649 app_ui/pages/chat.py:5021
 #: app_ui/pwa_manifest.py:35 app_ui/quick_switcher.py:129
 #: app_ui/quick_switcher.py:151
 msgid "Notes"
@@ -1142,7 +1143,7 @@ msgstr "Kein extrahierter Text verfügbar."
 msgid "Actions"
 msgstr "Aktionen"
 
-#: app_ui/document_dialog.py:735 app_ui/pages/dashboard.py:1435
+#: app_ui/document_dialog.py:735 app_ui/pages/dashboard.py:1451
 msgid "Description"
 msgstr "Beschreibung"
 
@@ -1151,7 +1152,7 @@ msgstr "Beschreibung"
 msgid "Deadline"
 msgstr "Frist"
 
-#: app_ui/document_dialog.py:749 app_ui/pages/dashboard.py:1391
+#: app_ui/document_dialog.py:749 app_ui/pages/dashboard.py:1407
 msgid "Certain"
 msgstr "Sicher"
 
@@ -1286,12 +1287,12 @@ msgid "Re-ingest (extraction + embedding)"
 msgstr "Neu einlesen (Extraktion + Embedding)"
 
 #: app_ui/document_dialog.py:1180 app_ui/document_dialog.py:1185
-#: app_ui/pages/chat.py:2410
+#: app_ui/pages/chat.py:2419
 #, python-brace-format
 msgid "Show all {n}"
 msgstr "Alle {n} anzeigen"
 
-#: app_ui/document_dialog.py:1185 app_ui/pages/chat.py:2410
+#: app_ui/document_dialog.py:1185 app_ui/pages/chat.py:2419
 #: app_ui/pages/findings.py:315
 msgid "Show fewer"
 msgstr "Weniger anzeigen"
@@ -1321,7 +1322,7 @@ msgstr "nur Überlegung — keine Belege aus Tools"
 msgid "New dossier …"
 msgstr "Neues Dossier …"
 
-#: app_ui/dossier_save.py:76 app_ui/pages/chat.py:4818
+#: app_ui/dossier_save.py:76 app_ui/pages/chat.py:4827
 msgid "Save to dossier"
 msgstr "Ins Dossier speichern"
 
@@ -1400,8 +1401,8 @@ msgstr "Vorschau — Titel und Text kannst du vor dem Speichern ändern"
 
 #: app_ui/dossier_save.py:165 app_ui/ingest_control.py:596
 #: app_ui/ingest_control.py:614 app_ui/pages/browser.py:472
-#: app_ui/pages/browser.py:715 app_ui/pages/chat.py:5214
-#: app_ui/pages/chat.py:5369
+#: app_ui/pages/browser.py:715 app_ui/pages/chat.py:5223
+#: app_ui/pages/chat.py:5378
 msgid "Title"
 msgstr "Titel"
 
@@ -1767,7 +1768,7 @@ msgid "draft"
 msgstr "Entwurf"
 
 #: app_ui/field_rules_settings.py:198 app_ui/pages/admin.py:318
-#: app_ui/pages/chat.py:5229 app_ui/pages/chat.py:5271
+#: app_ui/pages/chat.py:5238 app_ui/pages/chat.py:5280
 msgid "Edit"
 msgstr "Bearbeiten"
 
@@ -1844,8 +1845,8 @@ msgstr "Feldregel bearbeiten"
 msgid "New field rule"
 msgstr "Neue Feldregel"
 
-#: app_ui/field_rules_settings.py:348 app_ui/pages/chat.py:4280
-#: app_ui/pages/dashboard.py:846 app_ui/pages/dashboard.py:873
+#: app_ui/field_rules_settings.py:348 app_ui/pages/chat.py:4289
+#: app_ui/pages/dashboard.py:858 app_ui/pages/dashboard.py:885
 #: app_ui/pages/findings.py:372 app_ui/title_rename_settings.py:231
 #: app_ui/title_rename_settings.py:266 app_ui/title_rename_settings.py:268
 #: werkbank/v2/ui/board.py:139
@@ -2051,7 +2052,7 @@ msgid "Draw the area"
 msgstr "Bereich zeichnen"
 
 #: app_ui/field_rules_settings.py:479 app_ui/glossary_dialog.py:323
-#: app_ui/pages/chat.py:2756 app_ui/pages/chat.py:3555
+#: app_ui/pages/chat.py:2765 app_ui/pages/chat.py:3564
 #: app_ui/pages/findings.py:2213 app_ui/pages/findings.py:2575
 #: app_ui/proactive_settings.py:371 app_ui/signin_settings.py:68
 #: app_ui/signin_settings.py:103 app_ui/signin_settings.py:182
@@ -2335,10 +2336,11 @@ msgstr "Offen"
 msgid "Relevant"
 msgstr "Relevant"
 
-#: app_ui/findings_view.py:30 app_ui/multi_pick.py:163
-#: app_ui/pages/brain.py:991 app_ui/pages/browser.py:384
-#: app_ui/pages/chat.py:2766 app_ui/pages/findings.py:1099
-#: app_ui/pages/findings.py:1408 proactive/notify/__init__.py:36
+#: app_ui/findings_view.py:30 app_ui/first_steps.py:154
+#: app_ui/multi_pick.py:163 app_ui/pages/brain.py:991
+#: app_ui/pages/browser.py:384 app_ui/pages/chat.py:2775
+#: app_ui/pages/findings.py:1099 app_ui/pages/findings.py:1408
+#: proactive/notify/__init__.py:36
 msgid "Done"
 msgstr "Fertig"
 
@@ -2428,6 +2430,113 @@ msgstr "wörtlich gespeichert"
 #: app_ui/findings_view.py:249
 msgid "From the chat"
 msgstr "Aus dem Chat"
+
+#: app_ui/first_steps.py:99
+msgid "Passkey"
+msgstr "Passkey"
+
+#: app_ui/first_steps.py:100
+msgid "Model for memory maintenance"
+msgstr "Modell für die Gedächtnispflege"
+
+#: app_ui/first_steps.py:103 app_ui/pages/chat.py:1395
+#: app_ui/pages/dashboard.py:641 app_ui/pages/experts.py:128
+#: app_ui/pages/settings.py:828
+msgid "Calendar"
+msgstr "Kalender"
+
+#: app_ui/first_steps.py:107 app_ui/pages/settings.py:148
+msgid "Voice memos"
+msgstr "Sprachmemos"
+
+#: app_ui/first_steps.py:123
+msgid "Add an AI model"
+msgstr "Ein KI-Modell hinzufügen"
+
+#: app_ui/first_steps.py:124
+msgid ""
+"Local or cloud, any OpenAI- or Anthropic-compatible service. It answers "
+"in the chat."
+msgstr ""
+"Lokal oder in der Cloud, jeder OpenAI- oder Anthropic-kompatible Dienst. "
+"Es antwortet im Chat."
+
+#: app_ui/first_steps.py:126
+msgid "Choose the chat model"
+msgstr "Das Chat-Modell wählen"
+
+#: app_ui/first_steps.py:127
+msgid "The model a new conversation starts with, under “Model per task”."
+msgstr ""
+"Das Modell, mit dem ein neues Gespräch beginnt, unter „Modell pro "
+"Aufgabe“."
+
+#: app_ui/first_steps.py:128 app_ui/first_steps.py:131 app_ui/multi_pick.py:115
+msgid "Choose"
+msgstr "Auswählen"
+
+#: app_ui/first_steps.py:129
+msgid "Choose the model that reads documents"
+msgstr "Das Modell wählen, das Dokumente liest"
+
+#: app_ui/first_steps.py:130
+msgid "One for the whole installation. It needs image input."
+msgstr "Eines für die ganze Installation. Es muss Bilder verstehen."
+
+#: app_ui/first_steps.py:132
+msgid "Read your documents"
+msgstr "Deine Dokumente einlesen"
+
+#: app_ui/first_steps.py:133
+msgid ""
+"Press “Read” in the documents card below. The chat can only search what "
+"has been read."
+msgstr ""
+"Drücke „Einlesen“ in der Dokumente-Karte unten. Der Chat kann nur "
+"durchsuchen, was eingelesen ist."
+
+#: app_ui/first_steps.py:135
+msgid "Reading documents is not set up yet"
+msgstr "Das Einlesen von Dokumenten ist noch nicht eingerichtet"
+
+#: app_ui/first_steps.py:136
+msgid "Your admin still has to choose the model that reads documents."
+msgstr "Dein Admin muss noch das Modell wählen, das Dokumente liest."
+
+#: app_ui/first_steps.py:137
+msgid "No admin is named yet: set ADMIN_USERS in the server's .env and restart."
+msgstr ""
+"Noch ist kein Admin benannt: ADMIN_USERS in der .env des Servers setzen "
+"und neu starten."
+
+#: app_ui/first_steps.py:149
+msgid "You are set up"
+msgstr "Alles eingerichtet"
+
+#: app_ui/first_steps.py:149
+msgid "First steps"
+msgstr "Erste Schritte"
+
+#: app_ui/first_steps.py:151
+msgid "Everything needed is in place. The rest is optional."
+msgstr "Alles Nötige ist eingerichtet. Der Rest ist optional."
+
+#: app_ui/first_steps.py:152
+msgid "What PaperlessBrain needs before it can answer from your documents."
+msgstr "Was PaperlessBrain braucht, bevor es aus deinen Dokumenten antworten kann."
+
+#: app_ui/first_steps.py:154 app_ui/pages/dashboard.py:1374
+#: app_ui/pages/dashboard.py:1424
+msgid "Hide"
+msgstr "Ausblenden"
+
+#: app_ui/first_steps.py:156
+msgid "You find it again under “?” in the header."
+msgstr "Du findest sie wieder unter „?“ in der Kopfzeile."
+
+#: app_ui/first_steps.py:178
+msgid "Optional:"
+msgstr "Optional:"
 
 #: app_ui/global_settings.py:51
 msgid "Applies to every user; set by the admin."
@@ -2700,7 +2809,7 @@ msgstr "{n} Begriffe hinzugefügt"
 msgid "in {n} documents"
 msgstr "in {n} Dokumenten"
 
-#: app_ui/glossary_dialog.py:182 app_ui/pages/chat.py:4045
+#: app_ui/glossary_dialog.py:182 app_ui/pages/chat.py:4054
 msgid "Open document"
 msgstr "Dokument öffnen"
 
@@ -2867,7 +2976,7 @@ msgstr ""
 
 #: app_ui/help_dialog.py:25 app_ui/inference_status.py:13
 #: app_ui/inference_timeline.py:31 app_ui/model_tasks_settings.py:122
-#: app_ui/modules.py:41 app_ui/pages/chat.py:3147 app_ui/pages/experts.py:262
+#: app_ui/modules.py:41 app_ui/pages/chat.py:3156 app_ui/pages/experts.py:262
 #: app_ui/pages/findings.py:979 app_ui/pages/settings.py:599
 #: app_ui/pwa_manifest.py:34
 msgid "Chat"
@@ -2998,7 +3107,11 @@ msgstr ""
 msgid "Help — the modules"
 msgstr "Hilfe — die Module"
 
-#: app_ui/help_dialog.py:75
+#: app_ui/help_dialog.py:77
+msgid "Show the first steps"
+msgstr "Erste Schritte anzeigen"
+
+#: app_ui/help_dialog.py:79
 msgid ""
 "Settings (under your name, top right) hold the models, channels, "
 "languages and switches."
@@ -3061,7 +3174,7 @@ msgstr "Im Speicher: {models}"
 msgid "No model in memory"
 msgstr "Kein Modell im Speicher"
 
-#: app_ui/inference_status.py:64 app_ui/pages/chat.py:2206
+#: app_ui/inference_status.py:64 app_ui/pages/chat.py:2215
 msgid "just now"
 msgstr "gerade"
 
@@ -3104,7 +3217,7 @@ msgid "Busy"
 msgstr "Belegt"
 
 #: app_ui/inference_timeline.py:251 app_ui/pages/benchmark.py:890
-#: app_ui/pages/benchmark.py:1372
+#: app_ui/pages/benchmark.py:1374
 msgid "Tokens"
 msgstr "Tokens"
 
@@ -3112,37 +3225,37 @@ msgstr "Tokens"
 msgid "Median tok/s"
 msgstr "Median tok/s"
 
-#: app_ui/inference_timeline.py:278 app_ui/pages/chat.py:2212
+#: app_ui/inference_timeline.py:278 app_ui/pages/chat.py:2221
 #: app_ui/pages/dashboard.py:44
 msgid "Mon"
 msgstr "Mo"
 
-#: app_ui/inference_timeline.py:278 app_ui/pages/chat.py:2212
+#: app_ui/inference_timeline.py:278 app_ui/pages/chat.py:2221
 #: app_ui/pages/dashboard.py:44
 msgid "Tue"
 msgstr "Di"
 
-#: app_ui/inference_timeline.py:278 app_ui/pages/chat.py:2212
+#: app_ui/inference_timeline.py:278 app_ui/pages/chat.py:2221
 #: app_ui/pages/dashboard.py:44
 msgid "Wed"
 msgstr "Mi"
 
-#: app_ui/inference_timeline.py:278 app_ui/pages/chat.py:2212
+#: app_ui/inference_timeline.py:278 app_ui/pages/chat.py:2221
 #: app_ui/pages/dashboard.py:44
 msgid "Thu"
 msgstr "Do"
 
-#: app_ui/inference_timeline.py:278 app_ui/pages/chat.py:2212
+#: app_ui/inference_timeline.py:278 app_ui/pages/chat.py:2221
 #: app_ui/pages/dashboard.py:44
 msgid "Fri"
 msgstr "Fr"
 
-#: app_ui/inference_timeline.py:278 app_ui/pages/chat.py:2212
+#: app_ui/inference_timeline.py:278 app_ui/pages/chat.py:2221
 #: app_ui/pages/dashboard.py:44
 msgid "Sat"
 msgstr "Sa"
 
-#: app_ui/inference_timeline.py:278 app_ui/pages/chat.py:2212
+#: app_ui/inference_timeline.py:278 app_ui/pages/chat.py:2221
 #: app_ui/pages/dashboard.py:44
 msgid "Sun"
 msgstr "So"
@@ -3178,8 +3291,8 @@ msgid "By model"
 msgstr "Nach Modell"
 
 #: app_ui/inference_timeline.py:302 app_ui/pages/admin.py:169
-#: app_ui/pages/benchmark.py:1333 app_ui/pages/benchmark.py:1366
-#: app_ui/pages/chat.py:5387 app_ui/pages/experts.py:630
+#: app_ui/pages/benchmark.py:1335 app_ui/pages/benchmark.py:1368
+#: app_ui/pages/chat.py:5396 app_ui/pages/experts.py:630
 #: app_ui/proactive_settings.py:131 app_ui/proactive_settings.py:133
 #: app_ui/skill_wizard_dialog.py:47 app_ui/skill_wizard_dialog.py:61
 #: werkbank/v2/ui/page.py:541 werkbank/v2/ui/page.py:543
@@ -3372,8 +3485,8 @@ msgstr "Vision"
 msgid "blank"
 msgstr "leer"
 
-#: app_ui/ingest_control.py:553 app_ui/pages/benchmark.py:1543
-#: app_ui/pages/benchmark.py:1689
+#: app_ui/ingest_control.py:553 app_ui/pages/benchmark.py:1545
+#: app_ui/pages/benchmark.py:1691
 msgid "failed"
 msgstr "fehlgeschlagen"
 
@@ -3434,8 +3547,8 @@ msgstr "Keine"
 msgid "ID"
 msgstr "ID"
 
-#: app_ui/ingest_control.py:601 app_ui/pages/chat.py:4211
-#: app_ui/pages/dashboard.py:1433 app_ui/pages/inbox.py:41
+#: app_ui/ingest_control.py:601 app_ui/pages/chat.py:4220
+#: app_ui/pages/dashboard.py:1449 app_ui/pages/inbox.py:41
 #: proactive/deadlines.py:51
 msgid "Date"
 msgstr "Datum"
@@ -3709,7 +3822,7 @@ msgstr "gelesen, wartet auf Embedding"
 msgid "waiting"
 msgstr "wartet"
 
-#: app_ui/layout.py:507 app_ui/pages/dashboard.py:549
+#: app_ui/layout.py:507 app_ui/pages/dashboard.py:561
 msgid "Open Paperless-ngx"
 msgstr "Paperless-ngx öffnen"
 
@@ -3730,7 +3843,7 @@ msgstr "Einstellungen"
 msgid "Admin"
 msgstr "Admin"
 
-#: app_ui/layout.py:617 app_ui/pages/login.py:504 app_ui/signin_settings.py:256
+#: app_ui/layout.py:617 app_ui/pages/login.py:505 app_ui/signin_settings.py:256
 msgid "Sign out"
 msgstr "Abmelden"
 
@@ -3780,7 +3893,7 @@ msgstr ""
 msgid "Upload audio file"
 msgstr "Audiodatei hochladen"
 
-#: app_ui/memo_dialog.py:269 app_ui/pages/chat.py:3601
+#: app_ui/memo_dialog.py:269 app_ui/pages/chat.py:3610
 #, python-brace-format
 msgid "The file exceeds {n} MB."
 msgstr "Die Datei überschreitet {n} MB."
@@ -3806,7 +3919,7 @@ msgstr ""
 "Anweisung ausgeführt. Sag es noch einmal, einfacher."
 
 #: app_ui/memo_dialog.py:359 app_ui/memo_dialog.py:494
-#: app_ui/note_voice_dialog.py:298 app_ui/pages/chat.py:3758
+#: app_ui/note_voice_dialog.py:298 app_ui/pages/chat.py:3767
 msgid "Transcribing …"
 msgstr "Wird transkribiert …"
 
@@ -3815,7 +3928,7 @@ msgid "AI is tidying it up …"
 msgstr "KI räumt auf …"
 
 #: app_ui/memo_dialog.py:387 app_ui/memo_dialog.py:501
-#: app_ui/pages/chat.py:3759
+#: app_ui/pages/chat.py:3768
 msgid "Transcription failed."
 msgstr "Transkription fehlgeschlagen."
 
@@ -3851,7 +3964,7 @@ msgid "Recording locked — tap to stop"
 msgstr "Aufnahme fixiert — zum Beenden tippen"
 
 #: app_ui/memo_dialog.py:496 app_ui/note_voice_dialog.py:300
-#: app_ui/pages/chat.py:3760
+#: app_ui/pages/chat.py:3769
 msgid "Microphone access was denied."
 msgstr "Zugriff auf das Mikrofon wurde verweigert."
 
@@ -4030,10 +4143,6 @@ msgstr ""
 "das Modell, das in ihrem eigenen Dialog gewählt wurde; der Benchmark "
 "testet die Modelle, die du dort ankreuzt."
 
-#: app_ui/multi_pick.py:115
-msgid "Choose"
-msgstr "Auswählen"
-
 #: app_ui/multi_pick.py:171
 msgid "Search"
 msgstr "Suchen"
@@ -4069,7 +4178,7 @@ msgid "Say what should change, or simply dictate what to add."
 msgstr "Sag, was sich ändern soll — oder diktiere einfach, was dazukommt."
 
 #: app_ui/note_voice_dialog.py:177 app_ui/pages/chat.py:1436
-#: app_ui/pages/chat.py:1978 app_ui/pages/chat.py:2758
+#: app_ui/pages/chat.py:1987 app_ui/pages/chat.py:2767
 #: app_ui/worker_admin.py:148
 msgid "Note"
 msgstr "Notiz"
@@ -4262,7 +4371,7 @@ msgstr "Zu viele Codes gesendet. Versuche es in {n} Minuten erneut."
 msgid "A code is on its way to {address}."
 msgstr "Ein Code ist unterwegs an {address}."
 
-#: app_ui/pages/login.py:312 app_ui/proactive_settings.py:257
+#: app_ui/pages/login.py:313 app_ui/proactive_settings.py:257
 msgid "Send code"
 msgstr "Code senden"
 
@@ -4447,7 +4556,7 @@ msgstr "Gib eine Uhrzeit wie 07:30 ein."
 msgid "Quiet hours"
 msgstr "Ruhezeit"
 
-#: app_ui/pages/chat.py:4210 app_ui/proactive_settings.py:557
+#: app_ui/pages/chat.py:4219 app_ui/proactive_settings.py:557
 msgid "From"
 msgstr "Von"
 
@@ -4505,8 +4614,8 @@ msgstr "Neues Sprachmemo"
 msgid "Modules"
 msgstr "Module"
 
-#: app_ui/pages/chat.py:1393 app_ui/pages/chat.py:5010
-#: app_ui/pages/dashboard.py:476 app_ui/pages/experts.py:128
+#: app_ui/pages/chat.py:1393 app_ui/pages/chat.py:5019
+#: app_ui/pages/dashboard.py:488 app_ui/pages/experts.py:128
 #: app_ui/pages/findings.py:1076 app_ui/pages/findings.py:1820
 #: app_ui/pages/settings.py:515 app_ui/quick_switcher.py:112
 #: app_ui/quick_switcher.py:124 app_ui/quick_switcher.py:140
@@ -4525,7 +4634,7 @@ msgstr "Dokument #{id}"
 msgid "Dossiers"
 msgstr "Dossiers"
 
-#: app_ui/pages/chat.py:2979 app_ui/quick_switcher.py:138
+#: app_ui/pages/chat.py:2988 app_ui/quick_switcher.py:138
 #: app_ui/quick_switcher.py:152
 msgid "Conversations"
 msgstr "Konversationen"
@@ -4740,7 +4849,7 @@ msgstr "nie"
 
 #: app_ui/pages/brain.py:1260 app_ui/pages/brain.py:1366
 #: app_ui/pages/brain.py:1759 app_ui/pages/brain.py:1780
-#: app_ui/pages/chat.py:2316 app_ui/pages/chat.py:2376
+#: app_ui/pages/chat.py:2325 app_ui/pages/chat.py:2385
 #: app_ui/pages/findings.py:1807 app_ui/signin_settings.py:97
 msgid "Rename"
 msgstr "Umbenennen"
@@ -4762,11 +4871,11 @@ msgstr ""
 msgid "Rename passkey"
 msgstr "Passkey umbenennen"
 
-#: app_ui/pages/login.py:587 app_ui/signin_settings.py:126
+#: app_ui/pages/login.py:588 app_ui/signin_settings.py:126
 msgid "Passkey added."
 msgstr "Passkey hinzugefügt."
 
-#: app_ui/pages/login.py:593 app_ui/signin_settings.py:131
+#: app_ui/pages/login.py:594 app_ui/signin_settings.py:131
 msgid "This device already has a passkey for you."
 msgstr "Dieses Gerät hat schon einen Passkey für dich."
 
@@ -4786,7 +4895,7 @@ msgstr "z. B. Laptop, KeePass"
 msgid "Add a passkey"
 msgstr "Passkey hinzufügen"
 
-#: app_ui/pages/login.py:610 app_ui/signin_settings.py:142
+#: app_ui/pages/login.py:611 app_ui/signin_settings.py:142
 msgid ""
 "Passkeys need HTTPS and a host name (or localhost). On this address the "
 "browser does not offer them."
@@ -4862,11 +4971,11 @@ msgstr "Bestätigungscode senden"
 msgid "A code is on its way. Enter it here within 5 minutes."
 msgstr "Ein Code ist unterwegs. Gib ihn innerhalb von 5 Minuten hier ein."
 
-#: app_ui/pages/login.py:382 app_ui/signin_settings.py:204
+#: app_ui/pages/login.py:383 app_ui/signin_settings.py:204
 msgid "Code"
 msgstr "Code"
 
-#: app_ui/pages/login.py:390 app_ui/signin_settings.py:209
+#: app_ui/pages/login.py:391 app_ui/signin_settings.py:209
 msgid "That code is not right or has expired."
 msgstr "Dieser Code stimmt nicht oder ist abgelaufen."
 
@@ -4897,7 +5006,7 @@ msgstr "E-Mail-Code"
 msgid "another device"
 msgstr "anderem Gerät"
 
-#: app_ui/pages/login.py:354 app_ui/pages/settings.py:569
+#: app_ui/pages/login.py:355 app_ui/pages/settings.py:569
 #: app_ui/signin_settings.py:236
 msgid "API token"
 msgstr "API-Token"
@@ -4961,12 +5070,12 @@ msgstr ""
 " meist ersetzt, weil es nach außen gelangt ist – behalte nur, was du "
 "wiedererkennst."
 
-#: app_ui/pages/login.py:548 app_ui/signin_settings.py:286
+#: app_ui/pages/login.py:549 app_ui/signin_settings.py:286
 #, python-brace-format
 msgid "Passkey “{name}”, added {date}"
 msgstr "Passkey „{name}“, hinzugefügt am {date}"
 
-#: app_ui/pages/login.py:555 app_ui/signin_settings.py:291
+#: app_ui/pages/login.py:556 app_ui/signin_settings.py:291
 #, python-brace-format
 msgid "Sign-in codes to {address}"
 msgstr "Anmeldecodes an {address}"
@@ -5119,7 +5228,7 @@ msgstr ""
 "Stell die Beispielfrage zweimal — ohne und mit dem Skill — und "
 "vergleiche. Nur lesende Tools: Ein Probelauf ändert nichts."
 
-#: app_ui/pages/chat.py:2762 app_ui/pages/chat.py:3184
+#: app_ui/pages/chat.py:2771 app_ui/pages/chat.py:3193
 #: app_ui/pages/experts.py:260 app_ui/skill_wizard_dialog.py:127
 msgid "Expert"
 msgstr "Experte"
@@ -5382,8 +5491,8 @@ msgstr "Verfügbar, sobald die Antwort fertig ist."
 msgid "raw-conversation.md"
 msgstr "roh-gespraech.md"
 
-#: app_ui/pages/chat.py:2069 app_ui/pages/chat.py:5911
-#: app_ui/pages/chat.py:6371 app_ui/tool_trace.py:420
+#: app_ui/pages/chat.py:2078 app_ui/pages/chat.py:5920
+#: app_ui/pages/chat.py:6380 app_ui/tool_trace.py:420
 msgid "Behind the answer"
 msgstr "Hinter der Antwort"
 
@@ -5412,7 +5521,7 @@ msgstr "Warte auf das Modell …"
 msgid "Prompt"
 msgstr "Prompt"
 
-#: app_ui/pages/chat.py:5921 app_ui/tool_trace.py:524
+#: app_ui/pages/chat.py:5930 app_ui/tool_trace.py:524
 #, python-brace-format
 msgid "Round {n}"
 msgstr "Runde {n}"
@@ -5452,7 +5561,7 @@ msgstr "Kopieren"
 msgid "{chars} characters · {tok} tokens (estimate)"
 msgstr "{chars} Zeichen · {tok} Tokens (geschätzt)"
 
-#: app_ui/pages/dashboard.py:870 app_ui/tool_trace.py:592
+#: app_ui/pages/dashboard.py:882 app_ui/tool_trace.py:592
 #: app_ui/tool_trace.py:635 app_ui/tool_trace.py:671
 msgid "(empty)"
 msgstr "(leer)"
@@ -5509,7 +5618,7 @@ msgstr ""
 "Modellzeit ist nur das Modell: den Prompt lesen bis zum ersten Token, "
 "dann denken und die Tool-Aufrufe schreiben. Die Tools liefen danach."
 
-#: app_ui/pages/benchmark.py:1751 app_ui/pages/chat.py:4853
+#: app_ui/pages/benchmark.py:1753 app_ui/pages/chat.py:4862
 #: app_ui/pages/findings.py:2093 app_ui/tool_trace.py:634
 msgid "Answer"
 msgstr "Antwort"
@@ -5749,7 +5858,7 @@ msgstr "Fällig"
 msgid "Tries"
 msgstr "Versuche"
 
-#: app_ui/pages/benchmark.py:1542 app_ui/worker_admin.py:152
+#: app_ui/pages/benchmark.py:1544 app_ui/worker_admin.py:152
 #: werkbank/v2/ui/style.py:99
 msgid "running"
 msgstr "läuft"
@@ -5779,11 +5888,11 @@ msgstr "Nichts in der Warteschlange."
 msgid "Failed (last 7 days)"
 msgstr "Fehlgeschlagen (letzte 7 Tage)"
 
-#: app_ui/pages/chat.py:4217 app_ui/worker_admin.py:179
+#: app_ui/pages/chat.py:4226 app_ui/worker_admin.py:179
 msgid "When"
 msgstr "Wann"
 
-#: app_ui/pages/dashboard.py:1042 app_ui/worker_admin.py:180
+#: app_ui/pages/dashboard.py:1054 app_ui/worker_admin.py:180
 msgid "Error"
 msgstr "Fehler"
 
@@ -6449,12 +6558,12 @@ msgstr ""
 "gelesene Dokumente bleiben, wie sie gelesen wurden; der Einlese-Dialog "
 "startet mit dem aktiven Profil."
 
-#: app_ui/pages/admin.py:897 app_ui/pages/dashboard.py:447
+#: app_ui/pages/admin.py:897 app_ui/pages/dashboard.py:459
 #, python-brace-format
 msgid "Docling runs: {where}"
 msgstr "Docling läuft: {where}"
 
-#: app_ui/pages/admin.py:898 app_ui/pages/dashboard.py:448
+#: app_ui/pages/admin.py:898 app_ui/pages/dashboard.py:460
 msgid "in the app, on this server's CPU (no DOCLING_URL)"
 msgstr "in der App, auf der CPU dieses Servers (kein DOCLING_URL)"
 
@@ -6760,7 +6869,7 @@ msgstr ""
 msgid "Tests for everyone ({n})"
 msgstr "Tests für alle ({n})"
 
-#: app_ui/pages/admin.py:1191 app_ui/pages/benchmark.py:1770
+#: app_ui/pages/admin.py:1191 app_ui/pages/benchmark.py:1772
 msgid "New test"
 msgstr "Neuer Test"
 
@@ -6772,11 +6881,11 @@ msgstr ""
 "Ein Test zu einem echten Dokument wird nur Nutzern gezeigt, die dieses "
 "Dokument öffnen können."
 
-#: app_ui/pages/admin.py:1201 app_ui/pages/benchmark.py:1797
+#: app_ui/pages/admin.py:1201 app_ui/pages/benchmark.py:1799
 msgid "not included"
 msgstr "nicht enthalten"
 
-#: app_ui/pages/admin.py:1207 app_ui/pages/benchmark.py:1776
+#: app_ui/pages/admin.py:1207 app_ui/pages/benchmark.py:1778
 msgid "Tests for everyone"
 msgstr "Tests für alle"
 
@@ -6784,7 +6893,7 @@ msgstr "Tests für alle"
 msgid "model defaults"
 msgstr "Modellwerte"
 
-#: app_ui/pages/benchmark.py:558 app_ui/pages/benchmark.py:1419
+#: app_ui/pages/benchmark.py:558 app_ui/pages/benchmark.py:1421
 #, python-brace-format
 msgid "mean of {k} runs"
 msgstr "Mittel aus {k} Läufen"
@@ -6797,8 +6906,8 @@ msgstr "Punkte"
 msgid "Passed"
 msgstr "Bestanden"
 
-#: app_ui/pages/benchmark.py:881 app_ui/pages/benchmark.py:1513
-#: app_ui/pages/benchmark.py:1626 app_ui/pages/benchmark.py:1689
+#: app_ui/pages/benchmark.py:881 app_ui/pages/benchmark.py:1515
+#: app_ui/pages/benchmark.py:1628 app_ui/pages/benchmark.py:1691
 msgid "passed"
 msgstr "bestanden"
 
@@ -6818,7 +6927,7 @@ msgstr ""
 msgid "Median"
 msgstr "Median"
 
-#: app_ui/pages/benchmark.py:884 app_ui/pages/benchmark.py:1627
+#: app_ui/pages/benchmark.py:884 app_ui/pages/benchmark.py:1629
 msgid "median per answer"
 msgstr "Median pro Antwort"
 
@@ -6832,7 +6941,7 @@ msgstr ""
 "Gesamtzeit: die Antworten aller Tests zusammengezählt (ohne Aufwärmen, "
 "ohne Prüfmodell)"
 
-#: app_ui/pages/benchmark.py:886 app_ui/pages/benchmark.py:1369
+#: app_ui/pages/benchmark.py:886 app_ui/pages/benchmark.py:1371
 msgid "First word"
 msgstr "Erstes Wort"
 
@@ -6840,7 +6949,7 @@ msgstr "Erstes Wort"
 msgid "median until the final answer starts (thinking included)"
 msgstr "Median bis die endgültige Antwort beginnt (Denken eingeschlossen)"
 
-#: app_ui/pages/benchmark.py:887 app_ui/pages/benchmark.py:1370
+#: app_ui/pages/benchmark.py:887 app_ui/pages/benchmark.py:1372
 msgid "Load"
 msgstr "Laden"
 
@@ -6852,19 +6961,19 @@ msgstr ""
 "Ladezeit: die erste Anfrage, nachdem ein anderes Modell auf demselben "
 "Server lief — nicht in der Gesamtzeit; – wo sie sich nicht messen lässt"
 
-#: app_ui/pages/benchmark.py:889 app_ui/pages/benchmark.py:1371
-#: app_ui/pages/benchmark.py:1755 app_ui/pages/chat.py:3388
+#: app_ui/pages/benchmark.py:889 app_ui/pages/benchmark.py:1373
+#: app_ui/pages/benchmark.py:1757 app_ui/pages/chat.py:3397
 #: app_ui/pages/experts.py:270
 msgid "Tools"
 msgstr "Tools"
 
-#: app_ui/pages/benchmark.py:889 app_ui/pages/benchmark.py:1371
-#: app_ui/pages/benchmark.py:1631
+#: app_ui/pages/benchmark.py:889 app_ui/pages/benchmark.py:1373
+#: app_ui/pages/benchmark.py:1633
 msgid "tool calls per test"
 msgstr "Tool-Aufrufe pro Test"
 
-#: app_ui/pages/benchmark.py:890 app_ui/pages/benchmark.py:1372
-#: app_ui/pages/benchmark.py:1632
+#: app_ui/pages/benchmark.py:890 app_ui/pages/benchmark.py:1374
+#: app_ui/pages/benchmark.py:1634
 msgid "tokens written per test"
 msgstr "geschriebene Tokens pro Test"
 
@@ -7132,38 +7241,40 @@ msgstr ""
 "Frage; die Antwort wird im Code auf die richtigen Fakten und Quellen "
 "geprüft."
 
-#: app_ui/pages/benchmark.py:1291
+#: app_ui/pages/benchmark.py:1292
 msgid "Tested models"
 msgstr "Getestete Modelle"
 
-#: app_ui/pages/benchmark.py:1304
+#: app_ui/pages/benchmark.py:1305
 msgid "Best setting only"
 msgstr "Nur beste Einstellung"
 
-#: app_ui/pages/benchmark.py:1306
+#: app_ui/pages/benchmark.py:1307
 msgid ""
 "Show each model once, with the setting (temperature, thinking) that "
-"scored highest; the chart and the tables below keep every setting."
+"scored highest, here and under “Where models differ”. The chart and "
+"“Settings by model” keep every setting."
 msgstr ""
 "Jedes Modell nur einmal zeigen, mit der Einstellung (Temperatur, Denken),"
-" die am besten abschnitt; Diagramm und Tabellen darunter behalten alle "
+" die am besten abschnitt, hier und unter „Wo sich die Modelle "
+"unterscheiden“. Das Diagramm und „Einstellungen je Modell“ behalten alle "
 "Einstellungen."
 
-#: app_ui/pages/benchmark.py:1309
+#: app_ui/pages/benchmark.py:1311
 msgid "Group by model"
 msgstr "Nach Modell gruppieren"
 
-#: app_ui/pages/benchmark.py:1345
+#: app_ui/pages/benchmark.py:1347
 #, python-brace-format
 msgid "{k} runs"
 msgstr "{k} Läufe"
 
-#: app_ui/pages/benchmark.py:1351
+#: app_ui/pages/benchmark.py:1353
 #, python-brace-format
 msgid "Run {i}"
 msgstr "Lauf {i}"
 
-#: app_ui/pages/benchmark.py:1353
+#: app_ui/pages/benchmark.py:1355
 msgid ""
 "Score 0–100: facts 60 %, cited documents 30 %, wording 10 %. The dashed "
 "line is the pass mark. Median: time per answer; total: all tests' answers"
@@ -7182,7 +7293,7 @@ msgstr ""
 "Tippe auf eine Spalte, um zu sortieren; der Balken zeigt dann diese "
 "Spalte (die Punkte stehen daneben)."
 
-#: app_ui/pages/benchmark.py:1361
+#: app_ui/pages/benchmark.py:1363
 msgid ""
 "A model run several times shows the mean of its latest runs. Spread (±) "
 "is the standard deviation of their scores in points — lower is more "
@@ -7193,71 +7304,71 @@ msgstr ""
 "weniger ist beständiger; das Band auf dem Balken zeigt sie. Klappe ein "
 "Modell auf, um jeden Lauf zu sehen."
 
-#: app_ui/pages/benchmark.py:1367
+#: app_ui/pages/benchmark.py:1369
 msgid "Median per answer"
 msgstr "Median pro Antwort"
 
-#: app_ui/pages/benchmark.py:1367
+#: app_ui/pages/benchmark.py:1369
 msgid "seconds per answer (median)"
 msgstr "Sekunden pro Antwort (Median)"
 
-#: app_ui/pages/benchmark.py:1368
+#: app_ui/pages/benchmark.py:1370
 msgid "Total time"
 msgstr "Gesamtzeit"
 
-#: app_ui/pages/benchmark.py:1368
+#: app_ui/pages/benchmark.py:1370
 msgid "seconds for all tests (completion time)"
 msgstr "Sekunden für alle Tests (Gesamtzeit)"
 
-#: app_ui/pages/benchmark.py:1369
+#: app_ui/pages/benchmark.py:1371
 msgid "seconds until the answer starts (median)"
 msgstr "Sekunden bis zum Beginn der Antwort (Median)"
 
-#: app_ui/pages/benchmark.py:1370
+#: app_ui/pages/benchmark.py:1372
 msgid "seconds to load the model"
 msgstr "Sekunden zum Laden des Modells"
 
-#: app_ui/pages/benchmark.py:1373
+#: app_ui/pages/benchmark.py:1375
 msgid "Output tok/s"
 msgstr "Ausgabe tok/s"
 
-#: app_ui/pages/benchmark.py:1373
+#: app_ui/pages/benchmark.py:1375
 msgid "tokens written per second"
 msgstr "geschriebene Tokens pro Sekunde"
 
-#: app_ui/pages/benchmark.py:1374
+#: app_ui/pages/benchmark.py:1376
 msgid "Prefill tok/s"
 msgstr "Prefill tok/s"
 
-#: app_ui/pages/benchmark.py:1374
+#: app_ui/pages/benchmark.py:1376
 msgid "prompt tokens read per second"
 msgstr "gelesene Prompt-Tokens pro Sekunde"
 
-#: app_ui/pages/benchmark.py:1379
+#: app_ui/pages/benchmark.py:1381
 msgid "Quality against …"
 msgstr "Qualität gegen …"
 
-#: app_ui/pages/benchmark.py:1397
+#: app_ui/pages/benchmark.py:1399
 msgid "Spread (± SD)"
 msgstr "Streuung (± SD)"
 
-#: app_ui/pages/benchmark.py:1405
+#: app_ui/pages/benchmark.py:1407
 msgid "Single runs"
 msgstr "Einzelne Läufe"
 
-#: app_ui/pages/benchmark.py:1408
+#: app_ui/pages/benchmark.py:1410
 msgid "Temperature lines"
 msgstr "Temperatur-Linien"
 
-#: app_ui/pages/benchmark.py:1411
+#: app_ui/pages/benchmark.py:1413
 msgid "Up and right is best."
 msgstr "Oben rechts ist am besten."
 
-#: app_ui/pages/benchmark.py:1412
+#: app_ui/pages/benchmark.py:1414
 msgid "Up and left is best."
 msgstr "Oben links ist am besten."
 
-#: app_ui/pages/benchmark.py:1413
+#: app_ui/pages/benchmark.py:1415
 msgid ""
 "Hover a model to pick out all its marks; tap one in the legend to hide or"
 " show it; click a mark for its answers."
@@ -7266,22 +7377,22 @@ msgstr ""
 "hervorgehoben; ein Tipp in der Legende blendet es aus oder ein; ein Klick"
 " auf eine Markierung zeigt seine Antworten."
 
-#: app_ui/pages/benchmark.py:1417 app_ui/pages/benchmark.py:1625
+#: app_ui/pages/benchmark.py:1419 app_ui/pages/benchmark.py:1627
 msgid "score"
 msgstr "Punkte"
 
-#: app_ui/pages/benchmark.py:1419
+#: app_ui/pages/benchmark.py:1421
 #, python-brace-format
 msgid "run {i}"
 msgstr "Lauf {i}"
 
-#: app_ui/pages/benchmark.py:1424
+#: app_ui/pages/benchmark.py:1426
 msgid "Nothing to show: every model is hidden, or none has this measure yet."
 msgstr ""
 "Nichts zu zeigen: Alle Modelle sind ausgeblendet, oder keines hat diesen "
 "Messwert bisher."
 
-#: app_ui/pages/benchmark.py:1429
+#: app_ui/pages/benchmark.py:1431
 #, python-brace-format
 msgid ""
 "{n} not on the chart: not measured for this axis (runs before it was "
@@ -7290,24 +7401,24 @@ msgstr ""
 "{n} nicht im Diagramm: für diese Achse nicht gemessen (Läufe von vor der "
 "Messung oder ohne Ladezeit)."
 
-#: app_ui/pages/benchmark.py:1433
+#: app_ui/pages/benchmark.py:1435
 msgid "Legend"
 msgstr "Legende"
 
-#: app_ui/pages/benchmark.py:1440 app_ui/pages/dashboard.py:1343
+#: app_ui/pages/benchmark.py:1442 app_ui/pages/dashboard.py:1359
 #: app_ui/pages/findings.py:2171
 msgid "Show all"
 msgstr "Alle anzeigen"
 
-#: app_ui/pages/benchmark.py:1442
+#: app_ui/pages/benchmark.py:1444
 msgid "Hide all"
 msgstr "Alle ausblenden"
 
-#: app_ui/pages/benchmark.py:1448
+#: app_ui/pages/benchmark.py:1450
 msgid "Settings by model"
 msgstr "Einstellungen je Modell"
 
-#: app_ui/pages/benchmark.py:1449
+#: app_ui/pages/benchmark.py:1451
 #, python-brace-format
 msgid ""
 "Each model at the settings it was tested with: score and the chart's "
@@ -7317,97 +7428,97 @@ msgstr ""
 "Punktzahl und der Messwert des Diagramms ({m}). Sein bestes ist umrandet."
 " Ein Klick auf eine Zelle zeigt die Antworten."
 
-#: app_ui/pages/benchmark.py:1472
+#: app_ui/pages/benchmark.py:1474
 msgid "Where models differ"
 msgstr "Wo sich die Modelle unterscheiden"
 
-#: app_ui/pages/benchmark.py:1479
+#: app_ui/pages/benchmark.py:1481
 msgid "By category"
 msgstr "Nach Kategorie"
 
-#: app_ui/pages/benchmark.py:1479
+#: app_ui/pages/benchmark.py:1481
 msgid "By test"
 msgstr "Nach Test"
 
-#: app_ui/pages/benchmark.py:1485 app_ui/pages/benchmark.py:1641
-#: app_ui/pages/chat.py:3424
+#: app_ui/pages/benchmark.py:1487 app_ui/pages/benchmark.py:1643
+#: app_ui/pages/chat.py:3433
 msgid "Other"
 msgstr "Sonstige"
 
-#: app_ui/pages/benchmark.py:1520
+#: app_ui/pages/benchmark.py:1522
 #, python-brace-format
 msgid "runs: {scores}"
 msgstr "Läufe: {scores}"
 
-#: app_ui/pages/benchmark.py:1530
+#: app_ui/pages/benchmark.py:1532
 msgid "Click a cell for the answers."
 msgstr "Klicke eine Zelle für die Antworten."
 
-#: app_ui/pages/benchmark.py:1537
+#: app_ui/pages/benchmark.py:1539
 #, python-brace-format
 msgid "All runs ({n})"
 msgstr "Alle Läufe ({n})"
 
-#: app_ui/pages/benchmark.py:1542 werkbank/v2/ui/style.py:100
+#: app_ui/pages/benchmark.py:1544 werkbank/v2/ui/style.py:100
 msgid "done"
 msgstr "fertig"
 
-#: app_ui/pages/benchmark.py:1542
+#: app_ui/pages/benchmark.py:1544
 msgid "stopped"
 msgstr "angehalten"
 
-#: app_ui/pages/benchmark.py:1545
+#: app_ui/pages/benchmark.py:1547
 msgid "no longer comparable"
 msgstr "nicht mehr vergleichbar"
 
-#: app_ui/pages/benchmark.py:1559
+#: app_ui/pages/benchmark.py:1561
 #, python-brace-format
 msgid "Could not continue: {e}"
 msgstr "Fortsetzen nicht möglich: {e}"
 
-#: app_ui/pages/benchmark.py:1563 app_ui/pages/login.py:312
-#: app_ui/pages/login.py:341 app_ui/pages/login.py:373
-#: app_ui/pages/login.py:497 app_ui/pages/login.py:622
+#: app_ui/pages/benchmark.py:1565 app_ui/pages/login.py:313
+#: app_ui/pages/login.py:342 app_ui/pages/login.py:374
+#: app_ui/pages/login.py:498 app_ui/pages/login.py:623
 #: werkbank/v2/ui/page.py:560
 msgid "Continue"
 msgstr "Weiter"
 
-#: app_ui/pages/benchmark.py:1581
+#: app_ui/pages/benchmark.py:1583
 msgid "All models"
 msgstr "Alle Modelle"
 
-#: app_ui/pages/benchmark.py:1586
+#: app_ui/pages/benchmark.py:1588
 msgid "embedding"
 msgstr "Embedding"
 
-#: app_ui/pages/benchmark.py:1591
+#: app_ui/pages/benchmark.py:1593
 #, python-brace-format
 msgid "Sent: {v}"
 msgstr "Gesendet: {v}"
 
-#: app_ui/pages/benchmark.py:1592
+#: app_ui/pages/benchmark.py:1594
 msgid "Sent: nothing — the model's own settings"
 msgstr "Gesendet: nichts – die eigenen Werte des Modells"
 
-#: app_ui/pages/benchmark.py:1594
+#: app_ui/pages/benchmark.py:1596
 #, python-brace-format
 msgid "Model's own: {v}"
 msgstr "Eigene Werte des Modells: {v}"
 
-#: app_ui/pages/benchmark.py:1596
+#: app_ui/pages/benchmark.py:1598
 #, python-brace-format
 msgid "Max. output tokens: {n}"
 msgstr "Max. Ausgabe-Tokens: {n}"
 
-#: app_ui/pages/benchmark.py:1604
+#: app_ui/pages/benchmark.py:1606
 msgid "Runs of this batch:"
 msgstr "Läufe dieser Serie:"
 
-#: app_ui/pages/benchmark.py:1610
+#: app_ui/pages/benchmark.py:1612
 msgid "No longer comparable: a document of the frozen archive is gone."
 msgstr "Nicht mehr vergleichbar: Ein Dokument des eingefrorenen Archivs ist weg."
 
-#: app_ui/pages/benchmark.py:1616
+#: app_ui/pages/benchmark.py:1618
 #, python-brace-format
 msgid ""
 "Checked by the judge {model} — the tested model itself, which tends to "
@@ -7416,126 +7527,126 @@ msgstr ""
 "Geprüft vom Prüfmodell {model} – dem getesteten Modell selbst, das seinen"
 " eigenen Formulierungen eher zustimmt."
 
-#: app_ui/pages/benchmark.py:1628
+#: app_ui/pages/benchmark.py:1630
 msgid "total time, all tests"
 msgstr "Gesamtzeit, alle Tests"
 
-#: app_ui/pages/benchmark.py:1629
+#: app_ui/pages/benchmark.py:1631
 msgid "loading time"
 msgstr "Ladezeit"
 
-#: app_ui/pages/benchmark.py:1630
+#: app_ui/pages/benchmark.py:1632
 msgid "median to first word"
 msgstr "Median bis zum ersten Wort"
 
-#: app_ui/pages/benchmark.py:1633
+#: app_ui/pages/benchmark.py:1635
 msgid "tokens per second (output)"
 msgstr "Tokens pro Sekunde (Ausgabe)"
 
-#: app_ui/pages/benchmark.py:1635
+#: app_ui/pages/benchmark.py:1637
 msgid "tokens per second (prefill)"
 msgstr "Tokens pro Sekunde (Prefill)"
 
-#: app_ui/pages/benchmark.py:1667
+#: app_ui/pages/benchmark.py:1669
 #, python-brace-format
 msgid "Marked as correct by you (code check: {s})"
 msgstr "Von dir als richtig markiert (Prüfung im Code: {s})"
 
-#: app_ui/pages/benchmark.py:1669 app_ui/pages/brain.py:1800
-#: app_ui/pages/chat.py:2765
+#: app_ui/pages/benchmark.py:1671 app_ui/pages/brain.py:1800
+#: app_ui/pages/chat.py:2774
 msgid "Undo"
 msgstr "Rückgängig"
 
-#: app_ui/pages/benchmark.py:1674
+#: app_ui/pages/benchmark.py:1676
 msgid "You decide: was this answer right after all?"
 msgstr "Du entscheidest: War diese Antwort doch richtig?"
 
-#: app_ui/pages/benchmark.py:1676
+#: app_ui/pages/benchmark.py:1678
 msgid "Mark as correct"
 msgstr "Als richtig markieren"
 
-#: app_ui/pages/benchmark.py:1682
+#: app_ui/pages/benchmark.py:1684
 msgid "(test deleted)"
 msgstr "(Test gelöscht)"
 
-#: app_ui/pages/benchmark.py:1693
+#: app_ui/pages/benchmark.py:1695
 msgid "tools"
 msgstr "Tools"
 
-#: app_ui/pages/benchmark.py:1695
+#: app_ui/pages/benchmark.py:1697
 msgid "test changed since"
 msgstr "Test seitdem geändert"
 
-#: app_ui/pages/benchmark.py:1697
+#: app_ui/pages/benchmark.py:1699
 msgid "marked as correct by you"
 msgstr "von dir als richtig markiert"
 
-#: app_ui/pages/benchmark.py:1715
+#: app_ui/pages/benchmark.py:1717
 #, python-brace-format
 msgid "{model}: “{quote}”"
 msgstr "{model}: „{quote}“"
 
-#: app_ui/pages/benchmark.py:1719
+#: app_ui/pages/benchmark.py:1721
 msgid "Says the documents do not answer this"
 msgstr "Sagt, dass die Dokumente das nicht beantworten"
 
-#: app_ui/pages/benchmark.py:1722
+#: app_ui/pages/benchmark.py:1724
 #, python-brace-format
 msgid "States {fact}"
 msgstr "Nennt {fact}"
 
-#: app_ui/pages/benchmark.py:1728
+#: app_ui/pages/benchmark.py:1730
 #, python-brace-format
 msgid "Also names {fact}, beside the right answer — not counted"
 msgstr "Nennt auch {fact}, neben der richtigen Antwort — zählt nicht"
 
-#: app_ui/pages/benchmark.py:1731
+#: app_ui/pages/benchmark.py:1733
 #, python-brace-format
 msgid "Does not state {fact}"
 msgstr "Nennt nicht {fact}"
 
-#: app_ui/pages/benchmark.py:1742
+#: app_ui/pages/benchmark.py:1744
 #, python-brace-format
 msgid "Cites {doc}"
 msgstr "Zitiert {doc}"
 
-#: app_ui/pages/benchmark.py:1744
+#: app_ui/pages/benchmark.py:1746
 #, python-brace-format
 msgid "Cites {doc} — its references point to {got} only (half credit)"
 msgstr "Zitiert {doc} — die Verweise zeigen nur auf {got} (halbe Punkte)"
 
-#: app_ui/pages/benchmark.py:1747
+#: app_ui/pages/benchmark.py:1749
 #, python-brace-format
 msgid "Cites {doc} — no reference to it in the answer"
 msgstr "Zitiert {doc} — kein Verweis darauf in der Antwort"
 
-#: app_ui/pages/benchmark.py:1750
+#: app_ui/pages/benchmark.py:1752
 #, python-brace-format
 msgid "Uses the word {w}"
 msgstr "Verwendet das Wort {w}"
 
-#: app_ui/pages/benchmark.py:1760
+#: app_ui/pages/benchmark.py:1762
 msgid "first word"
 msgstr "erstes Wort"
 
-#: app_ui/pages/benchmark.py:1760
+#: app_ui/pages/benchmark.py:1762
 msgid "model calls"
 msgstr "Modellaufrufe"
 
-#: app_ui/pages/benchmark.py:1761
+#: app_ui/pages/benchmark.py:1763
 msgid "tokens read"
 msgstr "Tokens gelesen"
 
-#: app_ui/pages/benchmark.py:1761
+#: app_ui/pages/benchmark.py:1763
 msgid "written"
 msgstr "geschrieben"
 
-#: app_ui/pages/benchmark.py:1769
+#: app_ui/pages/benchmark.py:1771
 #, python-brace-format
 msgid "{n} tests in your next run"
 msgstr "{n} Tests in deinem nächsten Lauf"
 
-#: app_ui/pages/benchmark.py:1773
+#: app_ui/pages/benchmark.py:1775
 msgid ""
 "Tests from the admin are shown when you can open their documents. Your "
 "own tests are yours alone; \"Use as benchmark test\" in a chat answer's "
@@ -7545,15 +7656,15 @@ msgstr ""
 "Deine eigenen Tests gehören nur dir; „Als Benchmark-Test verwenden“ im "
 "Menü einer Chat-Antwort legt einen aus dieser Antwort an."
 
-#: app_ui/pages/benchmark.py:1776
+#: app_ui/pages/benchmark.py:1778
 msgid "Your tests"
 msgstr "Deine Tests"
 
-#: app_ui/pages/benchmark.py:1799
+#: app_ui/pages/benchmark.py:1801
 msgid "needs a fresh start"
 msgstr "braucht einen Neubeginn"
 
-#: app_ui/pages/benchmark.py:1801
+#: app_ui/pages/benchmark.py:1803
 msgid "document not visible to you"
 msgstr "Dokument für dich nicht sichtbar"
 
@@ -7815,7 +7926,7 @@ msgid "New note"
 msgstr "Neue Notiz"
 
 #: app_ui/pages/brain.py:1214 app_ui/pages/brain.py:1679
-#: app_ui/pages/chat.py:2355 app_ui/pages/chat.py:2626
+#: app_ui/pages/chat.py:2364 app_ui/pages/chat.py:2635
 #: app_ui/pages/findings.py:1115 app_ui/pages/findings.py:2621
 msgid "New folder"
 msgstr "Neuer Ordner"
@@ -7847,8 +7958,8 @@ msgstr "Vault-Wurzel"
 msgid "Move “{name}” to …"
 msgstr "„{name}“ verschieben nach …"
 
-#: app_ui/pages/brain.py:1314 app_ui/pages/chat.py:2666
-#: app_ui/pages/chat.py:2695 app_ui/pages/findings.py:2342
+#: app_ui/pages/brain.py:1314 app_ui/pages/chat.py:2675
+#: app_ui/pages/chat.py:2704 app_ui/pages/findings.py:2342
 msgid "Move"
 msgstr "Verschieben"
 
@@ -8045,7 +8156,7 @@ msgstr "#{id} angeheftet"
 msgid "Action required"
 msgstr "Aktion erforderlich"
 
-#: app_ui/pages/browser.py:349 app_ui/pages/chat.py:2352
+#: app_ui/pages/browser.py:349 app_ui/pages/chat.py:2361
 msgid "Pinned"
 msgstr "Angeheftet"
 
@@ -8147,7 +8258,7 @@ msgstr "Gruppiert"
 msgid "Group by"
 msgstr "Gruppieren nach"
 
-#: app_ui/pages/browser.py:763 app_ui/pages/dashboard.py:746
+#: app_ui/pages/browser.py:763 app_ui/pages/dashboard.py:758
 #, python-brace-format
 msgid "Could not load the document list: {err}"
 msgstr "Die Dokumentliste konnte nicht geladen werden: {err}"
@@ -8195,7 +8306,7 @@ msgstr "Fakt an der Quelle geprüft"
 msgid "Download original file"
 msgstr "Originaldatei herunterladen"
 
-#: app_ui/pages/chat.py:325 app_ui/pages/chat.py:4174
+#: app_ui/pages/chat.py:325 app_ui/pages/chat.py:4183
 msgid "Calendar entry"
 msgstr "Kalendereintrag"
 
@@ -8222,12 +8333,7 @@ msgstr "Der Modell-Rechner {host} ist nicht erreichbar. Ist er eingeschaltet?"
 msgid "The model stopped answering — no response for several minutes."
 msgstr "Das Modell antwortet nicht mehr — seit mehreren Minuten keine Antwort."
 
-#: app_ui/pages/chat.py:1395 app_ui/pages/dashboard.py:629
-#: app_ui/pages/experts.py:128 app_ui/pages/settings.py:828
-msgid "Calendar"
-msgstr "Kalender"
-
-#: app_ui/pages/chat.py:1396 app_ui/pages/chat.py:3404
+#: app_ui/pages/chat.py:1396 app_ui/pages/chat.py:3413
 #: app_ui/pages/experts.py:128
 msgid "Web"
 msgstr "Web"
@@ -8241,7 +8347,7 @@ msgid "Visual"
 msgstr "Visuell"
 
 #: app_ui/pages/chat.py:1399 app_ui/pages/chat.py:1546
-#: app_ui/pages/chat.py:5011 app_ui/pages/experts.py:129
+#: app_ui/pages/chat.py:5020 app_ui/pages/experts.py:129
 msgid "Memory"
 msgstr "Gedächtnis"
 
@@ -8369,7 +8475,7 @@ msgstr "Quelle"
 msgid "Library"
 msgstr "Bibliothek"
 
-#: app_ui/pages/chat.py:1942
+#: app_ui/pages/chat.py:1938
 msgid ""
 "Hello! I am your document assistant. I can search and read documents and "
 "answer general questions. What would you like to know?"
@@ -8377,162 +8483,170 @@ msgstr ""
 "Hallo! Ich bin dein Dokumentenassistent. Ich kann Dokumente suchen, lesen"
 " und allgemeine Fragen beantworten. Was möchtest du wissen?"
 
-#: app_ui/pages/chat.py:2208
+#: app_ui/pages/chat.py:1940
+msgid ""
+"Hello! I am your document assistant. Before I can answer, add an AI model"
+" in the settings."
+msgstr ""
+"Hallo! Ich bin dein Dokumenten-Assistent. Bevor ich antworten kann, füge "
+"in den Einstellungen ein KI-Modell hinzu."
+
+#: app_ui/pages/chat.py:2217
 #, python-brace-format
 msgid "{n}m ago"
 msgstr "vor {n}m"
 
-#: app_ui/pages/chat.py:2269
+#: app_ui/pages/chat.py:2278
 msgid "Today"
 msgstr "Heute"
 
-#: app_ui/pages/chat.py:2269
+#: app_ui/pages/chat.py:2278
 msgid "Yesterday"
 msgstr "Gestern"
 
-#: app_ui/pages/chat.py:2269
+#: app_ui/pages/chat.py:2278
 msgid "Previous 7 days"
 msgstr "Letzte 7 Tage"
 
-#: app_ui/pages/chat.py:2270
+#: app_ui/pages/chat.py:2279
 msgid "Previous 30 days"
 msgstr "Letzte 30 Tage"
 
-#: app_ui/pages/chat.py:2270
+#: app_ui/pages/chat.py:2279
 msgid "Older"
 msgstr "Älter"
 
-#: app_ui/pages/chat.py:2271
+#: app_ui/pages/chat.py:2280
 msgid "About a finding"
 msgstr "Zu einer Erkenntnis"
 
-#: app_ui/pages/chat.py:2272
+#: app_ui/pages/chat.py:2281
 msgid "About a dossier"
 msgstr "Zu einem Dossier"
 
-#: app_ui/pages/chat.py:2273
+#: app_ui/pages/chat.py:2282
 msgid "About the findings overview"
 msgstr "Zur Übersicht der Erkenntnisse"
 
-#: app_ui/pages/chat.py:2310 app_ui/pages/chat.py:2374
-#: app_ui/pages/chat.py:4847
+#: app_ui/pages/chat.py:2319 app_ui/pages/chat.py:2383
+#: app_ui/pages/chat.py:4856
 msgid "More"
 msgstr "Mehr"
 
-#: app_ui/pages/chat.py:2312
+#: app_ui/pages/chat.py:2321
 msgid "Unpin"
 msgstr "Lösen"
 
-#: app_ui/pages/chat.py:2312
+#: app_ui/pages/chat.py:2321
 msgid "Pin to the top"
 msgstr "Oben anheften"
 
-#: app_ui/pages/chat.py:2314
+#: app_ui/pages/chat.py:2323
 msgid "Move to a folder …"
 msgstr "In einen Ordner verschieben …"
 
-#: app_ui/pages/chat.py:2318
+#: app_ui/pages/chat.py:2327
 msgid "Move to another expert …"
 msgstr "Zu einem anderen Experten verschieben …"
 
-#: app_ui/pages/chat.py:2335
+#: app_ui/pages/chat.py:2344
 msgid "Current chat"
 msgstr "Aktueller Chat"
 
-#: app_ui/pages/chat.py:2343
+#: app_ui/pages/chat.py:2352
 msgid "No conversation mentions this."
 msgstr "Kein Gespräch erwähnt das."
 
-#: app_ui/pages/chat.py:2357
+#: app_ui/pages/chat.py:2366
 msgid "Pin a conversation to keep it here, or file it into a folder."
 msgstr ""
 "Hefte ein Gespräch an, um es hier zu behalten, oder lege es in einen "
 "Ordner."
 
-#: app_ui/pages/chat.py:2378 app_ui/pages/chat.py:2647
+#: app_ui/pages/chat.py:2387 app_ui/pages/chat.py:2656
 #: app_ui/pages/findings.py:1199 app_ui/pages/findings.py:1297
 msgid "Delete folder"
 msgstr "Ordner löschen"
 
-#: app_ui/pages/chat.py:2391
+#: app_ui/pages/chat.py:2400
 msgid "Universal"
 msgstr "Universal"
 
-#: app_ui/pages/chat.py:2391
+#: app_ui/pages/chat.py:2400
 msgid "Removed expert"
 msgstr "Entfernter Experte"
 
-#: app_ui/pages/chat.py:2438
+#: app_ui/pages/chat.py:2447
 #, python-brace-format
 msgid "Context: {ct} / {cw}"
 msgstr "Kontext: {ct} / {cw}"
 
-#: app_ui/pages/chat.py:2456 app_ui/pages/chat.py:3173
+#: app_ui/pages/chat.py:2465 app_ui/pages/chat.py:3182
 msgid "Context: –"
 msgstr "Kontext: –"
 
-#: app_ui/pages/chat.py:2525
+#: app_ui/pages/chat.py:2534
 msgid "Rename conversation"
 msgstr "Gespräch umbenennen"
 
-#: app_ui/pages/chat.py:2586 app_ui/pages/chat.py:2771
-#: app_ui/pages/chat.py:2863
+#: app_ui/pages/chat.py:2595 app_ui/pages/chat.py:2780
+#: app_ui/pages/chat.py:2872
 msgid "Wait until the answer is written."
 msgstr "Warte, bis die Antwort fertig ist."
 
-#: app_ui/pages/chat.py:2589 app_ui/pages/chat.py:3268
+#: app_ui/pages/chat.py:2598 app_ui/pages/chat.py:3277
 msgid "Conversation"
 msgstr "Gespräch"
 
-#: app_ui/pages/chat.py:2594
+#: app_ui/pages/chat.py:2603
 #, python-brace-format
 msgid "{title} (continued)"
 msgstr "{title} (fortgesetzt)"
 
-#: app_ui/pages/chat.py:2595
+#: app_ui/pages/chat.py:2604
 #, python-brace-format
 msgid "From the conversation “{title}”:"
 msgstr "Aus dem Gespräch „{title}“:"
 
-#: app_ui/pages/chat.py:2616
+#: app_ui/pages/chat.py:2625
 msgid "Folder name"
 msgstr "Ordnername"
 
-#: app_ui/pages/chat.py:2634 app_ui/pages/findings.py:1197
+#: app_ui/pages/chat.py:2643 app_ui/pages/findings.py:1197
 #: app_ui/pages/findings.py:1305
 msgid "Rename folder"
 msgstr "Ordner umbenennen"
 
-#: app_ui/pages/chat.py:2641
+#: app_ui/pages/chat.py:2650
 #, python-brace-format
 msgid "Delete the folder “{name}”?"
 msgstr "Ordner „{name}“ löschen?"
 
-#: app_ui/pages/chat.py:2643
+#: app_ui/pages/chat.py:2652
 msgid "Its conversations stay pinned, outside any folder."
 msgstr "Seine Gespräche bleiben angeheftet, außerhalb eines Ordners."
 
-#: app_ui/pages/chat.py:2659
+#: app_ui/pages/chat.py:2668
 msgid "No folder"
 msgstr "Kein Ordner"
 
-#: app_ui/pages/chat.py:2659
+#: app_ui/pages/chat.py:2668
 msgid "New folder …"
 msgstr "Neuer Ordner …"
 
-#: app_ui/pages/chat.py:2661
+#: app_ui/pages/chat.py:2670
 msgid "Move to a folder"
 msgstr "In einen Ordner verschieben"
 
-#: app_ui/pages/chat.py:2662
+#: app_ui/pages/chat.py:2671
 msgid "A conversation in a folder is pinned."
 msgstr "Ein Gespräch in einem Ordner ist angeheftet."
 
-#: app_ui/pages/chat.py:2688
+#: app_ui/pages/chat.py:2697
 msgid "Move to another expert"
 msgstr "Zu einem anderen Experten verschieben"
 
-#: app_ui/pages/chat.py:2689
+#: app_ui/pages/chat.py:2698
 msgid ""
 "The next answer uses the new expert's focus and skills. Earlier answers "
 "stay as they are and may mention documents outside that focus."
@@ -8541,47 +8655,47 @@ msgstr ""
 "Frühere Antworten bleiben, wie sie sind, und können Dokumente außerhalb "
 "dieses Fokus erwähnen."
 
-#: app_ui/pages/chat.py:2706
+#: app_ui/pages/chat.py:2715
 #, python-brace-format
 msgid "Moved to {name}."
 msgstr "Verschoben zu {name}."
 
-#: app_ui/pages/chat.py:2748 app_ui/pages/findings.py:2266
+#: app_ui/pages/chat.py:2757 app_ui/pages/findings.py:2266
 #, python-brace-format
 msgid "{n} selected"
 msgstr "{n} ausgewählt"
 
-#: app_ui/pages/chat.py:2748
+#: app_ui/pages/chat.py:2757
 msgid "Tick messages to remove or compact them."
 msgstr "Nachrichten anhaken, um sie zu entfernen oder zusammenzufassen."
 
-#: app_ui/pages/chat.py:2757
+#: app_ui/pages/chat.py:2766
 msgid "Compact"
 msgstr "Zusammenfassen"
 
-#: app_ui/pages/chat.py:2763
+#: app_ui/pages/chat.py:2772
 msgid "Switch this conversation to another expert"
 msgstr "Dieses Gespräch einem anderen Experten zuordnen"
 
-#: app_ui/pages/chat.py:2774
+#: app_ui/pages/chat.py:2783
 msgid "Nothing to edit yet."
 msgstr "Noch nichts zu bearbeiten."
 
-#: app_ui/pages/chat.py:2810 app_ui/pages/chat.py:4926
-#: app_ui/pages/chat.py:5566 app_ui/pages/settings.py:62
+#: app_ui/pages/chat.py:2819 app_ui/pages/chat.py:4935
+#: app_ui/pages/chat.py:5575 app_ui/pages/settings.py:62
 msgid "New conversation"
 msgstr "Neues Gespräch"
 
-#: app_ui/pages/chat.py:2840
+#: app_ui/pages/chat.py:2849
 msgid "Removed. “Undo” brings it back until you leave the page."
 msgstr "Entfernt. „Rückgängig“ holt es zurück, bis du die Seite verlässt."
 
-#: app_ui/pages/chat.py:2868 app_ui/pages/chat.py:3271
+#: app_ui/pages/chat.py:2877 app_ui/pages/chat.py:3280
 #: app_ui/pages/findings.py:1567
 msgid "Add a note"
 msgstr "Notiz hinzufügen"
 
-#: app_ui/pages/chat.py:2869
+#: app_ui/pages/chat.py:2878
 msgid ""
 "Your own words for the conversation — context, not a question. The model "
 "reads it as a note and does not answer it."
@@ -8589,336 +8703,336 @@ msgstr ""
 "Deine eigenen Worte für das Gespräch – Kontext, keine Frage. Das Modell "
 "liest sie als Notiz und beantwortet sie nicht."
 
-#: app_ui/pages/chat.py:2872
+#: app_ui/pages/chat.py:2881
 msgid "e.g. Ignore the 2023 contract, it was cancelled."
 msgstr "z. B. Ignoriere den Vertrag von 2023, er wurde gekündigt."
 
-#: app_ui/pages/chat.py:2876
+#: app_ui/pages/chat.py:2885
 msgid "Add note"
 msgstr "Notiz hinzufügen"
 
-#: app_ui/pages/chat.py:2891
+#: app_ui/pages/chat.py:2900
 msgid "No conversation to compress"
 msgstr "Kein Gespräch zum Komprimieren"
 
-#: app_ui/pages/chat.py:2891
+#: app_ui/pages/chat.py:2900
 msgid "Chat running"
 msgstr "Chat läuft"
 
-#: app_ui/pages/chat.py:2923
+#: app_ui/pages/chat.py:2932
 msgid "Compressing…"
 msgstr "Komprimierung läuft…"
 
-#: app_ui/pages/chat.py:2946
+#: app_ui/pages/chat.py:2955
 #, python-brace-format
 msgid "Error compressing: {err}"
 msgstr "Fehler beim Komprimieren: {err}"
 
-#: app_ui/pages/chat.py:2957
+#: app_ui/pages/chat.py:2966
 msgid "Compression produced no result"
 msgstr "Komprimierung ergab kein Ergebnis"
 
-#: app_ui/pages/chat.py:2963
+#: app_ui/pages/chat.py:2972
 msgid "**[Summary]**"
 msgstr "**[Zusammenfassung]**"
 
-#: app_ui/pages/chat.py:2990
+#: app_ui/pages/chat.py:2999
 msgid "New chat"
 msgstr "Neuer Chat"
 
-#: app_ui/pages/chat.py:2999
+#: app_ui/pages/chat.py:3008
 msgid "Search conversations …"
 msgstr "Gespräche durchsuchen …"
 
-#: app_ui/pages/chat.py:3006
+#: app_ui/pages/chat.py:3015
 msgid "Group conversations"
 msgstr "Gespräche gruppieren"
 
-#: app_ui/pages/chat.py:3008
+#: app_ui/pages/chat.py:3017
 msgid "By expert"
 msgstr "Nach Experte"
 
-#: app_ui/pages/chat.py:3009
+#: app_ui/pages/chat.py:3018
 msgid "By date"
 msgstr "Nach Datum"
 
-#: app_ui/pages/chat.py:3038
+#: app_ui/pages/chat.py:3047
 msgid "Show/hide search results"
 msgstr "Suchergebnisse ein-/ausblenden"
 
-#: app_ui/pages/chat.py:3139
+#: app_ui/pages/chat.py:3148
 msgid "Conversation history"
 msgstr "Gesprächsverlauf"
 
-#: app_ui/pages/chat.py:3217
+#: app_ui/pages/chat.py:3226
 #, python-brace-format
 msgid "Only documents tagged {tag} are sources (Settings > Documents)"
 msgstr "Nur Dokumente mit dem Tag {tag} sind Quellen (Einstellungen > Dokumente)"
 
-#: app_ui/pages/chat.py:3228
+#: app_ui/pages/chat.py:3237
 #, python-brace-format
 msgid "Someone else is chatting with {model}, so this chat starts with it too."
 msgstr ""
 "Jemand anderes chattet gerade mit {model}, deshalb startet dieser Chat "
 "ebenfalls damit."
 
-#: app_ui/pages/chat.py:3250
+#: app_ui/pages/chat.py:3259
 msgid "No models configured"
 msgstr "Keine Modelle konfiguriert"
 
-#: app_ui/pages/chat.py:3270
+#: app_ui/pages/chat.py:3279
 msgid "Edit conversation"
 msgstr "Gespräch bearbeiten"
 
-#: app_ui/pages/chat.py:3273
+#: app_ui/pages/chat.py:3282
 msgid "Download conversation as Markdown"
 msgstr "Gespräch als Markdown herunterladen"
 
-#: app_ui/pages/chat.py:3275
+#: app_ui/pages/chat.py:3284
 msgid "Download conversation as Word"
 msgstr "Gespräch als Word herunterladen"
 
-#: app_ui/pages/chat.py:3277
+#: app_ui/pages/chat.py:3286
 msgid "Save conversation …"
 msgstr "Gespräch speichern …"
 
-#: app_ui/pages/chat.py:3281
+#: app_ui/pages/chat.py:3290
 msgid "Deep research from this chat"
 msgstr "Tiefenrecherche aus diesem Chat"
 
-#: app_ui/pages/chat.py:3285 app_ui/pages/chat.py:3583
+#: app_ui/pages/chat.py:3294 app_ui/pages/chat.py:3592
 msgid "Configure tools"
 msgstr "Tools konfigurieren"
 
-#: app_ui/pages/chat.py:3287 app_ui/pages/chat.py:3591
+#: app_ui/pages/chat.py:3296 app_ui/pages/chat.py:3600
 msgid "Compress chat"
 msgstr "Chat komprimieren"
 
-#: app_ui/pages/chat.py:3290
+#: app_ui/pages/chat.py:3299
 msgid "Delete conversation"
 msgstr "Gespräch löschen"
 
-#: app_ui/pages/chat.py:3296
+#: app_ui/pages/chat.py:3305
 msgid "Maximize the chat"
 msgstr "Chat vergrößern"
 
-#: app_ui/pages/chat.py:3297
+#: app_ui/pages/chat.py:3306
 msgid "Back to the item"
 msgstr "Zurück zum Eintrag"
 
-#: app_ui/pages/chat.py:3347
+#: app_ui/pages/chat.py:3356
 msgid "Sync running — chat is locked"
 msgstr "Sync läuft — Chat ist gesperrt"
 
-#: app_ui/pages/chat.py:3365
+#: app_ui/pages/chat.py:3374
 msgid "No chat model configured"
 msgstr "Kein Chat-Modell konfiguriert"
 
-#: app_ui/pages/chat.py:3369
+#: app_ui/pages/chat.py:3378
 msgid "Set one up"
 msgstr "Jetzt einrichten"
 
-#: app_ui/pages/chat.py:3409
+#: app_ui/pages/chat.py:3418
 msgid "Crawl4AI (thorough)"
 msgstr "Crawl4AI (gründlich)"
 
-#: app_ui/pages/chat.py:3432
+#: app_ui/pages/chat.py:3441
 msgid "Max. model rounds"
 msgstr "Max. Modell-Durchläufe"
 
-#: app_ui/pages/chat.py:3451
+#: app_ui/pages/chat.py:3460
 msgid "Quick actions bar"
 msgstr "Schnellaktionsleiste"
 
-#: app_ui/pages/chat.py:3612
+#: app_ui/pages/chat.py:3621
 msgid "Attach a PDF or picture (not saved to Paperless)"
 msgstr "PDF oder Bild anhängen (wird nicht in Paperless gespeichert)"
 
-#: app_ui/pages/chat.py:3619 app_ui/pages/chat.py:3624
+#: app_ui/pages/chat.py:3628 app_ui/pages/chat.py:3633
 msgid "Message …"
 msgstr "Nachricht …"
 
-#: app_ui/pages/chat.py:3623
+#: app_ui/pages/chat.py:3632
 msgid "Message … (Shift+Enter for a new line)"
 msgstr "Nachricht … (Shift+Enter für Zeilenumbruch)"
 
-#: app_ui/pages/chat.py:3719
+#: app_ui/pages/chat.py:3728
 msgid "Back to the chat"
 msgstr "Zurück zum Chat"
 
-#: app_ui/pages/chat.py:3757
+#: app_ui/pages/chat.py:3766
 msgid "Recording — press again to stop"
 msgstr "Aufnahme — zum Beenden erneut drücken"
 
-#: app_ui/pages/chat.py:3969 app_ui/pages/chat.py:4104
-#: app_ui/pages/chat.py:4130 app_ui/pages/experts.py:139
+#: app_ui/pages/chat.py:3978 app_ui/pages/chat.py:4113
+#: app_ui/pages/chat.py:4139 app_ui/pages/experts.py:139
 #, python-brace-format
 msgid "Document #{id} not found or no access."
 msgstr "Dokument #{id} nicht gefunden oder kein Zugriff."
 
-#: app_ui/pages/chat.py:3984
+#: app_ui/pages/chat.py:3993
 #, python-brace-format
 msgid "Document #{id} cannot be displayed: {err}"
 msgstr "Dokument #{id} kann nicht angezeigt werden: {err}"
 
-#: app_ui/pages/chat.py:4011
+#: app_ui/pages/chat.py:4020
 msgid "Click a reference number in an answer to see its source here."
 msgstr ""
 "Tippe in einer Antwort auf eine Quellennummer, um die Quelle hier zu "
 "sehen."
 
-#: app_ui/pages/chat.py:4035 app_ui/pages/chat.py:4037
+#: app_ui/pages/chat.py:4044 app_ui/pages/chat.py:4046
 #, python-brace-format
 msgid "Page {n} of {total}"
 msgstr "Seite {n} von {total}"
 
-#: app_ui/pages/chat.py:4052
+#: app_ui/pages/chat.py:4061
 msgid "The passage could not be located on the page image."
 msgstr "Die Stelle ließ sich im Seitenbild nicht finden."
 
-#: app_ui/pages/chat.py:4154
+#: app_ui/pages/chat.py:4163
 msgid "Attachments"
 msgstr "Anhänge"
 
-#: app_ui/pages/chat.py:4159
+#: app_ui/pages/chat.py:4168
 msgid "The passage could not be located in the text."
 msgstr "Die Stelle ließ sich im Text nicht finden."
 
-#: app_ui/pages/chat.py:4182
+#: app_ui/pages/chat.py:4191
 msgid "No email account is set up in the settings."
 msgstr "In den Einstellungen ist kein E-Mail-Konto eingerichtet."
 
-#: app_ui/pages/chat.py:4189
+#: app_ui/pages/chat.py:4198
 msgid "This email is no longer in the mailbox."
 msgstr "Diese E-Mail ist nicht mehr im Postfach."
 
-#: app_ui/pages/chat.py:4193
+#: app_ui/pages/chat.py:4202
 msgid "No calendar is set up in the settings."
 msgstr "In den Einstellungen ist kein Kalender eingerichtet."
 
-#: app_ui/pages/chat.py:4198
+#: app_ui/pages/chat.py:4207
 msgid "This calendar entry no longer exists."
 msgstr "Diesen Kalendereintrag gibt es nicht mehr."
 
-#: app_ui/pages/chat.py:4201
+#: app_ui/pages/chat.py:4210
 #, python-brace-format
 msgid "The source could not be loaded: {e}"
 msgstr "Die Quelle konnte nicht geladen werden: {e}"
 
-#: app_ui/pages/chat.py:4211
+#: app_ui/pages/chat.py:4220
 msgid "Cc"
 msgstr "Cc"
 
-#: app_ui/pages/chat.py:4212 app_ui/pages/findings.py:965
+#: app_ui/pages/chat.py:4221 app_ui/pages/findings.py:965
 #: app_ui/pages/findings.py:2640
 msgid "Folder"
 msgstr "Ordner"
 
-#: app_ui/pages/chat.py:4218
+#: app_ui/pages/chat.py:4227
 msgid "Location"
 msgstr "Ort"
 
-#: app_ui/pages/chat.py:4218
+#: app_ui/pages/chat.py:4227
 msgid "Organizer"
 msgstr "Organisator"
 
-#: app_ui/pages/chat.py:4219 app_ui/pages/findings.py:265
+#: app_ui/pages/chat.py:4228 app_ui/pages/findings.py:265
 msgid "Status"
 msgstr "Status"
 
-#: app_ui/pages/chat.py:4274
+#: app_ui/pages/chat.py:4283
 msgid "Note could not be opened."
 msgstr "Notiz konnte nicht geöffnet werden."
 
-#: app_ui/pages/chat.py:4280
+#: app_ui/pages/chat.py:4289
 msgid "Zoom in"
 msgstr "Vergrößern"
 
-#: app_ui/pages/chat.py:4280
+#: app_ui/pages/chat.py:4289
 msgid "Zoom out"
 msgstr "Verkleinern"
 
-#: app_ui/pages/chat.py:4280
+#: app_ui/pages/chat.py:4289
 msgid "Fit"
 msgstr "Einpassen"
 
-#: app_ui/pages/chat.py:4281
+#: app_ui/pages/chat.py:4290
 msgid "Download picture"
 msgstr "Bild herunterladen"
 
-#: app_ui/pages/chat.py:4282
+#: app_ui/pages/chat.py:4291
 msgid "Show the page"
 msgstr "Seite anzeigen"
 
-#: app_ui/pages/chat.py:4282
+#: app_ui/pages/chat.py:4291
 msgid "Loading description…"
 msgstr "Beschreibung wird geladen …"
 
-#: app_ui/pages/chat.py:4594 app_ui/pages/chat.py:4609
+#: app_ui/pages/chat.py:4603 app_ui/pages/chat.py:4618
 #, python-brace-format
 msgid "About: {name}"
 msgstr "Zum Thema: {name}"
 
-#: app_ui/pages/chat.py:4599
+#: app_ui/pages/chat.py:4608
 msgid "Back to finding"
 msgstr "Zurück zur Erkenntnis"
 
-#: app_ui/pages/chat.py:4605
+#: app_ui/pages/chat.py:4614
 msgid "Remove finding from the chat"
 msgstr "Erkenntnis aus dem Chat entfernen"
 
-#: app_ui/pages/chat.py:4614
+#: app_ui/pages/chat.py:4623
 msgid "Remove dossier from the chat"
 msgstr "Dossier aus dem Chat entfernen"
 
-#: app_ui/pages/chat.py:4618
+#: app_ui/pages/chat.py:4627
 msgid "About: the findings overview"
 msgstr "Zum Thema: Übersicht der Erkenntnisse"
 
-#: app_ui/pages/chat.py:4623
+#: app_ui/pages/chat.py:4632
 msgid "Remove the overview from the chat"
 msgstr "Übersicht aus dem Chat entfernen"
 
-#: app_ui/pages/chat.py:4675
+#: app_ui/pages/chat.py:4684
 msgid "This answer is no longer in the conversation."
 msgstr "Diese Antwort ist nicht mehr im Gespräch."
 
-#: app_ui/pages/chat.py:4711 app_ui/pages/chat.py:4746
-#: app_ui/pages/chat.py:5340
+#: app_ui/pages/chat.py:4720 app_ui/pages/chat.py:4755
+#: app_ui/pages/chat.py:5349
 msgid "Nothing to save yet."
 msgstr "Noch nichts zu speichern."
 
-#: app_ui/pages/chat.py:4760
+#: app_ui/pages/chat.py:4769
 msgid "Expert scope"
 msgstr "Bereich des Experten"
 
-#: app_ui/pages/chat.py:4760
+#: app_ui/pages/chat.py:4769
 msgid "Expert briefing"
 msgstr "Briefing des Experten"
 
-#: app_ui/pages/chat.py:4760 app_ui/pages/experts.py:685
+#: app_ui/pages/chat.py:4769 app_ui/pages/experts.py:685
 #: services/briefings.py:380
 msgid "Archive map"
 msgstr "Archivkarte"
 
-#: app_ui/pages/chat.py:4761 app_ui/pages/experts.py:169
+#: app_ui/pages/chat.py:4770 app_ui/pages/experts.py:169
 #: app_ui/pages/experts.py:268 app_ui/pages/experts.py:754
 msgid "Skills"
 msgstr "Skills"
 
-#: app_ui/pages/chat.py:4768
+#: app_ui/pages/chat.py:4777
 msgid "Expert block"
 msgstr "Block des Experten"
 
-#: app_ui/pages/chat.py:4770
+#: app_ui/pages/chat.py:4779
 msgid "Personality"
 msgstr "Persönlichkeit"
 
-#: app_ui/pages/chat.py:4776
+#: app_ui/pages/chat.py:4785
 msgid "System prompt"
 msgstr "Systemprompt"
 
-#: app_ui/pages/chat.py:4777
+#: app_ui/pages/chat.py:4786
 #, python-brace-format
 msgid ""
 "The blocks below are part of it, shown on their own: they depend on you "
@@ -8927,11 +9041,11 @@ msgstr ""
 "Die Blöcke darunter gehören dazu und stehen für sich: sie hängen von dir "
 "und vom Experten{name} ab."
 
-#: app_ui/pages/chat.py:4784
+#: app_ui/pages/chat.py:4793
 msgid "Context of this question"
 msgstr "Kontext dieser Frage"
 
-#: app_ui/pages/chat.py:4786
+#: app_ui/pages/chat.py:4795
 msgid ""
 "Put in front of the question: an opened finding or dossier, pinned "
 "documents."
@@ -8939,12 +9053,12 @@ msgstr ""
 "Vor die Frage gestellt: eine geöffnete Erkenntnis oder ein Dossier, "
 "angeheftete Dokumente."
 
-#: app_ui/pages/chat.py:4789
+#: app_ui/pages/chat.py:4798
 #, python-brace-format
 msgid "Earlier messages ({n})"
 msgstr "Frühere Nachrichten ({n})"
 
-#: app_ui/pages/chat.py:4791
+#: app_ui/pages/chat.py:4800
 msgid ""
 "Only questions and answers: the tool results of earlier turns are not "
 "sent again."
@@ -8952,53 +9066,53 @@ msgstr ""
 "Nur Fragen und Antworten: Die Tool-Ergebnisse früherer Runden werden "
 "nicht erneut gesendet."
 
-#: app_ui/pages/chat.py:4793
+#: app_ui/pages/chat.py:4802
 #, python-brace-format
 msgid "Tool definitions ({n})"
 msgstr "Tool-Definitionen ({n})"
 
-#: app_ui/pages/chat.py:4820
+#: app_ui/pages/chat.py:4829
 msgid "Select text first to save only that part"
 msgstr "Vorher Text markieren, um nur diesen Teil zu speichern"
 
-#: app_ui/pages/chat.py:4834
+#: app_ui/pages/chat.py:4843
 msgid "answer.md"
 msgstr "antwort.md"
 
-#: app_ui/pages/chat.py:4851
+#: app_ui/pages/chat.py:4860
 msgid "Download answer as Markdown"
 msgstr "Antwort als Markdown herunterladen"
 
-#: app_ui/pages/chat.py:4852
+#: app_ui/pages/chat.py:4861
 msgid "Download answer as Word"
 msgstr "Antwort als Word herunterladen"
 
-#: app_ui/pages/chat.py:4860
+#: app_ui/pages/chat.py:4869
 #, python-brace-format
 msgid "Table {n} as CSV"
 msgstr "Tabelle {n} als CSV"
 
-#: app_ui/pages/chat.py:4861
+#: app_ui/pages/chat.py:4870
 msgid "Download table as CSV"
 msgstr "Tabelle als CSV herunterladen"
 
-#: app_ui/pages/chat.py:4864
+#: app_ui/pages/chat.py:4873
 msgid "Save …"
 msgstr "Speichern …"
 
-#: app_ui/pages/chat.py:4866
+#: app_ui/pages/chat.py:4875
 msgid "Continue in a new chat"
 msgstr "In neuem Chat fortsetzen"
 
-#: app_ui/pages/chat.py:4868
+#: app_ui/pages/chat.py:4877
 msgid "Use as benchmark test"
 msgstr "Als Benchmark-Test verwenden"
 
-#: app_ui/pages/chat.py:4912
+#: app_ui/pages/chat.py:4921
 msgid "Start a new conversation with this expert?"
 msgstr "Ein neues Gespräch mit diesem Experten beginnen?"
 
-#: app_ui/pages/chat.py:4913
+#: app_ui/pages/chat.py:4922
 msgid ""
 "An expert is fixed per conversation, so earlier answers cannot leak into "
 "a narrower scope."
@@ -9006,140 +9120,140 @@ msgstr ""
 "Ein Experte gilt für ein ganzes Gespräch, damit frühere Antworten nicht "
 "in einen engeren Zugriff durchsickern."
 
-#: app_ui/pages/chat.py:5013
+#: app_ui/pages/chat.py:5022
 msgid "Web search"
 msgstr "Websuche"
 
-#: app_ui/pages/chat.py:5155 app_ui/pages/chat.py:5182
-#: app_ui/pages/chat.py:5338
+#: app_ui/pages/chat.py:5164 app_ui/pages/chat.py:5191
+#: app_ui/pages/chat.py:5347
 msgid "You"
 msgstr "Du"
 
-#: app_ui/pages/chat.py:5157 app_ui/pages/chat.py:5184
+#: app_ui/pages/chat.py:5166 app_ui/pages/chat.py:5193
 msgid "Nothing to download yet."
 msgstr "Noch nichts zum Herunterladen."
 
-#: app_ui/pages/chat.py:5159
+#: app_ui/pages/chat.py:5168
 msgid "conversation.md"
 msgstr "gespraech.md"
 
-#: app_ui/pages/chat.py:5174 werkbank/v2/ui/page.py:239
+#: app_ui/pages/chat.py:5183 werkbank/v2/ui/page.py:239
 #, python-brace-format
 msgid "Could not create the Word document: {err}"
 msgstr "Word-Dokument konnte nicht erstellt werden: {err}"
 
-#: app_ui/pages/chat.py:5206
+#: app_ui/pages/chat.py:5215
 msgid "Save document to Paperless"
 msgstr "Dokument in Paperless speichern"
 
-#: app_ui/pages/chat.py:5261
+#: app_ui/pages/chat.py:5270
 msgid "Preview"
 msgstr "Vorschau"
 
-#: app_ui/pages/chat.py:5279
+#: app_ui/pages/chat.py:5288
 msgid "Creating PDF…"
 msgstr "Erstelle PDF…"
 
-#: app_ui/pages/chat.py:5295
+#: app_ui/pages/chat.py:5304
 msgid "Uploading…"
 msgstr "Lade hoch…"
 
-#: app_ui/pages/chat.py:5309
+#: app_ui/pages/chat.py:5318
 #, python-brace-format
 msgid "Saved as: {filename}"
 msgstr "Gespeichert als: {filename}"
 
-#: app_ui/pages/chat.py:5327
+#: app_ui/pages/chat.py:5336
 msgid "Save to Paperless"
 msgstr "In Paperless speichern"
 
-#: app_ui/pages/chat.py:5361
+#: app_ui/pages/chat.py:5370
 msgid "Start deep research"
 msgstr "Tiefenrecherche starten"
 
-#: app_ui/pages/chat.py:5365
+#: app_ui/pages/chat.py:5374
 msgid "Review and adjust the task, then choose the model."
 msgstr "Prüfe und passe den Auftrag an, wähle dann das Modell."
 
-#: app_ui/pages/chat.py:5373
+#: app_ui/pages/chat.py:5382
 msgid "Task"
 msgstr "Auftrag"
 
-#: app_ui/pages/chat.py:5396
+#: app_ui/pages/chat.py:5405
 msgid "Formulating the assignment…"
 msgstr "Auftrag wird formuliert …"
 
-#: app_ui/pages/chat.py:5420
+#: app_ui/pages/chat.py:5429
 msgid "Run started — open it under AI deep research."
 msgstr "Lauf gestartet — unter KI-Tiefenrecherche zu finden."
 
-#: app_ui/pages/chat.py:5433
+#: app_ui/pages/chat.py:5442
 msgid "Start task"
 msgstr "Auftrag starten"
 
-#: app_ui/pages/chat.py:5455
+#: app_ui/pages/chat.py:5464
 #, python-brace-format
 msgid "At most {n} files per message."
 msgstr "Höchstens {n} Dateien pro Nachricht."
 
-#: app_ui/pages/chat.py:5458
+#: app_ui/pages/chat.py:5467
 msgid "reading …"
 msgstr "wird gelesen …"
 
-#: app_ui/pages/chat.py:5463
+#: app_ui/pages/chat.py:5472
 #, python-brace-format
 msgid "vision model, page {d} of {t} …"
 msgstr "Vision-Modell, Seite {d} von {t} …"
 
-#: app_ui/pages/chat.py:5478
+#: app_ui/pages/chat.py:5487
 msgid "could not be read"
 msgstr "konnte nicht gelesen werden"
 
-#: app_ui/pages/chat.py:5482
+#: app_ui/pages/chat.py:5491
 msgid "shortened"
 msgstr "gekürzt"
 
-#: app_ui/pages/chat.py:5627
+#: app_ui/pages/chat.py:5636
 msgid "The previous answer is still being written."
 msgstr "Die vorige Antwort wird noch geschrieben."
 
-#: app_ui/pages/chat.py:5653
+#: app_ui/pages/chat.py:5662
 msgid "The attached file is still being read."
 msgstr "Die angehängte Datei wird noch gelesen."
 
-#: app_ui/pages/chat.py:5660
+#: app_ui/pages/chat.py:5669
 msgid "No chat model configured — add one in Settings > AI Models."
 msgstr ""
 "Kein Chat-Modell konfiguriert — füge eines unter Einstellungen > KI-"
 "Modelle hinzu."
 
-#: app_ui/pages/chat.py:5665
+#: app_ui/pages/chat.py:5674
 msgid "Sync is currently running — please wait"
 msgstr "Sync läuft gerade — bitte warten"
 
-#: app_ui/pages/chat.py:5704
+#: app_ui/pages/chat.py:5713
 msgid "What is in this document?"
 msgstr "Was steht in diesem Dokument?"
 
-#: app_ui/pages/chat.py:5761
+#: app_ui/pages/chat.py:5770
 msgid "📓 Synchronizing vault …"
 msgstr "📓 Vault wird synchronisiert …"
 
-#: app_ui/pages/chat.py:5886
+#: app_ui/pages/chat.py:5895
 #, python-brace-format
 msgid "{n} calls"
 msgstr "{n} Aufrufe"
 
-#: app_ui/pages/chat.py:5950
+#: app_ui/pages/chat.py:5959
 msgid "No model configured — please set one up in Settings > AI Models."
 msgstr "Kein Modell konfiguriert — bitte in Einstellungen > KI-Modelle einrichten."
 
-#: app_ui/pages/chat.py:6021
+#: app_ui/pages/chat.py:6030
 #, python-brace-format
 msgid "The model host is starting… {s} s"
 msgstr "Der Modell-Rechner startet … {s} s"
 
-#: app_ui/pages/chat.py:6041
+#: app_ui/pages/chat.py:6050
 #, python-brace-format
 msgid ""
 "The model host {host} does not answer. Switch it on, or pick another "
@@ -9148,16 +9262,16 @@ msgstr ""
 "Der Modell-Rechner {host} antwortet nicht. Schalte ihn ein oder wähle für"
 " diesen Chat ein anderes Modell."
 
-#: app_ui/pages/chat.py:6090 app_ui/pages/chat.py:6091
-#: app_ui/pages/chat.py:6138
+#: app_ui/pages/chat.py:6099 app_ui/pages/chat.py:6100
+#: app_ui/pages/chat.py:6147
 msgid "💭 Thinking …"
 msgstr "💭 Denkt nach …"
 
-#: app_ui/pages/chat.py:6097
+#: app_ui/pages/chat.py:6106
 msgid "✍️ Writing the answer …"
 msgstr "✍️ Schreibt die Antwort …"
 
-#: app_ui/pages/chat.py:6187
+#: app_ui/pages/chat.py:6196
 #, python-brace-format
 msgid ""
 "{model} runs partly on the CPU of its host ({pct} %), which makes it "
@@ -9168,13 +9282,13 @@ msgstr ""
 "dadurch langsam: {others} belegen ebenfalls Platz im Speicher der GPU. "
 "Sie zu entladen macht es schneller."
 
-#: app_ui/pages/chat.py:6271
+#: app_ui/pages/chat.py:6280
 msgid "The model ended without an answer. Please send your message again."
 msgstr ""
 "Das Modell hat ohne Antwort aufgehört. Bitte schick deine Nachricht noch "
 "einmal."
 
-#: app_ui/pages/chat.py:6362
+#: app_ui/pages/chat.py:6371
 msgid "The answer is still being written …"
 msgstr "Die Antwort wird noch geschrieben …"
 
@@ -9231,24 +9345,24 @@ msgstr "November"
 msgid "December"
 msgstr "Dezember"
 
-#: app_ui/pages/dashboard.py:411
+#: app_ui/pages/dashboard.py:423
 #, python-brace-format
 msgid "{n} terms from your documents for your glossary"
 msgstr "{n} Begriffe aus Ihren Dokumenten für Ihr Glossar"
 
-#: app_ui/pages/dashboard.py:413 werkbank/v2/ui/page.py:490
+#: app_ui/pages/dashboard.py:425 werkbank/v2/ui/page.py:490
 msgid "Review"
 msgstr "Prüfen"
 
-#: app_ui/pages/dashboard.py:434
+#: app_ui/pages/dashboard.py:446
 msgid "New documents are now read with Hybrid."
 msgstr "Neue Dokumente werden jetzt mit Hybrid gelesen."
 
-#: app_ui/pages/dashboard.py:441
+#: app_ui/pages/dashboard.py:453
 msgid "New: read documents with Hybrid"
 msgstr "Neu: Dokumente mit Hybrid lesen"
 
-#: app_ui/pages/dashboard.py:443
+#: app_ui/pages/dashboard.py:455
 msgid ""
 "Docling reads text, tables and scans; only difficult pages and pictures "
 "go to the vision model. Documents already read stay as they are; to read "
@@ -9259,80 +9373,80 @@ msgstr ""
 "sind; um sie neu zu lesen, erlaube es unter Admin > Dokumente einlesen "
 "und öffne dann „Übersicht“."
 
-#: app_ui/pages/dashboard.py:451
+#: app_ui/pages/dashboard.py:463
 msgid "Keep as is"
 msgstr "So lassen"
 
-#: app_ui/pages/dashboard.py:453
+#: app_ui/pages/dashboard.py:465
 msgid "Switch to Hybrid"
 msgstr "Auf Hybrid umstellen"
 
-#: app_ui/pages/dashboard.py:477
+#: app_ui/pages/dashboard.py:489
 msgid "Loading..."
 msgstr "Lade..."
 
-#: app_ui/pages/dashboard.py:481 app_ui/pages/dashboard.py:1096
+#: app_ui/pages/dashboard.py:493 app_ui/pages/dashboard.py:1110
 #, python-brace-format
 msgid "Last sync: {ts}"
 msgstr "Letzter Sync: {ts}"
 
-#: app_ui/pages/dashboard.py:496
+#: app_ui/pages/dashboard.py:508
 msgid "Brain vault"
 msgstr "Brain-Vault"
 
-#: app_ui/pages/dashboard.py:503
+#: app_ui/pages/dashboard.py:515
 msgid "Tidy up memory"
 msgstr "Gedächtnis aufräumen"
 
-#: app_ui/pages/dashboard.py:507
+#: app_ui/pages/dashboard.py:519
 msgid "Analyze and clean up memory"
 msgstr "Gedächtnis analysieren und bereinigen"
 
-#: app_ui/pages/dashboard.py:518
+#: app_ui/pages/dashboard.py:530
 msgid "System status"
 msgstr "Systemstatus"
 
-#: app_ui/pages/dashboard.py:528
+#: app_ui/pages/dashboard.py:540
 msgid "Local inference"
 msgstr "Lokale Inferenz"
 
-#: app_ui/pages/dashboard.py:534
+#: app_ui/pages/dashboard.py:546
 msgid "SearXNG (web search)"
 msgstr "SearXNG (Websuche)"
 
-#: app_ui/pages/dashboard.py:536
+#: app_ui/pages/dashboard.py:548
 msgid "Whisper (transcription)"
 msgstr "Whisper (Transkription)"
 
-#: app_ui/pages/dashboard.py:538
+#: app_ui/pages/dashboard.py:550
 msgid "Proactive worker"
 msgstr "Proaktiver Worker"
 
-#: app_ui/pages/dashboard.py:563
+#: app_ui/pages/dashboard.py:575
 msgid "Activity of the last two weeks"
 msgstr "Aktivität der letzten zwei Wochen"
 
-#: app_ui/pages/dashboard.py:603
+#: app_ui/pages/dashboard.py:615
 msgid "Optional services"
 msgstr "Optionale Dienste"
 
-#: app_ui/pages/dashboard.py:620 app_ui/pages/settings.py:751
+#: app_ui/pages/dashboard.py:632 app_ui/pages/settings.py:751
 msgid "Email (IMAP)"
 msgstr "E-Mail (IMAP)"
 
-#: app_ui/pages/dashboard.py:638
+#: app_ui/pages/dashboard.py:650
 msgid "Deadlines"
 msgstr "Fristen"
 
-#: app_ui/pages/dashboard.py:664
+#: app_ui/pages/dashboard.py:676
 msgid "Calendar & deadlines"
 msgstr "Kalender & Fristen"
 
-#: app_ui/pages/dashboard.py:732
+#: app_ui/pages/dashboard.py:744
 msgid "No longer in Paperless."
 msgstr "Nicht mehr in Paperless."
 
-#: app_ui/pages/dashboard.py:818
+#: app_ui/pages/dashboard.py:830
 msgid ""
 "No model configured for dreaming. Please set one in Settings > Memory "
 "maintenance."
@@ -9340,185 +9454,181 @@ msgstr ""
 "Kein Modell für Träumen konfiguriert. Bitte in Einstellungen > "
 "Gedächtnis-Pflege einstellen."
 
-#: app_ui/pages/dashboard.py:827
+#: app_ui/pages/dashboard.py:839
 msgid "No memory entries available."
 msgstr "Keine Gedächtniseinträge vorhanden."
 
-#: app_ui/pages/dashboard.py:840
+#: app_ui/pages/dashboard.py:852
 msgid "Error during memory analysis"
 msgstr "Fehler bei Gedächtnis-Analyse"
 
-#: app_ui/pages/dashboard.py:861
+#: app_ui/pages/dashboard.py:873
 msgid "Memory analysis"
 msgstr "Gedächtnis-Analyse"
 
-#: app_ui/pages/dashboard.py:864
+#: app_ui/pages/dashboard.py:876
 msgid "No actions suggested."
 msgstr "Keine Maßnahmen vorgeschlagen."
 
-#: app_ui/pages/dashboard.py:867
+#: app_ui/pages/dashboard.py:879
 msgid "LLM response (debug)"
 msgstr "LLM-Antwort (Debug)"
 
-#: app_ui/pages/dashboard.py:888
+#: app_ui/pages/dashboard.py:900
 msgid "Memory cleanup"
 msgstr "Gedächtnis-Bereinigung"
 
-#: app_ui/pages/dashboard.py:892
+#: app_ui/pages/dashboard.py:904
 #, python-brace-format
 msgid "{n} actions suggested — deselect to skip"
 msgstr "{n} Maßnahmen vorgeschlagen — abwählen um zu überspringen"
 
-#: app_ui/pages/dashboard.py:912
+#: app_ui/pages/dashboard.py:924
 msgid "🗑 Delete"
 msgstr "🗑 Löschen"
 
-#: app_ui/pages/dashboard.py:913
+#: app_ui/pages/dashboard.py:925
 msgid "✏️ Update"
 msgstr "✏️ Aktualisieren"
 
-#: app_ui/pages/dashboard.py:915
+#: app_ui/pages/dashboard.py:927
 msgid "🏷️ Update tags"
 msgstr "🏷️ Tags aktualisieren"
 
-#: app_ui/pages/dashboard.py:933
+#: app_ui/pages/dashboard.py:945
 #, python-brace-format
 msgid "Current: {text}"
 msgstr "Aktuell: {text}"
 
-#: app_ui/pages/dashboard.py:940
+#: app_ui/pages/dashboard.py:952
 #, python-brace-format
 msgid "New: {text}"
 msgstr "Neu: {text}"
 
-#: app_ui/pages/dashboard.py:951
+#: app_ui/pages/dashboard.py:963
 #, python-brace-format
 msgid "Tags old: {tags}"
 msgstr "Tags alt: {tags}"
 
-#: app_ui/pages/dashboard.py:954
+#: app_ui/pages/dashboard.py:966
 #, python-brace-format
 msgid "Tags new: {tags}"
 msgstr "Tags neu: {tags}"
 
-#: app_ui/pages/dashboard.py:963
+#: app_ui/pages/dashboard.py:975
 msgid "No actions selected."
 msgstr "Keine Maßnahmen ausgewählt."
 
-#: app_ui/pages/dashboard.py:971
+#: app_ui/pages/dashboard.py:983
 #, python-brace-format
 msgid "Cleanup complete: {d} deleted, {u} updated."
 msgstr "Bereinigung abgeschlossen: {d} gelöscht, {u} aktualisiert."
 
-#: app_ui/pages/dashboard.py:986
+#: app_ui/pages/dashboard.py:998
 msgid "Run selected"
 msgstr "Ausgewählte ausführen"
 
-#: app_ui/pages/dashboard.py:1005 app_ui/pages/dashboard.py:1035
-#: app_ui/pages/dashboard.py:1039
+#: app_ui/pages/dashboard.py:1017 app_ui/pages/dashboard.py:1047
+#: app_ui/pages/dashboard.py:1051
 msgid "Offline"
 msgstr "Offline"
 
-#: app_ui/pages/dashboard.py:1008 app_ui/pages/dashboard.py:1039
+#: app_ui/pages/dashboard.py:1020 app_ui/pages/dashboard.py:1051
 msgid "Online"
 msgstr "Online"
 
-#: app_ui/pages/dashboard.py:1009
+#: app_ui/pages/dashboard.py:1021
 msgid "Asleep — wakes on request"
 msgstr "Schläft — wacht bei Bedarf auf"
 
-#: app_ui/pages/dashboard.py:1009
+#: app_ui/pages/dashboard.py:1021
 msgid "Waking up…"
 msgstr "Weckt auf…"
 
-#: app_ui/pages/dashboard.py:1010
+#: app_ui/pages/dashboard.py:1022
 msgid "Shutting down…"
 msgstr "Fährt herunter…"
 
-#: app_ui/pages/dashboard.py:1024
+#: app_ui/pages/dashboard.py:1036
 #, python-brace-format, python-format
 msgid "{pct} % indexed in ChromaDB"
 msgstr "{pct} % in ChromaDB indexiert"
 
-#: app_ui/pages/dashboard.py:1027
+#: app_ui/pages/dashboard.py:1039
 msgid "Paperless not reachable"
 msgstr "Paperless nicht erreichbar"
 
-#: app_ui/pages/dashboard.py:1031
+#: app_ui/pages/dashboard.py:1043
 msgid "Running"
 msgstr "Läuft"
 
-#: app_ui/pages/dashboard.py:1031
+#: app_ui/pages/dashboard.py:1043
 msgid "No sign of life"
 msgstr "Kein Lebenszeichen"
 
-#: app_ui/pages/dashboard.py:1042
+#: app_ui/pages/dashboard.py:1054
 #, python-brace-format
 msgid "{n} docs"
 msgstr "{n} Docs"
 
-#: app_ui/pages/dashboard.py:1063
+#: app_ui/pages/dashboard.py:1075
 #, python-brace-format
 msgid "{up} of {n} online"
 msgstr "{up} von {n} online"
 
-#: app_ui/pages/dashboard.py:1140 app_ui/pages/dashboard.py:1142
-#: app_ui/pages/dashboard.py:1155
+#: app_ui/pages/dashboard.py:1156 app_ui/pages/dashboard.py:1158
+#: app_ui/pages/dashboard.py:1171
 msgid "Not configured"
 msgstr "Nicht konfiguriert"
 
-#: app_ui/pages/dashboard.py:1151
+#: app_ui/pages/dashboard.py:1167
 #, python-brace-format
 msgid "iCal ({n} calendars)"
 msgstr "iCal ({n} Kalender)"
 
-#: app_ui/pages/dashboard.py:1226
+#: app_ui/pages/dashboard.py:1242
 msgid "upcoming"
 msgstr "bevorstehend"
 
-#: app_ui/pages/dashboard.py:1228
+#: app_ui/pages/dashboard.py:1244
 #, python-brace-format
 msgid "{n} overdue"
 msgstr "{n} überfällig"
 
-#: app_ui/pages/dashboard.py:1230
+#: app_ui/pages/dashboard.py:1246
 msgid "Show overdue deadlines only"
 msgstr "Nur überfällige Fristen anzeigen"
 
-#: app_ui/pages/dashboard.py:1329
+#: app_ui/pages/dashboard.py:1345
 msgid "No deadlines found."
 msgstr "Keine Fristen gefunden."
 
-#: app_ui/pages/dashboard.py:1340
+#: app_ui/pages/dashboard.py:1356
 msgid "Overdue only"
 msgstr "Nur überfällige"
 
-#: app_ui/pages/dashboard.py:1355
+#: app_ui/pages/dashboard.py:1371
 #, python-brace-format
 msgid "{n} hidden"
 msgstr "{n} ausgeblendet"
 
-#: app_ui/pages/dashboard.py:1358
+#: app_ui/pages/dashboard.py:1374
 msgid "Show"
 msgstr "Einblenden"
 
-#: app_ui/pages/dashboard.py:1358 app_ui/pages/dashboard.py:1408
-msgid "Hide"
-msgstr "Ausblenden"
-
-#: app_ui/pages/dashboard.py:1391
+#: app_ui/pages/dashboard.py:1407
 msgid "Uncertain"
 msgstr "Unsicher"
 
-#: app_ui/pages/dashboard.py:1408
+#: app_ui/pages/dashboard.py:1424
 msgid "Show again"
 msgstr "Wieder anzeigen"
 
-#: app_ui/pages/dashboard.py:1436
+#: app_ui/pages/dashboard.py:1452
 msgid "Doc"
 msgstr "Dok"
 
-#: app_ui/pages/dashboard.py:1465
+#: app_ui/pages/dashboard.py:1481
 #, python-brace-format
 msgid "Page {page} / {total}  ·  {count} entries"
 msgstr "Seite {page} / {total}  ·  {count} Einträge"
@@ -11489,11 +11599,11 @@ msgstr ""
 "Paperless-ngx hat mit einem Fehler geantwortet. Prüfe dessen Logs und ob "
 "{url} wirklich eine Paperless-Instanz ist."
 
-#: app_ui/pages/login.py:91 app_ui/pages/login.py:307
+#: app_ui/pages/login.py:91 app_ui/pages/login.py:308
 msgid "Too many attempts. Wait a few minutes and try again."
 msgstr "Zu viele Versuche. Warte ein paar Minuten und versuch es dann noch einmal."
 
-#: app_ui/pages/login.py:92 app_ui/pages/login.py:438
+#: app_ui/pages/login.py:92 app_ui/pages/login.py:439
 msgid "Signing in with the password is turned off."
 msgstr "Die Anmeldung mit Passwort ist ausgeschaltet."
 
@@ -11527,8 +11637,8 @@ msgstr ""
 "Anmeldung endet dann nach 12 Stunden. Nur ein Gerät, das angemeldet "
 "bleibt, kann ein anderes Gerät bestätigen."
 
-#: app_ui/pages/login.py:226 app_ui/pages/login.py:395
-#: app_ui/pages/login.py:461
+#: app_ui/pages/login.py:226 app_ui/pages/login.py:396
+#: app_ui/pages/login.py:462
 msgid "Sign in"
 msgstr "Anmelden"
 
@@ -11577,20 +11687,20 @@ msgstr "Mit Passkey anmelden"
 msgid "or"
 msgstr "oder"
 
-#: app_ui/pages/login.py:260 app_ui/pages/login.py:288
+#: app_ui/pages/login.py:260 app_ui/pages/login.py:289
 msgid "Email me a code"
 msgstr "Code per E-Mail"
 
-#: app_ui/pages/login.py:263 app_ui/pages/login.py:288
-#: app_ui/pages/login.py:403
+#: app_ui/pages/login.py:263 app_ui/pages/login.py:289
+#: app_ui/pages/login.py:404
 msgid "Approve on another device"
 msgstr "Auf einem anderen Gerät bestätigen"
 
-#: app_ui/pages/login.py:268
+#: app_ui/pages/login.py:269
 msgid "First time here? Sign in with your Paperless API token"
 msgstr "Zum ersten Mal hier? Mit deinem Paperless-API-Token anmelden"
 
-#: app_ui/pages/login.py:277
+#: app_ui/pages/login.py:278
 msgid ""
 "Your Paperless API token always works. Avoid it on a network you do not "
 "trust."
@@ -11598,41 +11708,41 @@ msgstr ""
 "Dein Paperless-API-Token funktioniert immer. Vermeide es in einem Netz, "
 "dem du nicht traust."
 
-#: app_ui/pages/login.py:279 app_ui/pages/login.py:319
+#: app_ui/pages/login.py:280 app_ui/pages/login.py:320
 msgid "Sign in with your API token"
 msgstr "Mit deinem API-Token anmelden"
 
-#: app_ui/pages/login.py:281
+#: app_ui/pages/login.py:282
 msgid "Sign in with your password"
 msgstr "Mit deinem Passwort anmelden"
 
-#: app_ui/pages/login.py:283
+#: app_ui/pages/login.py:284
 msgid "Can't use any of these?"
 msgstr "Nichts davon möglich?"
 
-#: app_ui/pages/login.py:290
+#: app_ui/pages/login.py:291
 msgid "Paperless username"
 msgstr "Paperless-Benutzername"
 
-#: app_ui/pages/login.py:298
+#: app_ui/pages/login.py:299
 msgid "Enter your Paperless username."
 msgstr "Gib deinen Paperless-Benutzernamen ein."
 
-#: app_ui/pages/login.py:321
+#: app_ui/pages/login.py:322
 #, python-brace-format
 msgid "You are {name}."
 msgstr "Du bist {name}."
 
-#: app_ui/pages/login.py:323
+#: app_ui/pages/login.py:324
 msgid "Continue to sign in as this Paperless user."
 msgstr "Weiter, um dich als dieser Paperless-Nutzer anzumelden."
 
-#: app_ui/pages/login.py:335 app_ui/pages/login.py:367
-#: app_ui/pages/login.py:495
+#: app_ui/pages/login.py:336 app_ui/pages/login.py:368
+#: app_ui/pages/login.py:496
 msgid "This token is not valid."
 msgstr "Dieses Token ist ungültig."
 
-#: app_ui/pages/login.py:346
+#: app_ui/pages/login.py:347
 msgid ""
 "In Paperless-ngx: your name at the top right → My Profile → API Auth "
 "Token. Copy it and paste it here."
@@ -11640,7 +11750,7 @@ msgstr ""
 "In Paperless-ngx: dein Name oben rechts → Mein Profil → API-Auth-Token. "
 "Kopiere es und füge es hier ein."
 
-#: app_ui/pages/login.py:351
+#: app_ui/pages/login.py:352
 msgid ""
 "Avoid this on a network you do not trust (a company or hotel network): "
 "whoever can read the connection could copy the token. Passkeys and codes "
@@ -11650,15 +11760,15 @@ msgstr ""
 " Wer die Verbindung mitlesen kann, könnte das Token kopieren. Passkeys "
 "und Codes lassen sich nicht wiederverwenden."
 
-#: app_ui/pages/login.py:361
+#: app_ui/pages/login.py:362
 msgid "Paste your API token first."
 msgstr "Füge zuerst dein API-Token ein."
 
-#: app_ui/pages/login.py:379
+#: app_ui/pages/login.py:380
 msgid "Sign-in code"
 msgstr "Anmeldecode"
 
-#: app_ui/pages/login.py:380
+#: app_ui/pages/login.py:381
 #, python-brace-format
 msgid ""
 "If {name} has a confirmed email address, a code is on its way. It works "
@@ -11667,11 +11777,11 @@ msgstr ""
 "Wenn {name} eine bestätigte E-Mail-Adresse hat, ist ein Code unterwegs. "
 "Er gilt einmal, 5 Minuten lang."
 
-#: app_ui/pages/login.py:405
+#: app_ui/pages/login.py:406
 msgid "The request has expired."
 msgstr "Die Anfrage ist abgelaufen."
 
-#: app_ui/pages/login.py:409
+#: app_ui/pages/login.py:410
 #, python-brace-format
 msgid ""
 "Open PaperlessBrain on a device where you are signed in (and stayed "
@@ -11680,43 +11790,43 @@ msgstr ""
 "Öffne PaperlessBrain auf einem Gerät, auf dem du angemeldet bist (und "
 "angemeldet geblieben bist). Es fragt, ob du das bist – wähle dort {n}."
 
-#: app_ui/pages/login.py:412
+#: app_ui/pages/login.py:413
 msgid "Waiting … (2 minutes)"
 msgstr "Warte … (2 Minuten)"
 
-#: app_ui/pages/login.py:418
+#: app_ui/pages/login.py:419
 msgid "The request has expired. Start again."
 msgstr "Die Anfrage ist abgelaufen. Starte neu."
 
-#: app_ui/pages/login.py:422
+#: app_ui/pages/login.py:423
 msgid "The request was declined."
 msgstr "Die Anfrage wurde abgelehnt."
 
-#: app_ui/pages/login.py:436
+#: app_ui/pages/login.py:437
 msgid "Paperless login"
 msgstr "Paperless-Anmeldung"
 
-#: app_ui/pages/login.py:441 app_ui/pages/settings.py:862
+#: app_ui/pages/login.py:442 app_ui/pages/settings.py:862
 msgid "Username"
 msgstr "Benutzername"
 
-#: app_ui/pages/login.py:443 app_ui/pages/settings.py:865
+#: app_ui/pages/login.py:444 app_ui/pages/settings.py:865
 msgid "Password"
 msgstr "Passwort"
 
-#: app_ui/pages/login.py:450
+#: app_ui/pages/login.py:451
 msgid "Please enter username and password."
 msgstr "Bitte Benutzername und Passwort eingeben."
 
-#: app_ui/pages/login.py:459
+#: app_ui/pages/login.py:460
 msgid "Login failed. Please check your details."
 msgstr "Anmeldung fehlgeschlagen. Bitte prüfen."
 
-#: app_ui/pages/login.py:479 app_ui/pages/login.py:543
+#: app_ui/pages/login.py:480 app_ui/pages/login.py:544
 msgid "Your Paperless token changed"
 msgstr "Dein Paperless-Token hat sich geändert"
 
-#: app_ui/pages/login.py:480
+#: app_ui/pages/login.py:481
 #, python-brace-format
 msgid ""
 "Paperless no longer accepts the API token stored for {name} — it was "
@@ -11727,11 +11837,11 @@ msgstr ""
 "es wurde wohl neu erzeugt. Füge das neue ein (Paperless → Mein Profil → "
 "API-Auth-Token)."
 
-#: app_ui/pages/login.py:482
+#: app_ui/pages/login.py:483
 msgid "New API token"
 msgstr "Neues API-Token"
 
-#: app_ui/pages/login.py:544
+#: app_ui/pages/login.py:545
 msgid ""
 "These were set up with the old token. A token is usually replaced because"
 " it leaked — keep only what you recognise. The rest is removed."
@@ -11740,16 +11850,16 @@ msgstr ""
 "ersetzt, weil es nach außen gelangt ist – behalte nur, was du "
 "wiedererkennst. Der Rest wird entfernt."
 
-#: app_ui/pages/login.py:568
+#: app_ui/pages/login.py:569
 msgid "Keep the ticked ones"
 msgstr "Angehakte behalten"
 
-#: app_ui/pages/login.py:573
+#: app_ui/pages/login.py:574
 #, python-brace-format
 msgid "Welcome, {name}"
 msgstr "Willkommen, {name}"
 
-#: app_ui/pages/login.py:574
+#: app_ui/pages/login.py:575
 msgid ""
 "Your API token is stored on this server, sealed. You will not need it "
 "again unless you lose every other way to sign in."
@@ -11757,11 +11867,11 @@ msgstr ""
 "Dein API-Token liegt verschlüsselt auf diesem Server. Du brauchst es erst"
 " wieder, wenn du jede andere Art der Anmeldung verlierst."
 
-#: app_ui/pages/login.py:579
+#: app_ui/pages/login.py:580
 msgid "Create a passkey for this device?"
 msgstr "Einen Passkey für dieses Gerät anlegen?"
 
-#: app_ui/pages/login.py:580
+#: app_ui/pages/login.py:581
 msgid ""
 "Next time you sign in with your fingerprint, face or device PIN — nothing"
 " anyone could copy and reuse. Skip it on a device that is not yours."
@@ -11770,35 +11880,35 @@ msgstr ""
 "PIN an – nichts, was jemand kopieren und wiederverwenden könnte. Lass es "
 "auf einem Gerät aus, das nicht dir gehört."
 
-#: app_ui/pages/login.py:594
+#: app_ui/pages/login.py:595
 msgid "Creating the passkey did not work. Try again in Settings → Sign-in."
 msgstr ""
 "Der Passkey konnte nicht angelegt werden. Versuch es noch einmal unter "
 "Einstellungen → Anmeldung."
 
-#: app_ui/pages/login.py:597
+#: app_ui/pages/login.py:598
 msgid "Create passkey"
 msgstr "Passkey anlegen"
 
-#: app_ui/pages/login.py:603
+#: app_ui/pages/login.py:604
 msgid "Not asked again. Settings → Sign-in turns it back on."
 msgstr ""
 "Wird nicht mehr gefragt. Unter Einstellungen → Anmeldung lässt es sich "
 "wieder einschalten."
 
-#: app_ui/pages/login.py:606
+#: app_ui/pages/login.py:607
 msgid "Don't ask again"
 msgstr "Nicht mehr fragen"
 
-#: app_ui/pages/login.py:615
+#: app_ui/pages/login.py:616
 msgid "More ways to sign in"
 msgstr "Weitere Wege zur Anmeldung"
 
-#: app_ui/pages/login.py:617
+#: app_ui/pages/login.py:618
 msgid "• Email codes: add your address in Settings → Sign-in."
 msgstr "• E-Mail-Codes: Trage deine Adresse unter Einstellungen → Anmeldung ein."
 
-#: app_ui/pages/login.py:618
+#: app_ui/pages/login.py:619
 msgid ""
 "• Approve on another device: once you are signed in on a second device "
 "and stayed signed in there, a new device can ask it."
@@ -11807,7 +11917,7 @@ msgstr ""
 "angemeldet und dort angemeldet geblieben bist, kann ein neues Gerät dort "
 "nachfragen."
 
-#: app_ui/pages/login.py:620
+#: app_ui/pages/login.py:621
 msgid ""
 "• Your API token always works, but avoid typing it on networks you do not"
 " trust."
@@ -11846,10 +11956,6 @@ msgstr "Startseite"
 #: app_ui/pages/settings.py:122
 msgid "Push AI extracted text to Paperless-ngx"
 msgstr "KI-extrahierten Text an Paperless-ngx übertragen"
-
-#: app_ui/pages/settings.py:148
-msgid "Voice memos"
-msgstr "Sprachmemos"
 
 #: app_ui/pages/settings.py:149
 msgid "Speak a memo; it is filed into your vault as Markdown"
@@ -14442,3 +14548,4 @@ msgstr "nicht erfüllt"
 #~ "Abgelegt. Es läuft schon ein anderer "
 #~ "Vorgang – das Dokument wartet unter "
 #~ "„Neue Dokumente einlesen“."
+

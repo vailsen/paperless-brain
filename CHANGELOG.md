@@ -7,6 +7,22 @@ Versioning is [semantic](https://semver.org/) from `v0.2.0` onward.
 
 ## [Unreleased]
 
+## [0.31.0] — 2026-12-30
+
+### Added
+
+- **First steps on the dashboard**: a new user sees what is still missing (a model,
+  the chat model, the model that reads documents, the first reading), each with a
+  button to the right place. Steps tick themselves off. The card can be hidden and
+  comes back from "?" in the header; an installation already set up never shows it.
+
+### Changed
+
+- **Benchmark: "Best setting only" also applies to "Where models differ"**, so the
+  table shows one column per model.
+- **The chat without a model says so** and links to the AI models, instead of asking
+  what you would like to know.
+
 ## [0.30.1] — 2026-12-29
 
 ### Added

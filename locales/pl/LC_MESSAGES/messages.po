@@ -7098,13 +7098,8 @@ msgid "Best setting only"
 msgstr "Tylko najlepsze ustawienie"
 
 #: app_ui/pages/benchmark.py:1306
-msgid ""
-"Show each model once, with the setting (temperature, thinking) that scored "
-"highest; the chart and the tables below keep every setting."
-msgstr ""
-"Pokaż każdy model raz, z ustawieniami (temperatura, rozumowanie), które "
-"uzyskały najwyższy wynik; wykres i tabele poniżej zachowują wszystkie "
-"warianty."
+msgid "Show each model once, with the setting (temperature, thinking) that scored highest, here and under “Where models differ”. The chart and “Settings by model” keep every setting."
+msgstr "Pokaż każdy model raz, z ustawieniami (temperatura, rozumowanie), które uzyskały najwyższy wynik, tutaj i w sekcji „Różnice między modelami”. Wykres i „Ustawienia według modelu” zachowują wszystkie warianty."
 
 #: app_ui/pages/benchmark.py:1309
 msgid "Group by model"
@@ -12937,6 +12932,90 @@ msgstr "Ktoś inny rozmawia teraz z {model}, dlatego ta rozmowa też zaczyna si�
 
 msgid "No passkey was used. If this device has none yet, sign in another way and add one in Settings → Sign-in."
 msgstr "Nie użyto klucza dostępu. Jeśli to urządzenie jeszcze go nie ma, zaloguj się w inny sposób i dodaj go w Ustawienia → Logowanie."
+
+#: app_ui/first_steps.py
+msgid "Passkey"
+msgstr "Klucz dostępu"
+
+#: app_ui/first_steps.py
+msgid "Model for memory maintenance"
+msgstr "Model do porządkowania pamięci"
+
+#: app_ui/first_steps.py
+msgid "Add an AI model"
+msgstr "Dodaj model AI"
+
+#: app_ui/first_steps.py
+msgid "Local or cloud, any OpenAI- or Anthropic-compatible service. It answers in the chat."
+msgstr "Lokalnie lub w chmurze, dowolna usługa zgodna z OpenAI lub Anthropic. Odpowiada w czacie."
+
+#: app_ui/first_steps.py
+msgid "Choose the chat model"
+msgstr "Wybierz model czatu"
+
+#: app_ui/first_steps.py
+msgid "The model a new conversation starts with, under “Model per task”."
+msgstr "Model, z którym zaczyna się nowa rozmowa, w sekcji „Model dla każdego zadania”."
+
+#: app_ui/first_steps.py
+msgid "Choose the model that reads documents"
+msgstr "Wybierz model odczytujący dokumenty"
+
+#: app_ui/first_steps.py
+msgid "One for the whole installation. It needs image input."
+msgstr "Jeden dla całej instalacji. Musi obsługiwać obrazy."
+
+#: app_ui/first_steps.py
+msgid "Read your documents"
+msgstr "Odczytaj swoje dokumenty"
+
+#: app_ui/first_steps.py
+msgid "Press “Read” in the documents card below. The chat can only search what has been read."
+msgstr "Naciśnij „Read” na karcie dokumentów poniżej. Czat przeszukuje tylko to, co zostało odczytane."
+
+#: app_ui/first_steps.py
+msgid "Reading documents is not set up yet"
+msgstr "Odczytywanie dokumentów nie jest jeszcze skonfigurowane"
+
+#: app_ui/first_steps.py
+msgid "Your admin still has to choose the model that reads documents."
+msgstr "Administrator musi jeszcze wybrać model odczytujący dokumenty."
+
+#: app_ui/first_steps.py
+msgid "No admin is named yet: set ADMIN_USERS in the server's .env and restart."
+msgstr "Nie wskazano jeszcze administratora: ustaw ADMIN_USERS w pliku .env serwera i uruchom ponownie."
+
+#: app_ui/first_steps.py
+msgid "You are set up"
+msgstr "Wszystko gotowe"
+
+#: app_ui/first_steps.py
+msgid "First steps"
+msgstr "Pierwsze kroki"
+
+#: app_ui/first_steps.py
+msgid "Everything needed is in place. The rest is optional."
+msgstr "Wszystko, co potrzebne, jest skonfigurowane. Reszta jest opcjonalna."
+
+#: app_ui/first_steps.py
+msgid "What PaperlessBrain needs before it can answer from your documents."
+msgstr "Czego PaperlessBrain potrzebuje, zanim odpowie na podstawie Twoich dokumentów."
+
+#: app_ui/first_steps.py
+msgid "You find it again under “?” in the header."
+msgstr "Znajdziesz je ponownie pod „?” w nagłówku."
+
+#: app_ui/first_steps.py
+msgid "Optional:"
+msgstr "Opcjonalnie:"
+
+#: app_ui/first_steps.py
+msgid "Show the first steps"
+msgstr "Pokaż pierwsze kroki"
+
+#: app_ui/first_steps.py
+msgid "Hello! I am your document assistant. Before I can answer, add an AI model in the settings."
+msgstr "Cześć! Jestem Twoim asystentem dokumentów. Zanim odpowiem, dodaj model AI w ustawieniach."
 
 #~ msgid "tool-history.md"
 #~ msgstr "tool-history.md"

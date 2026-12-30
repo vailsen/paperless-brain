@@ -123,7 +123,7 @@ curl -o .env $BASE/.env.example   # fill in: PAPERLESS_URL, PAPERLESS_SUPERUSER_
 docker compose up -d              # pulls the prebuilt image from GHCR
 ```
 
-Two files, ~6 KB — nothing to clone. Prefer a fixed tag (`v0.30.1`) over `main`.
+Two files, ~6 KB — nothing to clone. Prefer a fixed tag (`v0.31.0`) over `main`.
 
 **Before the first start**, point the **vault mount** in `docker-compose.yml` at
 the directory holding your notes — one subfolder per Paperless user
@@ -139,7 +139,7 @@ never crosses the network. An admin can allow the old password sign-in in
 /admin, e.g. for a home install on plain http
 ([docs/passwordless-login-plan.md](docs/passwordless-login-plan.md)).
 
-**First steps:** add a model in *Settings → AI Models*, choose the one that reads
+**First steps** (the dashboard lists them too): add a model in *Settings → AI Models*, choose the one that reads
 your documents in *Admin → Document reading* (it needs image input), then press
 **Read** on the dashboard.
 

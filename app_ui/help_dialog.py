@@ -72,6 +72,10 @@ def open_help() -> None:
                 with ui.column().classes("gap-0.5 min-w-0 flex-1"):
                     ui.label(title).classes("text-sm font-semibold w-full").style("color:var(--c-text)")
                     ui.label(desc).classes("text-xs leading-snug w-full").style("color:var(--c-text-2)")
+        from app_ui.first_steps import reopen
+
+        ui.button(_("Show the first steps"), icon="checklist", on_click=reopen).props(
+            "flat dense no-caps").classes("card-action-btn")
         ui.label(_("Settings (under your name, top right) hold the models, channels, languages and switches.")).classes(
             "text-xs").style("color:var(--c-text-muted)")
     dlg.open()
