@@ -1282,7 +1282,8 @@ async def benchmark_page(run: str = ""):
 
             several = len({r["model_id"] for r in best}) < len(best)
             # "Best setting only": a model's other temperatures and switches,
-            # which scored lower, leave the ranking (chart and tables keep them).
+            # which scored lower, leave the ranking and "Where models differ" (the
+            # chart and "Settings by model" keep them).
             ranked = best_setting_only(best) if st["best_only"] and several else best
             groups = (grouped(ranked, order_key) if st["group"] and several and not st["best_only"]
                       else [[r] for r in sorted(ranked, key=order_key)])
@@ -1304,7 +1305,8 @@ async def benchmark_page(run: str = ""):
                         ui.switch(_("Best setting only"), value=st["best_only"], on_change=_set_best).props(
                             "dense").classes("text-xs").tooltip(
                             _("Show each model once, with the setting (temperature, thinking) that scored "
-                              "highest; the chart and the tables below keep every setting."))
+                              "highest, here and under “Where models differ”. The chart and “Settings by "
+                              "model” keep every setting."))
                         if not st["best_only"]:
                             ui.switch(_("Group by model"), value=st["group"], on_change=_set_group).props(
                                 "dense").classes("text-xs")
@@ -1451,7 +1453,7 @@ async def benchmark_page(run: str = ""):
                             m=x_names[metric][0])).classes("text-xs bm-muted")
                         ui.html(temp_html).classes("w-full")
 
-            _heatmap(best, series)
+            _heatmap(ranked, series)
             _history(runs)
 
         def _heatmap(best: list[dict], series: dict) -> None:

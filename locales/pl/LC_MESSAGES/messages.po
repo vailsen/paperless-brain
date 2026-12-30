@@ -7098,13 +7098,8 @@ msgid "Best setting only"
 msgstr "Tylko najlepsze ustawienie"
 
 #: app_ui/pages/benchmark.py:1306
-msgid ""
-"Show each model once, with the setting (temperature, thinking) that scored "
-"highest; the chart and the tables below keep every setting."
-msgstr ""
-"Pokaż każdy model raz, z ustawieniami (temperatura, rozumowanie), które "
-"uzyskały najwyższy wynik; wykres i tabele poniżej zachowują wszystkie "
-"warianty."
+msgid "Show each model once, with the setting (temperature, thinking) that scored highest, here and under “Where models differ”. The chart and “Settings by model” keep every setting."
+msgstr "Pokaż każdy model raz, z ustawieniami (temperatura, rozumowanie), które uzyskały najwyższy wynik, tutaj i w sekcji „Różnice między modelami”. Wykres i „Ustawienia według modelu” zachowują wszystkie warianty."
 
 #: app_ui/pages/benchmark.py:1309
 msgid "Group by model"

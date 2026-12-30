@@ -71,8 +71,8 @@ in `app_ui/pages/admin.py`.
 - **The ranking's bar shows the column it is sorted by** (`bar_value` / `bar_scale`: shares
   and the score on 0–100, everything else against the largest value shown); the score stays
   beside it, and its head stays tappable. **"Best setting only"** (pref `bench_best_only`,
-  `best_setting_only`) shows each model once, with its highest-scoring setting — the ranking
-  only; chart and tables keep every setting.
+  `best_setting_only`) shows each model once, with its highest-scoring setting, in the ranking and
+  in "Where models differ"; the chart and "Settings by model" keep every setting.
 - **Run controls stay at reading width** (`.bm-narrow`, 1080 px); only the results use a wide screen.
 - **A redraw never moves the reader** (`benchmark._KEEP_SCROLL_JS`): every control and the
   run poll rebuild a refreshable, and the page, briefly shorter, was clamped to the top. The

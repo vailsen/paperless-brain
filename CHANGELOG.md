@@ -7,6 +7,11 @@ Versioning is [semantic](https://semver.org/) from `v0.2.0` onward.
 
 ## [Unreleased]
 
+### Changed
+
+- **Benchmark: "Best setting only" also applies to "Where models differ"**, so the
+  table shows one column per model.
+
 ## [0.30.1] — 2026-12-29
 
 ### Added

@@ -6611,9 +6611,7 @@ msgid "Best setting only"
 msgstr ""
 
 #: app_ui/pages/benchmark.py:1306
-msgid ""
-"Show each model once, with the setting (temperature, thinking) that "
-"scored highest; the chart and the tables below keep every setting."
+msgid "Show each model once, with the setting (temperature, thinking) that scored highest, here and under “Where models differ”. The chart and “Settings by model” keep every setting."
 msgstr ""
 
 #: app_ui/pages/benchmark.py:1309
