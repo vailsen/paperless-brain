@@ -7,6 +7,11 @@ Versioning is [semantic](https://semver.org/) from `v0.2.0` onward.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Benchmark: "Where models differ" is only as wide as its table.** With few models
+  the columns stood at the far right, away from the row names.
+
 ## [0.31.0] — 2026-12-30
 
 ### Added
