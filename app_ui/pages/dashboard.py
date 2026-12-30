@@ -396,6 +396,18 @@ async def dashboard():
                 ui.button(_("Glossary"), icon="menu_book", on_click=lambda: _open_glossary()).props(
                     "flat dense no-caps").classes("card-action-btn")
 
+            # What a new user has to set up (app_ui/first_steps.py). Drawn with
+            # the last known count, and again once the index has been counted.
+            @ui.refreshable
+            def _first_steps() -> None:
+                from app_ui import first_steps
+
+                first_steps.card(_username, _token or "",
+                                 (_STATUS_CACHE.get(_username) or {}).get("chroma_count"),
+                                 on_close=_first_steps.refresh)
+
+            _first_steps()
+
             # Glossary suggestions sit at the top, where they are seen first
             # (app_ui/glossary_dialog.py). The scan runs after the page is up.
             @ui.refreshable
@@ -1088,6 +1100,8 @@ window.__toggleHideAction = function(key) {{
             _probe("whisper", _svc.whisper()),
         )
         _STATUS_CACHE[_username] = dict(res)
+        if not sync_value.is_deleted:
+            _first_steps.refresh()
 
         async def _count_again() -> None:
             """After a run or a removal: the card's big number follows."""
@@ -1097,6 +1111,8 @@ window.__toggleHideAction = function(key) {{
             await asyncio.gather(_probe("paperless_count", _fetch_paperless_count()),
                                  _probe("chroma_count", _safe_chroma_count()))
             _STATUS_CACHE[_username] = dict(res)
+            if not sync_value.is_deleted:
+                _first_steps.refresh()
 
         _recount["fn"] = _count_again
 

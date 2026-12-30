@@ -1933,13 +1933,22 @@ async def chat(finding: str = "", expert: str = "", dossier: str = "", embed: in
                     asyncio.ensure_future(lib.reload())
 
     def _welcome_msg() -> None:
+        # Without a model no question can be answered: say what to do instead.
+        text = (
+            _("Hello! I am your document assistant. I can search and read documents and answer general questions. What would you like to know?")
+            if _reg_backends
+            else _("Hello! I am your document assistant. Before I can answer, add an AI model in the settings.")
+        )
         with ui.row().classes("justify-start w-full"):
             ui.html(
                 '<div class="chat-bubble" style="background:var(--c-surface);'
                 'border-radius:0 12px 12px 12px;'
                 'padding:10px 14px;max-width:85%;min-width:0;font-size:0.875rem;color:var(--c-text-2);">'
-                + _(
-                    "Hello! I am your document assistant. I can search and read documents and answer general questions. What would you like to know?"
+                + _html.escape(text)
+                + (
+                    ""
+                    if _reg_backends
+                    else '<br><a href="/settings?s=ai" class="pb-accent-text">' + _html.escape(_("Add model")) + "</a>"
                 )
                 + "</div>",
                 sanitize=False,
@@ -3367,7 +3376,7 @@ async def chat(finding: str = "", expert: str = "", dossier: str = "", embed: in
                             )
                             ui.button(
                                 _("Set one up"),
-                                on_click=lambda: ui.navigate.to("/settings"),
+                                on_click=lambda: ui.navigate.to("/settings?s=ai"),
                             ).props("flat dense no-caps color=red").classes("text-xs")
 
                     # Tool toggle panel (collapsible, hidden by default)
