@@ -35,7 +35,10 @@ _CSS = """<style>
 .bm-wrap { max-width: 1080px; margin: 0 auto; width: 100%; min-width: 0; }
 /* A wide screen: the tables take its width (the heat map's questions most of all). */
 @media (min-width: 1280px) { .bm-wrap { max-width: min(1800px, 100%); }
-  .bm-heat { min-width: 100%; } .bm-heat.bm-temp { min-width: 0; } .bm-heat th.rowh { max-width: 38vw; } }
+  .bm-heat:not(.bm-temp) th.rowh { max-width: 38vw; } }
+/* "Where models differ" is as wide as its table, up to the page: stretched, a few
+   models stood at the far right, a screen away from their row's name. */
+.bm-card.bm-fit { width: fit-content; min-width: min(100%, 480px); max-width: 100%; }
 /* Run controls stay at reading width on a wide screen; only the results take it. */
 .bm-narrow { max-width: 1080px; }
 .bm-narrow .bm-pick { max-width: 520px; }
@@ -1469,7 +1472,7 @@ async def benchmark_page(run: str = ""):
                 for rid in r.get("run_ids") or [r["run_id"]]:
                     for x in store.results(rid):
                         by.setdefault(x["case_id"], []).append(x)
-            with ui.column().classes("bm-card p-3 gap-2"):
+            with ui.column().classes("bm-card bm-fit p-3 gap-2"):
                 with ui.row().classes("w-full items-center justify-between gap-2"):
                     ui.label(_("Where models differ")).classes("text-sm font-semibold")
 
