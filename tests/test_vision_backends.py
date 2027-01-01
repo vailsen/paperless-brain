@@ -132,6 +132,42 @@ def test_openai_compatible_omits_auth_header_without_a_key(page, monkeypatch):
     assert "Authorization" not in rec.calls[0]["headers"]
 
 
+def test_openai_compatible_joins_list_content_parts(page, monkeypatch):
+    """List-shaped content (typed parts) is joined to its text parts."""
+    rec = _Recorder(
+        {"choices": [{"message": {"content": [
+            {"type": "thinking", "thinking": [{"type": "text", "text": "hmm"}]},
+            {"type": "text", "text": json.dumps(_EXTRACTION)},
+        ]}}]}
+    ).install(monkeypatch)
+    client = V.OpenAICompatibleVisionClient(
+        base_url="https://api.mistral.ai/v1", model="mistral-5-flash", api_key="sk-test"
+    )
+
+    import asyncio
+
+    result = asyncio.run(client.analyze_document(page, "Rechnung", "Rechnung"))
+
+    assert result.page_text == "Rechnung Nr. 42"
+
+
+def test_openai_compatible_quick_text_joins_list_content_parts(monkeypatch):
+    """List-shaped content on the quick path."""
+    rec = _Recorder(
+        {"choices": [{"message": {"content": [
+            {"type": "thinking", "thinking": [{"type": "text", "text": "hmm"}]},
+            {"type": "text", "text": "Rechnung Nr. 42"},
+        ]}}]}
+    ).install(monkeypatch)
+    client = V.OpenAICompatibleVisionClient(
+        base_url="https://api.mistral.ai/v1", model="mistral-5-flash", api_key="sk-test"
+    )
+
+    import asyncio
+
+    assert asyncio.run(client._text_quick("prompt")) == "Rechnung Nr. 42"
+
+
 def test_openai_compatible_retries_without_response_format_on_400(page, monkeypatch):
     """Many compatible servers reject response_format — a page must not be lost."""
     import asyncio
