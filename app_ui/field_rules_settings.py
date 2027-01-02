@@ -471,7 +471,7 @@ async def _editor(username: str, token: str, rule: fr.Rule | None, prefill: dict
                         thumb = ui.html("", sanitize=False)
                         with ui.column().classes("gap-2 flex-1 min-w-0"):
                             band_lbl = ui.label("").classes("text-sm w-full").style("color:var(--c-text)")
-                            page_sel = ui.select(page_opts, value=cur_page, label=_("On")).props(
+                            page_sel = ui.select(page_opts, value=cur_page, label=_("Page")).props(
                                 "outlined dense").style("min-width:150px")
                             with ui.row().classes("gap-2"):
                                 draw_btn = ui.button(_("Draw the area"), icon="gesture").props(

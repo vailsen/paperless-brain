@@ -3,9 +3,13 @@
 New documents: poll Paperless with `id__gt={cursor}` (superuser token, ids
 only) every `PROACTIVE_NEWDOC_POLL_SECONDS`. The first poll only sets the
 cursor to the newest id — the existing archive is the sweep's job, within its
-windows and budget. Each new id becomes a `doc_new` job: analyse once, then
-for every eligible user who can read it (their own token) derive their
-deadline findings and (Phase 7) triage. Not budgeted.
+windows and budget. Each new id becomes a `doc_new` job once its text is there
+(the app's sync may read it days later): analyse once, then for every eligible
+user who can read it (their own token) derive their deadline findings and
+(Phase 7) triage. Not budgeted.
+
+The same poll picks up documents that were read late and that no sweep will
+reach any more (`_late`), so no document stays unanalysed for good.
 
 Backlog: the sweep (`proactive/tasks/sweep.py`) calls `process_for_user` for one
 (user, document) at a time, inside the windows.
@@ -13,11 +17,12 @@ Backlog: the sweep (`proactive/tasks/sweep.py`) calls `process_for_user` for one
 
 from __future__ import annotations
 
+import json
 import logging
-from datetime import timedelta
+from pathlib import Path
 
 from proactive import analysis, clock, deadlines, jobs, users
-from proactive.db import connect
+from proactive.db import connect, kv_get, kv_set
 from proactive.jobs import Defer, Job, handler
 from proactive.models import ResolvedModel, resolve_model
 from proactive.paperless_ro import TokenRejected, can_read, document, max_id_admin, newest_ids_admin
@@ -26,9 +31,12 @@ log = logging.getLogger("proactive.documents")
 
 NEWDOC_POLL = "newdoc_poll"
 DOC_NEW = "doc_new"
-#: A new document's sidecar appears when the app's sync has ingested it. Wait
-#: this long for it, then give up on that document (the sweep still gets it).
-SIDECAR_WAIT = timedelta(days=3)
+#: kv: new documents whose text is not there yet (a list of ids), and the late
+#: ones already handed out (`{id: mtime of the sidecar}`), each once per reading.
+WAITING = "docs_waiting"
+LATE_TRIED = "docs_late_tried"
+#: Late documents per poll; the rest follows with the next one.
+LATE_BATCH = 10
 
 #: Per-user work after the analysis (Phase 7 adds triage). Each returns whether
 #: it used the LLM.
@@ -65,11 +73,76 @@ async def newdoc_poll(job: Job) -> None:
         return
     ids = await newest_ids_admin(cur, limit=100)
     for doc_id in ids:
-        jobs.enqueue(DOC_NEW, "", {"doc_id": doc_id, "first_seen": clock.now_iso()},
-                     needs_llm=True, model=_operator_model(), dedupe_key=f"doc_new:{doc_id}")
+        if not _sidecar(doc_id).exists():
+            _wait_for(doc_id)
+        else:
+            _enqueue_new(doc_id)
         _set_cursor(doc_id)
     if ids:
         log.info("%d new document(s) after #%s", len(ids), cur)
+    late = _late(cur)
+    for doc_id in late:
+        _enqueue_new(doc_id)
+    if late:
+        log.info("%d document(s) whose text came later: %s", len(late), late)
+
+
+def _enqueue_new(doc_id: int) -> None:
+    jobs.enqueue(DOC_NEW, "", {"doc_id": doc_id, "first_seen": clock.now_iso()},
+                 needs_llm=True, model=_operator_model(), dedupe_key=f"doc_new:{doc_id}")
+
+
+def _sidecar_dir() -> Path:
+    from config.settings import settings
+
+    return Path(settings.app_path) / settings.extraction_sidecar_path
+
+
+def _sidecar(doc_id: int) -> Path:
+    return _sidecar_dir() / f"{int(doc_id)}.json"
+
+
+def _waiting() -> list[int]:
+    return json.loads(kv_get(WAITING, "[]"))
+
+
+def _wait_for(doc_id: int) -> None:
+    kv_set(WAITING, json.dumps(sorted({*_waiting(), int(doc_id)})))
+
+
+def _late(cursor: int) -> list[int]:
+    """Documents up to the new-document cursor that have a text but no analysis
+    and that nothing else will reach: those that waited for their text, and
+    those every user's sweep has already passed. Each once per reading, as a
+    document nobody opted in can read never gets an analysis."""
+    from proactive.tasks import sweep
+
+    passed = cursor
+    for user, _tok in users.eligible():
+        last, finished = sweep.cursor(user)
+        if not finished:
+            passed = min(passed, last)
+    waiting = set(_waiting())
+    with connect() as conn:
+        known = {r[0] for r in conn.execute(
+            "SELECT doc_id FROM doc_analysis WHERE analysis_version = ?", (analysis.version(),))}
+    tried = json.loads(kv_get(LATE_TRIED, "{}"))
+    out = []
+    for path in _sidecar_dir().glob("[0-9]*.json"):
+        if not path.stem.isdigit():
+            continue
+        doc_id = int(path.stem)
+        if doc_id in known or not (doc_id in waiting or doc_id <= passed):
+            continue
+        mtime = int(path.stat().st_mtime)
+        if tried.get(str(doc_id)) != mtime:
+            out.append((doc_id, mtime))
+    out = sorted(out, reverse=True)[:LATE_BATCH]  # the newest first: their deadlines still count
+    if out:
+        kv_set(LATE_TRIED, json.dumps({**tried, **{str(i): m for i, m in out}}))
+    if waiting & (known | {i for i, _m in out}):
+        kv_set(WAITING, json.dumps(sorted(waiting - known - {i for i, _m in out})))
+    return [i for i, _m in out]
 
 
 def _operator_model() -> ResolvedModel | None:
@@ -111,11 +184,8 @@ async def doc_new(job: Job) -> None:
     try:
         a, _used = await analysis.ensure(doc_id, model, user0, tok0, doc_date=str(meta0.get("created", ""))[:10])
     except analysis.NoText:
-        first = clock.parse(job.payload.get("first_seen") or clock.now_iso())
-        if clock.utcnow() - first > SIDECAR_WAIT:
-            log.warning("doc %s: no extracted text after %s — left to the sweep", doc_id, SIDECAR_WAIT)
-            return
-        raise Defer(f"doc {doc_id} not ingested yet", 1800)
+        _wait_for(doc_id)  # the poll brings it back when it has been read
+        return
     for user, tok, meta in readers:
         await per_user(user, tok, a, meta, resolve_model(user, tok) or model)
 

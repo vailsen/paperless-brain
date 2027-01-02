@@ -71,8 +71,8 @@ contract", "income tax"). Not the sender, not a date.
 deadlines: every date in the document by which the RECIPIENT of the document \
 must or can do something, or until which a right of theirs exists:
 - kind: cancellation_window (last day to cancel / give notice), payment (pay by), \
-objection (appeal / object / complain by), application (apply / submit / register \
-by), renewal (contract renews or ends unless acted on), informational (a date \
+objection (appeal / object / complain by), application (apply / submit / register / \
+send something in or back by), renewal (contract renews or ends unless acted on), informational (a date \
 that requires nothing of the recipient: issue date, delivery date, service \
 period, a date in the past history of the matter).
 - actionable: true only if the recipient has to or can act by that date. A \
