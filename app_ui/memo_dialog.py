@@ -18,7 +18,7 @@ from app_ui.memo_routes import QUICK_PATH, REWRITE_PATH, TRANSCRIBE_PATH
 from config.settings import settings
 from i18n import get_translator
 from services.user_prefs import get_pref, set_pref
-from services import transcription
+from services import service_setup, transcription
 from services.clients import vault_memo_writer
 from services.session_auth import get_session_token
 
@@ -28,15 +28,15 @@ _DICTATION_LANG_KEY = "dictation_language"
 
 
 def memo_configured() -> bool:
-    """True when a transcription service is set up. Server-level, not per user."""
+    """True when the admin set up speech recognition. Server-level, not per user."""
     return transcription.is_configured()
 
 
 def memo_enabled() -> bool:
     """True when the feature should be visible for the current user.
 
-    Configuring the service is itself the opt-in — a user who set WHISPER_URL
-    wants voice memos. The per-user toggle exists to turn them back off.
+    Switching the service on is itself the opt-in. The per-user toggle exists
+    to turn voice memos back off.
     """
     if not memo_configured():
         return False
@@ -93,16 +93,16 @@ _BCP47 = {
 def dictation_language() -> str:
     """ISO-639-1 code to dictate in, or ``""`` for "let the service decide".
 
-    Order: the user's own choice, then the server's ``WHISPER_LANGUAGE``, then
-    the UI language. The server default comes before the UI language on purpose
-    — whoever set `WHISPER_LANGUAGE=de` stated which language gets spoken here,
+    Order: the user's own choice, then the admin's default, then the
+    UI language. The admin's default comes before the UI language on purpose
+    — whoever set it to German stated which language gets spoken here,
     and that held for the transcription service long before the browser engine
     became selectable.
     """
     chosen = str(get_pref(_DICTATION_LANG_KEY, "") or "").strip()
     if chosen:
         return chosen
-    server = (settings.whisper_language or "").strip().lower()
+    server = service_setup.get(service_setup.WHISPER)["language"].lower()
     if server and server != "auto":
         return server
     from i18n import DEFAULT_LANG

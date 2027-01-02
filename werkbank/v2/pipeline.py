@@ -88,7 +88,7 @@ async def ensure_host(user_id: str, model: str) -> None:
         return
     if await model_host.proxy_status(cfg["base_url"]) is not None:
         return
-    if not await probe(cfg["base_url"]):
+    if not await probe(cfg["base_url"], api_key=cfg.get("api_key") or ""):
         raise HostUnavailable(f"{cfg['base_url']} does not answer")
 
 

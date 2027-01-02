@@ -131,6 +131,18 @@ async def _pb_client_log(request: Request) -> Response:
 async def _start_watchdog() -> None:
     _check_vault_root()
     _werkbank_init_db()
+    # Docling and Whisper: settings from .env move to the admin area once, and
+    # what is set to run on this server gets its model.
+    from services import docling_reader as _docling
+    from services import service_setup as _service_setup
+    from services import whisper_local as _whisper
+
+    _service_setup.adopt_env()
+    if _docling.use() == "local":
+        _docling.install()
+    _voice = _service_setup.get(_service_setup.WHISPER)
+    if _voice["use"] == "local":
+        _whisper.install(_voice["local_model"])
     # New installs read with Hybrid; an existing archive asks its admin once.
     from services import ingest_profiles as _ingest_profiles
     from services.clients import sidecar_service as _sidecars

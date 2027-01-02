@@ -84,7 +84,7 @@ async def conflict(user: str, model: dict | None, timeout: float = 4.0) -> str:
     if not other:
         return ""
     try:
-        loaded = await asyncio.wait_for(inference_activity.loaded_models(model["base_url"]), timeout)
+        loaded = await asyncio.wait_for(inference_activity.loaded_models(model["base_url"], model.get("api_key") or ""), timeout)
     except TimeoutError:
         loaded = None
     if inference_activity.holds(loaded, model["model"]):

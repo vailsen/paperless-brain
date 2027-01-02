@@ -235,7 +235,8 @@ def ai_models_setting(username: str, token: str) -> None:
 
             async def _load_defaults() -> None:
                 model_id = (f_model.value or "").strip()
-                own = await sampling.model_defaults(provider.get("base_url", ""), model_id) if model_id else None
+                own = await sampling.model_defaults(
+                    provider.get("base_url", ""), model_id, api_key=provider.get("api_key") or "") if model_id else None
                 for key, f in f_sampling.items():
                     f.props(f'placeholder="{sampling.fmt(own[key]) if own and key in own else "—"}"')
                 if own is None:

@@ -42,6 +42,8 @@ compare), page `app_ui/pages/admin.py`, `services/admin.py`.
   files from this server's Hugging Face cache (`embeddings.delete_local_files`)
   — only a Hugging Face id, never a folder path, never the active model's,
   never anything on a remote endpoint. A build interrupted by a restart is paused, never resumed on its own.
+- **A model that runs here is downloaded when it is added** (`embeddings.install`, background, shown
+  on its card), not first when its index is built.
 - **As few local models in RAM as needed** (`embeddings.set_pinned`): the
   active one, plus one being built locally. The comparison loads each model
   exclusively, one after the other, and reloads the active one after.

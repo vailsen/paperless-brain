@@ -20,7 +20,7 @@ X, Y = _m("x"), _m("y")
 def host(monkeypatch):
     state = {"loaded": [{"name": "x"}], "now": 1000.0}
 
-    async def loaded(_url):
+    async def loaded(_url, _api_key=""):
         return state["loaded"]
 
     monkeypatch.setattr(mu, "_uses", {})

@@ -299,7 +299,7 @@ def holds(loaded: list[dict] | None, model: str) -> bool:
                for m in loaded or [])
 
 
-async def loaded_models(base_url: str) -> list[dict] | None:
+async def loaded_models(base_url: str, api_key: str = "") -> list[dict] | None:
     """What sits in memory, from the server's own standard listing: the
     OpenAI-compatible `/v1/models`, where a server that says so marks each
     model `"status": {"value": "loaded"}` (and `"asleep"` when its engine freed
@@ -309,12 +309,14 @@ async def loaded_models(base_url: str) -> list[dict] | None:
     server says neither."""
     import httpx
 
+    from services import model_host
+
     root = base_url.rstrip("/")
     if root.endswith("/v1"):
         root = root[:-3]
     try:
         # A router of several engines gathers their lists first: give it time.
-        async with httpx.AsyncClient(timeout=10) as client:
+        async with httpx.AsyncClient(timeout=10, headers=model_host.auth(api_key)) as client:
             try:
                 resp = await client.get(f"{root}/v1/models")
                 listing = resp.json().get("data") if resp.status_code == 200 else None

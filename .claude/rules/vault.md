@@ -89,13 +89,14 @@ Full plan and rationale: `docs/voice-memos-tasks.md`.
 - **Whisper hallucinates on silence** — it returns a confident stock phrase, not "". The
   guard in `services/memo_service.looks_like_silence()` is what stops an accidental press
   from filing a convincing memo about nothing. An `if not text` check is not sufficient.
-- **Transcription is bring-your-own-endpoint** (`WHISPER_URL`, OpenAI-compatible). No bundled
-  model, no new runtime dependency. Empty URL = feature hidden everywhere.
+- **Speech recognition is optional and the admin's choice** (`services/service_setup.py`, Admin >
+  Voice): off (default; hidden everywhere), on this server (`services/whisper_local.py`,
+  faster-whisper, model downloaded when picked) or a remote OpenAI-compatible endpoint.
 - **Dictation language is a user preference, never derived from the UI language**
   (`get_pref("dictation_language")`, ISO-639-1, `""` = fall back to
-  `WHISPER_LANGUAGE`, then the UI language). Speaking German into an English
+  the admin's default, then the UI language). Speaking German into an English
   interface is the normal case. One setting feeds both engines: `transcribe(…,
-  language=…)` overrides the env default per request, and `speech_recognition_lang()`
+  language=…)` overrides the admin's default per request, and `speech_recognition_lang()`
   maps it to the BCP-47 tag the Web Speech API demands.
 - The chat mic engine is a **user preference** (`get_pref("chat_mic_engine")`,
   `whisper` | `browser`, default `whisper`), because the two differ in kind, not only in

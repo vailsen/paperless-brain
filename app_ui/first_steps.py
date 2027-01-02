@@ -89,8 +89,7 @@ def reopen() -> None:
 
 def _optional(_, username: str, token: str) -> list[tuple[str, str, bool]]:
     """(label, target, done) of what is worth setting up but never required."""
-    from config.settings import settings
-    from services import auth_store, model_choices
+    from services import auth_store, model_choices, transcription
     from services.credential_store import load_credentials
 
     creds = load_credentials(username, token) if username and token else {}
@@ -103,7 +102,7 @@ def _optional(_, username: str, token: str) -> list[tuple[str, str, bool]]:
         (_("Calendar"), "/settings?s=connect",
          bool(cal.get("url") or cal.get("ical_url") or any(cal.get("ical_urls") or []))),
     ]
-    if settings.whisper_url:
+    if transcription.is_configured():
         out.append((_("Voice memos"), "/settings?s=voice", bool(get_pref("voice_memos_enabled", True))))
     return out
 

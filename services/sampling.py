@@ -83,7 +83,7 @@ def parse_parameters(text: str) -> dict[str, float]:
     return out
 
 
-async def model_defaults(base_url: str, model: str, timeout: float = 4.0) -> dict[str, float] | None:
+async def model_defaults(base_url: str, model: str, timeout: float = 4.0, api_key: str = "") -> dict[str, float] | None:
     """The model's own sampling values from Ollama's `/api/show`; None when the
     server is no Ollama (a gateway has no such call) or cannot be asked. Never
     wakes a sleeping host for it: the values are a hint, not worth a boot."""
@@ -94,7 +94,7 @@ async def model_defaults(base_url: str, model: str, timeout: float = 4.0) -> dic
         return None
     try:
         with model_host.no_wake():
-            headers = model_host.headers()
+            headers = {**model_host.headers(), **model_host.auth(api_key)}
         async with httpx.AsyncClient(timeout=timeout) as client:
             resp = await client.post(f"{server}/api/show", json={"model": model}, headers=headers)
         if resp.status_code != 200:

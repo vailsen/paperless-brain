@@ -141,6 +141,8 @@ def voice_memo_setting(username: str = "", token: str = "") -> None:
         set_memo_enabled,
     )
 
+    from services import service_setup
+
     configured = memo_configured()
 
     _section_header(
@@ -156,14 +158,8 @@ def voice_memo_setting(username: str = "", token: str = "") -> None:
             )
         _hint(
             _(
-                "No transcription service is configured, so this feature is off. "
-                "PaperlessBrain does not ship one — point <code>WHISPER_URL</code> in "
-                "your <code>.env</code> at any service with an OpenAI-compatible "
-                "<code>/v1/audio/transcriptions</code> endpoint (for example a "
-                "self-hosted Whisper container), optionally with "
-                "<code>WHISPER_API_KEY</code>, <code>WHISPER_MODEL</code> and "
-                "<code>WHISPER_LANGUAGE</code>, then restart. "
-                "<b>Ollama cannot do transcription</b> — it needs its own service. "
+                "Speech recognition is switched off on this server. An admin can "
+                "switch it on in the admin area, under Voice. "
                 "Recording also requires the app to be reachable over HTTPS or "
                 "localhost; browsers block microphone access otherwise."
             )
@@ -200,10 +196,9 @@ def voice_memo_setting(username: str = "", token: str = "") -> None:
             "normal combination. Applies to both engines: it is sent to the "
             "transcription service and it sets the browser's recognition "
             "language, which otherwise defaults to English and drops every "
-            "German word. <i>Server default</i> uses "
-            "<code>WHISPER_LANGUAGE</code> from the installation's "
-            "<code>.env</code> (currently: <code>{lang}</code>)."
-        ).format(lang=settings.whisper_language or "auto")
+            "German word. <i>Server default</i> is what the admin set "
+            "(currently: <code>{lang}</code>)."
+        ).format(lang=service_setup.get(service_setup.WHISPER)["language"] or "auto")
     )
 
     ui.select(

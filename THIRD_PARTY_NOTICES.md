@@ -10,9 +10,11 @@ MIT redistribution.
 |---|---|
 | aiohttp | Apache-2.0 AND MIT |
 | anthropic | MIT |
+| av (PyAV; its wheels bundle FFmpeg, LGPL-2.1-or-later) | BSD-3-Clause |
 | chromadb | Apache-2.0 |
 | cryptography | Apache-2.0 OR BSD-3-Clause |
 | fastapi | MIT |
+| faster-whisper | MIT |
 | httpx | BSD-3-Clause |
 | lxml | BSD-3-Clause |
 | markdown2 | MIT |

@@ -28,7 +28,7 @@ def host(monkeypatch):
     async def proxy(_url):
         return state["proxy"]
 
-    async def loaded(_url):
+    async def loaded(_url, _api_key=""):
         return state["loaded"]
 
     monkeypatch.setattr(cw.inference_activity, "snapshot", lambda _h: {"running": state["running"], "last": None})

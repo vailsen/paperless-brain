@@ -1,6 +1,6 @@
 # Voice memos
 
-Optional. Needs your own transcription service — no model ships with the app. The [README](../README.md) has the overview.
+Optional and off until an admin switches speech recognition on. The [README](../README.md) has the overview.
 
 ## Voice memos (optional)
 
@@ -22,11 +22,18 @@ It is **not** a chat feature. Pressing the button is what tells the app you mean
 a memo, so nothing has to guess whether "remind me to…" was meant as a memory, a
 deadline or a note to yourself.
 
-**You need a transcription service.** PaperlessBrain doesn't ship one — no
-bundled model, no extra dependency. Anything with an OpenAI-compatible
-`/v1/audio/transcriptions` endpoint works:
+**An admin picks where speech is recognised**, under *Admin > Voice*:
 
-| Option | Notes |
+- **On this server**: PaperlessBrain downloads the model and runs it itself
+  (faster-whisper, CPU). `large-v3-turbo` (1.6 GB) recognises best; `small` and
+  `base` need less memory and time. The model leaves the memory ten minutes after
+  the last recording.
+- **Remote**: anything with an OpenAI-compatible `/v1/audio/transcriptions`. Enter
+  the address with the `/v1`, and the API key if there is one. *Test* sends a second
+  of silence.
+- **Off**: the microphone button is hidden everywhere.
+
+| Remote option | Notes |
 |---|---|
 | [hwdsl2/docker-whisper](https://github.com/hwdsl2/docker-whisper) | faster-whisper in one container, API key generated for you, CPU and CUDA images |
 | [Speaches](https://github.com/speaches-ai/speaches) | loads models on demand, also does TTS; no auth by default |
@@ -34,25 +41,13 @@ bundled model, no extra dependency. Anything with an OpenAI-compatible
 | Groq / OpenAI | hosted; your dictation leaves the house |
 
 Dictation is one voice: with hwdsl2/whisper-server, leave `WHISPER_DIARIZATION`
-off and set `WHISPER_BEAM=1` — about twice as fast, with no noticeable loss on
-dictation.
+off and set `WHISPER_BEAM=1` (settings of that server) — about twice as fast, with
+no noticeable loss on dictation.
 
-```bash
-WHISPER_URL=http://127.0.0.1:9000/v1      # empty = feature hidden everywhere
-WHISPER_API_KEY=
-WHISPER_MODEL=large-v3-turbo              # what this project runs; see below
-WHISPER_LANGUAGE=de                       # empty = auto-detect
-```
+An installation that had `WHISPER_URL` in its `.env` keeps working: the values move
+to the admin area at the first start, and the lines can then be deleted.
 
-`large-v3-turbo` is the model this project runs day to day: near large-v3
-accuracy at a fraction of the cost, and good enough on German that it rarely
-needs correcting. Use it if your service can load it. The code default is
-`whisper-1` instead, because that is OpenAI's model id and the safe answer for a
-hosted endpoint — and most self-hosted servers ignore the field entirely and
-serve whatever they already loaded, so it does no harm there.
-
-Then switch it on in **Settings > Voice** (on by default once the URL is
-set). There you also choose the dictation language, and can turn off the AI
+Each user then has **Settings > Voice** (on by default). There you also choose the dictation language, and can turn off the AI
 clean-up: the memo is then saved as spoken. When it's configured, the chat mic switches to the same service too —
 noticeably better than the browser's built-in speech recognition, at the cost of
 no live preview while you talk.

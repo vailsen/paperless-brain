@@ -55,8 +55,7 @@ value wins; the env value is only the initial fallback).
 | `BRAIN_HINT_WINDOW_FACTOR` | | `1.5` | Default only — per model in the admin area |
 | `OLLAMA_SERVER` | | empty | *UI* — Ollama base URL for vision ingestion; the operator's local model host. A host that sleeps: point this at a wake-on-request proxy (see [Operations](operations.md#sleeping-gpu-host)) |
 | `OLLAMA_INGEST_MODEL` | | empty | *UI* — vision model used to read documents |
-| `DOCLING_URL` | | empty | A [docling-serve](https://github.com/docling-project/docling-serve) endpoint for hybrid reading. Empty = Docling runs inside the app, on this server's CPU |
-| `DOCLING_API_KEY` | | empty | Its key, if it needs one |
+| `DOCLING_URL`, `DOCLING_API_KEY` | | empty | *UI (Admin > Document reading)*. Taken over once at the first start, then ignored and safe to delete. Without `ADMIN_USERS` they stay in charge |
 | `EXTRACTION_PROFILE` | | `en` | *UI* — extraction-rule profile: `en`, `de` or `pl` (see [Extraction rules](#extraction-rules)) |
 | `ARCHIVE_LANGUAGE` | | `en` | *UI* — language of AI-generated summaries (archive-level — sidecars are shared by all users) |
 | `TZ` | | system | IANA timezone for timestamps on generated documents |
@@ -68,10 +67,7 @@ value wins; the env value is only the initial fallback).
 | `BRAIN_SUBFOLDER` | | `PaperlessBrain Memory` | Vault subfolder reserved for agent-curated memory (names a real folder — change only on a fresh install) |
 | `MEMO_SUBFOLDER` | | `PaperlessBrain Memos` | Vault subfolder holding one file per voice memo (names a real folder — change only on a fresh install) |
 | `VAULT_SYNC_COOLDOWN_S` | | `3` | Min seconds between vault sync runs per user |
-| `WHISPER_URL` | | empty | OpenAI-compatible transcription endpoint incl. `/v1`. **Empty = voice memos hidden.** See [Voice memos](voice-memos.md) |
-| `WHISPER_API_KEY` | | empty | Bearer token for that endpoint, if it needs one |
-| `WHISPER_MODEL` | | `whisper-1` | Model id the endpoint expects; most self-hosted servers ignore it |
-| `WHISPER_LANGUAGE` | | empty | Force a language (e.g. `de`); empty = auto-detect, less accurate on short clips |
+| `WHISPER_URL`, `WHISPER_API_KEY`, `WHISPER_MODEL`, `WHISPER_LANGUAGE` | | empty | *UI (Admin > Voice)*, same rule as `DOCLING_*`. See [Voice memos](voice-memos.md) |
 | `MEMO_MAX_UPLOAD_MB` | | `25` | Upload cap for a single recording |
 | `MEMO_MAX_SECONDS` | | `300` | Hard stop for a recording, so a stuck press cannot record forever |
 | `STORAGE_SECRET` | ✅ | — | Secret encrypting server-side sessions — generate with `python -c "import secrets; print(secrets.token_hex(32))"` |
@@ -90,8 +86,9 @@ profile:
 Copy a profile to change its thresholds. An archive read before 0.30 keeps its
 profile until an admin answers the notice on the dashboard.
 
-**Where Docling runs.** Without `DOCLING_URL` it runs inside the app on the CPU and
-downloads its models on first use. On a small server, a docling-serve on a stronger
+**Where Docling runs** is set in *Admin > Document reading*: on this server (inside the
+app, on the CPU; the models are downloaded automatically), remote, or off (the vision
+model then reads every page). On a small server, a docling-serve on a stronger
 machine is worth it. Behind [wol-llm-proxy](https://github.com/vailsen/wol-llm-proxy)
 that machine may sleep.
 

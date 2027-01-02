@@ -247,7 +247,7 @@ class DoclingAhead:
     """Docling's runs of one document, converted in the background in the
     order `read` takes them — while the model works on the pages before, or on
     the document before (`pipelines.ingest_job`, admin setting
-    "Docling reads ahead"). Only for docling-serve (`DOCLING_URL`): the app's
+    "Docling reads ahead"). Only for docling-serve: the app's
     own Docling shares this server's CPU with the embedding and holds
     `pdfium_lock`.
 

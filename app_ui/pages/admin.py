@@ -64,7 +64,8 @@ def _fmt_s(secs: float) -> str:
 _GROUPS = [
     ("search", "hub", N_("Search & index"), N_("Embedding models, search, comparing indexes")),
     ("reading", "auto_stories", N_("Document reading"),
-     N_("Processing new documents, ingestion profiles, re-ingest, filed PDFs")),
+     N_("Processing new documents, Docling, ingestion profiles, re-ingest, filed PDFs")),
+    ("voice", "mic", N_("Voice"), N_("Speech recognition for voice memos and dictation")),
     ("ai", "smart_toy", N_("AI"), N_("Deep research and the model benchmark")),
     ("signin", "key", N_("Sign-in"), N_("How users sign in")),
     ("system", "settings", N_("System"), N_("Background worker and debug mode")),
@@ -251,6 +252,8 @@ async def admin_page(s: str = ""):
                 return
             if m.get("index") == "none" or reg.parity_ok(m):
                 reg.set_use(mid, use)
+                if use == "local":
+                    emb.install(m["name"])
                 model_list.refresh()
                 return
             n = ui.notification(_("Checking that this server and the endpoint give the same vectors — the first "
@@ -287,9 +290,12 @@ async def admin_page(s: str = ""):
             compare_box.refresh()
             ui.run_javascript("document.querySelector('.adm-compare')?.scrollIntoView({behavior:'smooth'})")
 
+        installing = {"on": False}  # a model is being downloaded: redraw every 2 s
+
         @ui.refreshable
         def model_list() -> None:
             _progress_views.clear()
+            installing["on"] = False
             active = reg.active_id()
             job = ei.current_job()
             loaded = emb.loaded_models()
@@ -341,6 +347,14 @@ async def admin_page(s: str = ""):
                             ).classes("adm-use")
                         ui.label(f"{m['remote_url']} · {m['remote_model']}").classes(
                             "w-full text-xs text-gray-500 adm-mono")
+                    if m.get("use", "local") == "local":
+                        st = emb.install_status(m["name"])
+                        if st["state"] in ("running", "failed"):
+                            from app_ui.service_settings import install_line
+
+                            installing["on"] |= install_line(
+                                _, st, lambda x=m["name"]: (emb.install(x), model_list.refresh()),
+                                gb=_("{n} GB so far").format(n=f"{st['gb']:.1f}"))
                     c = counts.get(mid)
                     if c and idx != "none":
                         ui.label(_("{docs} documents ({dc} chunks) · {notes} notes ({nc} chunks) · {facts} memory facts").format(
@@ -411,6 +425,7 @@ async def admin_page(s: str = ""):
 
         refresh_timer = ui.timer(2.0, _tick)
         ui.timer(0.1, _load_counts, once=True)
+        ui.timer(2.0, lambda: model_list.refresh() if installing["on"] else None)
 
         def _was_running_then_done() -> None:
             # One more refresh (and fresh counts) when a job ends.
@@ -528,7 +543,7 @@ async def admin_page(s: str = ""):
                 if edit:
                     f_name.set_value(edit["name"])
                     f_name.props("readonly")
-                ui.label(_("Runs on this server with sentence-transformers; the first use downloads it. "
+                ui.label(_("Runs on this server with sentence-transformers and is downloaded automatically. "
                            "The index belongs to the model, so the id cannot change.")).classes(
                     "text-xs text-gray-500")
                 f_prompt = ui.textarea(_("Query instruction")).props("outlined dark dense autogrow").classes(
@@ -561,8 +576,10 @@ async def admin_page(s: str = ""):
                                            api_key=(f_key.value or None))
                         else:
                             name = (f_name.value or "").strip()
-                            reg.add_model(name, query_prompt=prompt or None, remote_url=f_url.value or "",
-                                          remote_model=f_rmodel.value or "", api_key=f_key.value or "")
+                            added = reg.add_model(name, query_prompt=prompt or None, remote_url=f_url.value or "",
+                                                  remote_model=f_rmodel.value or "", api_key=f_key.value or "")
+                            if not reg.has_remote(added):
+                                emb.install(name)
                     except ValueError as exc:
                         ui.notify(_("This model is already in the list.") if str(exc) == "model exists"
                                   else str(exc), type="warning")
@@ -667,6 +684,14 @@ async def admin_page(s: str = ""):
 
         _mark("reading")
         _global_section(lambda: gs.ingestion_section(user, get_session_token() or "", editable=True))
+
+        # ── Docling and Whisper: here, elsewhere or off ──────────────────────
+        from app_ui import service_settings as svc
+
+        _global_section(lambda: svc.docling_section(_))
+        _mark("voice")
+        _global_section(lambda: svc.whisper_section(_))
+        _mark("reading")
 
         # ── Ingestion profiles ───────────────────────────────────────────────
         _ingest_section(_)
@@ -892,11 +917,6 @@ def _ingest_section(_) -> None:
             ui.label(_("How a document is read when it is ingested, for every user. "
                        "Documents already read keep how they were read; the ingest dialog "
                        "starts with the active profile.")).classes("text-xs text-gray-500")
-            from services import docling_reader as _dr
-
-            ui.label(_("Docling runs: {where}").format(
-                where=_dr.endpoint() or _("in the app, on this server's CPU (no DOCLING_URL)"))).classes(
-                "text-xs text-gray-500")
 
     st = {"edit": ip.active_id()}
 

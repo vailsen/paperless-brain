@@ -101,8 +101,9 @@ point `OLLAMA_SERVER` (and the base URL of the local models in
 made for this app and does everything below: it wakes the host with Wake-on-LAN,
 holds the request until the model answers, and shuts the host down after an idle
 time, but only if it woke it. It can also start and stop other services on that
-host, such as Basalt or docling-serve (then set `DOCLING_URL` to the proxy's
-Docling port). Its README has a step-by-step setup. Any other proxy that keeps the
+host, such as Basalt or docling-serve (then enter the proxy's Docling port
+under *Admin > Document reading > Docling > Remote*). If the proxy asks for API
+keys, the key entered there must be allowed to use Docling. Its README has a step-by-step setup. Any other proxy that keeps the
 contract works too.
 
 ### Proxy contract

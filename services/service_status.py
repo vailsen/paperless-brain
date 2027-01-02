@@ -50,12 +50,17 @@ async def searxng() -> tuple[bool, str] | None:
 
 
 async def whisper() -> tuple[bool, str] | None:
-    """Bring-your-own transcription endpoint. OpenAI-compatible servers agree
-    on no health route, so any HTTP answer from the host counts as up."""
-    url = (settings.whisper_url or "").strip()
-    if not url:
+    """Speech to text: on this server the model has to be there. A remote
+    service: OpenAI-compatible servers agree on no health route, so any HTTP
+    answer from the host counts as up."""
+    from services import service_setup, whisper_local
+
+    setup = service_setup.get(service_setup.WHISPER)
+    if setup["use"] == "off":
         return None
-    parts = urlsplit(url)
+    if setup["use"] == "local":
+        return whisper_local.installed(setup["local_model"]), ""
+    parts = urlsplit(setup["url"])
     base = f"{parts.scheme}://{parts.netloc}"
     try:
         async with httpx.AsyncClient(timeout=TIMEOUT) as c:

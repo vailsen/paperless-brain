@@ -30,6 +30,8 @@ from typing import Awaitable, Callable
 
 import httpx
 
+from services import model_host
+
 log = logging.getLogger("proactive.gate")
 
 READY_CACHE_S = 60.0
@@ -49,14 +51,15 @@ class OperatorModelMissing(RuntimeError):
     """PROACTIVE_MODEL_FIXED / _DEFAULT names a model the host does not offer."""
 
 
-async def probe(server: str, timeout: float = 3.0) -> bool:
-    """Ollama `/api/version`, else any OpenAI-compatible `/v1/models`."""
+async def probe(server: str, timeout: float = 3.0, api_key: str = "") -> bool:
+    """Ollama `/api/version`, else any OpenAI-compatible `/v1/models`. A server
+    that wants a key is there as well."""
     base = server.rstrip("/").removesuffix("/v1")
     try:
-        async with httpx.AsyncClient(timeout=timeout) as c:
+        async with httpx.AsyncClient(timeout=timeout, headers=model_host.auth(api_key)) as c:
             for path in ("/api/version", "/v1/models"):
                 r = await c.get(base + path)
-                if r.status_code == 200:
+                if r.status_code in (200, 401, 403):
                     return True
     except (httpx.HTTPError, OSError):
         pass  # connection-level failure: the host is not there
@@ -128,7 +131,16 @@ class InferenceGate:
         """Raise `OperatorModelMissing` if the host is up and lacks an operator model."""
         if self._verified or not self.operator_models or not self.server:
             return
-        offered = await self._list_models(self.server)
+        try:
+            offered = await self._list_models(self.server)
+        except httpx.HTTPStatusError as exc:
+            if exc.response.status_code not in (401, 403):
+                raise
+            # OLLAMA_SERVER has no key of its own; the models' services do.
+            log.warning("%s wants an API key for its model list: the operator models are not checked",
+                        self.server)
+            self._verified = True
+            return
         missing = [m for m in self.operator_models if not _same_model(m, offered)]
         if missing:
             raise OperatorModelMissing(

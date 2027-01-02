@@ -120,7 +120,8 @@ async def _settings(rm: dict) -> dict:
 
     defaults = None
     if rm.get("backend") != "anthropic":
-        defaults = await sampling.model_defaults(rm.get("base_url", ""), rm.get("model", ""))
+        defaults = await sampling.model_defaults(rm.get("base_url", ""), rm.get("model", ""),
+                                                 api_key=rm.get("api_key") or "")
     return {"sent": sampling.overrides(rm) if rm.get("backend") != "anthropic" else {},
             "think": rm.get("think"),
             "max_output_tokens": int(rm.get("max_output_tokens") or 0) or None,

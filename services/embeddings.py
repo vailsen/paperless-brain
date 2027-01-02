@@ -129,15 +129,59 @@ def drop_unpinned() -> None:
             _free()
 
 
+def _is_folder(name: str) -> bool:
+    """`name` is the admin's own folder, not a Hugging Face id."""
+    import os
+
+    return not name or name.startswith((".", "/", "~")) or os.path.exists(name)
+
+
+def installed(name: str) -> bool:
+    from services import local_install
+
+    return _is_folder(name) or any(
+        local_install.snapshot(name, "config.json", f) for f in ("*.safetensors", "*.bin"))
+
+
+def install(name: str) -> None:
+    """Download a model to this server in the background, unless it is here:
+    the files sentence-transformers reads, not the repository's other formats."""
+    from services import local_install
+
+    if installed(name):
+        return
+
+    def _download() -> None:
+        from huggingface_hub import HfApi, snapshot_download
+
+        files = HfApi().list_repo_files(name)
+        skip = ["onnx/*", "openvino/*", "*.onnx", "*.gguf", "*.h5", "*.ot", "*.msgpack", "*.pdf", "*.png", "*.jpg"]
+        if any(f.endswith(".safetensors") and "/" not in f for f in files):
+            skip += ["*.bin", "*.pt"]
+        snapshot_download(name, ignore_patterns=skip)
+        if not installed(name):
+            raise RuntimeError("no model that sentence-transformers can read")
+
+    local_install.start(f"embedding:{name}", _download)
+
+
+def install_status(name: str) -> dict:
+    """{"state": "ready" | "running" | "failed" | "missing", "error", "gb"}"""
+    from services import local_install
+
+    job = local_install.status(f"embedding:{name}")
+    if job["state"] in ("running", "failed"):
+        return {**job, "gb": local_install.downloaded_bytes(name) / 1e9}
+    return {"state": "ready" if installed(name) else "missing", "error": "", "gb": 0.0}
+
+
 def delete_local_files(name: str) -> int:
     """Delete a model's downloaded files from this server's Hugging Face cache.
     Returns the bytes freed (0 when nothing was there).
 
     Only a Hugging Face id is touched — a name that is a path on disk is the
     admin's own folder and stays. A remote endpoint is never touched."""
-    import os
-
-    if not name or name.startswith((".", "/", "~")) or os.path.exists(name):
+    if _is_folder(name):
         return 0
     unload(name)
     try:

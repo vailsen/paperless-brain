@@ -82,6 +82,12 @@ def headers() -> dict[str, str]:
     return h
 
 
+def auth(api_key: str | None) -> dict[str, str]:
+    """The key of a model's service, for every request to it: a server that
+    wants one refuses the status questions without it as well."""
+    return {"Authorization": f"Bearer {api_key}"} if api_key else {}
+
+
 def read_timeout(current: float | None) -> float:
     """At least `READ_TIMEOUT_S` (None = no timeout stays None)."""
     return current if current is None else max(current, READ_TIMEOUT_S)
