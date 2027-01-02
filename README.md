@@ -123,7 +123,7 @@ curl -o .env $BASE/.env.example   # fill in: PAPERLESS_URL, PAPERLESS_SUPERUSER_
 docker compose up -d              # pulls the prebuilt image from GHCR
 ```
 
-Two files, ~6 KB — nothing to clone. Prefer a fixed tag (`v0.32.0`) over `main`.
+Two files, ~6 KB — nothing to clone. Prefer a fixed tag (`v0.32.1`) over `main`.
 
 **Before the first start**, point the **vault mount** in `docker-compose.yml` at
 the directory holding your notes — one subfolder per Paperless user
