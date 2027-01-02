@@ -1084,9 +1084,16 @@ def _render_content(
                     from services.clients import (
                         chroma as _chroma,
                         thumbnail_service as _thumb,
-                        vision as _vision,
                     )
+                    from services.session_auth import get_session_token
+                    from services.vision import build_vision_client
                     from nicegui import app as ng_app
+
+                    # Vision client from the signed-in user's model registry.
+                    _vision = build_vision_client(
+                        ng_app.storage.user.get("paperless_user", ""),
+                        get_session_token() or "",
+                    )
 
                     hint = ingest_hints.set_hint(
                         _id, hint, user=ng_app.storage.user.get("paperless_user", "")
