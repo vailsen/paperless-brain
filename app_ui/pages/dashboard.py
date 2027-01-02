@@ -549,7 +549,7 @@ async def dashboard():
                     )
                     with ui.column().style("gap:8px; flex:1; justify-content:center;"):
                         from services import service_status as _svc
-                        from services import transcription
+                        from services import service_setup, transcription
 
                         _services = [
                             ("Paperless NGX", "paperless"),
@@ -559,7 +559,7 @@ async def dashboard():
                         # Optional services: only the ones this installation uses,
                         # folded below the core so the card stays a glance.
                         _optional = []
-                        if settings.searxng_host:
+                        if service_setup.searxng_url():
                             _optional.append((_("SearXNG (web search)"), "searxng"))
                         if transcription.is_configured():
                             _optional.append((_("Whisper (transcription)"), "whisper"))

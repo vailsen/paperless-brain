@@ -1,5 +1,5 @@
-"""Where the two helper services run: Docling (reads PDFs) and Whisper (speech
-to text). Set in the admin area, like the embedding models.
+"""Where the helper services run: Docling (reads PDFs), Whisper (speech to
+text) and SearXNG (web search). Set in the admin area, like the embedding models.
 
 Stored in `werkbank_settings` as JSON, one row per service:
 
@@ -8,11 +8,12 @@ Stored in `werkbank_settings` as JSON, one row per service:
                       "model",        # the id a remote service expects
                       "local_model",  # services/whisper_local.py MODELS
                       "language"}     # "" = detect
+    searxng_service: {"use": "remote" | "off", "url"}
 
 `key` is sealed (`session_auth.seal`) and never leaves this module except
 through `key_of`.
 
-The `.env` names from before (DOCLING_*, WHISPER_*) only seed it: until
+The `.env` names from before (DOCLING_*, WHISPER_*, SEARXNG_HOST) only seed it: until
 something is stored they are what counts, and `adopt_env` stores them at the
 first start of an install that has an admin. After that they are ignored.
 Without an admin nobody could change a stored value, so nothing is stored.
@@ -27,9 +28,12 @@ log = logging.getLogger(__name__)
 
 DOCLING = "docling_service"
 WHISPER = "whisper_service"
+SEARXNG = "searxng_service"
 
-_USES = {DOCLING: ("local", "remote", "off"), WHISPER: ("off", "local", "remote")}
-_FIELDS = {DOCLING: ("url",), WHISPER: ("url", "model", "local_model", "language")}
+_USES = {DOCLING: ("local", "remote", "off"), WHISPER: ("off", "local", "remote"),
+         SEARXNG: ("off", "remote")}
+_FIELDS = {DOCLING: ("url",), WHISPER: ("url", "model", "local_model", "language"),
+           SEARXNG: ("url",)}
 
 
 def _from_env(service: str) -> dict:
@@ -38,6 +42,9 @@ def _from_env(service: str) -> dict:
     if service == DOCLING:
         url = (settings.docling_url or "").strip()
         return {"use": "remote" if url else "local", "url": url, "plain_key": settings.docling_api_key}
+    if service == SEARXNG:
+        url = (settings.searxng_host or "").strip()
+        return {"use": "remote" if url else "off", "url": url, "plain_key": ""}
     url = (settings.whisper_url or "").strip()
     return {"use": "remote" if url else "off", "url": url, "plain_key": settings.whisper_api_key,
             "model": settings.whisper_model, "local_model": "", "language": settings.whisper_language}
@@ -55,8 +62,8 @@ def _stored(service: str) -> dict | None:
 
 
 def get(service: str) -> dict:
-    """The setup of `DOCLING` or `WHISPER`, every field present. Remote without
-    an address counts as off for Whisper and as local for Docling."""
+    """The setup of a service, every field present. Remote without an address
+    counts as local for Docling and as off for the others."""
     raw = _stored(service) or _from_env(service)
     out = {"use": raw["use"], "has_key": bool(raw.get("key") or raw.get("plain_key")),
            **{f: str(raw.get(f) or "").strip() for f in _FIELDS[service]}}
@@ -64,6 +71,12 @@ def get(service: str) -> dict:
     if out["use"] == "remote" and not out["url"]:
         out["use"] = _USES[service][0]
     return out
+
+
+def searxng_url() -> str:
+    """The web search's address, "" while it is switched off."""
+    setup = get(SEARXNG)
+    return setup["url"] if setup["use"] == "remote" else ""
 
 
 def key_of(service: str) -> str:
@@ -118,18 +131,20 @@ def normalize_url(url: str) -> str:
 
 
 def adopt_env() -> None:
-    """At app start: take DOCLING_* / WHISPER_* over from `.env`, once."""
+    """At app start: take the services' settings over from `.env`, once."""
     from config.settings import settings
 
     if not (settings.admin_users or "").strip():
         return
-    for service, name in ((DOCLING, "DOCLING"), (WHISPER, "WHISPER")):
+    for service, name in ((DOCLING, "DOCLING_*"), (WHISPER, "WHISPER_*"), (SEARXNG, "SEARXNG_HOST")):
         env = _from_env(service)
         if not env["url"] or _stored(service) is not None:
             continue
+        if service == SEARXNG and "searxng_host" not in settings.model_fields_set:
+            continue  # only the built-in default address
         try:
             save(service)
-            log.info("[services] %s_* taken over from .env; now set in the admin area, "
+            log.info("[services] %s taken over from .env; now set in the admin area, "
                      "the lines in .env can go", name)
         except Exception:  # noqa: BLE001 — .env keeps counting
-            log.warning("[services] could not take over %s_* from .env", name, exc_info=True)
+            log.warning("[services] could not take over %s from .env", name, exc_info=True)

@@ -20,8 +20,10 @@ def store(monkeypatch):
     monkeypatch.setattr(ws, "get", lambda k: rows.get(k, ""))
     monkeypatch.setattr(ws, "set_value", rows.__setitem__)
     for name, value in {"docling_url": "", "docling_api_key": "", "whisper_url": "", "whisper_api_key": "",
-                        "whisper_model": "whisper-1", "whisper_language": "", "admin_users": "alice"}.items():
+                        "whisper_model": "whisper-1", "whisper_language": "", "admin_users": "alice",
+                        "searxng_host": "http://localhost:8888"}.items():
         monkeypatch.setattr(settings, name, value)
+    settings.model_fields_set.discard("searxng_host")
     monkeypatch.setattr(dr, "last_failure", None)
     return rows
 
@@ -238,3 +240,34 @@ def test_an_operator_host_that_wants_a_key_does_not_stop_the_worker(monkeypatch)
 def test_stored_row_holds_no_plain_key(store):
     ss.save(ss.DOCLING, use="remote", url="http://gpu:5001", key="plain")
     assert json.loads(store[ss.DOCLING])["key"] not in ("", "plain")
+
+
+def test_searxng_default_address_is_used_but_not_stored_and_off_means_off(store, monkeypatch):
+    from proactive import web
+    from services import chat_service, service_status
+    from werkbank.v2 import registry
+
+    assert ss.searxng_url() == "http://localhost:8888"
+    ss.adopt_env()
+    assert store == {}
+    monkeypatch.setattr(settings, "searxng_host", "http://s:8888/")
+    ss.adopt_env()
+    monkeypatch.setattr(settings, "searxng_host", "http://ignored")
+    assert ss.searxng_url() == "http://s:8888" and "web" in registry.user_capabilities("", "")
+
+    _http(monkeypatch, lambda r: pytest.fail("no request while switched off"))
+    ss.save(ss.SEARXNG, use="off")
+    assert ss.searxng_url() == "" and "web" not in registry.user_capabilities("", "")
+    assert asyncio.run(web._searx("q", max_results=1, language="")) == []
+    assert "switched off" in asyncio.run(chat_service._tool_web_search({"query": "q"}))[0]
+    assert asyncio.run(service_status.searxng()) is None
+
+
+@pytest.mark.parametrize("answer, expected", [
+    (httpx.Response(200, json={"results": []}), "ok"), (httpx.Response(403), "json"),
+    (httpx.Response(200, text="<html>"), "other"), (httpx.Response(404), "other")])
+def test_searxng_check(monkeypatch, answer, expected):
+    from services.service_status import check_searxng
+
+    _http(monkeypatch, lambda r: answer)
+    assert asyncio.run(check_searxng("http://s")) == expected

@@ -38,7 +38,9 @@ async def paperless() -> tuple[bool, str]:
 async def searxng() -> tuple[bool, str] | None:
     """SearXNG answers `/healthz` with OK. (Its version is a build string like
     "2026.5.29+4ea5c57a8" — noise on the dashboard.)"""
-    host = (settings.searxng_host or "").rstrip("/")
+    from services import service_setup
+
+    host = service_setup.searxng_url()
     if not host:
         return None
     try:
@@ -47,6 +49,21 @@ async def searxng() -> tuple[bool, str] | None:
         return r.status_code < 400, ""
     except Exception:  # noqa: BLE001
         return False, ""
+
+
+async def check_searxng(url: str) -> str:
+    """The admin's test: "ok", "json" (it refuses the JSON answers the app
+    needs, SearXNG's default), "other" or "unreachable"."""
+    try:
+        async with httpx.AsyncClient(timeout=15) as c:
+            r = await c.post(f"{url}/search", data={"q": "test", "format": "json"})
+        if r.status_code == 403:
+            return "json"
+        return "ok" if r.status_code == 200 and "results" in r.json() else "other"
+    except (ValueError, TypeError):
+        return "other"
+    except (httpx.HTTPError, httpx.InvalidURL, OSError):
+        return "unreachable"
 
 
 async def whisper() -> tuple[bool, str] | None:

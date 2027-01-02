@@ -116,7 +116,9 @@ def user_capabilities(username: str, token: str) -> set[str]:
     """What this user has configured. Wrong answers here cost real work, so it
     reads the same credential store the chat tools read at call time."""
     caps = {"paperless", "vault"}
-    if getattr(settings, "searxng_host", ""):
+    from services import service_setup
+
+    if service_setup.searxng_url():
         caps.add("web")
     try:
         from services.credential_store import load_credentials
