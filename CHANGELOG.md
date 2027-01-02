@@ -7,6 +7,19 @@ Versioning is [semantic](https://semver.org/) from `v0.2.0` onward.
 
 ## [Unreleased]
 
+## [0.32.1] — 2027-01-02
+
+Three fixes by [@kkaefer](https://github.com/kkaefer), thank you!
+
+### Fixed
+
+- **A large inbox no longer freezes the page.** The stored analyses were read from disk
+  again for every waiting document, every 1.5 seconds.
+- **"Re-ingest" in the document view uses the model picked for reading documents**, with
+  its address and API key. With a cloud model it always failed.
+- **Reading documents works with providers that answer in parts**, such as Mistral 5
+  (thinking and text separately).
+
 ## [0.32.0] — 2027-01-02
 
 ### Added
