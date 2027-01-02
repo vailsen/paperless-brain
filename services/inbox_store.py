@@ -10,10 +10,14 @@
 Both carry the document's ``modified``; another one makes them outdated.
 Every function reads, changes and writes without an await in between: on the
 app's one event loop that needs no lock.
+
+Reads are served from an mtime-keyed cache of the parsed file. The public
+functions hand out copies, so callers may mutate what they get.
 """
 
 from __future__ import annotations
 
+import copy
 import json
 import os
 import re
@@ -34,12 +38,26 @@ def _text_path(doc_id: int) -> Path:
     return _dir() / "text" / f"{int(doc_id)}.json"
 
 
+_cache: dict[Path, tuple[int, dict]] = {}
+
+
 def _read(path: Path) -> dict:
+    """The parsed file, cached by mtime. Never mutate what this returns."""
+    try:
+        mtime = path.stat().st_mtime_ns
+    except OSError:
+        mtime = -1
+    hit = _cache.get(path)
+    if hit is not None and hit[0] == mtime:
+        return hit[1]
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        return {}
-    return data if isinstance(data, dict) else {}
+        data = {}
+    if not isinstance(data, dict):
+        data = {}
+    _cache[path] = (mtime, data)
+    return data
 
 
 def _write(path: Path, data: dict) -> None:
@@ -47,6 +65,7 @@ def _write(path: Path, data: dict) -> None:
     tmp = path.with_suffix(".tmp")
     tmp.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
     os.replace(tmp, path)
+    _cache.pop(path, None)   # next read re-parses from disk
 
 
 # ── the text ──────────────────────────────────────────────────────────────────
@@ -54,7 +73,9 @@ def _write(path: Path, data: dict) -> None:
 
 def load_text(doc_id: int, modified: str) -> dict | None:
     data = _read(_text_path(doc_id))
-    return data if data and data.get("modified") == modified else None
+    if not data or data.get("modified") != modified:
+        return None
+    return copy.deepcopy(data)
 
 
 def save_text(doc_id: int, data: dict) -> None:
@@ -65,15 +86,19 @@ def save_text(doc_id: int, data: dict) -> None:
 
 
 def load(user: str) -> dict:
-    data = _read(_user_path(user))
+    data = copy.deepcopy(_read(_user_path(user)))
     data.setdefault("docs", {})
     data.setdefault("rejected", {})
     return data
 
 
 def record(user: str, doc_id: int, modified: str) -> dict | None:
-    rec = load(user)["docs"].get(str(doc_id))
-    return rec if rec and rec.get("modified") == modified else None
+    """One document's analysis, as a copy."""
+    data = _read(_user_path(user))
+    rec = (data.get("docs") or {}).get(str(doc_id))
+    if not rec or rec.get("modified") != modified:
+        return None
+    return copy.deepcopy(rec)
 
 
 def save_record(user: str, doc_id: int, rec: dict) -> None:
@@ -83,7 +108,8 @@ def save_record(user: str, doc_id: int, rec: dict) -> None:
 
 
 def rejected(user: str, doc_id: int) -> dict[str, set[str]]:
-    return {k: set(v) for k, v in (load(user)["rejected"].get(str(doc_id)) or {}).items()}
+    data = _read(_user_path(user))
+    return {k: set(v) for k, v in (data.get("rejected", {}).get(str(doc_id)) or {}).items()}
 
 
 def reject(user: str, doc_id: int, field: str, key: str) -> None:
@@ -95,7 +121,9 @@ def reject(user: str, doc_id: int, field: str, key: str) -> None:
 
 
 def forget_text(doc_id: int) -> None:
-    _text_path(doc_id).unlink(missing_ok=True)
+    path = _text_path(doc_id)
+    path.unlink(missing_ok=True)
+    _cache.pop(path, None)
 
 
 def forget(user: str, doc_id: int) -> None:
