@@ -524,6 +524,20 @@ class OllamaVisionClient(VisionClient):
         return response.json()["choices"][0]["message"]["content"]
 
 
+def _content_text(message: dict) -> str:
+    """Plain text of a message's content: a string, or the text parts of a list."""
+    content = message.get("content")
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        return "".join(
+            part.get("text", "")
+            for part in content
+            if isinstance(part, dict) and part.get("type") == "text"
+        )
+    return "" if content is None else str(content)
+
+
 class OpenAICompatibleVisionClient(VisionClient):
     """Any /v1/chat/completions endpoint: OpenAI, MiniMax, vLLM, LM Studio, …"""
 
@@ -621,7 +635,7 @@ class OpenAICompatibleVisionClient(VisionClient):
                 ),
                 timeout=model_host.read_timeout(600),
             )
-        return data["choices"][0]["message"]["content"]
+        return _content_text(data["choices"][0]["message"])
 
     async def _vision_text(self, prompt: str, image_b64: str) -> str:
         data = await self._post(
@@ -639,7 +653,7 @@ class OpenAICompatibleVisionClient(VisionClient):
             },
             timeout=model_host.read_timeout(300),
         )
-        return data["choices"][0]["message"]["content"]
+        return _content_text(data["choices"][0]["message"])
 
     async def _text(self, prompt: str) -> str:
         data = await self._post(
@@ -651,7 +665,7 @@ class OpenAICompatibleVisionClient(VisionClient):
             },
             timeout=model_host.read_timeout(120),
         )
-        return data["choices"][0]["message"]["content"]
+        return _content_text(data["choices"][0]["message"])
 
     async def _ping(self) -> None:
         # One token is enough to load the model; thinking would only spend it.
@@ -668,7 +682,7 @@ class OpenAICompatibleVisionClient(VisionClient):
             if exc.response.status_code != 400:
                 raise
             data = await self._post(body, timeout=timeout)
-        return data["choices"][0]["message"]["content"]
+        return _content_text(data["choices"][0]["message"])
 
     async def _text_quick(self, prompt: str) -> str:
         return await self._post_quick({
