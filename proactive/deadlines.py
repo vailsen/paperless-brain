@@ -32,6 +32,7 @@ findings, and from those to reminders.
 from __future__ import annotations
 
 import logging
+import re
 from datetime import date
 
 from proactive import analysis, clock, findings
@@ -55,6 +56,24 @@ def _kind_label(kind: str, lang: str) -> str:
 
 #: A title is read in a list next to its date; the date is not repeated.
 TITLE_MAX = 90
+#: A dot after these ends no sentence ("inkl. Zubehör", "ca. 3 Wochen").
+_ABBREVIATIONS = frozenset(
+    "abs abzgl allg art bspw bzgl bzw ca dr einschl etc evtl exkl excl frl ggf ggfs gem hr inkl incl lt max mind min"
+    " mtl nr no approx dept st prof resp sog str tel usw vgl vorauss zzgl np tzw ul tj itp itd wg".split())
+_SENTENCE_END = re.compile(r"(\S+)[.!?]\s+(?=[\"„“(]?[A-ZÄÖÜĄĆĘŁŃÓŚŹŻ])")
+
+
+def _first_sentence(text: str) -> str:
+    """Up to the first dot that ends a sentence: not one of an abbreviation, a
+    date or ordinal ("am 31. Januar"), or inside a bracket."""
+    for m in _SENTENCE_END.finditer(text):
+        word, before = m.group(1).lstrip("(\"„“").lower(), text[:m.end()]
+        if word in _ABBREVIATIONS or len(word) < 2 or "." in word or word.isdigit():
+            continue
+        if before.count("(") > before.count(")"):
+            continue
+        return before.strip()
+    return text
 
 
 def title_for(d: Deadline, lang: str, doc_title: str = "") -> str:
@@ -63,7 +82,7 @@ def title_for(d: Deadline, lang: str, doc_title: str = "") -> str:
     2026_10_22_Steuerbescheid_…": a file name says which paper, not what to
     do. Only without a description the kind and the document title."""
     text = " ".join((d.description or "").split()).strip()
-    text = text.split(". ")[0].rstrip(" .;:")
+    text = _first_sentence(text).rstrip(" .;:")
     if len(text) > TITLE_MAX:
         cut = text[:TITLE_MAX].rsplit(" ", 1)[0]
         text = (cut or text[:TITLE_MAX]).rstrip(" ,;:-") + " …"
@@ -71,6 +90,27 @@ def title_for(d: Deadline, lang: str, doc_title: str = "") -> str:
         return text[0].upper() + text[1:]
     label = _kind_label(d.kind, lang)
     return f"{label}: {doc_title}" if doc_title else label
+
+
+async def mend_titles(user: str) -> int:
+    """Titles that an abbreviation cut off ("Gerät zurückgeben (inkl"), made
+    again from the description in the finding. Any other title stays."""
+    from i18n import translator_for
+
+    mended = 0
+    for f in findings.list_findings(user):
+        if f.kind != "deadline" or not f.deadline:
+            continue
+        original = findings.split_timeline(f.body, f.lang)[1]
+        said = " ".join(findings._section(original, translator_for(f.lang)("Summary")).split("\n\n")[0].split())
+        cut = said.split(". ")[0].rstrip(" .;:")
+        if not cut or cut == said or f.title != cut[0].upper() + cut[1:]:
+            continue
+        title = title_for(Deadline(f.deadline, f.deadline_kind or "informational", True, said, ""), f.lang)
+        if title != f.title:
+            await findings.update(user, f.finding_id, lambda _x, t=title: {"title": t})
+            mended += 1
+    return mended
 
 
 def urgency(d: Deadline, today: date) -> str:

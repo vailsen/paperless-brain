@@ -51,6 +51,23 @@ async def deadline_tick(job: Job) -> None:
         await _remind(user)
 
 
+MEND_TITLES = "mend_deadline_titles"
+
+
+@handler(MEND_TITLES)
+async def mend_deadline_titles(job: Job) -> None:
+    """At every worker start: titles an abbreviation once cut off. Once all
+    are whole it changes nothing."""
+    for user, _tok in users.eligible():
+        try:
+            n = await deadlines.mend_titles(user)
+        except Exception:  # noqa: BLE001 — one user's broken folder must not stop the rest
+            log.warning("%s: deadline titles not checked", user, exc_info=True)
+            continue
+        if n:
+            log.info("%s: %d cut deadline title(s) made whole", user, n)
+
+
 @handler(DAILY_RUN)
 async def daily_run(job: Job) -> None:
     for user, _tok in users.eligible():
