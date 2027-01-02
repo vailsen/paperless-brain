@@ -46,8 +46,8 @@ from typing import Any
 
 import httpx
 
-from config.settings import settings
 from services.credential_store import load_credentials
+from werkbank.settings_store import get_model_host
 
 _log = logging.getLogger(__name__)
 
@@ -351,7 +351,7 @@ async def _raw_call(
         )
     else:
         return await _call_openai_compatible(
-            f"{settings.ollama_server.rstrip('/')}/v1",
+            f"{get_model_host().rstrip('/')}/v1",
             "",
             model,
             system,
@@ -550,7 +550,7 @@ async def complete_structured(
             )
         else:
             return await _call_openai_compatible_structured(
-                f"{settings.ollama_server.rstrip('/')}/v1",
+                f"{get_model_host().rstrip('/')}/v1",
                 "",
                 model,
                 system,

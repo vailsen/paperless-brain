@@ -133,11 +133,13 @@ async def _start_watchdog() -> None:
     _werkbank_init_db()
     # Docling and Whisper: settings from .env move to the admin area once, and
     # what is set to run on this server gets its model.
+    from config.proactive import adopt_env as _adopt_proactive
     from services import docling_reader as _docling
     from services import service_setup as _service_setup
     from services import whisper_local as _whisper
 
     _service_setup.adopt_env()
+    _adopt_proactive()
     if _docling.use() == "local":
         _docling.install()
     _voice = _service_setup.get(_service_setup.WHISPER)
@@ -176,7 +178,7 @@ async def _start_watchdog() -> None:
     cross_ref_index.build(str(settings.app_path / settings.extraction_sidecar_path))
 
 
-# Findings page, reaction endpoint, internal API — only with PROACTIVE_ENABLED.
+# Findings page, reaction endpoint, internal API — only while the proactive system is on.
 _register_proactive()
 
 app.add_static_files("/thumbnails", str(settings.app_path / settings.thumb_path))

@@ -334,12 +334,12 @@ class RemoteEmbedder:
         return [d["embedding"] for d in data]
 
     def _on_operator_host(self) -> bool:
-        """Is this endpoint the operator's local model host (`OLLAMA_SERVER`)?
+        """Is this endpoint the operator's local model host?
         Only that one may sit behind a wake-on-request proxy."""
-        from config.settings import settings
         from services.model_host import _base
+        from werkbank.settings_store import get_model_host
 
-        mine = _base(settings.ollama_server)
+        mine = _base(get_model_host())
         return bool(mine) and _base(self.base_url) == mine
 
     def _encode(self, texts: list[str]) -> list[list[float]]:

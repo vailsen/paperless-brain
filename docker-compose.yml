@@ -55,9 +55,9 @@ services:
       - hf-cache:/root/.cache/huggingface
 
   # Proactive system (deadline reminders, insights, push/email). Same image,
-  # different command; only does something with PROACTIVE_ENABLED=true in .env
-  # (otherwise it logs one line and exits 0 — `on-failure` keeps it from being
-  # restarted for that).
+  # different command; it waits until an admin switches the system on
+  # (Admin > Proactive). Without an admin and PROACTIVE_ENABLED it logs one line
+  # and exits 0 — `on-failure` keeps it from being restarted for that.
   # Mounts must match the app's: proactive.db, the activity state and the
   # vault locks live in ./data, findings in the users' vaults.
   paperless-brain-worker:

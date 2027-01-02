@@ -137,7 +137,7 @@ def _model_section(username: str, token: str, p) -> None:
         return
 
     allowed = allowed_registry_models(username, token)
-    fallback = cfg.proactive_model_default or p.chat_model or _("none")
+    fallback = cfg.proactive_default_name or cfg.proactive_model_default or p.chat_model or _("none")
     from app_ui.model_picker import model_select
 
     def _show_cloud_warning() -> None:

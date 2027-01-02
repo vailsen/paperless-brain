@@ -3,7 +3,9 @@
 Owns all background work: the tick loop (schedules → jobs), the job runner,
 and the Paperless new-document poller.
 
-- `PROACTIVE_ENABLED=false` → one log line, exit 0, nothing touched (no DB).
+- Switched off → one log line, then it waits for an admin to switch the
+  proactive system on, touching nothing (no DB); without an admin it exits 0.
+  Switched off while it runs → the running job finishes, then the same.
 - SIGTERM / SIGINT → the running job finishes, then the worker exits 0. A
   second signal stops it immediately.
 - Never imports `services.clients` (embedding model + Chroma); `main()` refuses
@@ -16,12 +18,17 @@ import asyncio
 import logging
 import signal
 import sys
+import time
 from pathlib import Path
 from typing import Awaitable
 
 log = logging.getLogger("proactive.worker")
 
 TICK_SECONDS = 60
+#: How often a worker that is switched off looks at the switch.
+WAIT_SECONDS = 10
+#: `_amain`'s result when an admin switched the proactive system off.
+SWITCHED_OFF = -1
 HEARTBEAT_SCHEDULE = "heartbeat"
 
 
@@ -51,6 +58,8 @@ class Worker:
         self._yielding = False
         self._paused = False
         self._may_wake = True  # set per job: may its requests wake a sleeping host
+        #: The admin switched the proactive system off while this worker ran.
+        self.switched_off = False
 
     # ── lifecycle ────────────────────────────────────────────────────────────
 
@@ -72,12 +81,18 @@ class Worker:
         scheduler.ensure(HEARTBEAT_SCHEDULE, f"every:{int(self.tick_seconds) or 60}", run_now=True)
 
     async def run(self) -> None:
+        from proactive.db import ProactiveDisabled
+
         await self.startup()
         log.info("worker started (tick %ss)", self.tick_seconds)
         try:
             while not self.stopping.is_set():
                 self._beat()
-                await self.tick_once()
+                try:
+                    if self._follow_settings():
+                        await self.tick_once()
+                except ProactiveDisabled:  # switched off while a job ran: re-queued when it is on again
+                    self._follow_settings()
                 if self.stopping.is_set():
                     break
                 try:
@@ -92,17 +107,32 @@ class Worker:
 
     # ── one tick ─────────────────────────────────────────────────────────────
 
+    def _follow_settings(self) -> bool:
+        """Take over what an admin changed. False = switched off, the loop ends."""
+        from config.proactive import proactive_settings
+        from proactive import tasks
+
+        cfg = proactive_settings()
+        if not cfg.proactive_enabled:
+            log.info("the proactive system was switched off")
+            self.switched_off = True
+            self.stopping.set()
+            return False
+        if cfg is not self.cfg:
+            self.cfg = cfg
+            tasks.ensure_daily(cfg)
+        return True
+
     async def tick_once(self) -> int:
         """Fire due schedules, then run due jobs until none is left or a stop
         was requested. Returns the number of jobs run."""
-        from proactive import jobs, scheduler
-
-        from proactive import windows
+        from config.proactive import is_enabled
+        from proactive import jobs, scheduler, windows
         from services import model_host
 
         scheduler.tick()
         ran = 0
-        while not self.stopping.is_set():
+        while not self.stopping.is_set() and is_enabled():
             in_window = windows.current() is not None
             if not in_window:
                 self._drop_stale_backlog()
@@ -253,7 +283,6 @@ async def _amain() -> int:
         return 3
 
     from config.proactive import proactive_settings
-    from config.settings import settings
     from proactive import llm
     from services import gpu_yield
 
@@ -263,16 +292,19 @@ async def _amain() -> int:
     warn_removed_settings_once()
     from proactive.gate import InferenceGate, OperatorModelMissing, probe
 
+    from werkbank.settings_store import get_model_host
+
     cfg = proactive_settings()
-    if (cfg.proactive_model_fixed or cfg.proactive_model_default) and not settings.ollama_server:
+    host = get_model_host()
+    if (cfg.proactive_model_fixed or cfg.proactive_model_default) and not host:
         log.critical(
-            "PROACTIVE_MODEL_FIXED / PROACTIVE_MODEL_DEFAULT name models on OLLAMA_SERVER, "
-            "which is not set"
+            "PROACTIVE_MODEL_FIXED / PROACTIVE_MODEL_DEFAULT name models on the local model "
+            "host, and there is none: set OLLAMA_SERVER"
         )
         return 2
     gate = InferenceGate.from_settings()
     llm.gate = gate
-    if settings.ollama_server and await probe(settings.ollama_server):
+    if host and await probe(host):
         try:
             await gate.verify()
         except OperatorModelMissing as exc:
@@ -292,7 +324,28 @@ async def _amain() -> int:
         # Found on the first wake instead of at start (the host was asleep).
         log.critical("stopping: %s", exc)
         return 2
-    return 0
+    return SWITCHED_OFF if worker.switched_off else 0
+
+
+def _wait_until_enabled() -> bool:
+    """Nothing to do while the proactive system is off: look at the switch now
+    and then. False = nobody could switch it on (no admin), so exit."""
+    from config.proactive import is_enabled
+    from config.settings import settings
+
+    if is_enabled():
+        return True
+    if not (settings.admin_users or "").strip():
+        log.info("PROACTIVE_ENABLED=false — the proactive worker has nothing to do, exiting")
+        return False
+    log.info("the proactive system is off — waiting until an admin switches it on")
+    while not is_enabled():
+        try:
+            heartbeat_path().touch()  # the container is healthy, it just waits
+        except OSError:
+            pass
+        time.sleep(WAIT_SECONDS)
+    return True
 
 
 def main() -> int:
@@ -304,17 +357,18 @@ def main() -> int:
     try:
         from config.proactive import proactive_settings
 
-        cfg = proactive_settings()
+        proactive_settings()
     except Exception as exc:  # pydantic ValidationError: say which key, then stop
         log.critical("invalid proactive configuration: %s", exc)
         return 2
-    if not cfg.proactive_enabled:
-        log.info("PROACTIVE_ENABLED=false — the proactive worker has nothing to do, exiting")
-        return 0
-    try:
-        return asyncio.run(_amain())
-    except SystemExit as exc:
-        return int(exc.code or 0)
+    while _wait_until_enabled():
+        try:
+            code = asyncio.run(_amain())
+        except SystemExit as exc:
+            return int(exc.code or 0)
+        if code != SWITCHED_OFF:
+            return code
+    return 0
 
 
 if __name__ == "__main__":

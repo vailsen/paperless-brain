@@ -142,7 +142,8 @@ Earlier versions woke and shut down the host themselves. To move to a proxy:
    (better: remove all of the settings below) and restart. Do this before the
    proxy goes live: two watchdogs would otherwise shut down the same host,
    one of them without knowing about the other's requests.
-2. Set `OLLAMA_SERVER=http://<proxy>:11434`.
+2. Set `OLLAMA_SERVER=http://<proxy>:11434` (not needed when the model that reads
+   documents runs on that host).
 3. Change the base URL of every local model in *Settings > AI Models* from the
    host to the proxy. Each user's models are stored encrypted with their own
    Paperless token, so each user changes their own.

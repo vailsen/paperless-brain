@@ -4,13 +4,14 @@ Order (CLAUDE.md, decision 2 in `docs/proactive-diagnostics.md`):
 
 1. `PROACTIVE_MODEL_FIXED` — every user, no choice, ignores everything below.
 2. The user's own choice from their model registry, if it is allowed.
-3. `PROACTIVE_MODEL_DEFAULT`.
+3. The default: the model the admin picked, as the user's registry has it under
+   that name (so with its key); or `PROACTIVE_MODEL_DEFAULT`, a model id.
 4. The user's chat model, if it is allowed.
 
 "Allowed" = enabled in their registry, its model id on `PROACTIVE_MODEL_ALLOWLIST`
 (when the list is set), and — for a model whose service is not on the local
 lane, i.e. a cloud model — `PROACTIVE_CLOUD_ALLOWED`. FIXED and DEFAULT are
-model ids on `OLLAMA_SERVER` (the operator's host), so they are always local.
+model ids on the model host (`settings_store.get_model_host`), so always local.
 
 A stored choice that is no longer allowed is not an error: it falls through to
 the next step with a log line, and comes back if the operator allows it again
@@ -26,13 +27,13 @@ from typing import Literal
 log = logging.getLogger("proactive.models")
 
 Lane = Literal["local", "cloud"]
-Source = Literal["fixed", "user", "default", "chat"]
+Source = Literal["fixed", "user", "default", "shared", "chat"]
 
 
 @dataclass(frozen=True)
 class ResolvedModel:
     #: What `werkbank.llm_lane` is called with: a registry display name for
-    #: user/chat, a model id on OLLAMA_SERVER for fixed/default.
+    #: user/shared/chat, a model id on the model host for fixed/default.
     name: str
     lane: Lane
     source: Source
@@ -45,7 +46,7 @@ class ResolvedModel:
 
     @property
     def uses_registry(self) -> bool:
-        return self.source in ("user", "chat")
+        return self.source in ("user", "shared", "chat")
 
 
 def _registry(user: str, token: str) -> list[dict]:
@@ -106,6 +107,9 @@ def resolve_model(user: str, token: str | None, prefs=None) -> ResolvedModel | N
     allowed = allowed_registry_models(user, token or "") if token else []
 
     found = _from_registry(prefs.model, user, allowed, "user")
+    if found:
+        return found
+    found = _from_registry(cfg.proactive_default_name, user, allowed, "shared")
     if found:
         return found
     if cfg.proactive_model_default:

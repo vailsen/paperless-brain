@@ -53,7 +53,7 @@ value wins; the env value is only the initial fallback).
 | `CHROMA_MAX_RESULTS` | | `20` | *UI (Admin > Search)* — max search results per query |
 | `BRAIN_HINT_SIMILARITY_THRESHOLD` | | `0.70` | Default only — memory hints are a per-model *distance* in Admin > embedding model > Distance thresholds (0.70 similarity = 0.30 distance) |
 | `BRAIN_HINT_WINDOW_FACTOR` | | `1.5` | Default only — per model in the admin area |
-| `OLLAMA_SERVER` | | empty | *UI* — Ollama base URL for vision ingestion; the operator's local model host. A host that sleeps: point this at a wake-on-request proxy (see [Operations](operations.md#sleeping-gpu-host)) |
+| `OLLAMA_SERVER` | | empty | *UI* — Ollama base URL for vision ingestion; the operator's local model host. Not needed when the model that reads documents runs there. A host that sleeps: point this at a wake-on-request proxy (see [Operations](operations.md#sleeping-gpu-host)) |
 | `OLLAMA_INGEST_MODEL` | | empty | *UI* — vision model used to read documents |
 | `DOCLING_URL`, `DOCLING_API_KEY` | | empty | *UI (Admin > Document reading)*. Taken over once at the first start, then ignored and safe to delete. Without `ADMIN_USERS` they stay in charge |
 | `EXTRACTION_PROFILE` | | `en` | *UI* — extraction-rule profile: `en`, `de` or `pl` (see [Extraction rules](#extraction-rules)) |
@@ -63,6 +63,7 @@ value wins; the env value is only the initial fallback).
 | `AI_GENERATED_CORRESPONDENT` | | `PaperlessBrain AI` | *UI* — correspondent for AI-generated documents |
 | `AI_GENERATED_DOC_TYPE` | | `Information` | *UI* — document type for AI-generated documents |
 | `SEARXNG_HOST` | | `http://localhost:8888` | *UI (Admin > AI)*, same rule as `DOCLING_*`: taken over once, then ignored |
+| `PROACTIVE_ENABLED`, `PROACTIVE_SWEEP_WINDOWS`, `PROACTIVE_DEADLINE_OFFSETS_DAYS`, `PROACTIVE_DAILY_RUN_TIME`, `PROACTIVE_MODEL_DEFAULT`, `PROACTIVE_CLOUD_ALLOWED` | | off | *UI (Admin > Proactive)*, same rule as `DOCLING_*`. See [Proactive system](proactive.md) |
 | `VAULT_ROOT` | | `/mnt/vaults` | Root directory holding one vault subfolder per user. **In Docker this is the path inside the container — leave it at `/mnt/vaults` and set the host location on the left side of the volume mapping.** |
 | `BRAIN_SUBFOLDER` | | `PaperlessBrain Memory` | Vault subfolder reserved for agent-curated memory (names a real folder — change only on a fresh install) |
 | `MEMO_SUBFOLDER` | | `PaperlessBrain Memos` | Vault subfolder holding one file per voice memo (names a real folder — change only on a fresh install) |

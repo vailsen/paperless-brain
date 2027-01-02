@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2027-01-02 13:36+0100\n"
+"POT-Creation-Date: 2027-01-02 14:20+0100\n"
 "PO-Revision-Date: 2026-07-18 19:48+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -18,60 +18,60 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.19.0\n"
 
-#: app_ui/ai_models_settings.py:74 app_ui/ai_models_settings.py:96
+#: app_ui/ai_models_settings.py:81 app_ui/ai_models_settings.py:103
 msgid "Anthropic-compatible"
 msgstr "Anthropic-kompatibel"
 
-#: app_ui/ai_models_settings.py:75 app_ui/ai_models_settings.py:96
+#: app_ui/ai_models_settings.py:82 app_ui/ai_models_settings.py:103
 msgid "OpenAI-compatible"
 msgstr "OpenAI-kompatibel"
 
-#: app_ui/ai_models_settings.py:92 app_ui/ai_models_settings.py:488
+#: app_ui/ai_models_settings.py:99 app_ui/ai_models_settings.py:495
 msgid "Edit service"
 msgstr "Dienst bearbeiten"
 
-#: app_ui/ai_models_settings.py:92
+#: app_ui/ai_models_settings.py:99
 msgid "Add service"
 msgstr "Dienst hinzufügen"
 
-#: app_ui/ai_models_settings.py:97
+#: app_ui/ai_models_settings.py:104
 msgid "Backend"
 msgstr "Backend"
 
-#: app_ui/ai_models_settings.py:100 app_ui/pages/admin.py:555
+#: app_ui/ai_models_settings.py:107 app_ui/pages/admin.py:557
 msgid "Base URL"
 msgstr "Base URL"
 
-#: app_ui/ai_models_settings.py:102 app_ui/ai_models_settings.py:194
+#: app_ui/ai_models_settings.py:109 app_ui/ai_models_settings.py:201
 msgid "Display name"
 msgstr "Anzeigename"
 
-#: app_ui/ai_models_settings.py:102
+#: app_ui/ai_models_settings.py:109
 msgid "e.g. Ollama local, OpenRouter, Claude"
 msgstr "z. B. Ollama lokal, OpenRouter, Claude"
 
-#: app_ui/ai_models_settings.py:107 app_ui/pages/admin.py:559
+#: app_ui/ai_models_settings.py:114 app_ui/pages/admin.py:561
 #: app_ui/service_settings.py:57
 msgid "API key"
 msgstr "API-Schlüssel"
 
-#: app_ui/ai_models_settings.py:107
+#: app_ui/ai_models_settings.py:114
 msgid "sk-… (leave empty if not needed)"
 msgstr "sk-… (leer lassen wenn nicht nötig)"
 
-#: app_ui/ai_models_settings.py:110
+#: app_ui/ai_models_settings.py:117
 msgid "API (several in parallel)"
 msgstr "API (mehrere parallel)"
 
-#: app_ui/ai_models_settings.py:110
+#: app_ui/ai_models_settings.py:117
 msgid "Local (one request at a time)"
 msgstr "Lokal (eine Anfrage gleichzeitig)"
 
-#: app_ui/ai_models_settings.py:111
+#: app_ui/ai_models_settings.py:118
 msgid "Concurrency lane"
 msgstr "Concurrency-Lane"
 
-#: app_ui/ai_models_settings.py:116
+#: app_ui/ai_models_settings.py:123
 msgid ""
 "The address of the service, not of an endpoint: without /chat/completions"
 " or /messages — that part is added automatically."
@@ -79,36 +79,36 @@ msgstr ""
 "Die Adresse des Dienstes, nicht eines Endpunkts: ohne /chat/completions "
 "oder /messages — das wird automatisch angehängt."
 
-#: app_ui/ai_models_settings.py:123
+#: app_ui/ai_models_settings.py:130
 msgid "https://api.anthropic.com (empty = default)"
 msgstr "https://api.anthropic.com (leer = Standard)"
 
-#: app_ui/ai_models_settings.py:136
+#: app_ui/ai_models_settings.py:143
 msgid "An OpenAI-compatible service needs a base URL."
 msgstr "Ein OpenAI-kompatibler Dienst braucht eine Basis-URL."
 
-#: app_ui/ai_models_settings.py:144
+#: app_ui/ai_models_settings.py:151
 msgid "A service with this name already exists."
 msgstr "Es gibt bereits einen Dienst mit diesem Namen."
 
-#: app_ui/ai_models_settings.py:164
+#: app_ui/ai_models_settings.py:171
 #, python-brace-format
 msgid "Base URL shortened to {url} — the endpoint is added automatically."
 msgstr "Basis-URL auf {url} gekürzt — der Endpunkt wird automatisch angehängt."
 
-#: app_ui/ai_models_settings.py:170
+#: app_ui/ai_models_settings.py:177
 msgid "Service saved."
 msgstr "Dienst gespeichert."
 
-#: app_ui/ai_models_settings.py:173 app_ui/ai_models_settings.py:370
-#: app_ui/ai_models_settings.py:417 app_ui/benchmark_case_dialog.py:161
+#: app_ui/ai_models_settings.py:180 app_ui/ai_models_settings.py:377
+#: app_ui/ai_models_settings.py:424 app_ui/benchmark_case_dialog.py:161
 #: app_ui/compose_dialogs.py:319 app_ui/document_dialog.py:1064
 #: app_ui/field_area_dialog.py:212 app_ui/field_rules_settings.py:248
 #: app_ui/field_rules_settings.py:531 app_ui/ingest_control.py:632
 #: app_ui/memory_save.py:144 app_ui/model_in_use_dialog.py:28
-#: app_ui/pages/admin.py:464 app_ui/pages/admin.py:488
-#: app_ui/pages/admin.py:507 app_ui/pages/admin.py:592
-#: app_ui/pages/admin.py:650 app_ui/pages/benchmark.py:1153
+#: app_ui/pages/admin.py:466 app_ui/pages/admin.py:490
+#: app_ui/pages/admin.py:509 app_ui/pages/admin.py:594
+#: app_ui/pages/admin.py:652 app_ui/pages/benchmark.py:1153
 #: app_ui/pages/benchmark.py:1239 app_ui/pages/brain.py:390
 #: app_ui/pages/brain.py:404 app_ui/pages/brain.py:882
 #: app_ui/pages/brain.py:1135 app_ui/pages/brain.py:1187
@@ -133,51 +133,51 @@ msgstr "Dienst gespeichert."
 msgid "Cancel"
 msgstr "Abbrechen"
 
-#: app_ui/ai_models_settings.py:174 app_ui/ai_models_settings.py:371
+#: app_ui/ai_models_settings.py:181 app_ui/ai_models_settings.py:378
 #: app_ui/benchmark_case_dialog.py:162 app_ui/dossier_save.py:108
 #: app_ui/global_settings.py:246 app_ui/global_settings.py:266
 #: app_ui/memo_dialog.py:302 app_ui/memory_save.py:145
-#: app_ui/pages/admin.py:593 app_ui/pages/admin.py:651
-#: app_ui/pages/admin.py:675 app_ui/pages/admin.py:1094
-#: app_ui/pages/admin.py:1149 app_ui/pages/chat.py:2548
+#: app_ui/pages/admin.py:595 app_ui/pages/admin.py:653
+#: app_ui/pages/admin.py:677 app_ui/pages/admin.py:1100
+#: app_ui/pages/admin.py:1155 app_ui/pages/chat.py:2548
 #: app_ui/pages/chat.py:2633 app_ui/pages/experts.py:376
 #: app_ui/pages/experts.py:517 app_ui/pages/experts.py:579
 #: app_ui/pages/experts.py:822 app_ui/pages/findings.py:1642
 #: app_ui/pages/settings.py:815 app_ui/pages/settings.py:920
-#: app_ui/pages/settings.py:971 app_ui/proactive_settings.py:551
-#: app_ui/proactive_settings.py:579 app_ui/save_chooser.py:43
-#: app_ui/service_settings.py:107 app_ui/signin_settings.py:118
-#: werkbank/ui/archetype_dialog.py:183
+#: app_ui/pages/settings.py:971 app_ui/proactive_admin.py:134
+#: app_ui/proactive_settings.py:551 app_ui/proactive_settings.py:579
+#: app_ui/save_chooser.py:43 app_ui/service_settings.py:107
+#: app_ui/signin_settings.py:118 werkbank/ui/archetype_dialog.py:183
 msgid "Save"
 msgstr "Speichern"
 
-#: app_ui/ai_models_settings.py:187 app_ui/ai_models_settings.py:528
+#: app_ui/ai_models_settings.py:194 app_ui/ai_models_settings.py:535
 msgid "Edit model"
 msgstr "Modell bearbeiten"
 
-#: app_ui/ai_models_settings.py:187 app_ui/ai_models_settings.py:487
-#: app_ui/ai_models_settings.py:500 app_ui/first_steps.py:124
+#: app_ui/ai_models_settings.py:194 app_ui/ai_models_settings.py:494
+#: app_ui/ai_models_settings.py:507 app_ui/first_steps.py:124
 #: app_ui/pages/chat.py:1951
 msgid "Add model"
 msgstr "Modell hinzufügen"
 
-#: app_ui/ai_models_settings.py:192
+#: app_ui/ai_models_settings.py:199
 msgid "Model ID"
 msgstr "Modell-ID"
 
-#: app_ui/ai_models_settings.py:192
+#: app_ui/ai_models_settings.py:199
 msgid "e.g. qwen3:32b or claude-sonnet-4-6"
 msgstr "z.B. qwen3:32b oder claude-sonnet-4-6"
 
-#: app_ui/ai_models_settings.py:194 app_ui/ai_models_settings.py:199
+#: app_ui/ai_models_settings.py:201 app_ui/ai_models_settings.py:206
 msgid "empty = the model ID"
 msgstr "leer = die Modell-ID"
 
-#: app_ui/ai_models_settings.py:212
+#: app_ui/ai_models_settings.py:219
 msgid "Sampling"
 msgstr "Sampling"
 
-#: app_ui/ai_models_settings.py:214
+#: app_ui/ai_models_settings.py:221
 msgid ""
 "Empty = the model's own value (grey). Type a value only to override it — "
 "for a test, for example; the benchmark records what was sent."
@@ -186,27 +186,27 @@ msgstr ""
 "ihn zu überschreiben – etwa für einen Test; der Benchmark hält fest, was "
 "gesendet wurde."
 
-#: app_ui/ai_models_settings.py:217
+#: app_ui/ai_models_settings.py:224
 msgid "Temperature"
 msgstr "Temperatur"
 
-#: app_ui/ai_models_settings.py:217
+#: app_ui/ai_models_settings.py:224
 msgid "Top P"
 msgstr "Top P"
 
-#: app_ui/ai_models_settings.py:218
+#: app_ui/ai_models_settings.py:225
 msgid "Presence penalty"
 msgstr "Presence Penalty"
 
-#: app_ui/ai_models_settings.py:218
+#: app_ui/ai_models_settings.py:225
 msgid "Frequency penalty"
 msgstr "Frequency Penalty"
 
-#: app_ui/ai_models_settings.py:232
+#: app_ui/ai_models_settings.py:239
 msgid "Reset to model defaults"
 msgstr "Auf Modellwerte zurücksetzen"
 
-#: app_ui/ai_models_settings.py:243
+#: app_ui/ai_models_settings.py:250
 msgid ""
 "The model's own values are unknown here (no Ollama server, or it is "
 "asleep): empty fields send nothing and the server decides."
@@ -214,12 +214,12 @@ msgstr ""
 "Die eigenen Werte des Modells sind hier unbekannt (kein Ollama-Server, "
 "oder er schläft): Leere Felder senden nichts, der Server entscheidet."
 
-#: app_ui/ai_models_settings.py:248
+#: app_ui/ai_models_settings.py:255
 #, python-brace-format
 msgid "Set by the model: {v}."
 msgstr "Vom Modell gesetzt: {v}."
 
-#: app_ui/ai_models_settings.py:249
+#: app_ui/ai_models_settings.py:256
 msgid ""
 "Top K, Min P and the repeat penalty are changed in Ollama (Modelfile): "
 "its OpenAI endpoint ignores them per request."
@@ -227,27 +227,27 @@ msgstr ""
 "Top K, Min P und die Repeat Penalty werden in Ollama geändert "
 "(Modelfile): Sein OpenAI-Endpunkt ignoriert sie pro Anfrage."
 
-#: app_ui/ai_models_settings.py:257
+#: app_ui/ai_models_settings.py:264
 msgid "Max. output tokens (thinking + answer, 0 = default 16384)"
 msgstr "Max. Output-Tokens (Denken + Antwort, 0 = Standard 16384)"
 
-#: app_ui/ai_models_settings.py:264
+#: app_ui/ai_models_settings.py:271
 msgid "Auto (model default)"
 msgstr "Auto (Modell-Standard)"
 
-#: app_ui/ai_models_settings.py:264
+#: app_ui/ai_models_settings.py:271
 msgid "Thinking ON"
 msgstr "Denken AN"
 
-#: app_ui/ai_models_settings.py:264
+#: app_ui/ai_models_settings.py:271
 msgid "Thinking OFF"
 msgstr "Denken AUS"
 
-#: app_ui/ai_models_settings.py:265
+#: app_ui/ai_models_settings.py:272
 msgid "Thinking mode"
 msgstr "Denkmodus"
 
-#: app_ui/ai_models_settings.py:270
+#: app_ui/ai_models_settings.py:277
 msgid ""
 "\"Auto\" leaves the decision to the model — Claude then never thinks, and"
 " other models only sometimes. Set it explicitly to decide yourself."
@@ -256,43 +256,43 @@ msgstr ""
 "andere Modelle nur manchmal. Setze den Wert explizit, um selbst zu "
 "entscheiden."
 
-#: app_ui/ai_models_settings.py:282
+#: app_ui/ai_models_settings.py:289
 msgid "Model default"
 msgstr "Modell-Standard"
 
-#: app_ui/ai_models_settings.py:283 proactive/notify/__init__.py:25
+#: app_ui/ai_models_settings.py:290 proactive/notify/__init__.py:25
 msgid "Low"
 msgstr "Niedrig"
 
-#: app_ui/ai_models_settings.py:284 proactive/notify/__init__.py:26
+#: app_ui/ai_models_settings.py:291 proactive/notify/__init__.py:26
 msgid "Medium"
 msgstr "Mittel"
 
-#: app_ui/ai_models_settings.py:285 proactive/notify/__init__.py:27
+#: app_ui/ai_models_settings.py:292 proactive/notify/__init__.py:27
 msgid "High"
 msgstr "Hoch"
 
-#: app_ui/ai_models_settings.py:286
+#: app_ui/ai_models_settings.py:293
 msgid "Very high"
 msgstr "Sehr hoch"
 
-#: app_ui/ai_models_settings.py:287
+#: app_ui/ai_models_settings.py:294
 msgid "Maximum"
 msgstr "Maximal"
 
-#: app_ui/ai_models_settings.py:289
+#: app_ui/ai_models_settings.py:296
 msgid "Thinking effort (Anthropic, no base URL)"
 msgstr "Denk-Aufwand (Anthropic, ohne Basis-URL)"
 
-#: app_ui/ai_models_settings.py:294
+#: app_ui/ai_models_settings.py:301
 msgid "Thinking budget in tokens (0 = 4096)"
 msgstr "Denk-Budget in Token (0 = 4096)"
 
-#: app_ui/ai_models_settings.py:305
+#: app_ui/ai_models_settings.py:312
 msgid "Model can use tools"
 msgstr "Modell kann Tools nutzen"
 
-#: app_ui/ai_models_settings.py:309
+#: app_ui/ai_models_settings.py:316
 msgid ""
 "Off: this model is never offered tools. Use for models that cannot call "
 "them reliably — better a model that says it does not know than one that "
@@ -302,11 +302,11 @@ msgstr ""
 " zuverlässig aufrufen — besser ein Modell, das sagt, dass es nichts weiß,"
 " als eines, das eine Antwort erfindet."
 
-#: app_ui/ai_models_settings.py:315
+#: app_ui/ai_models_settings.py:322
 msgid "Require a tool for personal questions"
 msgstr "Tool bei persönlichen Fragen erzwingen"
 
-#: app_ui/ai_models_settings.py:320
+#: app_ui/ai_models_settings.py:327
 msgid ""
 "For questions about your own documents, emails or purchases, the first "
 "request already demands a tool call. Switch on for models that answer "
@@ -316,11 +316,11 @@ msgstr ""
 "erste Anfrage einen Tool-Aufruf. Für Modelle einschalten, die solche "
 "Fragen aus dem Gedächtnis beantworten."
 
-#: app_ui/ai_models_settings.py:329
+#: app_ui/ai_models_settings.py:336
 msgid "Model ID must not be empty."
 msgstr "Die Modell-ID darf nicht leer sein."
 
-#: app_ui/ai_models_settings.py:335
+#: app_ui/ai_models_settings.py:342
 #, python-brace-format
 msgid ""
 "Another model is already called \"{name}\" — choose a different display "
@@ -329,20 +329,20 @@ msgstr ""
 "Ein anderes Modell heißt bereits „{name}“ — bitte einen anderen "
 "Anzeigenamen wählen."
 
-#: app_ui/ai_models_settings.py:367
+#: app_ui/ai_models_settings.py:374
 msgid "Model saved."
 msgstr "Modell gespeichert."
 
-#: app_ui/ai_models_settings.py:403
+#: app_ui/ai_models_settings.py:410
 msgid "Model deleted."
 msgstr "Modell gelöscht."
 
-#: app_ui/ai_models_settings.py:408
+#: app_ui/ai_models_settings.py:415
 #, python-brace-format
 msgid "Delete service \"{name}\"?"
 msgstr "Dienst „{name}“ löschen?"
 
-#: app_ui/ai_models_settings.py:413
+#: app_ui/ai_models_settings.py:420
 #, python-brace-format
 msgid ""
 "Its {n} model(s) are deleted with it. Settings that use one of them lose "
@@ -351,17 +351,17 @@ msgstr ""
 "Seine {n} Modell(e) werden mit gelöscht. Einstellungen, die eines davon "
 "verwenden, verlieren ihre Auswahl."
 
-#: app_ui/ai_models_settings.py:414
+#: app_ui/ai_models_settings.py:421
 msgid "It has no models."
 msgstr "Er hat keine Modelle."
 
-#: app_ui/ai_models_settings.py:422
+#: app_ui/ai_models_settings.py:429
 msgid "Service deleted."
 msgstr "Dienst gelöscht."
 
-#: app_ui/ai_models_settings.py:424 app_ui/ai_models_settings.py:492
-#: app_ui/ai_models_settings.py:533 app_ui/benchmark_case_dialog.py:156
-#: app_ui/pages/admin.py:522 app_ui/pages/admin.py:1098
+#: app_ui/ai_models_settings.py:431 app_ui/ai_models_settings.py:499
+#: app_ui/ai_models_settings.py:540 app_ui/benchmark_case_dialog.py:156
+#: app_ui/pages/admin.py:524 app_ui/pages/admin.py:1104
 #: app_ui/pages/benchmark.py:1575 app_ui/pages/brain.py:405
 #: app_ui/pages/brain.py:1368 app_ui/pages/brain.py:1782
 #: app_ui/pages/chat.py:2334 app_ui/pages/experts.py:820
@@ -370,51 +370,51 @@ msgstr "Dienst gelöscht."
 msgid "Delete"
 msgstr "Löschen"
 
-#: app_ui/ai_models_settings.py:433
+#: app_ui/ai_models_settings.py:440
 msgid "AI models"
 msgstr "KI-Modelle"
 
-#: app_ui/ai_models_settings.py:434
+#: app_ui/ai_models_settings.py:441
 msgid "Services and their models — order = dropdown order"
 msgstr "Dienste und ihre Modelle — Reihenfolge = Dropdown-Reihenfolge"
 
-#: app_ui/ai_models_settings.py:437
+#: app_ui/ai_models_settings.py:444
 msgid "Service"
 msgstr "Dienst"
 
-#: app_ui/ai_models_settings.py:462
+#: app_ui/ai_models_settings.py:469
 msgid "No models configured yet."
 msgstr "Noch keine Modelle konfiguriert."
 
-#: app_ui/ai_models_settings.py:478
+#: app_ui/ai_models_settings.py:485
 msgid "suggested"
 msgstr "vorgeschlagen"
 
-#: app_ui/ai_models_settings.py:482
+#: app_ui/ai_models_settings.py:489
 msgid "local"
 msgstr "lokal"
 
-#: app_ui/ai_models_settings.py:489 app_ui/ai_models_settings.py:529
+#: app_ui/ai_models_settings.py:496 app_ui/ai_models_settings.py:536
 msgid "Move up"
 msgstr "Nach oben"
 
-#: app_ui/ai_models_settings.py:490 app_ui/ai_models_settings.py:531
+#: app_ui/ai_models_settings.py:497 app_ui/ai_models_settings.py:538
 msgid "Move down"
 msgstr "Nach unten"
 
-#: app_ui/ai_models_settings.py:498
+#: app_ui/ai_models_settings.py:505
 msgid "No models yet."
 msgstr "Noch keine Modelle."
 
-#: app_ui/ai_models_settings.py:521
+#: app_ui/ai_models_settings.py:528
 msgid "no tools"
 msgstr "ohne Tools"
 
-#: app_ui/ai_models_settings.py:524
+#: app_ui/ai_models_settings.py:531
 msgid "Limited — cannot search documents, emails or notes."
 msgstr "Eingeschränkt — kann weder Dokumente noch Mails oder Notizen durchsuchen."
 
-#: app_ui/ai_models_settings.py:541
+#: app_ui/ai_models_settings.py:548
 msgid ""
 "One entry per service, with any number of models below it. Models appear "
 "in dropdowns in this order, grouped by service.<br><b>OpenAI-"
@@ -645,7 +645,7 @@ msgid "Sender"
 msgstr "Absender"
 
 #: app_ui/compose_dialogs.py:263 app_ui/compose_dialogs.py:273
-#: app_ui/pages/admin.py:961 app_ui/pages/brain.py:727
+#: app_ui/pages/admin.py:967 app_ui/pages/brain.py:727
 #: app_ui/pages/brain.py:845 app_ui/pages/brain.py:1196
 #: app_ui/pages/brain.py:1214 app_ui/pages/brain.py:1260
 #: app_ui/pages/experts.py:306 app_ui/pages/experts.py:771
@@ -975,8 +975,8 @@ msgid "Reading"
 msgstr "Lesart"
 
 #: app_ui/document_dialog.py:368 app_ui/ingest_control.py:156
-#: app_ui/ingest_control.py:168 app_ui/pages/admin.py:926
-#: app_ui/pages/admin.py:973 app_ui/pages/chat.py:3422
+#: app_ui/ingest_control.py:168 app_ui/pages/admin.py:932
+#: app_ui/pages/admin.py:979 app_ui/pages/chat.py:3422
 msgid "Hybrid"
 msgstr "Hybrid"
 
@@ -1002,7 +1002,7 @@ msgstr "{n} leer"
 
 #: app_ui/document_dialog.py:377 app_ui/ingest_control.py:156
 #: app_ui/ingest_control.py:170 app_ui/ingest_control.py:174
-#: app_ui/pages/admin.py:926 app_ui/pages/admin.py:973
+#: app_ui/pages/admin.py:932 app_ui/pages/admin.py:979
 msgid "Vision only"
 msgstr "Nur Vision"
 
@@ -1737,7 +1737,7 @@ msgid "Applying field rules … {done} of {total}"
 msgstr "Feldregeln werden angewendet … {done} von {total}"
 
 #: app_ui/field_rules_settings.py:175 app_ui/ingest_control.py:278
-#: app_ui/pages/admin.py:329 app_ui/pages/admin.py:378
+#: app_ui/pages/admin.py:331 app_ui/pages/admin.py:380
 #: app_ui/pages/benchmark.py:1229 app_ui/pages/experts.py:618
 #: app_ui/proactive_settings.py:487 app_ui/title_rename_settings.py:263
 msgid "Stop"
@@ -1757,7 +1757,7 @@ msgstr "Letzter Lauf: {n} Wert(e) geschrieben, {m} Dokument(e) umbenannt."
 msgid "No rules yet."
 msgstr "Noch keine Regeln."
 
-#: app_ui/field_rules_settings.py:193 app_ui/pages/admin.py:963
+#: app_ui/field_rules_settings.py:193 app_ui/pages/admin.py:969
 msgid "active"
 msgstr "aktiv"
 
@@ -1769,7 +1769,7 @@ msgstr "pausiert"
 msgid "draft"
 msgstr "Entwurf"
 
-#: app_ui/field_rules_settings.py:198 app_ui/pages/admin.py:324
+#: app_ui/field_rules_settings.py:198 app_ui/pages/admin.py:326
 #: app_ui/pages/chat.py:5242 app_ui/pages/chat.py:5284
 msgid "Edit"
 msgstr "Bearbeiten"
@@ -2045,7 +2045,8 @@ msgstr "Letzte Seite"
 msgid "Page {n}"
 msgstr "Seite {n}"
 
-#: app_ui/field_rules_settings.py:474 app_ui/service_settings.py:297
+#: app_ui/field_rules_settings.py:474 app_ui/proactive_admin.py:31
+#: app_ui/service_settings.py:297
 msgid "On"
 msgstr "Auf"
 
@@ -2056,8 +2057,9 @@ msgstr "Bereich zeichnen"
 #: app_ui/field_rules_settings.py:479 app_ui/glossary_dialog.py:323
 #: app_ui/pages/chat.py:2769 app_ui/pages/chat.py:3568
 #: app_ui/pages/findings.py:2213 app_ui/pages/findings.py:2575
-#: app_ui/proactive_settings.py:371 app_ui/signin_settings.py:68
-#: app_ui/signin_settings.py:103 app_ui/signin_settings.py:182
+#: app_ui/proactive_admin.py:96 app_ui/proactive_settings.py:371
+#: app_ui/signin_settings.py:68 app_ui/signin_settings.py:103
+#: app_ui/signin_settings.py:182
 msgid "Remove"
 msgstr "Entfernen"
 
@@ -2558,8 +2560,8 @@ msgid "{n} pages of full text"
 msgstr "{n} Seiten Fließtext"
 
 #: app_ui/global_settings.py:67 app_ui/model_tasks_settings.py:116
-#: app_ui/pages/admin.py:671 app_ui/pages/admin.py:885
-#: app_ui/pages/admin.py:1078 app_ui/pages/admin.py:1147
+#: app_ui/pages/admin.py:673 app_ui/pages/admin.py:891
+#: app_ui/pages/admin.py:1084 app_ui/pages/admin.py:1153
 #: app_ui/pages/experts.py:372 app_ui/pages/experts.py:514
 #: app_ui/pages/experts.py:576 app_ui/pages/experts.py:809
 #: app_ui/pages/settings.py:277 app_ui/pages/settings.py:738
@@ -3126,7 +3128,7 @@ msgid "Ingest"
 msgstr "Einlesen"
 
 #: app_ui/inference_status.py:16 app_ui/inference_timeline.py:34
-#: app_ui/pages/settings.py:527
+#: app_ui/pages/admin.py:70 app_ui/pages/settings.py:527
 msgid "Proactive"
 msgstr "Proaktiv"
 
@@ -3292,7 +3294,7 @@ msgstr ""
 msgid "By model"
 msgstr "Nach Modell"
 
-#: app_ui/inference_timeline.py:302 app_ui/pages/admin.py:170
+#: app_ui/inference_timeline.py:302 app_ui/pages/admin.py:172
 #: app_ui/pages/benchmark.py:1338 app_ui/pages/benchmark.py:1371
 #: app_ui/pages/chat.py:5400 app_ui/pages/experts.py:630
 #: app_ui/proactive_settings.py:131 app_ui/proactive_settings.py:133
@@ -3319,7 +3321,7 @@ msgstr "Nach Nutzer"
 msgid "User"
 msgstr "Nutzer"
 
-#: app_ui/inference_timeline.py:308 app_ui/pages/admin.py:71
+#: app_ui/inference_timeline.py:308 app_ui/pages/admin.py:73
 msgid "System"
 msgstr "System"
 
@@ -3568,7 +3570,7 @@ msgstr "Gelesen mit"
 msgid "Read on"
 msgstr "Eingelesen am"
 
-#: app_ui/ingest_control.py:608 app_ui/pages/admin.py:945
+#: app_ui/ingest_control.py:608 app_ui/pages/admin.py:951
 #: app_ui/pages/experts.py:268
 msgid "Profile"
 msgstr "Profil"
@@ -3842,7 +3844,7 @@ msgstr "Hilfe"
 msgid "Settings"
 msgstr "Einstellungen"
 
-#: app_ui/layout.py:608 app_ui/pages/admin.py:115
+#: app_ui/layout.py:608 app_ui/pages/admin.py:117
 msgid "Admin"
 msgstr "Admin"
 
@@ -4231,6 +4233,139 @@ msgstr ""
 msgid "The note could not be revised."
 msgstr "Die Notiz konnte nicht überarbeitet werden."
 
+#: app_ui/proactive_admin.py:19
+msgid "Reminders and insights"
+msgstr "Erinnerungen und Erkenntnisse"
+
+#: app_ui/proactive_admin.py:20
+msgid ""
+"Reminds of deadlines, analyses new documents and finds connections in the"
+" background. Each user switches it on for themselves in Settings > "
+"Proactive."
+msgstr ""
+"Erinnert an Fristen, analysiert neue Dokumente und findet im Hintergrund "
+"Zusammenhänge. Jeder Nutzer schaltet es für sich unter Einstellungen > "
+"Proaktiv ein."
+
+#: app_ui/proactive_admin.py:31 app_ui/service_settings.py:154
+#: app_ui/service_settings.py:247 app_ui/service_settings.py:297
+msgid "Off"
+msgstr "Aus"
+
+#: app_ui/proactive_admin.py:33
+msgid ""
+"No reminders, no insights, no Findings page. What was found so far is "
+"kept."
+msgstr ""
+"Keine Erinnerungen, keine Erkenntnisse, keine Seite dafür. Bisher "
+"Gefundenes bleibt erhalten."
+
+#: app_ui/proactive_admin.py:36
+msgid ""
+"Messages cannot link to the app: PROACTIVE_APP_BASE_URL is missing in "
+".env."
+msgstr ""
+"Nachrichten können nicht auf die App verlinken: PROACTIVE_APP_BASE_URL "
+"fehlt in der .env."
+
+#: app_ui/proactive_admin.py:49
+#, python-brace-format
+msgid "PROACTIVE_MODEL_FIXED in .env makes every user use {model}."
+msgstr "PROACTIVE_MODEL_FIXED in der .env legt für alle Nutzer {model} fest."
+
+#: app_ui/pages/experts.py:346 app_ui/proactive_admin.py:55
+msgid "Default model"
+msgstr "Standardmodell"
+
+#: app_ui/proactive_admin.py:56
+msgid "Each user's chat model"
+msgstr "Das Chat-Modell des jeweiligen Nutzers"
+
+#: app_ui/proactive_admin.py:58
+msgid ""
+"For users who pick none themselves. It counts for everyone who has a "
+"model of this name."
+msgstr ""
+"Für Nutzer, die selbst keines wählen. Gilt für alle, die ein Modell mit "
+"diesem Namen haben."
+
+#: app_ui/proactive_admin.py:59
+msgid "Cloud models allowed"
+msgstr "Cloud-Modelle erlaubt"
+
+#: app_ui/proactive_admin.py:60
+#, python-brace-format
+msgid ""
+"The text of documents then goes to the provider of the chosen model, at "
+"most {n} documents a day per user."
+msgstr ""
+"Der Text der Dokumente geht dann an den Anbieter des gewählten Modells, "
+"höchstens {n} Dokumente pro Tag und Nutzer."
+
+#: app_ui/proactive_admin.py:81
+msgid "Work on existing documents"
+msgstr "Arbeit an vorhandenen Dokumenten"
+
+#: app_ui/proactive_admin.py:82
+msgid ""
+"Only in these times, and at most this many documents each time. A model "
+"host that sleeps is woken for it. No times = existing documents are only "
+"analysed when a user asks."
+msgstr ""
+"Nur in diesen Zeiten und höchstens so viele Dokumente je Zeitfenster. Ein"
+" schlafender Modellrechner wird dafür geweckt. Keine Zeiten = vorhandene "
+"Dokumente werden nur auf Wunsch eines Nutzers analysiert."
+
+#: app_ui/pages/chat.py:4223 app_ui/proactive_admin.py:89
+#: app_ui/proactive_settings.py:557
+msgid "From"
+msgstr "Von"
+
+#: app_ui/proactive_admin.py:91 app_ui/proactive_settings.py:559
+msgid "Until"
+msgstr "Bis"
+
+#: app_ui/pages/chat.py:1393 app_ui/pages/chat.py:5023
+#: app_ui/pages/dashboard.py:504 app_ui/pages/experts.py:128
+#: app_ui/pages/findings.py:1076 app_ui/pages/findings.py:1820
+#: app_ui/pages/settings.py:510 app_ui/proactive_admin.py:93
+#: app_ui/quick_switcher.py:112 app_ui/quick_switcher.py:124
+#: app_ui/quick_switcher.py:140 app_ui/quick_switcher.py:151
+msgid "Documents"
+msgstr "Dokumente"
+
+#: app_ui/proactive_admin.py:97
+msgid "Add a time"
+msgstr "Zeitfenster hinzufügen"
+
+#: app_ui/proactive_admin.py:109 app_ui/proactive_settings.py:518
+msgid "Deadline reminders"
+msgstr "Fristerinnerungen"
+
+#: app_ui/proactive_admin.py:110
+msgid "The defaults; each user can choose their own."
+msgstr "Die Vorgaben; jeder Nutzer kann eigene wählen."
+
+#: app_ui/proactive_admin.py:111 app_ui/proactive_settings.py:521
+msgid "Days before a deadline"
+msgstr "Tage vor einer Frist"
+
+#: app_ui/proactive_admin.py:113 app_ui/proactive_settings.py:527
+msgid "Reminder time"
+msgstr "Uhrzeit der Erinnerungen"
+
+#: app_ui/proactive_admin.py:120 app_ui/proactive_settings.py:537
+msgid "Enter whole numbers of days, separated by commas."
+msgstr "Gib ganze Tage ein, durch Kommas getrennt."
+
+#: app_ui/proactive_admin.py:124
+msgid "Enter how many documents at most."
+msgstr "Gib an, wie viele Dokumente höchstens."
+
+#: app_ui/proactive_admin.py:130
+msgid "Enter times as HH:MM; a start and an end must differ."
+msgstr "Gib Zeiten als HH:MM an; Anfang und Ende müssen verschieden sein."
+
 #: app_ui/proactive_settings.py:37
 msgid "Background access"
 msgstr "Hintergrundzugriff"
@@ -4522,22 +4657,10 @@ msgstr "Gestartet — {n} Dokumente."
 msgid "Analyse now"
 msgstr "Jetzt analysieren"
 
-#: app_ui/proactive_settings.py:518
-msgid "Deadline reminders"
-msgstr "Fristerinnerungen"
-
-#: app_ui/proactive_settings.py:521
-msgid "Days before a deadline"
-msgstr "Tage vor einer Frist"
-
 #: app_ui/proactive_settings.py:525
 #, python-brace-format
 msgid "Empty = {default}."
 msgstr "Leer = {default}."
-
-#: app_ui/proactive_settings.py:527
-msgid "Reminder time"
-msgstr "Uhrzeit der Erinnerungen"
 
 #: app_ui/proactive_settings.py:529
 msgid ""
@@ -4547,10 +4670,6 @@ msgstr ""
 "Fristerinnerungen kommen zu dieser Uhrzeit. Eine Erinnerung, die du an "
 "einer Erkenntnis setzt, kommt am gewählten Tag zur gewählten Uhrzeit."
 
-#: app_ui/proactive_settings.py:537
-msgid "Enter whole numbers of days, separated by commas."
-msgstr "Gib ganze Tage ein, durch Kommas getrennt."
-
 #: app_ui/proactive_settings.py:546
 msgid "Enter a time like 07:30."
 msgstr "Gib eine Uhrzeit wie 07:30 ein."
@@ -4558,14 +4677,6 @@ msgstr "Gib eine Uhrzeit wie 07:30 ein."
 #: app_ui/proactive_settings.py:555
 msgid "Quiet hours"
 msgstr "Ruhezeit"
-
-#: app_ui/pages/chat.py:4223 app_ui/proactive_settings.py:557
-msgid "From"
-msgstr "Von"
-
-#: app_ui/proactive_settings.py:559
-msgid "Until"
-msgstr "Bis"
 
 #: app_ui/proactive_settings.py:563
 msgid ""
@@ -4617,16 +4728,7 @@ msgstr "Neues Sprachmemo"
 msgid "Modules"
 msgstr "Module"
 
-#: app_ui/pages/chat.py:1393 app_ui/pages/chat.py:5023
-#: app_ui/pages/dashboard.py:504 app_ui/pages/experts.py:128
-#: app_ui/pages/findings.py:1076 app_ui/pages/findings.py:1820
-#: app_ui/pages/settings.py:510 app_ui/quick_switcher.py:112
-#: app_ui/quick_switcher.py:124 app_ui/quick_switcher.py:140
-#: app_ui/quick_switcher.py:151
-msgid "Documents"
-msgstr "Dokumente"
-
-#: app_ui/pages/admin.py:846 app_ui/quick_switcher.py:112
+#: app_ui/pages/admin.py:852 app_ui/quick_switcher.py:112
 #, python-brace-format
 msgid "Document #{id}"
 msgstr "Dokument #{id}"
@@ -4822,7 +4924,7 @@ msgstr "Herunterladen"
 msgid "Address"
 msgstr "Adresse"
 
-#: app_ui/pages/admin.py:565 app_ui/service_settings.py:58
+#: app_ui/pages/admin.py:567 app_ui/service_settings.py:58
 #: app_ui/service_settings.py:103
 msgid "stored — empty keeps it"
 msgstr "gespeichert — leer lässt ihn"
@@ -4878,11 +4980,6 @@ msgstr "Auf diesem Server"
 #: app_ui/service_settings.py:154 app_ui/service_settings.py:247
 msgid "Remote"
 msgstr "Entfernt"
-
-#: app_ui/service_settings.py:154 app_ui/service_settings.py:247
-#: app_ui/service_settings.py:297
-msgid "Off"
-msgstr "Aus"
 
 #: app_ui/service_settings.py:157
 #, python-brace-format
@@ -6186,76 +6283,81 @@ msgstr "Spracherkennung für Sprachmemos und Diktat"
 msgid "Web search, deep research and the model benchmark"
 msgstr "Websuche, Tiefenrecherche und der Modell-Benchmark"
 
-#: app_ui/pages/admin.py:70 app_ui/pages/admin.py:880
+#: app_ui/pages/admin.py:71
+msgid "Deadline reminders and insights, the night's work, the background worker"
+msgstr "Fristen-Erinnerungen und Erkenntnisse, Nachtarbeit, Hintergrund-Worker"
+
+#: app_ui/pages/admin.py:72 app_ui/pages/admin.py:886
 #: app_ui/pages/settings.py:508
 msgid "Sign-in"
 msgstr "Anmeldung"
 
-#: app_ui/pages/admin.py:70
+#: app_ui/pages/admin.py:72
 msgid "How users sign in"
 msgstr "Wie sich Nutzer anmelden"
 
-#: app_ui/pages/admin.py:71
-msgid "Background worker and debug mode"
-msgstr "Hintergrund-Worker und Debug-Modus"
+#: app_ui/pages/admin.py:73 app_ui/pages/admin.py:1117
+#: app_ui/pages/admin.py:1126
+msgid "Debug mode"
+msgstr "Debug-Modus"
 
-#: app_ui/pages/admin.py:91
+#: app_ui/pages/admin.py:93
 msgid "Admins only"
 msgstr "Nur für Admins"
 
-#: app_ui/pages/admin.py:92
+#: app_ui/pages/admin.py:94
 msgid "The admin area is open to the users named in ADMIN_USERS on the server."
 msgstr ""
 "Der Admin-Bereich ist für die Benutzer offen, die auf dem Server in "
 "ADMIN_USERS stehen."
 
-#: app_ui/pages/admin.py:97
+#: app_ui/pages/admin.py:99
 msgid "No index"
 msgstr "Kein Index"
 
-#: app_ui/pages/admin.py:98
+#: app_ui/pages/admin.py:100
 msgid "Building"
 msgstr "Wird aufgebaut"
 
-#: app_ui/pages/admin.py:99
+#: app_ui/pages/admin.py:101
 msgid "Incomplete"
 msgstr "Unvollständig"
 
-#: app_ui/pages/admin.py:100
+#: app_ui/pages/admin.py:102
 msgid "Ready"
 msgstr "Bereit"
 
-#: app_ui/pages/admin.py:103
+#: app_ui/pages/admin.py:105
 msgid "Document chunks"
 msgstr "Dokument-Abschnitte"
 
-#: app_ui/pages/admin.py:103
+#: app_ui/pages/admin.py:105
 msgid "Memory facts"
 msgstr "Gedächtnis-Fakten"
 
-#: app_ui/pages/admin.py:103
+#: app_ui/pages/admin.py:105
 msgid "Note chunks"
 msgstr "Notiz-Abschnitte"
 
-#: app_ui/pages/admin.py:104
+#: app_ui/pages/admin.py:106
 msgid "Documents rebuilt"
 msgstr "Dokumente neu aufgebaut"
 
-#: app_ui/pages/admin.py:116
+#: app_ui/pages/admin.py:118
 msgid "Settings for every user. Admins are named in ADMIN_USERS on the server."
 msgstr ""
 "Einstellungen für alle Benutzer. Admins stehen auf dem Server in "
 "ADMIN_USERS."
 
-#: app_ui/pages/admin.py:167
+#: app_ui/pages/admin.py:169
 msgid "Embedding models"
 msgstr "Embedding-Modelle"
 
-#: app_ui/pages/admin.py:168
+#: app_ui/pages/admin.py:170
 msgid "Search reads the active model's index, for every user"
 msgstr "Die Suche liest den Index des aktiven Modells, für alle Benutzer"
 
-#: app_ui/pages/admin.py:223
+#: app_ui/pages/admin.py:225
 #, python-brace-format
 msgid ""
 "This server's copy gives different vectors (cosine {mean}), so this index"
@@ -6266,20 +6368,20 @@ msgstr ""
 "daher kann dieser Index hier nicht einbetten. Auf diesem Server neu "
 "aufbauen, wenn die Suche nicht vom Endpunkt abhängen soll."
 
-#: app_ui/pages/admin.py:226
+#: app_ui/pages/admin.py:228
 msgid "Rebuild on this server"
 msgstr "Auf diesem Server neu aufbauen"
 
-#: app_ui/pages/admin.py:228
+#: app_ui/pages/admin.py:230
 msgid "on the remote endpoint"
 msgstr "am entfernten Endpunkt"
 
-#: app_ui/pages/admin.py:228 app_ui/pages/admin.py:320
+#: app_ui/pages/admin.py:230 app_ui/pages/admin.py:322
 #: services/docling_reader.py:66
 msgid "on this server"
 msgstr "auf diesem Server"
 
-#: app_ui/pages/admin.py:229
+#: app_ui/pages/admin.py:231
 #, python-brace-format
 msgid ""
 "Next: build the index {where}. Search keeps using the active index "
@@ -6288,27 +6390,27 @@ msgstr ""
 "Als Nächstes: den Index {where} aufbauen. Die Suche nutzt so lange weiter"
 " den aktiven Index."
 
-#: app_ui/pages/admin.py:232
+#: app_ui/pages/admin.py:234
 msgid "To build on a GPU instead, add its endpoint under Edit."
 msgstr ""
 "Um stattdessen auf einer GPU aufzubauen, deren Endpunkt unter Bearbeiten "
 "eintragen."
 
-#: app_ui/pages/admin.py:233 app_ui/pages/admin.py:327
+#: app_ui/pages/admin.py:235 app_ui/pages/admin.py:329
 msgid "Build index"
 msgstr "Index aufbauen"
 
-#: app_ui/pages/admin.py:235
+#: app_ui/pages/admin.py:237
 msgid "The build stopped before the end. It continues where it stopped."
 msgstr ""
 "Der Aufbau hat vor dem Ende angehalten. Er macht dort weiter, wo er "
 "stehen blieb."
 
-#: app_ui/pages/admin.py:236 app_ui/pages/admin.py:326
+#: app_ui/pages/admin.py:238 app_ui/pages/admin.py:328
 msgid "Continue building"
 msgstr "Aufbau fortsetzen"
 
-#: app_ui/pages/admin.py:238
+#: app_ui/pages/admin.py:240
 msgid ""
 "Ready. Next: compare it with the active index, set its distance "
 "thresholds from the distances you see, then make it active."
@@ -6316,7 +6418,7 @@ msgstr ""
 "Bereit. Als Nächstes: mit dem aktiven Index vergleichen, die Distanz-"
 "Schwellen nach den angezeigten Distanzen setzen, dann aktiv schalten."
 
-#: app_ui/pages/admin.py:241
+#: app_ui/pages/admin.py:243
 msgid ""
 "It embeds remotely: once active, every search asks the endpoint — while "
 "it is off, search finds nothing. Switch to this server above at any time."
@@ -6325,20 +6427,20 @@ msgstr ""
 "solange er aus ist, findet die Suche nichts. Oben jederzeit auf diesen "
 "Server umstellbar."
 
-#: app_ui/pages/admin.py:243 app_ui/pages/admin.py:755
+#: app_ui/pages/admin.py:245 app_ui/pages/admin.py:761
 msgid "Compare"
 msgstr "Vergleichen"
 
-#: app_ui/pages/admin.py:244 app_ui/pages/admin.py:334
+#: app_ui/pages/admin.py:246 app_ui/pages/admin.py:336
 msgid "Distance thresholds"
 msgstr "Distanz-Schwellen"
 
-#: app_ui/pages/admin.py:245 app_ui/pages/admin.py:332
-#: app_ui/pages/admin.py:494
+#: app_ui/pages/admin.py:247 app_ui/pages/admin.py:334
+#: app_ui/pages/admin.py:496
 msgid "Make active"
 msgstr "Aktiv schalten"
 
-#: app_ui/pages/admin.py:259
+#: app_ui/pages/admin.py:261
 msgid ""
 "Checking that this server and the endpoint give the same vectors — the "
 "first time this downloads the model here (about 1–2 GB) …"
@@ -6347,65 +6449,65 @@ msgstr ""
 "beim ersten Mal wird dafür das Modell hier heruntergeladen (etwa 1–2 GB) "
 "…"
 
-#: app_ui/pages/admin.py:273
+#: app_ui/pages/admin.py:275
 msgid "Same vectors both ways — switched."
 msgstr "Auf beiden Wegen dieselben Vektoren — umgestellt."
 
-#: app_ui/pages/admin.py:275
+#: app_ui/pages/admin.py:277
 #, python-brace-format
 msgid "Different vectors (cosine {mean}) — it stays as it was."
 msgstr "Andere Vektoren (Kosinus {mean}) — es bleibt, wie es war."
 
-#: app_ui/pages/admin.py:313
+#: app_ui/pages/admin.py:315
 msgid "Active"
 msgstr "Aktiv"
 
-#: app_ui/pages/admin.py:315
+#: app_ui/pages/admin.py:317
 msgid "Dormant"
 msgstr "Ruhend"
 
-#: app_ui/pages/admin.py:316
+#: app_ui/pages/admin.py:318
 msgid "Was active; not updated until it is active again"
 msgstr "War aktiv; wird nicht aktualisiert, bis er wieder aktiv ist"
 
-#: app_ui/pages/admin.py:322
+#: app_ui/pages/admin.py:324
 msgid "in RAM"
 msgstr "im RAM"
 
-#: app_ui/pages/admin.py:327
+#: app_ui/pages/admin.py:329
 msgid "Catch up"
 msgstr "Nachziehen"
 
-#: app_ui/pages/admin.py:330 app_ui/pages/admin.py:417
+#: app_ui/pages/admin.py:332 app_ui/pages/admin.py:419
 msgid "Rebuild document chunks"
 msgstr "Dokument-Abschnitte neu aufbauen"
 
-#: app_ui/pages/admin.py:335
+#: app_ui/pages/admin.py:337
 msgid "Delete index"
 msgstr "Index löschen"
 
-#: app_ui/pages/admin.py:337
+#: app_ui/pages/admin.py:339
 msgid "Remove model"
 msgstr "Modell entfernen"
 
-#: app_ui/pages/admin.py:342
+#: app_ui/pages/admin.py:344
 msgid "Embeds on"
 msgstr "Bettet ein auf"
 
-#: app_ui/pages/admin.py:343
+#: app_ui/pages/admin.py:345
 msgid "This server"
 msgstr "Diesem Server"
 
-#: app_ui/pages/admin.py:343
+#: app_ui/pages/admin.py:345
 msgid "Remote endpoint"
 msgstr "Entferntem Endpunkt"
 
-#: app_ui/pages/admin.py:357
+#: app_ui/pages/admin.py:359
 #, python-brace-format
 msgid "{n} GB so far"
 msgstr "bisher {n} GB"
 
-#: app_ui/pages/admin.py:360
+#: app_ui/pages/admin.py:362
 #, python-brace-format
 msgid ""
 "{docs} documents ({dc} chunks) · {notes} notes ({nc} chunks) · {facts} "
@@ -6414,49 +6516,49 @@ msgstr ""
 "{docs} Dokumente ({dc} Abschnitte) · {notes} Notizen ({nc} Abschnitte) · "
 "{facts} Gedächtnis-Fakten"
 
-#: app_ui/pages/admin.py:372
+#: app_ui/pages/admin.py:374
 #, python-brace-format
 msgid "{part}: {done} of {total} · {n} embedded"
 msgstr "{part}: {done} von {total} · {n} eingebettet"
 
-#: app_ui/pages/admin.py:375
+#: app_ui/pages/admin.py:377
 msgid "Starting … (a remote host may need to wake up first)"
 msgstr "Startet … (ein entfernter Rechner muss eventuell erst aufwachen)"
 
-#: app_ui/pages/admin.py:379
+#: app_ui/pages/admin.py:381
 msgid "Stops after this batch."
 msgstr "Hält nach diesem Durchgang an."
 
-#: app_ui/pages/admin.py:389
+#: app_ui/pages/admin.py:391
 #, python-brace-format
 msgid "Caught up with the active index: {when}"
 msgstr "Auf Stand des aktiven Index: {when}"
 
-#: app_ui/pages/admin.py:392
+#: app_ui/pages/admin.py:394
 #, python-brace-format
 msgid "Last run: {n} embedded in {t}"
 msgstr "Letzter Lauf: {n} eingebettet in {t}"
 
-#: app_ui/pages/admin.py:399
+#: app_ui/pages/admin.py:401
 #, python-brace-format
 msgid "Local against remote: cosine {mean} (lowest {min}) — {verdict}"
 msgstr "Lokal gegen entfernt: Kosinus {mean} (niedrigster {min}) — {verdict}"
 
-#: app_ui/pages/admin.py:401
+#: app_ui/pages/admin.py:403
 msgid "the same model"
 msgstr "dasselbe Modell"
 
-#: app_ui/pages/admin.py:401
+#: app_ui/pages/admin.py:403
 msgid "not the same vectors"
 msgstr "nicht dieselben Vektoren"
 
-#: app_ui/pages/admin.py:404
+#: app_ui/pages/admin.py:406
 msgid "Every search asks this endpoint; while it is off, search finds nothing."
 msgstr ""
 "Jede Suche fragt diesen Endpunkt; solange er aus ist, findet die Suche "
 "nichts."
 
-#: app_ui/pages/admin.py:407
+#: app_ui/pages/admin.py:409
 #, python-brace-format
 msgid ""
 "Distances: memory hint ≤ {mh} (× {mw}) · archive hint ≤ {ah} · similar "
@@ -6465,11 +6567,11 @@ msgstr ""
 "Distanzen: Gedächtnis-Hinweis ≤ {mh} (× {mw}) · Archiv-Hinweis ≤ {ah} · "
 "ähnlicher Fakt ≤ {fd}"
 
-#: app_ui/pages/admin.py:410
+#: app_ui/pages/admin.py:412
 msgid "defaults"
 msgstr "Standardwerte"
 
-#: app_ui/pages/admin.py:414
+#: app_ui/pages/admin.py:416
 #, python-brace-format
 msgid ""
 "{n} documents have chunks of an older version (no title and summary in "
@@ -6480,11 +6582,11 @@ msgstr ""
 "Zusammenfassung im Kopf oder vom Fenster des Modells abgeschnitten). Der "
 "Neuaufbau braucht kein Vision-Modell."
 
-#: app_ui/pages/admin.py:455
+#: app_ui/pages/admin.py:457
 msgid "Rebuild document chunks?"
 msgstr "Dokument-Abschnitte neu aufbauen?"
 
-#: app_ui/pages/admin.py:457
+#: app_ui/pages/admin.py:459
 msgid ""
 "Cuts every outdated document into chunks again from its stored "
 "extraction, with title and summary in the header and within the model's "
@@ -6498,21 +6600,21 @@ msgstr ""
 " Vision-Modell. Die Suche funktioniert währenddessen weiter; ein Stopp "
 "oder Neustart behält das Erledigte, der nächste Lauf macht weiter."
 
-#: app_ui/pages/admin.py:461
+#: app_ui/pages/admin.py:463
 #, python-brace-format
 msgid "{n} documents."
 msgstr "{n} Dokumente."
 
-#: app_ui/pages/admin.py:476 app_ui/pages/experts.py:675
+#: app_ui/pages/admin.py:478 app_ui/pages/experts.py:675
 msgid "Rebuild"
 msgstr "Neu erstellen"
 
-#: app_ui/pages/admin.py:481
+#: app_ui/pages/admin.py:483
 #, python-brace-format
 msgid "Make \"{name}\" active?"
 msgstr "„{name}“ aktiv schalten?"
 
-#: app_ui/pages/admin.py:484
+#: app_ui/pages/admin.py:486
 msgid ""
 "Its index is first brought up to date with the active one, then every "
 "search of every user reads it. The current index stays as it is, dormant:"
@@ -6523,12 +6625,12 @@ msgstr ""
 "ruhend: Er wird nicht mehr aktualisiert, bis er wieder aktiv geschaltet "
 "wird."
 
-#: app_ui/pages/admin.py:499
+#: app_ui/pages/admin.py:501
 #, python-brace-format
 msgid "Delete the index of \"{name}\"?"
 msgstr "Index von „{name}“ löschen?"
 
-#: app_ui/pages/admin.py:502
+#: app_ui/pages/admin.py:504
 msgid ""
 "Its vectors for documents, notes and memory are deleted, and the model's "
 "files on this server — a remote endpoint is not touched. The documents, "
@@ -6540,29 +6642,29 @@ msgstr ""
 "bleibt unberührt. Die Dokumente, Notizen und Extraktionen selbst bleiben;"
 " der Index lässt sich aus dem aktiven wieder aufbauen."
 
-#: app_ui/pages/admin.py:514
+#: app_ui/pages/admin.py:516
 #, python-brace-format
 msgid "Index deleted, and the model's files on this server ({gb} GB)."
 msgstr "Index gelöscht, dazu die Dateien des Modells auf diesem Server ({gb} GB)."
 
-#: app_ui/pages/admin.py:529
+#: app_ui/pages/admin.py:531
 #, python-brace-format
 msgid "Model removed, and its files on this server ({gb} GB)."
 msgstr "Modell entfernt, dazu seine Dateien auf diesem Server ({gb} GB)."
 
-#: app_ui/pages/admin.py:539
+#: app_ui/pages/admin.py:541
 msgid "Edit embedding model"
 msgstr "Embedding-Modell bearbeiten"
 
-#: app_ui/pages/admin.py:539
+#: app_ui/pages/admin.py:541
 msgid "Add embedding model"
 msgstr "Embedding-Modell hinzufügen"
 
-#: app_ui/pages/admin.py:541
+#: app_ui/pages/admin.py:543
 msgid "Model (Hugging Face id)"
 msgstr "Modell (Hugging-Face-ID)"
 
-#: app_ui/pages/admin.py:546
+#: app_ui/pages/admin.py:548
 msgid ""
 "Runs on this server with sentence-transformers and is downloaded "
 "automatically. The index belongs to the model, so the id cannot change."
@@ -6571,11 +6673,11 @@ msgstr ""
 "heruntergeladen. Der Index gehört zum Modell, deshalb lässt sich die ID "
 "nicht ändern."
 
-#: app_ui/pages/admin.py:549
+#: app_ui/pages/admin.py:551
 msgid "Query instruction"
 msgstr "Anweisung für Suchanfragen"
 
-#: app_ui/pages/admin.py:552
+#: app_ui/pages/admin.py:554
 msgid ""
 "Put before every search query, never before stored text. Empty = filled "
 "in for known models (e5-instruct, Qwen3-Embedding)."
@@ -6583,15 +6685,15 @@ msgstr ""
 "Steht vor jeder Suchanfrage, nie vor gespeichertem Text. Leer = für "
 "bekannte Modelle (e5-instruct, Qwen3-Embedding) ausgefüllt."
 
-#: app_ui/pages/admin.py:554
+#: app_ui/pages/admin.py:556
 msgid "Remote endpoint (optional)"
 msgstr "Entfernter Endpunkt (optional)"
 
-#: app_ui/pages/admin.py:557
+#: app_ui/pages/admin.py:559
 msgid "Model name there"
 msgstr "Modellname dort"
 
-#: app_ui/pages/admin.py:566
+#: app_ui/pages/admin.py:568
 msgid ""
 "Any OpenAI-compatible /v1/embeddings (Ollama, TEI, vLLM). The same model "
 "remotely, e.g. to build a large index on a GPU and search it on this "
@@ -6601,16 +6703,16 @@ msgstr ""
 "Modell entfernt, z. B. um einen großen Index auf einer GPU aufzubauen und"
 " danach auf diesem Server darin zu suchen."
 
-#: app_ui/pages/admin.py:584
+#: app_ui/pages/admin.py:586
 msgid "This model is already in the list."
 msgstr "Dieses Modell steht schon in der Liste."
 
-#: app_ui/pages/admin.py:599
+#: app_ui/pages/admin.py:601
 #, python-brace-format
 msgid "Distance thresholds — {name}"
 msgstr "Distanz-Schwellen — {name}"
 
-#: app_ui/pages/admin.py:601
+#: app_ui/pages/admin.py:603
 msgid ""
 "All values are distances, as the tool log prints them: 0 = identical, "
 "lower = closer. Each model spreads distances differently — the comparison"
@@ -6622,64 +6724,64 @@ msgstr ""
 "Vergleich unten zeigt die dieses Modells. Mit „Standard“ markierte Werte "
 "sind die, mit denen jede Installation bisher lief."
 
-#: app_ui/pages/admin.py:607 app_ui/pages/experts.py:193
+#: app_ui/pages/admin.py:609 app_ui/pages/experts.py:193
 msgid "default"
 msgstr "Standard"
 
-#: app_ui/pages/admin.py:611
+#: app_ui/pages/admin.py:613
 msgid "Memory and note hints: max. distance"
 msgstr "Hinweise aus Gedächtnis und Notizen: max. Distanz"
 
-#: app_ui/pages/admin.py:612
+#: app_ui/pages/admin.py:614
 msgid "… and at most this factor above the best hint (≥ 1)"
 msgstr "… und höchstens dieser Faktor über dem besten Hinweis (≥ 1)"
 
-#: app_ui/pages/admin.py:614
+#: app_ui/pages/admin.py:616
 msgid "Hints from memory and notes shown next to search results."
 msgstr "Hinweise aus Gedächtnis und Notizen, die neben Suchergebnissen erscheinen."
 
-#: app_ui/pages/admin.py:618
+#: app_ui/pages/admin.py:620
 #, python-brace-format
 msgid "The old setting \"similarity {sim}\" is the distance {dist}."
 msgstr "Die alte Einstellung „Ähnlichkeit {sim}“ ist die Distanz {dist}."
 
-#: app_ui/pages/admin.py:623
+#: app_ui/pages/admin.py:625
 msgid "Archive hint on web search: max. distance"
 msgstr "Archiv-Hinweis bei der Websuche: max. Distanz"
 
-#: app_ui/pages/admin.py:624
+#: app_ui/pages/admin.py:626
 msgid "\"A very similar fact exists\": max. distance"
 msgstr "„Ein sehr ähnlicher Fakt existiert“: max. Distanz"
 
-#: app_ui/pages/admin.py:632
+#: app_ui/pages/admin.py:634
 msgid "Enter a number in every field."
 msgstr "In jedes Feld eine Zahl eintragen."
 
-#: app_ui/pages/admin.py:647
+#: app_ui/pages/admin.py:649
 msgid "Reset to defaults"
 msgstr "Auf Standardwerte zurücksetzen"
 
-#: app_ui/pages/admin.py:661
+#: app_ui/pages/admin.py:663
 msgid "Search settings"
 msgstr "Sucheinstellungen"
 
-#: app_ui/pages/admin.py:662
+#: app_ui/pages/admin.py:664
 msgid "For every user. The distance thresholds belong to each model, above."
 msgstr "Für alle Benutzer. Die Distanz-Schwellen gehören zu jedem Modell, oben."
 
-#: app_ui/pages/admin.py:665
+#: app_ui/pages/admin.py:667
 msgid "Max. search results"
 msgstr "Max. Suchergebnisse"
 
-#: app_ui/pages/admin.py:673
+#: app_ui/pages/admin.py:675
 msgid "Enter a number."
 msgstr "Eine Zahl eintragen."
 
-#: app_ui/pages/admin.py:729
+#: app_ui/pages/admin.py:735
 msgid "Compare indexes"
 msgstr "Indizes vergleichen"
 
-#: app_ui/pages/admin.py:730
+#: app_ui/pages/admin.py:736
 msgid ""
 "Semantic search only, no language model: which documents each index "
 "finds, and how fast. One model after the other, each alone in RAM."
@@ -6687,73 +6789,73 @@ msgstr ""
 "Nur semantische Suche, kein Sprachmodell: welche Dokumente jeder Index "
 "findet und wie schnell. Ein Modell nach dem anderen, jedes allein im RAM."
 
-#: app_ui/pages/admin.py:740
+#: app_ui/pages/admin.py:746
 msgid "Two models with an index are needed. Add a model and build its index."
 msgstr ""
 "Dafür braucht es zwei Modelle mit Index. Ein Modell hinzufügen und seinen"
 " Index aufbauen."
 
-#: app_ui/pages/admin.py:751
+#: app_ui/pages/admin.py:757
 msgid "Questions, one per line"
 msgstr "Fragen, eine pro Zeile"
 
-#: app_ui/pages/admin.py:753
+#: app_ui/pages/admin.py:759
 msgid "Documents per question"
 msgstr "Dokumente pro Frage"
 
-#: app_ui/pages/admin.py:761
+#: app_ui/pages/admin.py:767
 msgid "Enter questions and pick two different models."
 msgstr "Fragen eingeben und zwei verschiedene Modelle wählen."
 
-#: app_ui/pages/admin.py:766
+#: app_ui/pages/admin.py:772
 msgid "Running — loading a model can take a minute …"
 msgstr "Läuft — ein Modell zu laden kann eine Minute dauern …"
 
-#: app_ui/pages/admin.py:801
+#: app_ui/pages/admin.py:807
 msgid "One of the two indexes could not be searched."
 msgstr "Einer der beiden Indizes ließ sich nicht durchsuchen."
 
-#: app_ui/pages/admin.py:819
+#: app_ui/pages/admin.py:825
 #, python-brace-format
 msgid "Load {s} s · query embedding {e} ms · vector search {v} ms (median)"
 msgstr "Laden {s} s · Anfrage einbetten {e} ms · Vektorsuche {v} ms (Median)"
 
-#: app_ui/pages/admin.py:823
+#: app_ui/pages/admin.py:829
 #, python-brace-format
 msgid "Distance of the best document {f}, of the last {l} (median) · {n} chunks"
 msgstr ""
 "Distanz des besten Dokuments {f}, des letzten {l} (Median) · {n} "
 "Abschnitte"
 
-#: app_ui/pages/admin.py:827
+#: app_ui/pages/admin.py:833
 #, python-brace-format
 msgid "Same documents in both lists, on average: {pct} %"
 msgstr "Gleiche Dokumente in beiden Listen, im Schnitt: {pct} %"
 
-#: app_ui/pages/admin.py:830
+#: app_ui/pages/admin.py:836
 msgid "Documents you cannot see in Paperless are shown by number only."
 msgstr ""
 "Dokumente, die du in Paperless nicht sehen kannst, stehen nur mit Nummer "
 "da."
 
-#: app_ui/pages/admin.py:841
+#: app_ui/pages/admin.py:847
 #, python-brace-format
 msgid "{e} ms + {v} ms"
 msgstr "{e} ms + {v} ms"
 
-#: app_ui/pages/admin.py:851
+#: app_ui/pages/admin.py:857
 msgid "only here"
 msgstr "nur hier"
 
-#: app_ui/pages/admin.py:881
+#: app_ui/pages/admin.py:887
 msgid "How users sign in, for every user"
 msgstr "Wie sich Nutzer anmelden, für alle Nutzer"
 
-#: app_ui/pages/admin.py:887
+#: app_ui/pages/admin.py:893
 msgid "Allow signing in with the Paperless password"
 msgstr "Anmeldung mit dem Paperless-Passwort erlauben"
 
-#: app_ui/pages/admin.py:889
+#: app_ui/pages/admin.py:895
 msgid ""
 "Off: users sign in with a passkey, an email code, another signed-in "
 "device or their API token — the password never crosses the network. On: "
@@ -6768,24 +6870,24 @@ msgstr ""
 "(Firmen-Proxy), kann das Passwort mitgelesen werden; lass es aus, wenn "
 "die App von außen erreichbar ist."
 
-#: app_ui/pages/admin.py:894
+#: app_ui/pages/admin.py:900
 #, python-brace-format
 msgid "Email codes: {state}"
 msgstr "E-Mail-Codes: {state}"
 
-#: app_ui/pages/admin.py:895
+#: app_ui/pages/admin.py:901
 msgid "available (system mailbox set up)"
 msgstr "verfügbar (Systempostfach eingerichtet)"
 
-#: app_ui/pages/admin.py:896
+#: app_ui/pages/admin.py:902
 msgid "not available — set SMTP_* in .env"
 msgstr "nicht verfügbar – SMTP_* in .env setzen"
 
-#: app_ui/pages/admin.py:917
+#: app_ui/pages/admin.py:923
 msgid "Ingestion profile"
 msgstr "Einlese-Profil"
 
-#: app_ui/pages/admin.py:918
+#: app_ui/pages/admin.py:924
 msgid ""
 "How a document is read when it is ingested, for every user. Documents "
 "already read keep how they were read; the ingest dialog starts with the "
@@ -6795,25 +6897,25 @@ msgstr ""
 "gelesene Dokumente bleiben, wie sie gelesen wurden; der Einlese-Dialog "
 "startet mit dem aktiven Profil."
 
-#: app_ui/pages/admin.py:938
+#: app_ui/pages/admin.py:944
 #, python-brace-format
 msgid "Ingestion now uses \"{name}\"."
 msgstr "Das Einlesen nutzt jetzt „{name}“."
 
-#: app_ui/pages/admin.py:943
+#: app_ui/pages/admin.py:949
 #, python-brace-format
 msgid "{name} (active)"
 msgstr "{name} (aktiv)"
 
-#: app_ui/pages/admin.py:949
+#: app_ui/pages/admin.py:955
 msgid "Use for ingestion"
 msgstr "Zum Einlesen verwenden"
 
-#: app_ui/pages/admin.py:959
+#: app_ui/pages/admin.py:965
 msgid "shipped, read-only"
 msgstr "mitgeliefert, schreibgeschützt"
 
-#: app_ui/pages/admin.py:977
+#: app_ui/pages/admin.py:983
 msgid ""
 "Hybrid: Docling reads born-digital pages from their text and scans with "
 "OCR; only hard pages and pictures go to the vision model — several times "
@@ -6823,47 +6925,47 @@ msgstr ""
 "nur schwierige Seiten und Bilder gehen an das Vision-Modell – um ein "
 "Vielfaches schneller. Nur Vision: jede Seite durch das Vision-Modell."
 
-#: app_ui/pages/admin.py:984
+#: app_ui/pages/admin.py:990
 msgid "Hybrid: when a page goes to the vision model"
 msgstr "Hybrid: wann eine Seite an das Vision-Modell geht"
 
-#: app_ui/pages/admin.py:997
+#: app_ui/pages/admin.py:1003
 msgid "Scan score below"
 msgstr "Scan-Qualität unter"
 
-#: app_ui/pages/admin.py:998
+#: app_ui/pages/admin.py:1004
 #, python-brace-format
 msgid "Default: {n}. Good scans score 70–100, bad ones under 40."
 msgstr "Standard: {n}. Gute Scans erreichen 70–100, schlechte unter 40."
 
-#: app_ui/pages/admin.py:1000
+#: app_ui/pages/admin.py:1006
 msgid "OCR confidence below"
 msgstr "OCR-Konfidenz unter"
 
-#: app_ui/pages/admin.py:1001 app_ui/pages/admin.py:1003
-#: app_ui/pages/admin.py:1005 app_ui/pages/admin.py:1007
-#: app_ui/pages/admin.py:1013
+#: app_ui/pages/admin.py:1007 app_ui/pages/admin.py:1009
+#: app_ui/pages/admin.py:1011 app_ui/pages/admin.py:1013
+#: app_ui/pages/admin.py:1019
 #, python-brace-format
 msgid "Default: {n}"
 msgstr "Standard: {n}"
 
-#: app_ui/pages/admin.py:1002
+#: app_ui/pages/admin.py:1008
 msgid "Layout score below"
 msgstr "Layout-Wert unter"
 
-#: app_ui/pages/admin.py:1004
+#: app_ui/pages/admin.py:1010
 msgid "Text-layer parse score below"
 msgstr "Parse-Wert der Textebene unter"
 
-#: app_ui/pages/admin.py:1006
+#: app_ui/pages/admin.py:1012
 msgid "Share of the text layer kept below"
 msgstr "Anteil der erhaltenen Textebene unter"
 
-#: app_ui/pages/admin.py:1008
+#: app_ui/pages/admin.py:1014
 msgid "Number check on scans"
 msgstr "Zahlenprüfung bei Scans"
 
-#: app_ui/pages/admin.py:1009
+#: app_ui/pages/admin.py:1015
 msgid ""
 "Every number OCR read is cut out and read again by the vision model in "
 "one call per page (thinking off): OCR misreads slashes and handwritten "
@@ -6873,24 +6975,24 @@ msgstr ""
 "Modell in einem Aufruf pro Seite erneut gelesen (ohne Denken): Die OCR "
 "verliest Schrägstriche und handschriftliche Ziffern mit voller Konfidenz."
 
-#: app_ui/pages/admin.py:1012
+#: app_ui/pages/admin.py:1018
 msgid "… full page to vision from (number rows)"
 msgstr "… ganze Seite an Vision ab (Zahlenzeilen)"
 
-#: app_ui/pages/admin.py:1014
+#: app_ui/pages/admin.py:1020
 msgid "… when this share of them changed"
 msgstr "… wenn sich dieser Anteil davon geändert hat"
 
-#: app_ui/pages/admin.py:1015
+#: app_ui/pages/admin.py:1021
 #, python-brace-format
 msgid "Default: {n} — handwriting changes many rows"
 msgstr "Standard: {n} – Handschrift ändert viele Zeilen"
 
-#: app_ui/pages/admin.py:1017
+#: app_ui/pages/admin.py:1023
 msgid "Describe pictures from their crop"
 msgstr "Bilder aus ihrem Ausschnitt beschreiben"
 
-#: app_ui/pages/admin.py:1018
+#: app_ui/pages/admin.py:1024
 msgid ""
 "Charts, drawings, photos and stamps Docling finds get a vision look at "
 "their high-resolution crop. Off: only their caption. Logos, icons and "
@@ -6900,20 +7002,20 @@ msgstr ""
 " Vision-Modell im hochaufgelösten Ausschnitt angesehen. Aus: nur ihre "
 "Bildunterschrift. Logos, Icons und Unterschriften nie."
 
-#: app_ui/pages/admin.py:1021
+#: app_ui/pages/admin.py:1027
 msgid "Pictures from (percent of the page)"
 msgstr "Bilder ab (Prozent der Seite)"
 
-#: app_ui/pages/admin.py:1022 app_ui/pages/admin.py:1036
+#: app_ui/pages/admin.py:1028 app_ui/pages/admin.py:1042
 #, python-brace-format
 msgid "Default: {n} %"
 msgstr "Standard: {n} %"
 
-#: app_ui/pages/admin.py:1025
+#: app_ui/pages/admin.py:1031
 msgid "Close look at charts, diagrams and drawings"
 msgstr "Genauer Blick auf Diagramme und Zeichnungen"
 
-#: app_ui/pages/admin.py:1026
+#: app_ui/pages/admin.py:1032
 msgid ""
 "Each is cut out of the page at high resolution and described again: one "
 "more vision call per picture. Reads axis values and small labels the page"
@@ -6923,11 +7025,11 @@ msgstr ""
 "beschrieben: ein zusätzlicher Vision-Aufruf pro Bild. Liest Achsenwerte "
 "und kleine Beschriftungen, die in der Seitenansicht fehlen."
 
-#: app_ui/pages/admin.py:1029
+#: app_ui/pages/admin.py:1035
 msgid "Close look at large photos"
 msgstr "Genauer Blick auf große Fotos"
 
-#: app_ui/pages/admin.py:1030
+#: app_ui/pages/admin.py:1036
 msgid ""
 "The same for photos covering at least the share of the page below: "
 "markings and cracks on a test piece are a few pixels on the page."
@@ -6936,15 +7038,15 @@ msgstr ""
 " einnehmen: Markierungen und Risse an einem Prüfling sind auf der Seite "
 "nur wenige Pixel groß."
 
-#: app_ui/pages/admin.py:1034
+#: app_ui/pages/admin.py:1040
 msgid "Photos from (percent of the page)"
 msgstr "Fotos ab (Prozent der Seite)"
 
-#: app_ui/pages/admin.py:1038
+#: app_ui/pages/admin.py:1044
 msgid "Link pictures to the document"
 msgstr "Bilder mit dem Dokument verknüpfen"
 
-#: app_ui/pages/admin.py:1039
+#: app_ui/pages/admin.py:1045
 msgid ""
 "One text-only call per document with pictures: each picture gets a "
 "sentence saying what it shows in this document (\"test piece 5 at 120 "
@@ -6956,16 +7058,16 @@ msgstr ""
 "angezeigt nach seiner Beschreibung und durchsuchbar. Zahlen, die nicht im"
 " Dokument stehen, werden verworfen."
 
-#: app_ui/pages/admin.py:1044
+#: app_ui/pages/admin.py:1050
 msgid "Page resolution (long side, px)"
 msgstr "Seitenauflösung (lange Seite, px)"
 
-#: app_ui/pages/admin.py:1047
+#: app_ui/pages/admin.py:1053
 #, python-brace-format
 msgid "Default: {n} px"
 msgstr "Standard: {n} px"
 
-#: app_ui/pages/admin.py:1048
+#: app_ui/pages/admin.py:1054
 msgid ""
 "Pages are rendered at this size for the vision model (150–300 dpi). "
 "Larger reads small print better and takes longer."
@@ -6973,24 +7075,20 @@ msgstr ""
 "Seiten werden in dieser Größe für das Vision-Modell gerendert (150–300 "
 "dpi). Größer liest Kleingedrucktes besser und dauert länger."
 
-#: app_ui/pages/admin.py:1082
+#: app_ui/pages/admin.py:1088
 #, python-brace-format
 msgid "Copy of {name}"
 msgstr "Kopie von {name}"
 
-#: app_ui/pages/admin.py:1089
+#: app_ui/pages/admin.py:1095
 msgid "Deleted."
 msgstr "Gelöscht."
 
-#: app_ui/pages/admin.py:1096 app_ui/pages/experts.py:835
+#: app_ui/pages/admin.py:1102 app_ui/pages/experts.py:835
 msgid "Duplicate"
 msgstr "Duplizieren"
 
-#: app_ui/pages/admin.py:1111 app_ui/pages/admin.py:1120
-msgid "Debug mode"
-msgstr "Debug-Modus"
-
-#: app_ui/pages/admin.py:1112
+#: app_ui/pages/admin.py:1118
 msgid ""
 "Adds \"Download debug data\" to the document dialog, for admins only: the"
 " extraction, the indexed chunks, the thumbnail and every record kept "
@@ -7000,19 +7098,19 @@ msgstr ""
 "Admins: die Extraktion, die indexierten Chunks, das Vorschaubild und alle"
 " Einträge zum Dokument, als ZIP. Nie das PDF."
 
-#: app_ui/pages/admin.py:1118
+#: app_ui/pages/admin.py:1124
 msgid "Debug mode on."
 msgstr "Debug-Modus an."
 
-#: app_ui/pages/admin.py:1118
+#: app_ui/pages/admin.py:1124
 msgid "Debug mode off."
 msgstr "Debug-Modus aus."
 
-#: app_ui/pages/admin.py:1137 app_ui/pages/benchmark.py:964
+#: app_ui/pages/admin.py:1143 app_ui/pages/benchmark.py:964
 msgid "Model benchmark"
 msgstr "Modell-Benchmark"
 
-#: app_ui/pages/admin.py:1138
+#: app_ui/pages/admin.py:1144
 msgid ""
 "Tests for every user (page Benchmark). Documents with the test tag are "
 "hidden everywhere except in a benchmark run."
@@ -7020,15 +7118,15 @@ msgstr ""
 "Tests für alle Nutzer (Seite Benchmark). Dokumente mit dem Test-Tag sind "
 "überall verborgen, außer in einem Benchmark-Lauf."
 
-#: app_ui/pages/admin.py:1141
+#: app_ui/pages/admin.py:1147
 msgid "Test document tag"
 msgstr "Tag für Testdokumente"
 
-#: app_ui/pages/admin.py:1152
+#: app_ui/pages/admin.py:1158
 msgid "English test set"
 msgstr "Englischer Testsatz"
 
-#: app_ui/pages/admin.py:1153
+#: app_ui/pages/admin.py:1159
 #, python-brace-format
 msgid ""
 "{d} invented documents (one a scan without text) and {c} tests: single "
@@ -7039,7 +7137,7 @@ msgstr ""
 "einzelne Fakten, Tabellen, Seite 2, Rechnen, Verwechslungsgefahr und "
 "Fragen, die die Dokumente nicht beantworten."
 
-#: app_ui/pages/admin.py:1162
+#: app_ui/pages/admin.py:1168
 #, python-brace-format
 msgid ""
 "In Paperless: {i} of {d} documents · read by the vision model: {r} · "
@@ -7048,12 +7146,12 @@ msgstr ""
 "In Paperless: {i} von {d} Dokumenten · vom Vision-Modell gelesen: {r} · "
 "Tests: {c} von {t}"
 
-#: app_ui/pages/admin.py:1175
+#: app_ui/pages/admin.py:1181
 #, python-brace-format
 msgid "Uploading {i} of {n}: {title}"
 msgstr "Lade {i} von {n} hoch: {title}"
 
-#: app_ui/pages/admin.py:1177
+#: app_ui/pages/admin.py:1183
 #, python-brace-format
 msgid ""
 "Paperless is reading the documents (OCR, after anything else it is "
@@ -7062,27 +7160,27 @@ msgstr ""
 "Paperless liest die Dokumente (OCR, nach allem, was es gerade sonst "
 "importiert): {done} von {n} fertig · {m} min"
 
-#: app_ui/pages/admin.py:1180
+#: app_ui/pages/admin.py:1186
 msgid "Starting …"
 msgstr "Startet …"
 
-#: app_ui/pages/admin.py:1189
+#: app_ui/pages/admin.py:1195
 msgid "The install hit problems — see below."
 msgstr "Bei der Installation gab es Probleme – siehe unten."
 
-#: app_ui/pages/admin.py:1191
+#: app_ui/pages/admin.py:1197
 msgid "Test set installed. The next sync reads the documents."
 msgstr "Testsatz installiert. Der nächste Sync liest die Dokumente."
 
-#: app_ui/pages/admin.py:1197
+#: app_ui/pages/admin.py:1203
 msgid "An install is already running."
 msgstr "Eine Installation läuft bereits."
 
-#: app_ui/pages/admin.py:1199
+#: app_ui/pages/admin.py:1205
 msgid "Install or repair"
 msgstr "Installieren oder reparieren"
 
-#: app_ui/pages/admin.py:1201
+#: app_ui/pages/admin.py:1207
 msgid ""
 "Uploaded without an owner, so every user can read them, and tagged with "
 "the test tag; documents already there are not uploaded again. It runs in "
@@ -7092,16 +7190,16 @@ msgstr ""
 "dem Test-Tag versehen; vorhandene Dokumente werden nicht erneut "
 "hochgeladen. Läuft im Hintergrund – du kannst die Seite verlassen."
 
-#: app_ui/pages/admin.py:1211
+#: app_ui/pages/admin.py:1217
 #, python-brace-format
 msgid "Tests for everyone ({n})"
 msgstr "Tests für alle ({n})"
 
-#: app_ui/pages/admin.py:1212 app_ui/pages/benchmark.py:1775
+#: app_ui/pages/admin.py:1218 app_ui/pages/benchmark.py:1775
 msgid "New test"
 msgstr "Neuer Test"
 
-#: app_ui/pages/admin.py:1215
+#: app_ui/pages/admin.py:1221
 msgid ""
 "A test on a real document is shown only to users who can open that "
 "document."
@@ -7109,11 +7207,11 @@ msgstr ""
 "Ein Test zu einem echten Dokument wird nur Nutzern gezeigt, die dieses "
 "Dokument öffnen können."
 
-#: app_ui/pages/admin.py:1222 app_ui/pages/benchmark.py:1802
+#: app_ui/pages/admin.py:1228 app_ui/pages/benchmark.py:1802
 msgid "not included"
 msgstr "nicht enthalten"
 
-#: app_ui/pages/admin.py:1228 app_ui/pages/benchmark.py:1781
+#: app_ui/pages/admin.py:1234 app_ui/pages/benchmark.py:1781
 msgid "Tests for everyone"
 msgstr "Tests für alle"
 
@@ -9971,10 +10069,6 @@ msgstr ""
 #, python-brace-format
 msgid "{used} / {max} characters"
 msgstr "{used} / {max} Zeichen"
-
-#: app_ui/pages/experts.py:346
-msgid "Default model"
-msgstr "Standardmodell"
 
 #: app_ui/pages/experts.py:347
 msgid ""
@@ -14809,4 +14903,7 @@ msgstr "nicht erfüllt"
 #~ "außerdem voraus, dass die App über "
 #~ "HTTPS oder localhost erreichbar ist; "
 #~ "sonst blockieren Browser den Mikrofonzugriff."
+
+#~ msgid "Background worker and debug mode"
+#~ msgstr "Hintergrund-Worker und Debug-Modus"
 

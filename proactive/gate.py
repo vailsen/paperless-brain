@@ -90,14 +90,14 @@ class InferenceGate:
     def __init__(
         self,
         *,
-        server: str,
+        server: str | Callable[[], str],
         operator_models: list[str] | None = None,
         probe_fn: Callable[[str], Awaitable[bool]] = probe,
         status_fn: Callable[[str], Awaitable[dict | None]] | None = None,
         list_models_fn: Callable[[str], Awaitable[set[str]]] = list_models,
         monotonic: Callable[[], float] = time.monotonic,
     ) -> None:
-        self.server = server
+        self._server = server if callable(server) else (lambda: server)
         self.operator_models = [m for m in (operator_models or []) if m]
         self._probe = probe_fn
         self._status = status_fn or _proxy_status
@@ -112,15 +112,20 @@ class InferenceGate:
         #: True while the ready state came from a sleeping host (`may_wake`).
         self.host_asleep = False
 
+    @property
+    def server(self) -> str:
+        """Asked each time: an admin may pick another model host while we run."""
+        return self._server()
+
     @classmethod
     def from_settings(cls) -> "InferenceGate":
         from config.proactive import proactive_settings
-        from config.settings import settings
+        from werkbank.settings_store import get_model_host
 
         cfg = proactive_settings()
         # Looked up at call time (not as defaults), so tests can patch them.
         return cls(
-            server=settings.ollama_server,
+            server=get_model_host,
             operator_models=[cfg.proactive_model_fixed, cfg.proactive_model_default],
             probe_fn=probe,
             status_fn=_proxy_status,
@@ -136,7 +141,7 @@ class InferenceGate:
         except httpx.HTTPStatusError as exc:
             if exc.response.status_code not in (401, 403):
                 raise
-            # OLLAMA_SERVER has no key of its own; the models' services do.
+            # The model host has no key of its own; the models' services do.
             log.warning("%s wants an API key for its model list: the operator models are not checked",
                         self.server)
             self._verified = True
