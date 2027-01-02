@@ -7,6 +7,8 @@ Versioning is [semantic](https://semver.org/) from `v0.2.0` onward.
 
 ## [Unreleased]
 
+## [0.32.0] — 2027-01-02
+
 ### Added
 
 - **Docling and speech recognition are set up in the admin area**, no longer in `.env`:
@@ -32,6 +34,8 @@ Versioning is [semantic](https://semver.org/) from `v0.2.0` onward.
 - **A document read more than three days after it arrived was never analysed**, so its
   deadlines went unnoticed. The background worker now waits for the text as long as it
   takes, and picks up documents missed this way.
+- **Deadline titles no longer end at an abbreviation** such as "incl." or "approx.". Titles
+  already cut off are repaired when the worker starts.
 - **Status questions to a model's server carry its API key.** Behind a server or proxy that
   wants a key, the dashboard could not show the loaded model, and the chat did not learn
   the model's context size.
