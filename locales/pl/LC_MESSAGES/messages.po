@@ -5509,6 +5509,10 @@ msgstr "Zapisz rozstrzygnięte ustalenie w teczce sprawy"
 msgid "Check dossiers for settled findings"
 msgstr "Sprawdź teczki spraw pod kątem zamkniętych ustaleń"
 
+#: app_ui/worker_admin.py
+msgid "Repair cut-off deadline titles"
+msgstr "Napraw ucięte tytuły terminów"
+
 #: app_ui/worker_admin.py:36
 msgid "Queue pending dossier rescans"
 msgstr "Dodaj oczekujące ponowne analizy teczek spraw do kolejki"

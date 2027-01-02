@@ -32,6 +32,7 @@ KIND_LABELS = {
     "dossier_revisit": N_("Revisit a dossier"),
     "dossier_mark": N_("Note a settled finding in its dossier"),
     "dossier_mark_backfill": N_("Check dossiers for settled findings"),
+    "mend_deadline_titles": N_("Repair cut-off deadline titles"),
     "dossier_stale_check": N_("Queue pending dossier rescans"),
     "folder_overview": N_("Write a folder overview"),
     "ledger_scan": N_("Turn analyses into findings"),

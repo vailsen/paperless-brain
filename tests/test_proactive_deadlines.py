@@ -504,6 +504,36 @@ def test_deadline_title_says_what_to_do_not_the_file_name():
     assert title_for(bare, "en", "Invoice 12") == "Payment due: Invoice 12"
 
 
+@pytest.mark.parametrize("said, title", [
+    ("Gerät zurücksenden (inkl. Netzteil und Kabel). Sonst wird es berechnet.", "Gerät zurücksenden (inkl. Netzteil und Kabel)"),
+    ("Vorsorglich ca. Anfang Januar kündigen", "Vorsorglich ca. Anfang Januar kündigen"),
+    ("Kündigen vor Ablauf bzw. Verlängerung. Danach ein Jahr", "Kündigen vor Ablauf bzw. Verlängerung"),
+    ("Bis 31. Januar zahlen, z. B. Online. Frist läuft", "Bis 31. Januar zahlen, z. B. Online"),
+    ("Antwort an Dr. Muster senden", "Antwort an Dr. Muster senden"),
+])
+def test_an_abbreviation_does_not_end_the_title(said, title):
+    from proactive.analysis import Deadline
+    from proactive.deadlines import title_for
+
+    assert title_for(Deadline("2026-11-18", "payment", True, said, "q"), "de") == title
+
+
+def test_cut_titles_are_mended_once_and_own_titles_stay(env):
+    from proactive import deadlines, findings
+
+    def make(key, title):
+        f = findings.Finding(finding_id="", kind="deadline", title=title, deadline="2026-11-18", deadline_kind="payment",
+                             finding_key=key, evidence_hash=key, lang="de", body=findings.render_body(
+                                 "de", summary="Gerät zurücksenden (inkl. Netzteil). Sonst teuer.\n\nEin Brief."))
+        return asyncio.run(findings.upsert("alice", f))[0].finding_id
+
+    cut, own = make("a", "Gerät zurücksenden (inkl"), make("b", "Router")
+    assert asyncio.run(deadlines.mend_titles("alice")) == 1
+    assert findings.get("alice", cut).title == "Gerät zurücksenden (inkl. Netzteil)"
+    assert findings.get("alice", own).title == "Router"
+    assert asyncio.run(deadlines.mend_titles("alice")) == 0
+
+
 # ── Manual deadlines (create_deadline in chat) ───────────────────────────────
 
 

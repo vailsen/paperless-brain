@@ -6034,6 +6034,10 @@ msgstr "Erledigte Erkenntnis im Dossier vermerken"
 msgid "Check dossiers for settled findings"
 msgstr "Dossiers auf erledigte Erkenntnisse prüfen"
 
+#: app_ui/worker_admin.py
+msgid "Repair cut-off deadline titles"
+msgstr "Abgeschnittene Frist-Titel reparieren"
+
 #: app_ui/worker_admin.py:35
 msgid "Queue pending dossier rescans"
 msgstr "Ausstehende Dossier-Rescans einreihen"
