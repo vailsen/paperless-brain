@@ -121,6 +121,18 @@ def get_ingest_server() -> str:
     return settings.ollama_server
 
 
+def get_model_host() -> str:
+    """The local model host: `OLLAMA_SERVER`, else the server of the model that
+    reads the documents. That one may also be a cloud service; those are always
+    https, which a model host in the own network practically never is."""
+    from config.settings import settings
+
+    if settings.ollama_server.strip():
+        return settings.ollama_server.strip()
+    server = get(INGEST_SERVER).strip()
+    return server if server.lower().startswith("http://") else ""
+
+
 def get_ingest_model() -> str:
     """Vision model for document ingestion. Falls back to .env OLLAMA_INGEST_MODEL."""
     stored = get(INGEST_MODEL)

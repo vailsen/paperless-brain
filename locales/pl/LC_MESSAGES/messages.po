@@ -13310,6 +13310,99 @@ msgstr "Asystent nie może przeszukiwać sieci. Nadal może otworzyć podany adr
 msgid "Web search, deep research and the model benchmark"
 msgstr "Wyszukiwanie w sieci, pogłębione badania i benchmark modeli"
 
+#: app_ui/proactive_admin.py:19
+msgid "Reminders and insights"
+msgstr "Przypomnienia i spostrzeżenia"
+
+#: app_ui/proactive_admin.py:20
+msgid ""
+"Reminds of deadlines, analyses new documents and finds connections in the"
+" background. Each user switches it on for themselves in Settings > "
+"Proactive."
+msgstr ""
+"Przypomina o terminach, analizuje nowe dokumenty i znajduje powiązania w "
+"tle. Każdy użytkownik włącza to dla siebie w Ustawieniach > Proaktywne."
+
+#: app_ui/proactive_admin.py:33
+msgid ""
+"No reminders, no insights, no Findings page. What was found so far is "
+"kept."
+msgstr ""
+"Brak przypomnień, spostrzeżeń i ich strony. Dotychczasowe wyniki zostają "
+"zachowane."
+
+#: app_ui/proactive_admin.py:36
+msgid ""
+"Messages cannot link to the app: PROACTIVE_APP_BASE_URL is missing in "
+".env."
+msgstr ""
+"Wiadomości nie mogą zawierać linku do aplikacji: w .env brakuje "
+"PROACTIVE_APP_BASE_URL."
+
+#: app_ui/proactive_admin.py:49
+#, python-brace-format
+msgid "PROACTIVE_MODEL_FIXED in .env makes every user use {model}."
+msgstr "PROACTIVE_MODEL_FIXED w .env narzuca wszystkim użytkownikom {model}."
+
+#: app_ui/proactive_admin.py:56
+msgid "Each user's chat model"
+msgstr "Model czatu danego użytkownika"
+
+#: app_ui/proactive_admin.py:58
+msgid ""
+"For users who pick none themselves. It counts for everyone who has a "
+"model of this name."
+msgstr ""
+"Dla użytkowników, którzy sami nie wybrali. Dotyczy wszystkich, którzy "
+"mają model o tej nazwie."
+
+#: app_ui/proactive_admin.py:59
+msgid "Cloud models allowed"
+msgstr "Modele w chmurze dozwolone"
+
+#: app_ui/proactive_admin.py:60
+#, python-brace-format
+msgid ""
+"The text of documents then goes to the provider of the chosen model, at "
+"most {n} documents a day per user."
+msgstr ""
+"Tekst dokumentów trafia wtedy do dostawcy wybranego modelu, najwyżej {n} "
+"dokumentów dziennie na użytkownika."
+
+#: app_ui/proactive_admin.py:81
+msgid "Work on existing documents"
+msgstr "Praca nad istniejącymi dokumentami"
+
+#: app_ui/proactive_admin.py:82
+msgid ""
+"Only in these times, and at most this many documents each time. A model "
+"host that sleeps is woken for it. No times = existing documents are only "
+"analysed when a user asks."
+msgstr ""
+"Tylko w tych godzinach i najwyżej tyle dokumentów za każdym razem. "
+"Uśpiony komputer z modelami zostanie do tego wybudzony. Brak godzin = "
+"istniejące dokumenty są analizowane tylko na prośbę użytkownika."
+
+#: app_ui/proactive_admin.py:97
+msgid "Add a time"
+msgstr "Dodaj godziny"
+
+#: app_ui/proactive_admin.py:110
+msgid "The defaults; each user can choose their own."
+msgstr "Wartości domyślne; każdy użytkownik może wybrać własne."
+
+#: app_ui/proactive_admin.py:124
+msgid "Enter how many documents at most."
+msgstr "Podaj maksymalną liczbę dokumentów."
+
+#: app_ui/proactive_admin.py:130
+msgid "Enter times as HH:MM; a start and an end must differ."
+msgstr "Podaj godziny jako GG:MM; początek i koniec muszą się różnić."
+
+#: app_ui/pages/admin.py:71
+msgid "Deadline reminders and insights, the night's work, the background worker"
+msgstr "Przypomnienia o terminach i spostrzeżenia, praca nocna, proces w tle"
+
 #~ msgid "tool-history.md"
 #~ msgstr "tool-history.md"
 

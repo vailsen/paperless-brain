@@ -41,7 +41,8 @@ docker build [--build-arg LEAN=1] -t paperless-brain .   # LEAN = no crawl4ai/ch
   Optional: `ADMIN_USERS` (never settable in UI), `SMTP_*`, `OLLAMA_SERVER` / `OLLAMA_INGEST_MODEL` (ingestion only; UI setting wins).
 - **What stays in `.env`**: anything needed before login, secrets, access to other machines, file
   layout, addresses of services. Exception: where Docling, Whisper and SearXNG run (`services/service_setup.py`,
-  admin area, keys sealed); `DOCLING_*` / `WHISPER_*` / `SEARXNG_HOST` only seed it. Global administered settings live in `/admin`
+  admin area, keys sealed); `DOCLING_*` / `WHISPER_*` / `SEARXNG_HOST` only seed it. The proactive
+  settings (`config/proactive.py` `ADMIN_FIELDS`) work the same way. Global administered settings live in `/admin`
   (`app_ui/global_settings.py`), never in per-user Settings.
 - **No provider API key in `.env`.** Models are per user (Settings > AI Models,
   `services/model_registry.py`): services (backend `anthropic` / `openai_compatible`, base URL, key)
@@ -86,7 +87,7 @@ Singletons in `services/clients.py` (import time): `PaperlessClient`, document/b
 - **What needs no model is a button, not a tool.** Each rule lives in one place (tool description vs.
   prompt); `tests/test_chat_slim_prompt.py` guards prompt size.
 - **The proactive worker never imports `services.clients`** and is read-only on Paperless.
-  `PROACTIVE_ENABLED=false` means nothing proactive runs or registers.
+  Switched off (Admin > Proactive, `config/proactive.py`; `PROACTIVE_ENABLED` only seeds it) means nothing proactive runs or registers.
 - **NiceGUI**: DOM ids via `element.html_id`; use `@ui.refreshable` for dynamic content
   (`QTabPanels`/`element.clear()` silently fail); dialogs that outlive a re-render are children of the page.
 - Do not add APScheduler, Celery, arq, Redis, n8n, LiteLLM, GitPython.

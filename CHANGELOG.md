@@ -15,6 +15,12 @@ Versioning is [semantic](https://semver.org/) from `v0.2.0` onward.
   `WHISPER_*` values are taken over at the first start; the lines can then be deleted.
 - **The web search (SearXNG) is set up in the admin area** as well, or switched off: the
   assistant is then not offered it. `SEARXNG_HOST` is taken over the same way.
+- **Reminders and insights are set up in the admin area** (Admin > Proactive): on or off,
+  the times for work on existing documents, the reminder defaults, the default model and
+  cloud models. Changes apply without a restart. The `PROACTIVE_*` lines for these are
+  taken over the same way.
+- **`OLLAMA_SERVER` is no longer needed** when the model that reads documents runs on the
+  local model host: the background worker takes its address from there.
 - **Speech recognition on this server**: PaperlessBrain can run Whisper itself. Nothing is
   downloaded or loaded unless an admin picks it.
 - **Models for this server install themselves**: embedding, Docling and Whisper models are

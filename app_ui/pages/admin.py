@@ -67,8 +67,10 @@ _GROUPS = [
      N_("Processing new documents, Docling, ingestion profiles, re-ingest, filed PDFs")),
     ("voice", "mic", N_("Voice"), N_("Speech recognition for voice memos and dictation")),
     ("ai", "smart_toy", N_("AI"), N_("Web search, deep research and the model benchmark")),
+    ("proactive", "notifications_active", N_("Proactive"),
+     N_("Deadline reminders and insights, the night's work, the background worker")),
     ("signin", "key", N_("Sign-in"), N_("How users sign in")),
-    ("system", "settings", N_("System"), N_("Background worker and debug mode")),
+    ("system", "settings", N_("System"), N_("Debug mode")),
 ]
 
 _ADMIN_CSS = """
@@ -710,11 +712,15 @@ async def admin_page(s: str = ""):
         _global_section(lambda: gs.research_section(editable=True))
         _benchmark_section(_)
 
-        # ── The proactive worker's queue (only with PROACTIVE_ENABLED) ───────
+        # ── The proactive worker's queue (only while it is on) ──────────────
         from app_ui.worker_admin import worker_section
 
-        _mark("system")
+        _mark("proactive")
+        from app_ui.proactive_admin import proactive_section
+
+        _global_section(lambda: proactive_section(_, user, get_session_token() or ""))
         worker_section(_)
+        _mark("system")
 
         # ── Debug mode ───────────────────────────────────────────────────────
         _debug_section(_)

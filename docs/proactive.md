@@ -52,9 +52,12 @@ change a finding's `status` in Obsidian or the note editor; the app follows it.
 
 ## Setting it up (operator)
 
-1. In `.env`: `PROACTIVE_ENABLED=true` and `PROACTIVE_APP_BASE_URL` (the address
+1. Switch it on under **Admin > Proactive**; the times, the reminder defaults, the
+   default model and cloud models are set there too, and the app and the worker
+   follow without a restart. In `.env`: `PROACTIVE_APP_BASE_URL` (the address
    users open the app at — used for links in messages). All other keys are in
-   `.env.example.full`, section *Proactive system*.
+   `.env.example.full`, section *Proactive system*. Without `ADMIN_USERS` there is
+   no admin area: then `PROACTIVE_ENABLED=true` in `.env`.
 2. Start the worker — a second process from the same image:
    - Docker: the `paperless-brain-worker` service in `docker-compose.yml`
      (`docker compose up -d`). It needs the same `./data` and vault mounts as the
@@ -71,8 +74,8 @@ change a finding's `status` in Obsidian or the note editor; the app follows it.
 4. Models: by default each user's proactive jobs use the model they pick in
    Settings > Proactive (or their chat model). `PROACTIVE_MODEL_FIXED` forces one
    model for everyone; `PROACTIVE_MODEL_ALLOWLIST` limits the choice;
-   cloud models only with `PROACTIVE_CLOUD_ALLOWED=true`, within a daily cap.
-5. Work on the existing archive runs only inside `PROACTIVE_SWEEP_WINDOWS`
+   cloud models only when the admin allows them, within a daily cap.
+5. Work on the existing archive runs only inside the times set there
    (default 01:00–05:00, at most 200 documents a night, shared fairly between
    users). A GPU host that sleeps behind a wake-on-request proxy
    ([Sleeping GPU host](operations.md#sleeping-gpu-host)) is woken by the worker's

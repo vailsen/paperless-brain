@@ -16,6 +16,13 @@ if TYPE_CHECKING:
     from proactive.worker import Worker
 
 
+def ensure_daily(cfg) -> None:
+    """The daily run at the time set now; an unchanged time keeps its next run."""
+    from proactive import scheduler
+
+    scheduler.ensure(daily.DAILY_RUN, f"daily:{cfg.daily_run_time:%H:%M}")
+
+
 def attach(worker: "Worker") -> None:
     """Schedules and background tasks for this worker."""
     from proactive import jobs, scheduler
@@ -23,7 +30,7 @@ def attach(worker: "Worker") -> None:
     scheduler.ensure(sweep.SWEEP_ROUND, "every:60")
     scheduler.ensure(ledger.LEDGER_SCAN, "every:300", run_now=True)
     scheduler.ensure(documents.NEWDOC_POLL, f"every:{worker.cfg.proactive_newdoc_poll_seconds}", run_now=True)
-    scheduler.ensure(daily.DAILY_RUN, f"daily:{worker.cfg.daily_run_time:%H:%M}")
+    ensure_daily(worker.cfg)
     scheduler.ensure(daily.DEADLINE_TICK, f"every:{daily.DEADLINE_TICK_SECONDS}")
     scheduler.ensure(vault_sync.VAULT_SYNC_CHECK, f"every:{vault_sync.CHECK_SECONDS}")
     scheduler.ensure(topics.STALE_CHECK, f"every:{topics.STALE_CHECK_SECONDS}")

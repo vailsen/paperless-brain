@@ -1,8 +1,13 @@
 """Typed settings of the proactive system (`docs/proactive-architecture.md` §2).
 
-Read once from `.env` into `proactive_settings()`. Every proactive code path
-checks this object — never `os.environ` — so `PROACTIVE_ENABLED=false` has one
+`proactive_settings()` = `.env`, and over it what an admin set (`ADMIN_FIELDS`,
+one JSON row `proactive_setup` in `werkbank_settings`, read by the app and the
+worker alike). Every proactive code path checks this object — never
+`os.environ`, and never a copy kept over time — so "switched off" has one
 meaning everywhere: nothing proactive runs, is registered or creates files.
+
+The `.env` names of the admin's fields only seed the row (`adopt_env`, at the
+first start of an install that has an admin); after that they are ignored.
 
 Channel *availability* follows from server config presence (VAPID keys for
 push, an SMTP server for email); there are no per-channel switches. Whether a channel is
@@ -11,6 +16,8 @@ push, an SMTP server for email); there are no per-channel switches. Whether a ch
 
 from __future__ import annotations
 
+import json
+import logging
 import re
 from dataclasses import dataclass
 from datetime import time
@@ -20,6 +27,15 @@ from typing import Literal
 
 from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+log = logging.getLogger(__name__)
+
+SETUP = "proactive_setup"
+#: What the admin area sets, and only it once something is stored.
+ADMIN_FIELDS = ("proactive_enabled", "proactive_sweep_windows", "proactive_deadline_offsets_days",
+                "proactive_daily_run_time", "proactive_model_default", "proactive_default_name",
+                "proactive_cloud_allowed")
 
 
 @dataclass(frozen=True)
@@ -109,6 +125,9 @@ class ProactiveSettings(BaseSettings):
     proactive_model_fixed: str = ""
     proactive_model_allowlist: str = ""
     proactive_model_default: str = ""
+    # The default picked in the admin area: a display name, as for the model that
+    # reads documents. It means the same model in every user's own registry.
+    proactive_default_name: str = ""
     proactive_cloud_allowed: bool = False
     proactive_cloud_max_docs_per_user_day: int = 20
     proactive_push_threshold: float = 0.5
@@ -225,9 +244,58 @@ class ProactiveSettings(BaseSettings):
         return p if p.is_absolute() else Path(app_path) / p
 
 
-@lru_cache(maxsize=1)
-def proactive_settings() -> ProactiveSettings:
+def _stored() -> str:
+    from werkbank import settings_store as ws
+
+    return ws.get(SETUP)
+
+
+@lru_cache(maxsize=2)
+def _build(stored: str) -> ProactiveSettings:
+    if stored:
+        try:
+            data = json.loads(stored)
+            return ProactiveSettings(**{k: v for k, v in data.items() if k in ADMIN_FIELDS})
+        except (ValueError, AttributeError) as exc:  # pydantic's ValidationError is a ValueError
+            log.error("[proactive] the stored settings are not usable, .env counts: %s", exc)
     return ProactiveSettings()
+
+
+def proactive_settings() -> ProactiveSettings:
+    """The settings as they are now: a new object once an admin changed something."""
+    return _build(_stored())
+
+
+proactive_settings.cache_clear = _build.cache_clear  # type: ignore[attr-defined]
+
+
+def save(**changes) -> ProactiveSettings:
+    """Store the admin's changes. Raises ValueError for a value that is not valid."""
+    from werkbank import settings_store as ws
+
+    unknown = set(changes) - set(ADMIN_FIELDS)
+    if unknown:
+        raise ValueError(f"unknown field {', '.join(sorted(unknown))}")
+    now = proactive_settings()
+    new = {k: changes.get(k, getattr(now, k)) for k in ADMIN_FIELDS}
+    ProactiveSettings(**new)
+    ws.set_value(SETUP, json.dumps(new))
+    return proactive_settings()
+
+
+def adopt_env() -> None:
+    """At app start: take the admin's fields over from `.env`, once."""
+    from config.settings import settings
+
+    if not (settings.admin_users or "").strip() or _stored():
+        return
+    if not set(ADMIN_FIELDS) & proactive_settings().model_fields_set:
+        return
+    try:
+        save()
+        log.info("[proactive] settings taken over from .env; now set in the admin area")
+    except Exception:  # noqa: BLE001 — .env keeps counting
+        log.warning("[proactive] could not take the settings over from .env", exc_info=True)
 
 
 def is_enabled() -> bool:

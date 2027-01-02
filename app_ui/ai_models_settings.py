@@ -64,6 +64,13 @@ def _repoint_model_choices(username: str, token: str, old: str, new: str) -> Non
             ws.set_value(ws.INGEST_MODEL_NAME, new)
     except Exception:
         pass
+    try:
+        from config import proactive
+
+        if proactive.proactive_settings().proactive_default_name == old:
+            proactive.save(proactive_default_name=new)
+    except Exception:
+        pass
 
 
 def ai_models_setting(username: str, token: str) -> None:

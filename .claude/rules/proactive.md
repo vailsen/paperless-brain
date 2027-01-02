@@ -11,7 +11,7 @@ paths:
 Reference: `docs/proactive-architecture.md`, tasks: `docs/proactive-tasks.md`, diagnostics: `docs/proactive-diagnostics.md`.
 
 ### Invariants
-- `PROACTIVE_ENABLED=false` means nothing proactive runs or is registered: worker exits, no UI, no tools, no DB file, no embedding of findings. Every new proactive code path checks the settings object, never `os.environ`.
+- Switched off (Admin > Proactive; `PROACTIVE_ENABLED` only seeds it) means nothing proactive runs or is registered: worker waits (exits without an admin), no UI, no tools, no DB file, no embedding of findings. Every new proactive code path checks `proactive_settings()` when it runs, never `os.environ` or a copy kept over time.
 - The proactive system is **read-only on Paperless-ngx**. It never writes documents, tags or custom fields.
 - Every user-specific job runs with **that user's Paperless token**. Access is checked against Paperless (`GET /api/documents/{id}/`) before any user-specific analysis. Never use the ingestion superuser token for user-facing work.
 - One finding belongs to one user. Notifications go only to channel addresses linked by that user.
