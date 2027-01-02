@@ -1,5 +1,5 @@
-"""Admin area: where Docling and Whisper run — on this server, on another
-machine, or not at all (`services/service_setup.py`).
+"""Admin area: where Docling, Whisper and SearXNG run — on this server, on
+another machine, or not at all (`services/service_setup.py`).
 
 Saving follows the settings' rule: where a service runs saves the moment it
 changes; the address, key and model of a remote one have a Save button. Picking
@@ -46,8 +46,9 @@ def _watch(box: ui.refreshable, running: dict) -> None:
     ui.timer(2.0, _tick)
 
 
-def _remote_form(_, service: str, *, placeholder: str, hint: str, key_hint: str, extra=None, test) -> None:
-    """Address and key of a remote service, with Test and Save. `extra`: builds
+def _remote_form(_, service: str, *, placeholder: str, hint: str, key_hint: str = "", extra=None, test) -> None:
+    """Address and key of a remote service, with Test and Save. Without a
+    `key_hint` the service knows no key. `extra`: builds
     more fields, returns {name: element}. `test(url, key, values)` → (type, text)."""
     setup = service_setup.get(service)
     url = ui.input(_("Address"), value=setup["url"], placeholder=placeholder).props(
@@ -56,9 +57,11 @@ def _remote_form(_, service: str, *, placeholder: str, hint: str, key_hint: str,
     key = ui.input(_("API key"), password=True, password_toggle_button=True,
                    placeholder=_("stored — empty keeps it") if setup["has_key"] else "").props(
         "outlined dark dense stack-label autocomplete=new-password").classes("w-full mt-2")
-    _hint(key_hint)
+    if key_hint:
+        _hint(key_hint)
     drop = ui.checkbox(_("Remove the stored key")).classes("text-xs text-gray-400")
     drop.set_visibility(setup["has_key"])
+    key.set_visibility(bool(key_hint))
     fields = extra() if extra else {}
 
     def _key() -> str | None:
@@ -265,3 +268,38 @@ def whisper_section(_) -> None:
     shown = {"use": _setup()["use"]}
     body()
     _watch(state, running)
+
+
+def searxng_section(_) -> None:
+    from services.service_status import check_searxng
+
+    _header("travel_explore", _("Web search (SearXNG)"), _("For the chat, deep research and insights. Optional"))
+
+    def _pick(use: str) -> None:
+        shown["use"] = use
+        if use == "remote" and not service_setup.get(service_setup.SEARXNG)["url"]:
+            body.refresh()  # saved with its address
+            return
+        service_setup.save(service_setup.SEARXNG, use=use)
+        _saved(_)
+        body.refresh()
+
+    async def _test(url: str, _key: str, _values: dict) -> tuple[str, str]:
+        return {
+            "ok": ("positive", _("The web search answers.")),
+            "json": ("warning", _("SearXNG refuses JSON answers. Add json under search > formats in its settings.yml.")),
+            "other": ("warning", _("Something answers at this address, but not SearXNG.")),
+            "unreachable": ("warning", _("Nothing answers at this address.")),
+        }[await check_searxng(url)]
+
+    @ui.refreshable
+    def body() -> None:
+        _use_toggle({"off": _("Off"), "remote": _("On")}, shown["use"], _pick)
+        if shown["use"] == "remote":
+            _remote_form(_, service_setup.SEARXNG, placeholder="http://192.168.1.50:8888", test=_test,
+                         hint=_("Your own SearXNG. It must allow JSON answers."))
+        else:
+            _hint(_("The assistant cannot search the web. It can still open an address you give it."))
+
+    shown = {"use": service_setup.get(service_setup.SEARXNG)["use"]}
+    body()

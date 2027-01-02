@@ -13272,6 +13272,44 @@ msgstr ""
 msgid "switched off"
 msgstr "wyłączone"
 
+#: app_ui/service_settings.py:276
+msgid "Web search (SearXNG)"
+msgstr "Wyszukiwanie w sieci (SearXNG)"
+
+#: app_ui/service_settings.py:276
+msgid "For the chat, deep research and insights. Optional"
+msgstr "Do czatu, pogłębionych badań i spostrzeżeń. Opcjonalne"
+
+#: app_ui/service_settings.py:289
+msgid "The web search answers."
+msgstr "Wyszukiwarka odpowiada."
+
+#: app_ui/service_settings.py:290
+msgid ""
+"SearXNG refuses JSON answers. Add json under search > formats in its "
+"settings.yml."
+msgstr ""
+"SearXNG odrzuca odpowiedzi JSON. Dodaj json w search > formats w jego "
+"settings.yml."
+
+#: app_ui/service_settings.py:291
+msgid "Something answers at this address, but not SearXNG."
+msgstr "Pod tym adresem coś odpowiada, ale nie SearXNG."
+
+#: app_ui/service_settings.py:300
+msgid "Your own SearXNG. It must allow JSON answers."
+msgstr "Twój własny SearXNG. Musi zezwalać na odpowiedzi JSON."
+
+#: app_ui/service_settings.py:302
+msgid ""
+"The assistant cannot search the web. It can still open an address you "
+"give it."
+msgstr "Asystent nie może przeszukiwać sieci. Nadal może otworzyć podany adres."
+
+#: app_ui/pages/admin.py:69
+msgid "Web search, deep research and the model benchmark"
+msgstr "Wyszukiwanie w sieci, pogłębione badania i benchmark modeli"
+
 #~ msgid "tool-history.md"
 #~ msgstr "tool-history.md"
 

@@ -66,7 +66,7 @@ _GROUPS = [
     ("reading", "auto_stories", N_("Document reading"),
      N_("Processing new documents, Docling, ingestion profiles, re-ingest, filed PDFs")),
     ("voice", "mic", N_("Voice"), N_("Speech recognition for voice memos and dictation")),
-    ("ai", "smart_toy", N_("AI"), N_("Deep research and the model benchmark")),
+    ("ai", "smart_toy", N_("AI"), N_("Web search, deep research and the model benchmark")),
     ("signin", "key", N_("Sign-in"), N_("How users sign in")),
     ("system", "settings", N_("System"), N_("Background worker and debug mode")),
 ]
@@ -706,6 +706,7 @@ async def admin_page(s: str = ""):
 
         # ── Deep research roles, model benchmark (every user) ───────────────
         _mark("ai")
+        _global_section(lambda: svc.searxng_section(_))
         _global_section(lambda: gs.research_section(editable=True))
         _benchmark_section(_)
 

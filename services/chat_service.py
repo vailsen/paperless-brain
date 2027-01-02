@@ -2402,6 +2402,11 @@ async def _web_search_archive_hint(query: str) -> str:
 
 
 async def _tool_web_search(inputs: dict) -> tuple[str, list[WebSearchResult]]:
+    from services import service_setup
+
+    searxng = service_setup.searxng_url()
+    if not searxng:
+        return "Web search is switched off on this server.", []
     query = inputs.get("query", "")
     try:
         max_results = min(int(inputs.get("max_results") or 5), 10)
@@ -2425,7 +2430,7 @@ async def _tool_web_search(inputs: dict) -> tuple[str, list[WebSearchResult]]:
         if category in ("general", "news", "science"):
             form["categories"] = category
         async with httpx.AsyncClient(timeout=10) as client:
-            resp = await client.post(f"{settings.searxng_host}/search", data=form)
+            resp = await client.post(f"{searxng}/search", data=form)
             resp.raise_for_status()
             data = resp.json()
 

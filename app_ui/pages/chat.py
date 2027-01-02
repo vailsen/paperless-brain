@@ -2125,6 +2125,10 @@ async def chat(finding: str = "", expert: str = "", dossier: str = "", embed: in
         for name, _, tool_names in _TOOL_GROUPS:
             if name in groups:
                 enabled.update(tool_names)
+        from services import service_setup
+
+        if not service_setup.searxng_url():
+            enabled.discard("web_search")
         return [t for t in TOOL_DEFINITIONS if t["name"] in enabled]
 
     def _on_tool_pref_change(group: str, enabled: bool) -> None:

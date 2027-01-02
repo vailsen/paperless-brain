@@ -62,7 +62,7 @@ value wins; the env value is only the initial fallback).
 | `AI_GENERATED_TAG_NAME` | | `AI-generated` | *UI* — tag applied to documents the app creates in Paperless |
 | `AI_GENERATED_CORRESPONDENT` | | `PaperlessBrain AI` | *UI* — correspondent for AI-generated documents |
 | `AI_GENERATED_DOC_TYPE` | | `Information` | *UI* — document type for AI-generated documents |
-| `SEARXNG_HOST` | | `http://localhost:8888` | SearXNG base URL for the web-search tool |
+| `SEARXNG_HOST` | | `http://localhost:8888` | *UI (Admin > AI)*, same rule as `DOCLING_*`: taken over once, then ignored |
 | `VAULT_ROOT` | | `/mnt/vaults` | Root directory holding one vault subfolder per user. **In Docker this is the path inside the container — leave it at `/mnt/vaults` and set the host location on the left side of the volume mapping.** |
 | `BRAIN_SUBFOLDER` | | `PaperlessBrain Memory` | Vault subfolder reserved for agent-curated memory (names a real folder — change only on a fresh install) |
 | `MEMO_SUBFOLDER` | | `PaperlessBrain Memos` | Vault subfolder holding one file per voice memo (names a real folder — change only on a fresh install) |

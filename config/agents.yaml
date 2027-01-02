@@ -25,7 +25,7 @@ capabilities:
   vault: always
   mail: creds.imap
   calendar: creds.calendar
-  web: settings.searxng_host
+  web: service_setup.searxng_url
 
 # Tool → trust. Read by the tool wrapper, never by a prompt.
 tool_trust:

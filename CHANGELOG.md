@@ -13,6 +13,8 @@ Versioning is [semantic](https://semver.org/) from `v0.2.0` onward.
   on this server, on another machine with address and API key, or off. A test button
   says whether the service answers and takes the key. Existing `DOCLING_*` and
   `WHISPER_*` values are taken over at the first start; the lines can then be deleted.
+- **The web search (SearXNG) is set up in the admin area** as well, or switched off: the
+  assistant is then not offered it. `SEARXNG_HOST` is taken over the same way.
 - **Speech recognition on this server**: PaperlessBrain can run Whisper itself. Nothing is
   downloaded or loaded unless an admin picks it.
 - **Models for this server install themselves**: embedding, Docling and Whisper models are

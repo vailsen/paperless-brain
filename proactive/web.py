@@ -53,13 +53,16 @@ class WebRun:
 
 
 async def _searx(query: str, *, max_results: int, language: str) -> list[dict]:
-    from config.settings import settings
+    from services import service_setup
 
+    url = service_setup.searxng_url()
+    if not url:  # switched off in the admin area
+        return []
     form = {"q": query, "format": "json"}
     if language:
         form["language"] = language
     async with httpx.AsyncClient(timeout=15) as c:
-        r = await c.post(f"{settings.searxng_host.rstrip('/')}/search", data=form)
+        r = await c.post(f"{url}/search", data=form)
         r.raise_for_status()
         data = r.json()
     return [
