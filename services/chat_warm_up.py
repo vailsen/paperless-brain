@@ -27,7 +27,7 @@ def is_local(model: dict | None) -> bool:
         and bool(model.get("base_url"))
 
 
-async def _needed(base_url: str, model: str) -> bool:
+async def _needed(base_url: str, model: str, api_key: str = "") -> bool:
     running = inference_activity.snapshot(inference_activity.host_of(base_url))["running"]
     if running:
         # Its own model: loaded or loading. Another one: loading ours now could
@@ -36,7 +36,7 @@ async def _needed(base_url: str, model: str) -> bool:
     status = await model_host.proxy_status(base_url)
     if status and status.get("host") != "up":
         return True  # the request itself wakes the host
-    loaded = await inference_activity.loaded_models(base_url)
+    loaded = await inference_activity.loaded_models(base_url, api_key)
     if loaded is None:
         return False  # says nothing about its memory, or is not reachable
     return not inference_activity.holds(loaded, model)
@@ -54,7 +54,7 @@ async def warm(model: dict | None, client, user: str = "", purpose: str = "chat"
         return False
     _in_flight.add(key)
     try:
-        if not await _needed(base_url, name):
+        if not await _needed(base_url, name, model.get("api_key") or ""):
             return False
         inference_activity.purpose.set(purpose)
         inference_activity.user.set(user)

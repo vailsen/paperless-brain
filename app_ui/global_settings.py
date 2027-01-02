@@ -167,7 +167,7 @@ def ingestion_section(username: str, token: str, *, editable: bool) -> None:
     _hint(_("While the model reads one document, Docling already converts the next. Faster when "
             "Docling and the model do not share a graphics card — Docling on its own server, or on "
             "the model host's processor. Leave it off when both run on the same card: together they "
-            "may need more memory than it has. Only with a Docling server (DOCLING_URL)."))
+            "may need more memory than it has. Only with a remote Docling."))
 
 
 # ── PDF → Paperless defaults ────────────────────────────────────────────────

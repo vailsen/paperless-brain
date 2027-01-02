@@ -38,10 +38,10 @@ docker build [--build-arg LEAN=1] -t paperless-brain .   # LEAN = no crawl4ai/ch
 - Required: `APP_PATH` (trailing slash), `PAPERLESS_URL`, `PAPERLESS_SUPERUSER_TOKEN`,
   `IGNORE_INBOX_TAG_AT_SYNC`, `EMBEDDING_MODEL` (seeds admin model list on first start only),
   `CHROMA_PATH`, `CHROMA_COLLECTION`, `EXTRACTION_SIDECAR_PATH`, `THUMB_PATH`, `STORAGE_SECRET`,
-  `SEARXNG_HOST`. Optional: `ADMIN_USERS` (never settable in UI), `SMTP_*`, `WHISPER_URL`,
-  `DOCLING_URL`, `OLLAMA_SERVER` / `OLLAMA_INGEST_MODEL` (ingestion only; UI setting wins).
+  `SEARXNG_HOST`. Optional: `ADMIN_USERS` (never settable in UI), `SMTP_*`, `OLLAMA_SERVER` / `OLLAMA_INGEST_MODEL` (ingestion only; UI setting wins).
 - **What stays in `.env`**: anything needed before login, secrets, access to other machines, file
-  layout, addresses of services. Global administered settings live in `/admin`
+  layout, addresses of services. Exception: where Docling and Whisper run (`services/service_setup.py`,
+  admin area, keys sealed); `DOCLING_*` / `WHISPER_*` only seed it. Global administered settings live in `/admin`
   (`app_ui/global_settings.py`), never in per-user Settings.
 - **No provider API key in `.env`.** Models are per user (Settings > AI Models,
   `services/model_registry.py`): services (backend `anthropic` / `openai_compatible`, base URL, key)

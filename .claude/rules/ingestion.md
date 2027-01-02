@@ -129,7 +129,7 @@ rendering), `services/doc_image_service.py` (access gate + cache), `app_ui/doc_i
   cloud model: none), tracked like every request, never fatal; the log says when the model was
   ready. A sleeping host wakes with it.
 - **Docling may read ahead** (admin switch "Docling reads ahead", `werkbank_settings.docling_ahead`,
-  default off; only with `DOCLING_URL`): `hybrid_read.DoclingAhead` converts a document's runs in
+  default off; only with a remote Docling): `hybrid_read.DoclingAhead` converts a document's runs in
   the background — the next document's start once this one's are done (`after`, one document at
   a time at docling-serve), at most `AHEAD_MAX_RUNS` held. `read(ahead=)` takes them; a run it
   lacks (cancelled, failed ahead) it converts itself, a failed conversion still routes to vision.
@@ -233,9 +233,9 @@ rendering), `services/doc_image_service.py` (access gate + cache), `app_ui/doc_i
 page reading), `services/docling_reader.py`, `services/number_check.py`,
 `services/scan_quality.py`, `pipelines/doc_reading.py` (the one call per document).
 
-- **Docling is core, not an extra.** With `DOCLING_URL` (docling-serve, `.env`: it is a server's
-  address) every page goes there; without, it runs in the app on the server's CPU, one run at a
-  time, at most `LOCAL_RUN_MAX` pages and holding `pdfium_lock` (pdfium is not thread-safe). The
+- **Docling ships with the app; the admin picks where it runs** (`services/service_setup.py`, Admin >
+  Document reading). Remote (docling-serve): every page goes there. Off: every page goes to vision.
+  On this server: in the app on the CPU, its models downloaded when picked, one run at a time, at most `LOCAL_RUN_MAX` pages and holding `pdfium_lock` (pdfium is not thread-safe). The
   GPU host's docling-serve sits behind the wake-on-request proxy on a port of its own
   (wol-llm-proxy `listen_port`), so a request wakes the host like an inference request.
 - **Per page, cheapest reading that is good enough**, decided in code from measures, never by a

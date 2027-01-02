@@ -139,9 +139,13 @@ async def ingest_document(
     # page by page; only the pages routed to "vision" go through the page pass
     # below. Docling failing altogether leaves every page to the page pass.
     hybrid = None
-    if getattr(profile, "mode", "vision") == "hybrid":
+    from services import docling_reader
+
+    hybrid_profile = getattr(profile, "mode", "vision") == "hybrid"
+    if hybrid_profile and docling_reader.use() == "off":
+        _log("    Docling is switched off: every page through the vision model")
+    elif hybrid_profile:
         from pipelines import hybrid_read
-        from services import docling_reader
         from werkbank.settings_store import get_archive_language
 
         try:

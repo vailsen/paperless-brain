@@ -263,7 +263,7 @@ def test_a_run_behind_a_proxy_starts_even_while_the_host_sleeps(local_model, mon
         asked.append(url)
         return {"host": "asleep"}
 
-    async def probe(url, timeout=3.0):
+    async def probe(url, timeout=3.0, api_key=""):
         raise AssertionError("not needed behind a proxy")
 
     monkeypatch.setattr(model_host, "proxy_status", status)
@@ -283,7 +283,7 @@ def test_a_plain_host_that_does_not_answer_stops_the_run_with_a_reason(local_mod
     async def status(url, timeout=3.0):
         return None
 
-    async def probe(url, timeout=3.0):
+    async def probe(url, timeout=3.0, api_key=""):
         return False
 
     monkeypatch.setattr(model_host, "proxy_status", status)

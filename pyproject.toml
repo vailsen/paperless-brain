@@ -54,11 +54,16 @@ dependencies = [
     "pypdfium2>=5.14,<6",
     # Hybrid ingestion (docs/hybrid-ingestion-plan.md): Docling reads born-digital
     # pages from their text layer and scans with RapidOCR (onnxruntime, CPU),
-    # in the app when no DOCLING_URL is set. Core, not an extra: it is the main
+    # in the app unless the admin picks a remote one. Core, not an extra: the main
     # reading path, the vision model the fallback. torch is here already.
     "docling>=2.159,<3",
     "rapidocr>=3.10,<4",
     "onnxruntime>=1.20,<2",
+    # Speech to text on this server (services/whisper_local.py), only when the admin
+    # picks it: the model downloads then, nothing is loaded before. CPU, int8.
+    "faster-whisper>=1.2.1,<2",
+    # Its audio decoder; 19 dropped an argument faster-whisper 1.2 still passes.
+    "av>=14,<19",
     # The scan score (services/scan_quality.py); docling pulls it in as well.
     "opencv-python-headless>=4.10",
     "weasyprint>=70,<71",

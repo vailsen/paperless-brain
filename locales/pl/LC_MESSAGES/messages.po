@@ -13017,6 +13017,261 @@ msgstr "Pokaż pierwsze kroki"
 msgid "Hello! I am your document assistant. Before I can answer, add an AI model in the settings."
 msgstr "Cześć! Jestem Twoim asystentem dokumentów. Zanim odpowiem, dodaj model AI w ustawieniach."
 
+#: app_ui/global_settings.py:167
+msgid ""
+"While the model reads one document, Docling already converts the next. "
+"Faster when Docling and the model do not share a graphics card — Docling "
+"on its own server, or on the model host's processor. Leave it off when "
+"both run on the same card: together they may need more memory than it "
+"has. Only with a remote Docling."
+msgstr ""
+"Gdy model analizuje jeden dokument, Docling konwertuje już następny. "
+"Przyspiesza to pracę, gdy Docling i model nie współdzielą GPU, np. "
+"Docling działa na osobnym serwerze lub na CPU hosta modelu. Wyłącz tę "
+"opcję, gdy oba korzystają z tej samej karty, ponieważ mogą łącznie "
+"potrzebować więcej pamięci, niż jest dostępne. Wymaga zdalnego Doclinga."
+
+#: app_ui/service_settings.py:27
+msgid "Downloading the model …"
+msgstr "Pobieranie modelu …"
+
+#: app_ui/service_settings.py:32
+msgid "Installed on this server."
+msgstr "Zainstalowano na tym serwerze."
+
+#: app_ui/service_settings.py:35
+#, python-brace-format
+msgid "The download failed: {error}"
+msgstr "Pobieranie nie powiodło się: {error}"
+
+#: app_ui/service_settings.py:36
+msgid "The model is not on this server yet."
+msgstr "Modelu nie ma jeszcze na tym serwerze."
+
+#: app_ui/service_settings.py:37
+msgid "Download"
+msgstr "Pobierz"
+
+#: app_ui/service_settings.py:53
+msgid "Address"
+msgstr "Adres"
+
+#: app_ui/service_settings.py:60
+msgid "Remove the stored key"
+msgstr "Usuń zapisany klucz"
+
+#: app_ui/service_settings.py:72
+msgid "Enter the address of the service."
+msgstr "Podaj adres usługi."
+
+#: app_ui/service_settings.py:106
+msgid "Test"
+msgstr "Testuj"
+
+#: app_ui/service_settings.py:115
+msgid "Reads text, tables and scans of your documents"
+msgstr "Odczytuje tekst, tabele i skany dokumentów"
+
+#: app_ui/service_settings.py:136
+msgid "Docling answers."
+msgstr "Docling odpowiada."
+
+#: app_ui/service_settings.py:137
+msgid ""
+"The proxy accepts the key. The machine behind it is asleep and was not "
+"woken."
+msgstr "Proxy akceptuje klucz. Komputer za nim śpi i nie został wybudzony."
+
+#: app_ui/service_settings.py:138
+msgid ""
+"The API key was refused. Behind a proxy, the key must also be allowed to "
+"use Docling."
+msgstr ""
+"Klucz API został odrzucony. Za proxy klucz musi mieć też dostęp do "
+"Doclinga."
+
+#: app_ui/service_settings.py:139
+msgid "Something answers at this address, but not Docling."
+msgstr "Pod tym adresem coś odpowiada, ale nie Docling."
+
+#: app_ui/service_settings.py:140
+msgid "Nothing answers at this address."
+msgstr "Pod tym adresem nic nie odpowiada."
+
+#: app_ui/service_settings.py:151 app_ui/service_settings.py:244
+msgid "On this server"
+msgstr "Na tym serwerze"
+
+#: app_ui/service_settings.py:151 app_ui/service_settings.py:244
+msgid "Remote"
+msgstr "Zdalnie"
+
+#: app_ui/service_settings.py:151 app_ui/service_settings.py:244
+msgid "Off"
+msgstr "Wyłączone"
+
+#: app_ui/service_settings.py:154
+#, python-brace-format
+msgid ""
+"Docling failed at {time}: {error}. The vision model read those pages "
+"instead."
+msgstr ""
+"Docling zawiódł {time}: {error}. Te strony odczytał zamiast niego model "
+"wizyjny."
+
+#: app_ui/service_settings.py:158
+msgid ""
+"Runs on this server's processor, a few seconds per page. Its models "
+"(about 0.5 GB) are downloaded automatically."
+msgstr ""
+"Działa na procesorze tego serwera, kilka sekund na stronę. Modele (około "
+"0,5 GB) pobierają się automatycznie."
+
+#: app_ui/service_settings.py:163
+msgid ""
+"A docling-serve on a stronger machine. If that machine sleeps, the "
+"address of a wake-on-request proxy in front of it."
+msgstr ""
+"docling-serve na mocniejszym komputerze. Jeśli ten komputer zasypia, "
+"adres proxy, które budzi go na żądanie."
+
+#: app_ui/service_settings.py:165 app_ui/service_settings.py:260
+msgid "Only if the service or the proxy asks for one."
+msgstr "Tylko jeśli usługa lub proxy go wymaga."
+
+#: app_ui/service_settings.py:166
+msgid ""
+"The inbox still reads the first two pages of a new document on this "
+"server, so it never wakes the other machine."
+msgstr ""
+"Skrzynka odbiorcza nadal czyta pierwsze dwie strony nowego dokumentu na "
+"tym serwerze, więc nigdy nie budzi drugiego komputera."
+
+#: app_ui/service_settings.py:169
+msgid ""
+"The vision model reads every page, whatever the ingestion profile says. "
+"That is slower and needs a model that can read images."
+msgstr ""
+"Model wizyjny czyta każdą stronę, niezależnie od profilu wczytywania. To "
+"wolniejsze i wymaga modelu, który czyta obrazy."
+
+#: app_ui/service_settings.py:180
+msgid "Speech recognition (Whisper)"
+msgstr "Rozpoznawanie mowy (Whisper)"
+
+#: app_ui/service_settings.py:181
+msgid "For voice memos and the microphone in the chat. Optional"
+msgstr "Do notatek głosowych i mikrofonu w czacie. Opcjonalne"
+
+#: app_ui/service_settings.py:215
+msgid "The service transcribes."
+msgstr "Usługa transkrybuje."
+
+#: app_ui/service_settings.py:220
+msgid "Detect"
+msgstr "Wykryj"
+
+#: app_ui/service_settings.py:222
+msgid "Language, unless a user picks their own"
+msgstr "Język, o ile użytkownik nie wybierze własnego"
+
+#: app_ui/service_settings.py:231
+#, python-brace-format
+msgid "{done} of {total} GB"
+msgstr "{done} z {total} GB"
+
+#: app_ui/service_settings.py:237
+msgid "The name the service expects. Many services ignore it."
+msgstr "Nazwa, której oczekuje usługa. Wiele usług ją ignoruje."
+
+#: app_ui/service_settings.py:250
+msgid ""
+"large-v3-turbo recognises best. The smaller ones need less memory and "
+"time, and make more mistakes. The model runs on this server's processor, "
+"is downloaded automatically and leaves the memory ten minutes after the "
+"last recording."
+msgstr ""
+"large-v3-turbo rozpoznaje najlepiej. Mniejsze potrzebują mniej pamięci i "
+"czasu, ale robią więcej błędów. Model działa na procesorze tego serwera, "
+"pobiera się automatycznie i zwalnia pamięć dziesięć minut po ostatnim "
+"nagraniu."
+
+#: app_ui/service_settings.py:258
+msgid ""
+"Any service with an OpenAI-compatible /v1/audio/transcriptions, with the "
+"/v1 at the end. Ollama cannot do this."
+msgstr ""
+"Dowolna usługa z /v1/audio/transcriptions zgodnym z OpenAI, z /v1 na "
+"końcu. Ollama tego nie potrafi."
+
+#: app_ui/service_settings.py:262
+msgid ""
+"No voice memos: the microphone button is hidden for everyone. The chat "
+"can still use the browser's own dictation."
+msgstr ""
+"Bez notatek głosowych: przycisk mikrofonu jest ukryty dla wszystkich. W "
+"czacie nadal działa dyktowanie przeglądarki."
+
+#: app_ui/pages/admin.py:67
+msgid ""
+"Processing new documents, Docling, ingestion profiles, re-ingest, filed "
+"PDFs"
+msgstr ""
+"Przetwarzanie nowych dokumentów, Docling, profile wczytywania, ponowne "
+"wczytywanie, zapisane PDF-y"
+
+#: app_ui/pages/admin.py:68
+msgid "Speech recognition for voice memos and dictation"
+msgstr "Rozpoznawanie mowy dla notatek głosowych i dyktowania"
+
+#: app_ui/pages/admin.py:357
+#, python-brace-format
+msgid "{n} GB so far"
+msgstr "dotąd {n} GB"
+
+#: app_ui/pages/admin.py:546
+msgid ""
+"Runs on this server with sentence-transformers and is downloaded "
+"automatically. The index belongs to the model, so the id cannot change."
+msgstr ""
+"Działa na tym serwerze z sentence-transformers i pobiera się "
+"automatycznie. Indeks należy do modelu, dlatego identyfikatora nie można "
+"zmienić."
+
+#: app_ui/pages/settings.py:161
+msgid ""
+"Speech recognition is switched off on this server. An admin can switch it"
+" on in the admin area, under Voice. Recording also requires the app to be"
+" reachable over HTTPS or localhost; browsers block microphone access "
+"otherwise."
+msgstr ""
+"Rozpoznawanie mowy jest na tym serwerze wyłączone. Administrator może je "
+"włączyć w panelu administratora, w sekcji „Głos”. Nagrywanie wymaga też "
+"dostępu do aplikacji przez HTTPS lub localhost; w przeciwnym razie "
+"przeglądarki blokują mikrofon."
+
+#: app_ui/pages/settings.py:194
+#, python-brace-format
+msgid ""
+"The language you <b>speak</b> — independent of the interface language, "
+"since dictating German into an English interface is a normal combination."
+" Applies to both engines: it is sent to the transcription service and it "
+"sets the browser's recognition language, which otherwise defaults to "
+"English and drops every German word. <i>Server default</i> is what the "
+"admin set (currently: <code>{lang}</code>)."
+msgstr ""
+"Język, w którym <b>mówisz</b>, niezależnie od języka interfejsu. Możesz "
+"na przykład dyktować po niemiecku, korzystając z angielskiego interfejsu."
+" Ustawienie dotyczy obu mechanizmów: jest przekazywane do usługi "
+"transkrypcji i określa język rozpoznawania w przeglądarce, która w "
+"przeciwnym razie domyślnie używa angielskiego i pomija niemieckie słowa. "
+"<i>Domyślne ustawienie serwera</i> to ustawienie administratora (obecnie:"
+" <code>{lang}</code>)."
+
+#: services/docling_reader.py:66
+msgid "switched off"
+msgstr "wyłączone"
+
 #~ msgid "tool-history.md"
 #~ msgstr "tool-history.md"
 

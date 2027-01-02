@@ -175,6 +175,20 @@ def _resolve_ollama_server(username: str = "", token: str = "") -> str:
     return urls[0] if urls else ""
 
 
+def _server_key(srv: str, username: str = "", token: str = "") -> str:
+    """The API key the user's own models carry for the server `srv`, or ""."""
+    if not (username and token):
+        return ""
+    from services.inference_activity import host_of
+    from services.model_registry import get_models
+
+    try:
+        return next((m["api_key"] for m in get_models(username, token)
+                     if m.get("api_key") and m.get("base_url") and host_of(m["base_url"]) == host_of(srv)), "")
+    except Exception:  # noqa: BLE001
+        return ""
+
+
 async def _fetch_paperless_count() -> int | None:
     """Documents the sync would index: all of Paperless minus those carrying the
     no-ingest tag (the same rule as ``check_sync_state``). Counting the inbox too
@@ -228,7 +242,7 @@ async def _inference_status(username: str = "", token: str = "") -> tuple[bool, 
         # every engine's list (up to seconds each) past the probe's timeout.
         return (True, "up", "")
     if st is None:
-        info = await _probe_endpoint(srv)
+        info = await _probe_endpoint(srv, _server_key(srv, username, token))
         return (info is not None, "up" if info is not None else "offline", info or "")
     state = {"asleep": "asleep", "waking": "waking", "shutting_down": "shutting down"}.get(host, str(host))
     return (True, state, "")
@@ -238,7 +252,7 @@ async def _inference_status(username: str = "", token: str = "") -> tuple[bool, 
 PROBE_TIMEOUT_S = 10.0
 
 
-async def _probe_endpoint(srv: str) -> str | None:
+async def _probe_endpoint(srv: str, api_key: str = "") -> str | None:
     """Reachability of an inference server: "" when the standard `/v1/models`
     answers, None when it does not."""
     try:
@@ -259,7 +273,9 @@ async def _probe_endpoint(srv: str) -> str | None:
             root = root[:-3]
         # Any answer below 500 is a server that is there (a key it wants, a
         # path it lacks); the list may take a while from a router of engines.
-        async with httpx.AsyncClient(timeout=PROBE_TIMEOUT_S) as client:
+        from services.model_host import auth
+
+        async with httpx.AsyncClient(timeout=PROBE_TIMEOUT_S, headers=auth(api_key)) as client:
             resp = await client.get(f"{root}/v1/models")
             return "" if resp.status_code < 500 else None
     except Exception:
@@ -457,7 +473,7 @@ async def dashboard():
                                        "them again, allow it in Admin > Document reading, then open \"Overview\".")).classes(
                                 "text-xs").style("color:var(--c-text-2)")
                             ui.label(_("Docling runs: {where}").format(
-                                where=_dr.endpoint() or _("in the app, on this server's CPU (no DOCLING_URL)"))
+                                where=_dr.where(_))
                             ).classes("text-xs").style("color:var(--c-text-2)")
                         with ui.row().classes("items-center gap-2"):
                             ui.button(_("Keep as is"), on_click=lambda: _answer(False)).props(
@@ -533,6 +549,7 @@ async def dashboard():
                     )
                     with ui.column().style("gap:8px; flex:1; justify-content:center;"):
                         from services import service_status as _svc
+                        from services import transcription
 
                         _services = [
                             ("Paperless NGX", "paperless"),
@@ -544,7 +561,7 @@ async def dashboard():
                         _optional = []
                         if settings.searxng_host:
                             _optional.append((_("SearXNG (web search)"), "searxng"))
-                        if settings.whisper_url:
+                        if transcription.is_configured():
                             _optional.append((_("Whisper (transcription)"), "whisper"))
                         if _svc.worker() is not None:
                             _optional.append((_("Proactive worker"), "worker"))
@@ -1120,6 +1137,7 @@ window.__toggleHideAction = function(key) {{
         # processes, any engine) and what the server says is in memory
         # (`inference_activity.loaded_models`: the standard model list).
         _infer_srv = _resolve_ollama_server(_username, _token)
+        _infer_key = _server_key(_infer_srv, _username, _token)
 
         async def _refresh_compute() -> None:
             from app_ui.inference_status import lines
@@ -1127,7 +1145,7 @@ window.__toggleHideAction = function(key) {{
 
             if not _infer_srv or compute_box.is_deleted:
                 return
-            models = await inference_activity.loaded_models(_infer_srv)
+            models = await inference_activity.loaded_models(_infer_srv, _infer_key)
             snap = inference_activity.snapshot(inference_activity.host_of(_infer_srv))
             rows = lines(_, models, snap, time.time())
             if rows != compute_rows["rows"]:

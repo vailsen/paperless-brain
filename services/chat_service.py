@@ -152,16 +152,6 @@ _NO_USER_MSG = (
 )
 
 
-async def check_ollama_available(base_url: str) -> bool:
-    """Quick reachability probe for the Ollama server (2 s timeout)."""
-    try:
-        async with httpx.AsyncClient(timeout=2) as client:
-            r = await client.get(f"{base_url.rstrip('/')}/api/tags")
-            return r.status_code == 200
-    except Exception:
-        return False
-
-
 # ── Events ────────────────────────────────────────────────────────────────────
 
 
@@ -3970,7 +3960,7 @@ def _add_last_round_note(working: list[dict]) -> None:
 # ── OpenAI-compatible backend (Ollama /v1, MiniMax, Moonshot, …) ──────────────
 
 
-async def _fetch_ollama_ctx(base_url: str, model: str) -> tuple[int, bool]:
+async def _fetch_ollama_ctx(base_url: str, model: str, api_key: str = "") -> tuple[int, bool]:
     """Probe Ollama for the model's actual context length.
 
     Returns ``(context_window, authoritative)``. ``authoritative`` is True when
@@ -3988,11 +3978,14 @@ async def _fetch_ollama_ctx(base_url: str, model: str) -> tuple[int, bool]:
     """
     import re as _re
 
+    from services import model_host
+
     server = _re.sub(r"/v1/?$", "", base_url.rstrip("/"))
+    auth = model_host.auth(api_key)
 
     # 1. /api/ps: actual loaded context (what `ollama ps` shows) — authoritative
     try:
-        async with httpx.AsyncClient(timeout=5.0) as client:
+        async with httpx.AsyncClient(timeout=5.0, headers=auth) as client:
             resp = await client.get(f"{server}/api/ps")
         if resp.status_code == 200:
             for entry in resp.json().get("models") or []:
@@ -4020,7 +4013,7 @@ async def _fetch_ollama_ctx(base_url: str, model: str) -> tuple[int, bool]:
     ceiling = 0
     for body in ({"model": model}, {"name": model}):
         try:
-            async with httpx.AsyncClient(timeout=5.0) as client:
+            async with httpx.AsyncClient(timeout=5.0, headers=auth) as client:
                 resp = await client.post(f"{server}/api/show", json=body)
                 if resp.status_code != 200:
                     continue
@@ -4065,13 +4058,15 @@ def reported_or_estimate(reported: int, estimate: int) -> int:
     return estimate if reported < estimate * 0.6 else reported
 
 
-async def _ollama_offload(base_url: str, model: str) -> tuple[int, list[str]] | None:
+async def _ollama_offload(base_url: str, model: str, api_key: str = "") -> tuple[int, list[str]] | None:
     """(`cpu_share` of `model`, the other models holding GPU memory) as
     `/api/ps` reports them; (0, []) when unknown, None when the server is no
     Ollama (a cloud API or gateway): don't ask again."""
+    from services import model_host
+
     server = re.sub(r"/v1/?$", "", base_url.rstrip("/"))
     try:
-        async with httpx.AsyncClient(timeout=3.0) as client:
+        async with httpx.AsyncClient(timeout=3.0, headers=model_host.auth(api_key)) as client:
             resp = await client.get(f"{server}/api/ps")
         if resp.status_code != 200:
             return None
@@ -4260,7 +4255,7 @@ class OpenAICompatibleChatBackend:
         """
         if self._ctx_authoritative:
             return
-        cw, authoritative = await _fetch_ollama_ctx(self.base_url, self.model)
+        cw, authoritative = await _fetch_ollama_ctx(self.base_url, self.model, self.api_key)
         if cw:
             self.context_window = cw
             self._ollama = True
@@ -4494,7 +4489,7 @@ class OpenAICompatibleChatBackend:
             prompt_tokens = reported_or_estimate(prompt_tokens, _est_prompt)
             if not offload_checked and not self._no_ps:
                 offload_checked = True
-                _off = await _ollama_offload(self.base_url, self.model)
+                _off = await _ollama_offload(self.base_url, self.model, self.api_key)
                 if _off is None:
                     self._no_ps = True
                 elif _off[0] >= 5:

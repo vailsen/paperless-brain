@@ -153,14 +153,14 @@ Two snippets held more than the number compared and were left out (36 scored):
 
 ## Where Docling runs
 
-- **`DOCLING_URL`** in `.env`: a docling-serve endpoint (HTTP, returns the document as
+- **Remote** (Admin > Document reading; was `DOCLING_URL`): a docling-serve endpoint (HTTP, returns the document as
   JSON with per-page confidence; options `force_ocr`, `page_range`, `ocr_engine`,
-  `do_picture_classification` — checked in docling-serve 1.43). Same pattern as
-  `WHISPER_URL`.
+  `do_picture_classification` — checked in docling-serve 1.43).
 - **docling-serve on the GPU host**, as a systemd unit like Ollama and
   Basalt, behind **the wake-on-request proxy LXC** (`wol-llm-proxy`) on a port of its
   own: wake on request, idle shutdown, `X-Idle-Profile` / `X-No-Wake` as for Ollama.
-- **Without `DOCLING_URL`**: Docling runs in the app on the server's CPU.
+- **On this server**: Docling runs in the app on the server's CPU.
+- **Off**: every page goes to the vision model.
 - Pre-check and scan score always run in the app (one render + OpenCV, cheap).
 
 **Docling runs on the GPU host's CPU** (Ryzen 9 9950X3D, 32 threads): ~1.9 s/page,

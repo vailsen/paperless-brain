@@ -146,7 +146,9 @@ def model_tasks_setting(username: str, token: str) -> None:
         dream if dream in names else "", lambda v: model_choices.set(username, "dream_model", v),
         allow_empty=True, empty_label=_("None"))
 
-    if settings.whisper_url:
+    from services import transcription
+
+    if transcription.is_configured():
         memo = model_choices.get(username, "memo_model", token)
         row("memo", _("Voice memo cleanup"),
             _("Rewrites a dictation into readable Markdown and names it. A small model is enough."),

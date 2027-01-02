@@ -1,8 +1,9 @@
 """Docling: a PDF's pages as a structured document (docs/hybrid-ingestion-plan.md).
 
-Two ways to run it, one result: a docling-serve endpoint (`DOCLING_URL`, the
-GPU host's CPU behind the wake-on-request proxy) or Docling inside the app on
-this server's CPU. Either gives a `DoclingDocument` (text items, tables,
+Two ways to run it, one result: a docling-serve endpoint (e.g. a GPU host
+behind the wake-on-request proxy) or Docling inside the app on this server's
+CPU; the admin picks (`services/service_setup.py`), or switches it off: then
+every page goes to the vision model. Either way gives a `DoclingDocument` (text items, tables,
 pictures with boxes and classes) and Docling's per-page confidence.
 
 Pages are read in runs of consecutive pages of one kind: a born-digital run
@@ -17,7 +18,10 @@ import io
 import logging
 import re
 import threading
+import time
 from dataclasses import dataclass, field
+
+from services import local_install, service_setup
 
 log = logging.getLogger(__name__)
 
@@ -46,15 +50,40 @@ class Run:
     seconds: float = 0.0
 
 
+def use() -> str:
+    """"local", "remote" or "off"."""
+    return service_setup.get(service_setup.DOCLING)["use"]
+
+
 def endpoint() -> str:
-    from config.settings import settings
+    """The docling-serve in use, "" when Docling runs here or not at all."""
+    setup = service_setup.get(service_setup.DOCLING)
+    return setup["url"] if setup["use"] == "remote" else ""
 
-    return (getattr(settings, "docling_url", "") or "").rstrip("/")
+
+def where(_) -> str:
+    """Where Docling runs, for the pages that say so (`_` = the translator)."""
+    return {"off": _("switched off"), "local": _("on this server")}.get(use()) or endpoint()
 
 
-def where() -> str:
-    """For the log and the admin area: where Docling runs."""
-    return endpoint() or "in the app (CPU)"
+#: The last conversion that failed, until one works: {"at": time, "text"}. The
+#: pages then went to the vision model, which nobody would notice otherwise.
+last_failure: dict | None = None
+
+
+def _note(exc: Exception | None) -> None:
+    global last_failure
+    last_failure = {"at": time.time(), "text": explain(exc)} if exc else None
+
+
+def explain(exc: Exception) -> str:
+    """Why a conversion failed, short. A refusal says so, not only its number."""
+    import httpx
+
+    if isinstance(exc, httpx.HTTPStatusError):
+        code = exc.response.status_code
+        return f"HTTP {code}" + (" (the API key was refused)" if code in (401, 403) else "")
+    return f"{type(exc).__name__}: {exc}"[:200].rstrip(": ")
 
 
 def _f(x) -> float | None:
@@ -82,7 +111,6 @@ def _scores(pages: dict) -> dict[int, dict]:
 async def _remote(pdf: bytes, first: int, last: int, scan: bool, lang: str) -> Run:
     import httpx
 
-    from config.settings import settings
     from docling_core.types.doc import DoclingDocument
     from services import model_host
 
@@ -98,8 +126,8 @@ async def _remote(pdf: bytes, first: int, last: int, scan: bool, lang: str) -> R
     if lang:
         data["ocr_lang"] = lang
     headers = dict(model_host.headers())
-    if getattr(settings, "docling_api_key", ""):
-        headers["X-Api-Key"] = settings.docling_api_key
+    if key := service_setup.key_of(service_setup.DOCLING):
+        headers["X-Api-Key"] = key
     # A held request waits for the host to boot; then ~2 s a page on a desktop CPU.
     timeout = httpx.Timeout(connect=10, write=120, pool=10,
                             read=model_host.READ_TIMEOUT_S + 30 * (last - first + 1))
@@ -121,32 +149,85 @@ _CONVERTERS: dict[tuple[bool, str], object] = {}
 _LOCK = threading.Lock()
 
 
+def _build(scan: bool, lang: str):
+    from docling.datamodel.accelerator_options import AcceleratorOptions
+    from docling.datamodel.base_models import InputFormat
+    from docling.datamodel.pipeline_options import PdfPipelineOptions, RapidOcrOptions
+    from docling.document_converter import DocumentConverter, PdfFormatOption
+
+    o = PdfPipelineOptions()
+    # The server has no GPU; on a machine that has one, the chat model
+    # owns it.
+    o.accelerator_options = AcceleratorOptions(device="cpu")
+    o.do_ocr = True
+    o.ocr_options = RapidOcrOptions(**({"lang": [lang]} if lang else {}),
+                                    force_full_page_ocr=scan)
+    o.do_table_structure = True
+    o.do_picture_classification = True
+    return DocumentConverter(format_options={InputFormat.PDF: PdfFormatOption(pipeline_options=o)})
+
+
 def _converter(scan: bool, lang: str):
     key = (scan, lang)
     with _LOCK:
         if key not in _CONVERTERS:
-            from docling.datamodel.accelerator_options import AcceleratorOptions
-            from docling.datamodel.base_models import InputFormat
-            from docling.datamodel.pipeline_options import PdfPipelineOptions, RapidOcrOptions
-            from docling.document_converter import DocumentConverter, PdfFormatOption
-
-            o = PdfPipelineOptions()
-            # The server has no GPU; on a machine that has one, the chat model
-            # owns it.
-            o.accelerator_options = AcceleratorOptions(device="cpu")
-            o.do_ocr = True
-            o.ocr_options = RapidOcrOptions(**({"lang": [lang]} if lang else {}),
-                                            force_full_page_ocr=scan)
-            o.do_table_structure = True
-            o.do_picture_classification = True
-            _CONVERTERS[key] = DocumentConverter(
-                format_options={InputFormat.PDF: PdfFormatOption(pipeline_options=o)})
+            _CONVERTERS[key] = _build(scan, lang)
         return _CONVERTERS[key]
 
 
-def _local_sync(pdf: bytes, first: int, last: int, scan: bool, lang: str) -> Run:
-    import time
+#: One of the models Docling loads; the rest arrives in the same step.
+_LAYOUT_MODEL = "docling-project/docling-layout-heron"
 
+
+def install() -> None:
+    """Download Docling's models in the background (about 0.5 GB), unless they
+    are here. Loads the pipeline once to do it and drops it again."""
+    if local_install.snapshot(_LAYOUT_MODEL, "*.safetensors"):
+        return
+
+    def _download() -> None:
+        from docling.datamodel.base_models import InputFormat
+
+        _build(True, "").initialize_pipeline(InputFormat.PDF)
+
+    local_install.start("docling", _download)
+
+
+def status() -> dict:
+    """Docling's models on this server: {"state": "ready" | "running" |
+    "failed" | "missing", "error"}."""
+    job = local_install.status("docling")
+    if job["state"] in ("running", "failed"):
+        return job
+    here = job["state"] == "done" or local_install.snapshot(_LAYOUT_MODEL, "*.safetensors")
+    return {"state": "ready" if here else "missing", "error": ""}
+
+
+async def check(url: str, key: str) -> str:
+    """The admin's test of a docling-serve: "ok", "asleep" (a wake-on-request
+    proxy that took the key; nothing was woken), "key", "other" (something else
+    answers there) or "unreachable"."""
+    import httpx
+
+    headers = {"X-No-Wake": "1", **({"X-Api-Key": key} if key else {})}
+    try:
+        async with httpx.AsyncClient(timeout=10, headers=headers) as client:
+            # A task nobody has: needs the key like a conversion, costs nothing.
+            r = await client.get(f"{url}/v1/status/poll/paperless-brain-test")
+            if r.status_code in (401, 403):
+                return "key"
+            if r.status_code == 503:
+                try:
+                    return "asleep" if "host" in r.json() else "other"
+                except (ValueError, TypeError):
+                    return "other"
+            health = await client.get(f"{url}/health")
+            return "ok" if health.status_code == 200 and r.status_code == 404 else "other"
+    except (httpx.HTTPError, httpx.InvalidURL, OSError):
+        return "unreachable"
+
+
+def _local_sync(pdf: bytes, first: int, last: int, scan: bool, lang: str) -> Run:
     from docling.datamodel.base_models import DocumentStream
 
     t = time.perf_counter()
@@ -167,10 +248,21 @@ async def convert(pdf: bytes, first: int, last: int, *, scan: bool, lang: str = 
     """Pages `first`..`last` (1-based, inclusive). Raises on failure — the
     caller sends the pages to the vision pass instead. `local`: in the app
     even with a docling-serve configured (the inbox: two pages wake no host)."""
-    if endpoint() and not local:
-        return await _remote(pdf, first, last, scan, lang)
-    async with _LOCAL_SEM:  # one conversion at a time: it takes every core
-        return await asyncio.to_thread(_local_sync, pdf, first, last, scan, lang)
+    if use() == "off":
+        raise RuntimeError("Docling is switched off")
+    try:
+        if endpoint() and not local:
+            run = await _remote(pdf, first, last, scan, lang)
+        else:
+            async with _LOCAL_SEM:  # one conversion at a time: it takes every core
+                run = await asyncio.to_thread(_local_sync, pdf, first, last, scan, lang)
+    except Exception as exc:
+        if not local:
+            _note(exc)
+        raise
+    if not local:
+        _note(None)
+    return run
 
 
 def ocr_lang(code: str) -> str:

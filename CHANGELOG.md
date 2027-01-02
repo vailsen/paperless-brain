@@ -7,8 +7,23 @@ Versioning is [semantic](https://semver.org/) from `v0.2.0` onward.
 
 ## [Unreleased]
 
+### Added
+
+- **Docling and speech recognition are set up in the admin area**, no longer in `.env`:
+  on this server, on another machine with address and API key, or off. A test button
+  says whether the service answers and takes the key. Existing `DOCLING_*` and
+  `WHISPER_*` values are taken over at the first start; the lines can then be deleted.
+- **Speech recognition on this server**: PaperlessBrain can run Whisper itself. Nothing is
+  downloaded or loaded unless an admin picks it.
+- **Models for this server install themselves**: embedding, Docling and Whisper models are
+  downloaded as soon as they are picked, and the admin area shows the progress.
+- **The admin area says when Docling failed** and the vision model read the pages instead.
+
 ### Fixed
 
+- **Status questions to a model's server carry its API key.** Behind a server or proxy that
+  wants a key, the dashboard could not show the loaded model, and the chat did not learn
+  the model's context size.
 - **Benchmark: "Where models differ" is only as wide as its table.** With few models
   the columns stood at the far right, away from the row names.
 
