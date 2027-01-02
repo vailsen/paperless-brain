@@ -194,15 +194,54 @@ def test_new_document_gives_deadline_findings_only_to_readers(env, fake_llm, mon
     assert len(findings.list_findings("alice")) == 2
 
 
-def test_new_document_waits_for_its_sidecar(env, fake_llm, monkeypatch):
+def _poll(monkeypatch, new=()):
+    from proactive.tasks import documents
+
+    async def newest(after, limit=100):
+        return [i for i in new if i > after]
+
+    monkeypatch.setattr(documents, "newest_ids_admin", newest)
+    _worker_run("newdoc_poll")
+
+
+def test_new_document_is_analysed_whenever_its_text_comes(env, fake_llm, monkeypatch):
     from config import proactive as cfgmod
-    from proactive import jobs
+    from proactive import analysis, jobs
+    from proactive.tasks import documents
 
     monkeypatch.setenv("PROACTIVE_MODEL_DEFAULT", "qwen3:32b")
     cfgmod.proactive_settings.cache_clear()
-    _worker_run("doc_new", payload={"doc_id": 101, "first_seen": "2026-10-26T07:00:00Z"})
-    (j,) = [j for j in [jobs.get(1)] if j]
-    assert j.status == "queued" and j.attempts == 0 and "not ingested" in j.last_error
+    documents._set_cursor(99)
+    _poll(monkeypatch, [100])
+    _worker_run("doc_new", payload={"doc_id": 100})     # one queued by an earlier version
+    assert documents._waiting() == [100] and jobs.pending_count(kind="doc_new") == 0 and fake_llm == []
+    _poll(monkeypatch)
+    assert fake_llm == []
+    _sidecar(env, 100)                                   # read a week later
+    _poll(monkeypatch)
+    assert analysis.get(100) is not None and documents._waiting() == []
+    _poll(monkeypatch)
+    assert len(fake_llm) == 1
+
+
+def test_documents_every_sweep_has_passed_are_not_lost(env, fake_llm, monkeypatch):
+    from config import proactive as cfgmod
+    from proactive import analysis, jobs, users
+    from proactive.tasks import documents, sweep
+
+    monkeypatch.setenv("PROACTIVE_MODEL_DEFAULT", "qwen3:32b")
+    cfgmod.proactive_settings.cache_clear()
+    documents._set_cursor(200)
+    _sidecar(env, 100)
+    _sidecar(env, 150)                                   # nobody may read it
+    _poll(monkeypatch)
+    assert analysis.get(100) is None                     # the sweep still gets there
+    for user, _tok in users.eligible():
+        sweep._set_cursor(user, 50, finished=True)
+    _poll(monkeypatch)
+    assert analysis.get(100) is not None and analysis.get(150) is None
+    _poll(monkeypatch)
+    assert jobs.pending_count(kind="doc_new") == 0 and len(fake_llm) == 1
 
 
 def test_newdoc_poller_starts_at_the_newest_id(env, monkeypatch):
@@ -224,7 +263,7 @@ def test_newdoc_poller_starts_at_the_newest_id(env, monkeypatch):
     assert documents._cursor() == 500 and jobs.pending_count(kind="doc_new") == 0
     asyncio.run(documents.newdoc_poll(jobs.Job(0, "newdoc_poll", "", {}, False, "running", 0, "")))
     assert seen["after"] == 500 and documents._cursor() == 502
-    assert jobs.pending_count(kind="doc_new") == 2
+    assert documents._waiting() == [501, 502]            # nothing to read yet, so no job
 
 
 # ── Reminders ────────────────────────────────────────────────────────────────

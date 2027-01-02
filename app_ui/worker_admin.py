@@ -1,13 +1,12 @@
 """Admin area: the proactive worker's queue — what waits, what runs, what failed.
 
-Only with `PROACTIVE_ENABLED`. Read from `proactive.db` (`jobs.overview`): kind,
+Only while the proactive system is on. Read from `proactive.db` (`jobs.overview`): kind,
 user, timing, attempts, the last error — never a job's payload, which names a
 user's topics and findings. The worker needs no "start": it looks at the queue
 every `TICK_SECONDS` and runs what is due; a model job also waits for a chat, a
 pause, the model host and — outside a sweep window — a host that is awake.
 That is why the page says *why* a job waits, and offers only what helps:
-make a waiting job due now, retry a failed one, and queue the dossier-mark
-check (no model) at once.
+make a waiting job due now, retry a failed one.
 """
 
 from __future__ import annotations
@@ -82,7 +81,6 @@ def worker_section(_) -> None:
     if not is_enabled():
         return
     from proactive import clock, jobs, windows
-    from proactive.tasks import topics
     from proactive.worker import TICK_SECONDS
     from services import gpu_yield, service_status
 
@@ -195,18 +193,8 @@ def worker_section(_) -> None:
                   else _("This job has changed meanwhile."), type="positive")
         body.refresh()
 
-    def _marks_now() -> None:
-        queued = jobs.enqueue(topics.MARK_BACKFILL, dedupe_key=topics.MARK_BACKFILL)
-        ui.notify(_("Queued — the worker checks every dossier within a minute.") if queued
-                  else _("Already queued."), type="positive")
-        body.refresh()
-
     with ui.row().classes("items-center gap-2 mt-1"):
         ui.button(_("Refresh"), icon="refresh", on_click=body.refresh).props("flat dense no-caps")
-        ui.button(_("Check dossiers for settled findings now"), icon="task_alt", on_click=_marks_now).props(
-            "flat dense no-caps").tooltip(_("Queues the check the worker runs at every start: each finding "
-                                           "marked done or dismissed whose dossier does not say so yet "
-                                           "gets its note. No model."))
     body()
     ui.timer(15.0, body.refresh)
 

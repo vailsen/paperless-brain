@@ -2040,7 +2040,7 @@ msgstr "Strona {n}"
 
 #: app_ui/field_rules_settings.py:474
 msgid "On"
-msgstr "Na"
+msgstr "Włączone"
 
 #: app_ui/field_rules_settings.py:477 app_ui/field_rules_settings.py:717
 msgid "Draw the area"
@@ -13402,6 +13402,10 @@ msgstr "Podaj godziny jako GG:MM; początek i koniec muszą się różnić."
 #: app_ui/pages/admin.py:71
 msgid "Deadline reminders and insights, the night's work, the background worker"
 msgstr "Przypomnienia o terminach i spostrzeżenia, praca nocna, proces w tle"
+
+#: app_ui/field_rules_settings.py:474
+msgid "Page"
+msgstr "Strona"
 
 #~ msgid "tool-history.md"
 #~ msgstr "tool-history.md"

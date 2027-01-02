@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2027-01-02 14:20+0100\n"
+"POT-Creation-Date: 2027-01-02 15:08+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1947,9 +1947,8 @@ msgstr ""
 msgid "Page {n}"
 msgstr ""
 
-#: app_ui/field_rules_settings.py:474 app_ui/proactive_admin.py:31
-#: app_ui/service_settings.py:297
-msgid "On"
+#: app_ui/field_rules_settings.py:474
+msgid "Page"
 msgstr ""
 
 #: app_ui/field_rules_settings.py:477 app_ui/field_rules_settings.py:717
@@ -3107,7 +3106,7 @@ msgid "By user"
 msgstr ""
 
 #: app_ui/inference_timeline.py:308 app_ui/reingest_settings.py:43
-#: app_ui/worker_admin.py:147 app_ui/worker_admin.py:179
+#: app_ui/worker_admin.py:145 app_ui/worker_admin.py:177
 msgid "User"
 msgstr ""
 
@@ -3540,7 +3539,7 @@ msgstr ""
 msgid "chunk {k} of {n}"
 msgstr ""
 
-#: app_ui/ingest_run_view.py:130 app_ui/worker_admin.py:68
+#: app_ui/ingest_run_view.py:130 app_ui/worker_admin.py:67
 msgid "now"
 msgstr ""
 
@@ -3595,7 +3594,7 @@ msgstr ""
 msgid "read, waiting for embedding"
 msgstr ""
 
-#: app_ui/ingest_run_view.py:282 app_ui/worker_admin.py:153
+#: app_ui/ingest_run_view.py:282 app_ui/worker_admin.py:151
 #: werkbank/v2/ui/style.py:98
 msgid "waiting"
 msgstr ""
@@ -3935,7 +3934,7 @@ msgstr ""
 
 #: app_ui/note_voice_dialog.py:177 app_ui/pages/chat.py:1436
 #: app_ui/pages/chat.py:1987 app_ui/pages/chat.py:2771
-#: app_ui/worker_admin.py:148
+#: app_ui/worker_admin.py:146
 msgid "Note"
 msgstr ""
 
@@ -3994,6 +3993,10 @@ msgstr ""
 #: app_ui/proactive_admin.py:31 app_ui/service_settings.py:154
 #: app_ui/service_settings.py:247 app_ui/service_settings.py:297
 msgid "Off"
+msgstr ""
+
+#: app_ui/proactive_admin.py:31 app_ui/service_settings.py:297
+msgid "On"
 msgstr ""
 
 #: app_ui/proactive_admin.py:33
@@ -5568,269 +5571,251 @@ msgstr ""
 msgid "Copy result"
 msgstr ""
 
-#: app_ui/worker_admin.py:23
+#: app_ui/worker_admin.py:22
 msgid "Analyse a new document"
 msgstr ""
 
-#: app_ui/worker_admin.py:24
+#: app_ui/worker_admin.py:23
 msgid "Analyse a document again"
 msgstr ""
 
-#: app_ui/worker_admin.py:25
+#: app_ui/worker_admin.py:24
 msgid "Plan the night's analysis"
 msgstr ""
 
-#: app_ui/worker_admin.py:26
+#: app_ui/worker_admin.py:25
 msgid "Analyse an existing document"
 msgstr ""
 
-#: app_ui/worker_admin.py:27
+#: app_ui/worker_admin.py:26
 msgid "Analyse now (user request)"
 msgstr ""
 
-#: app_ui/worker_admin.py:28
+#: app_ui/worker_admin.py:27
 msgid "Deep dive (research)"
 msgstr ""
 
-#: app_ui/worker_admin.py:29
+#: app_ui/worker_admin.py:28
 msgid "Wait for a deep dive's result"
 msgstr ""
 
-#: app_ui/worker_admin.py:30
+#: app_ui/worker_admin.py:29
 msgid "Update a dossier with a new document"
 msgstr ""
 
-#: app_ui/worker_admin.py:31
+#: app_ui/worker_admin.py:30
 msgid "Rescan a dossier"
 msgstr ""
 
-#: app_ui/worker_admin.py:32
+#: app_ui/worker_admin.py:31
 msgid "Build a dossier"
 msgstr ""
 
-#: app_ui/worker_admin.py:33
+#: app_ui/worker_admin.py:32
 msgid "Revisit a dossier"
 msgstr ""
 
-#: app_ui/worker_admin.py:34
+#: app_ui/worker_admin.py:33
 msgid "Note a settled finding in its dossier"
 msgstr ""
 
-#: app_ui/worker_admin.py:35
+#: app_ui/worker_admin.py:34
 msgid "Check dossiers for settled findings"
 msgstr ""
 
-#: app_ui/worker_admin.py:36
+#: app_ui/worker_admin.py:35
 msgid "Queue pending dossier rescans"
 msgstr ""
 
-#: app_ui/worker_admin.py:37
+#: app_ui/worker_admin.py:36
 msgid "Write a folder overview"
 msgstr ""
 
-#: app_ui/worker_admin.py:38
+#: app_ui/worker_admin.py:37
 msgid "Turn analyses into findings"
 msgstr ""
 
-#: app_ui/worker_admin.py:39
+#: app_ui/worker_admin.py:38
 msgid "Look for new documents"
 msgstr ""
 
-#: app_ui/worker_admin.py:40
+#: app_ui/worker_admin.py:39
 msgid "Send due reminders"
 msgstr ""
 
-#: app_ui/worker_admin.py:41
+#: app_ui/worker_admin.py:40
 msgid "Daily run"
 msgstr ""
 
-#: app_ui/worker_admin.py:42
+#: app_ui/worker_admin.py:41
 msgid "Send a message"
 msgstr ""
 
-#: app_ui/worker_admin.py:43
+#: app_ui/worker_admin.py:42
 msgid "Send a push message"
 msgstr ""
 
-#: app_ui/worker_admin.py:44
+#: app_ui/worker_admin.py:43
 msgid "Send a test message"
 msgstr ""
 
-#: app_ui/worker_admin.py:45
+#: app_ui/worker_admin.py:44
 msgid "Send an email confirmation code"
 msgstr ""
 
-#: app_ui/worker_admin.py:46
+#: app_ui/worker_admin.py:45
 msgid "Send what waited out quiet hours"
 msgstr ""
 
-#: app_ui/worker_admin.py:47
+#: app_ui/worker_admin.py:46
 msgid "Index changed notes"
 msgstr ""
 
-#: app_ui/worker_admin.py:48
+#: app_ui/worker_admin.py:47
 msgid "Heartbeat"
 msgstr ""
 
-#: app_ui/worker_admin.py:70
+#: app_ui/worker_admin.py:69
 #, python-brace-format
 msgid "{n} min"
 msgstr ""
 
-#: app_ui/worker_admin.py:70
+#: app_ui/worker_admin.py:69
 #, python-brace-format
 msgid "{n} h"
 msgstr ""
 
-#: app_ui/worker_admin.py:71
+#: app_ui/worker_admin.py:70
 #, python-brace-format
 msgid "in {t}"
 msgstr ""
 
-#: app_ui/worker_admin.py:71
+#: app_ui/worker_admin.py:70
 #, python-brace-format
 msgid "{t} ago"
 msgstr ""
 
-#: app_ui/worker_admin.py:94
+#: app_ui/worker_admin.py:92
 msgid "Background worker"
 msgstr ""
 
-#: app_ui/worker_admin.py:95
+#: app_ui/worker_admin.py:93
 msgid ""
 "Its queue: what waits, what runs, what failed — for every user. Topics "
 "and documents of a job are not shown."
 msgstr ""
 
-#: app_ui/worker_admin.py:104
+#: app_ui/worker_admin.py:102
 #, python-brace-format
 msgid "The queue could not be read: {err}"
 msgstr ""
 
-#: app_ui/worker_admin.py:113
+#: app_ui/worker_admin.py:111
 msgid "The worker shows no sign of life — nothing runs until it is started again."
 msgstr ""
 
-#: app_ui/worker_admin.py:116
+#: app_ui/worker_admin.py:114
 #, python-brace-format
 msgid ""
 "Worker running — it looks at the queue every {s} s (last sign {age} s "
 "ago)."
 msgstr ""
 
-#: app_ui/worker_admin.py:119
+#: app_ui/worker_admin.py:117
 #, python-brace-format
 msgid "Model jobs paused by {who} until {until}; jobs without a model still run."
 msgstr ""
 
-#: app_ui/worker_admin.py:123
+#: app_ui/worker_admin.py:121
 msgid "Someone is using the model in the app — model jobs wait for it."
 msgstr ""
 
-#: app_ui/worker_admin.py:124
+#: app_ui/worker_admin.py:122
 #, python-brace-format
 msgid "Sweep window open until {end}."
 msgstr ""
 
-#: app_ui/worker_admin.py:125
+#: app_ui/worker_admin.py:123
 msgid ""
 "No sweep window open: model jobs run only while the model host is awake, "
 "or when a user asked for them."
 msgstr ""
 
-#: app_ui/worker_admin.py:137
+#: app_ui/worker_admin.py:135
 #, python-brace-format
 msgid ""
 "{open} open — {running} running, {due} due, {later} waiting · {failed} "
 "failed in 7 days"
 msgstr ""
 
-#: app_ui/worker_admin.py:147 app_ui/worker_admin.py:179
+#: app_ui/worker_admin.py:145 app_ui/worker_admin.py:177
 msgid "Job"
 msgstr ""
 
-#: app_ui/worker_admin.py:147
+#: app_ui/worker_admin.py:145
 msgid "State"
 msgstr ""
 
-#: app_ui/worker_admin.py:147
+#: app_ui/worker_admin.py:145
 msgid "Due"
 msgstr ""
 
-#: app_ui/worker_admin.py:148 app_ui/worker_admin.py:179
+#: app_ui/worker_admin.py:146 app_ui/worker_admin.py:177
 msgid "Tries"
 msgstr ""
 
-#: app_ui/pages/benchmark.py:1547 app_ui/worker_admin.py:152
+#: app_ui/pages/benchmark.py:1547 app_ui/worker_admin.py:150
 #: werkbank/v2/ui/style.py:99
 msgid "running"
 msgstr ""
 
-#: app_ui/pages/findings.py:298 app_ui/worker_admin.py:153
+#: app_ui/pages/findings.py:298 app_ui/worker_admin.py:151
 msgid "due"
 msgstr ""
 
-#: app_ui/worker_admin.py:155
+#: app_ui/worker_admin.py:153
 msgid "model"
 msgstr ""
 
-#: app_ui/worker_admin.py:165
+#: app_ui/worker_admin.py:163
 msgid "Due now"
 msgstr ""
 
-#: app_ui/worker_admin.py:168
+#: app_ui/worker_admin.py:166
 #, python-brace-format
 msgid "… and {n} more."
 msgstr ""
 
-#: app_ui/worker_admin.py:171
+#: app_ui/worker_admin.py:169
 msgid "Nothing in the queue."
 msgstr ""
 
-#: app_ui/worker_admin.py:175
+#: app_ui/worker_admin.py:173
 msgid "Failed (last 7 days)"
 msgstr ""
 
-#: app_ui/pages/chat.py:4230 app_ui/worker_admin.py:179
+#: app_ui/pages/chat.py:4230 app_ui/worker_admin.py:177
 msgid "When"
 msgstr ""
 
-#: app_ui/pages/dashboard.py:1071 app_ui/worker_admin.py:180
+#: app_ui/pages/dashboard.py:1071 app_ui/worker_admin.py:178
 msgid "Error"
 msgstr ""
 
-#: app_ui/worker_admin.py:190
+#: app_ui/worker_admin.py:188
 msgid "Retry"
 msgstr ""
 
-#: app_ui/worker_admin.py:194
+#: app_ui/worker_admin.py:192
 msgid "Done — the worker picks it up within a minute."
 msgstr ""
 
-#: app_ui/worker_admin.py:195
+#: app_ui/worker_admin.py:193
 msgid "This job has changed meanwhile."
 msgstr ""
 
-#: app_ui/worker_admin.py:200
-msgid "Queued — the worker checks every dossier within a minute."
-msgstr ""
-
-#: app_ui/worker_admin.py:201
-msgid "Already queued."
-msgstr ""
-
-#: app_ui/worker_admin.py:205
+#: app_ui/worker_admin.py:197
 msgid "Refresh"
-msgstr ""
-
-#: app_ui/worker_admin.py:206
-msgid "Check dossiers for settled findings now"
-msgstr ""
-
-#: app_ui/worker_admin.py:207
-msgid ""
-"Queues the check the worker runs at every start: each finding marked done"
-" or dismissed whose dossier does not say so yet gets its note. No model."
 msgstr ""
 
 #: app_ui/pages/admin.py:65

@@ -29,6 +29,9 @@ Versioning is [semantic](https://semver.org/) from `v0.2.0` onward.
 
 ### Fixed
 
+- **A document read more than three days after it arrived was never analysed**, so its
+  deadlines went unnoticed. The background worker now waits for the text as long as it
+  takes, and picks up documents missed this way.
 - **Status questions to a model's server carry its API key.** Behind a server or proxy that
   wants a key, the dashboard could not show the loaded model, and the chat did not learn
   the model's context size.
